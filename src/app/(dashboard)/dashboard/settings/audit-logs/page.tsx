@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -12,79 +12,8 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-
-const auditLogs = [
-  {
-    id: 'LOG-001',
-    timestamp: 'Jan 29, 2025 3:45:23 PM',
-    user: 'admin@powervision.com',
-    action: 'UPDATE',
-    resource: 'Case',
-    resourceId: 'CASE-045',
-    details: 'Status changed from "open" to "in_progress"',
-    ipAddress: '192.168.1.100',
-  },
-  {
-    id: 'LOG-002',
-    timestamp: 'Jan 29, 2025 3:42:15 PM',
-    user: 'sarah.smith@powervision.com',
-    action: 'CREATE',
-    resource: 'Session',
-    resourceId: 'SESS-789',
-    details: 'New counseling session created',
-    ipAddress: '192.168.1.105',
-  },
-  {
-    id: 'LOG-003',
-    timestamp: 'Jan 29, 2025 3:38:42 PM',
-    user: 'admin@powervision.com',
-    action: 'DELETE',
-    resource: 'Employee',
-    resourceId: 'EMP-234',
-    details: 'Employee record archived',
-    ipAddress: '192.168.1.100',
-  },
-  {
-    id: 'LOG-004',
-    timestamp: 'Jan 29, 2025 3:35:10 PM',
-    user: 'mike.johnson@powervision.com',
-    action: 'VIEW',
-    resource: 'Report',
-    resourceId: 'RPT-2025-0129',
-    details: 'Viewed utilization report for Acme Corporation',
-    ipAddress: '192.168.1.110',
-  },
-  {
-    id: 'LOG-005',
-    timestamp: 'Jan 29, 2025 3:30:55 PM',
-    user: 'system',
-    action: 'LOGIN',
-    resource: 'Auth',
-    resourceId: 'AUTH-567',
-    details: 'User sarah.smith@powervision.com logged in',
-    ipAddress: '192.168.1.105',
-  },
-  {
-    id: 'LOG-006',
-    timestamp: 'Jan 29, 2025 3:28:30 PM',
-    user: 'hr@acme.com',
-    action: 'EXPORT',
-    resource: 'Report',
-    resourceId: 'RPT-2025-0128',
-    details: 'Exported employee utilization data',
-    ipAddress: '203.45.67.89',
-  },
-  {
-    id: 'LOG-007',
-    timestamp: 'Jan 29, 2025 3:25:12 PM',
-    user: 'admin@powervision.com',
-    action: 'UPDATE',
-    resource: 'Settings',
-    resourceId: 'SET-001',
-    details: 'Updated email notification settings',
-    ipAddress: '192.168.1.100',
-  },
-];
+import { auditLogsService, AuditLog } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const actionConfig = {
   CREATE: { label: 'Create', variant: 'success' as const },
@@ -100,30 +29,115 @@ export default function AuditLogsPage() {
   const [actionFilter, setActionFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { addToast } = useToast();
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalEntries, setTotalEntries] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [hasPrev, setHasPrev] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
-    addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Audit logs are being exported to CSV.',
-    });
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const params: Record<string, unknown> = { page, pageSize: 20 };
+        if (actionFilter !== 'all') params.action = actionFilter;
+        const response = await auditLogsService.list(params as Parameters<typeof auditLogsService.list>[0]);
+        setAuditLogs(response.data.data);
+        setTotalEntries(response.data.meta.total);
+        setHasNext(response.data.meta.hasNext);
+        setHasPrev(response.data.meta.hasPrev);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [page, actionFilter]);
+
+  const handleExport = async () => {
+    try {
+      setIsExporting(true);
+      const csv = [
+        ['Timestamp', 'User', 'Action', 'Resource', 'Details', 'IP Address'],
+        ...auditLogs.map(log => [
+          new Date(log.createdAt).toLocaleString(),
+          log.userName,
+          log.action,
+          `${log.resourceType}${log.resourceId ? ` (${log.resourceId})` : ''}`,
+          log.details ? JSON.stringify(log.details) : '',
+          log.ipAddress ?? '',
+        ]),
+      ]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `audit-logs-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      addToast({
+        type: 'success',
+        title: 'Export completed',
+        message: `${auditLogs.length} audit log entries exported to CSV.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Export failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleNextPage = () => {
-    addToast({
-      type: 'info',
-      title: 'Loading',
-      message: 'Loading next page of results...',
-    });
+    if (hasNext) setPage(p => p + 1);
   };
 
+  const handlePrevPage = () => {
+    if (hasPrev) setPage(p => p - 1);
+  };
+
+  if (isLoading && auditLogs.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
   const filteredLogs = auditLogs.filter(log => {
-    const matchesAction = actionFilter === 'all' || log.action === actionFilter;
     const matchesSearch = searchTerm === '' ||
-      log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.resource.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.details.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesAction && matchesSearch;
+      log.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.resourceType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (log.details ? JSON.stringify(log.details).toLowerCase().includes(searchTerm.toLowerCase()) : false);
+    return matchesSearch;
   });
 
   return (
@@ -136,11 +150,11 @@ export default function AuditLogsPage() {
           { label: 'Audit Logs' },
         ]}
         actions={
-          <Button variant="outline" onClick={handleExport}>
+          <Button variant="outline" onClick={handleExport} disabled={isExporting || auditLogs.length === 0}>
             <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            Export Logs
+            {isExporting ? 'Exporting...' : 'Export Logs'}
           </Button>
         }
       />
@@ -207,20 +221,20 @@ export default function AuditLogsPage() {
             </thead>
             <tbody className="divide-y divide-secondary-100">
               {filteredLogs.map(log => {
-                const action = actionConfig[log.action as keyof typeof actionConfig];
+                const action = actionConfig[log.action.toUpperCase() as keyof typeof actionConfig] ?? { label: log.action, variant: 'secondary' as const };
                 return (
                   <tr key={log.id} className="hover:bg-secondary-50/50">
-                    <td className="px-4 py-3 text-sm text-secondary-600 whitespace-nowrap">{log.timestamp}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-secondary-900">{log.user}</td>
+                    <td className="px-4 py-3 text-sm text-secondary-600 whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-secondary-900">{log.userName}</td>
                     <td className="px-4 py-3">
                       <Badge variant={action.variant}>{action.label}</Badge>
                     </td>
                     <td className="px-4 py-3 text-sm text-secondary-600">
-                      <span className="font-medium">{log.resource}</span>
-                      <span className="text-secondary-400 ml-1">({log.resourceId})</span>
+                      <span className="font-medium">{log.resourceType}</span>
+                      {log.resourceId && <span className="text-secondary-400 ml-1">({log.resourceId})</span>}
                     </td>
-                    <td className="px-4 py-3 text-sm text-secondary-600 max-w-xs truncate">{log.details}</td>
-                    <td className="px-4 py-3 text-sm font-mono text-secondary-500">{log.ipAddress}</td>
+                    <td className="px-4 py-3 text-sm text-secondary-600 max-w-xs truncate">{log.details ? JSON.stringify(log.details) : ''}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-secondary-500">{log.ipAddress ?? ''}</td>
                   </tr>
                 );
               })}
@@ -231,10 +245,12 @@ export default function AuditLogsPage() {
 
       {/* Pagination */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-secondary-500">Showing 1-7 of 1,245 entries</p>
+        <p className="text-sm text-secondary-500">
+          Showing {((page - 1) * 20) + 1}-{Math.min(page * 20, totalEntries)} of {totalEntries.toLocaleString()} entries
+        </p>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled>Previous</Button>
-          <Button variant="outline" size="sm" onClick={handleNextPage}>Next</Button>
+          <Button variant="outline" size="sm" disabled={!hasPrev} onClick={handlePrevPage}>Previous</Button>
+          <Button variant="outline" size="sm" disabled={!hasNext} onClick={handleNextPage}>Next</Button>
         </div>
       </div>
 

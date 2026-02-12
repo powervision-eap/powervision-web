@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -12,11 +13,35 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { employeesService } from '@/lib/services';
+import { accountsService, Account } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function BulkUploadPage() {
+  const router = useRouter();
+  const { addToast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedAccountId, setSelectedAccountId] = useState('');
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+
+  useEffect(() => {
+    const fetchAccounts = async () => {
+      try {
+        setIsLoadingAccounts(true);
+        const response = await accountsService.list({ limit: 100 });
+        setAccounts(response.data.data);
+      } catch {
+        // Silently fail — accounts dropdown will be empty
+      } finally {
+        setIsLoadingAccounts(false);
+      }
+    };
+    fetchAccounts();
+  }, []);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -28,11 +53,26 @@ export default function BulkUploadPage() {
   };
 
   const handleUpload = async () => {
-    if (!file) return;
+    if (!file || !selectedAccountId) return;
     setIsUploading(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setIsUploading(false);
-    // Would redirect to results page
+    try {
+      const response = await employeesService.importEmployees(file, selectedAccountId);
+      const jobId = response.data.data.id;
+      addToast({
+        type: 'success',
+        title: 'Upload started',
+        message: 'Your file is being processed. Redirecting to results...',
+      });
+      router.push(`/dashboard/employees/upload-results?jobId=${jobId}`);
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Upload failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -148,11 +188,19 @@ export default function BulkUploadPage() {
           {/* Account Selection */}
           <div className="mt-6">
             <label className="block text-sm font-medium text-secondary-700 mb-2">Target Account</label>
-            <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+            <select
+              value={selectedAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+            >
               <option value="">Select account for these employees</option>
-              <option value="acme">Acme Corporation</option>
-              <option value="globex">Globex Industries</option>
-              <option value="initech">Initech</option>
+              {isLoadingAccounts ? (
+                <option disabled>Loading accounts...</option>
+              ) : (
+                accounts.map(account => (
+                  <option key={account.id} value={account.id}>{account.name}</option>
+                ))
+              )}
             </select>
           </div>
 
@@ -161,7 +209,7 @@ export default function BulkUploadPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/employees">Cancel</Link>
             </Button>
-            <Button onClick={handleUpload} disabled={!file || isUploading}>
+            <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
               {isUploading ? 'Uploading...' : 'Upload & Validate'}
             </Button>
           </div>

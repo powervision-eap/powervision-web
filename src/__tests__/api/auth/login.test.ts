@@ -4,8 +4,6 @@
 import { POST } from '@/app/api/auth/login/route';
 import { NextRequest } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
-
 describe('POST /api/auth/login', () => {
   const originalFetch = global.fetch;
 
@@ -25,16 +23,18 @@ describe('POST /api/auth/login', () => {
   }
 
   it('returns tokens and sets httpOnly cookies on successful login', async () => {
-    const mockTokens = {
-      accessToken: 'access-token-123',
-      refreshToken: 'refresh-token-456',
-      user: { id: '1', email: 'test@test.com', role: 'admin' },
+    const mockBackendResponse = {
+      data: {
+        accessToken: 'access-token-123',
+        refreshToken: 'refresh-token-456',
+        user: { id: '1', email: 'test@test.com', role: 'admin' },
+      },
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => mockTokens,
+      text: async () => JSON.stringify(mockBackendResponse),
     });
 
     const request = createLoginRequest({
@@ -46,7 +46,7 @@ describe('POST /api/auth/login', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.user).toBeDefined();
+    expect(data.data?.user).toBeDefined();
 
     const setCookieHeaders = response.headers.getSetCookie();
     const cookieString = setCookieHeaders.join('; ');
@@ -59,13 +59,12 @@ describe('POST /api/auth/login', () => {
   it('returns OTP-required response without setting token cookies', async () => {
     const mockOtpResponse = {
       requiresOtp: true,
-      otpSessionId: 'otp-session-123',
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => mockOtpResponse,
+      text: async () => JSON.stringify(mockOtpResponse),
     });
 
     const request = createLoginRequest({
@@ -84,7 +83,7 @@ describe('POST /api/auth/login', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 401,
-      json: async () => ({ message: 'Invalid credentials' }),
+      text: async () => JSON.stringify({ message: 'Invalid credentials' }),
     });
 
     const request = createLoginRequest({
@@ -114,11 +113,14 @@ describe('POST /api/auth/login', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({
-        accessToken: 'token',
-        refreshToken: 'refresh',
-        user: { id: '1' },
-      }),
+      text: async () =>
+        JSON.stringify({
+          data: {
+            accessToken: 'token',
+            refreshToken: 'refresh',
+            user: { id: '1' },
+          },
+        }),
     });
 
     const request = createLoginRequest({

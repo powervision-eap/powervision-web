@@ -37,14 +37,16 @@ describe('POST /api/auth/refresh', () => {
 
   it('updates cookies on successful token refresh', async () => {
     const mockResponse = {
-      accessToken: 'new-access-token',
-      refreshToken: 'new-refresh-token',
+      data: {
+        accessToken: 'new-access-token',
+        refreshToken: 'new-refresh-token',
+      },
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => mockResponse,
+      text: async () => JSON.stringify(mockResponse),
     });
 
     const request = createRefreshRequest({
@@ -67,7 +69,7 @@ describe('POST /api/auth/refresh', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 401,
-      json: async () => ({ message: 'Invalid refresh token' }),
+      text: async () => JSON.stringify({ message: 'Invalid refresh token' }),
     });
 
     const request = createRefreshRequest({
@@ -91,10 +93,13 @@ describe('POST /api/auth/refresh', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({
-        accessToken: 'new-token',
-        refreshToken: 'new-refresh',
-      }),
+      text: async () =>
+        JSON.stringify({
+          data: {
+            accessToken: 'new-token',
+            refreshToken: 'new-refresh',
+          },
+        }),
     });
 
     const request = createRefreshRequest({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -12,76 +12,42 @@ import {
   TextLink,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { hotlineService, type HotlineLog } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import type { PaginatedResponse } from '@/lib/api';
 
-const exceptions = [
-  {
-    id: 'exc-1',
-    type: 'Session Limit Exceeded',
-    employee: 'John Doe',
-    employeeId: 'EMP-001234',
-    account: 'Acme Corporation',
-    details: 'Employee has used 12/12 sessions, requesting additional sessions',
-    requestedBy: 'Sarah Admin',
-    requestedAt: 'Jan 29, 2024 10:30 AM',
-    status: 'pending',
-    caseId: 'CASE-001',
-  },
-  {
-    id: 'exc-2',
-    type: 'Eligibility Override',
-    employee: 'Jane Smith',
-    employeeId: 'EMP-002345',
-    account: 'Globex Industries',
-    details: 'Employee terminated but requesting continuation of services',
-    requestedBy: 'Mike Johnson',
-    requestedAt: 'Jan 28, 2024 3:15 PM',
-    status: 'pending',
-    caseId: 'CASE-045',
-  },
-  {
-    id: 'exc-3',
-    type: 'Anonymous Caller',
-    employee: 'Anonymous',
-    employeeId: null,
-    account: 'Unknown',
-    details: 'Caller refused to identify, claims to be from covered account',
-    requestedBy: 'Sarah Admin',
-    requestedAt: 'Jan 28, 2024 11:00 AM',
-    status: 'pending',
-    caseId: null,
-  },
-  {
-    id: 'exc-4',
-    type: 'Service Not Covered',
-    employee: 'Bob Wilson',
-    employeeId: 'EMP-003456',
-    account: 'Initech',
-    details: 'Requesting legal consultation, service not included in contract',
-    requestedBy: 'Mike Johnson',
-    requestedAt: 'Jan 27, 2024 4:45 PM',
-    status: 'approved',
-    caseId: null,
-    resolvedBy: 'Admin Manager',
-    resolvedAt: 'Jan 28, 2024 9:00 AM',
-  },
-];
-
-const statusConfig = {
-  pending: { label: 'Pending', variant: 'warning' as const },
-  approved: { label: 'Approved', variant: 'success' as const },
-  denied: { label: 'Denied', variant: 'danger' as const },
-};
-
-const typeConfig: Record<string, { variant: 'danger' | 'warning' | 'info' | 'secondary' }> = {
-  'Session Limit Exceeded': { variant: 'warning' },
-  'Eligibility Override': { variant: 'danger' },
-  'Anonymous Caller': { variant: 'info' },
-  'Service Not Covered': { variant: 'secondary' },
+const statusConfig: Record<string, { label: string; variant: 'warning' | 'success' | 'danger' }> = {
+  pending: { label: 'Pending', variant: 'warning' },
+  open: { label: 'Open', variant: 'warning' },
+  resolved: { label: 'Resolved', variant: 'success' },
+  escalated: { label: 'Escalated', variant: 'danger' },
 };
 
 export default function ExceptionsPage() {
   const [filter, setFilter] = useState('all');
+  const [exceptions, setExceptions] = useState<HotlineLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<HotlineLog>['meta'] | null>(null);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const response = await hotlineService.getLateLogs({ page, limit: 10 });
+        setExceptions(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page]);
 
   const filteredExceptions = filter === 'all'
     ? exceptions
@@ -95,27 +61,70 @@ export default function ExceptionsPage() {
     });
   };
 
-  const handleApprove = (employee: string) => {
-    addToast({
-      type: 'success',
-      title: 'Exception approved',
-      message: `Exception for ${employee} has been approved.`,
-    });
+  const handleApprove = async (id: string, name: string) => {
+    try {
+      await hotlineService.update(id, { status: 'resolved' });
+      setExceptions(prev => prev.map(e => e.id === id ? { ...e, status: 'resolved' as const } : e));
+      addToast({
+        type: 'success',
+        title: 'Exception approved',
+        message: `Exception for ${name} has been approved.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    }
   };
 
-  const handleDeny = (employee: string) => {
-    addToast({
-      type: 'warning',
-      title: 'Exception denied',
-      message: `Exception for ${employee} has been denied.`,
-    });
+  const handleDeny = async (id: string, name: string) => {
+    try {
+      await hotlineService.update(id, { status: 'escalated' });
+      setExceptions(prev => prev.map(e => e.id === id ? { ...e, status: 'escalated' as const } : e));
+      addToast({
+        type: 'warning',
+        title: 'Exception denied',
+        message: `Exception for ${name} has been denied.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Exception Reports"
-        description="Review and manage service exceptions"
+        description="Review and manage late log exceptions"
         breadcrumbs={[
           { label: 'Hotline', href: '/dashboard/hotline' },
           { label: 'Exceptions' },
@@ -134,25 +143,25 @@ export default function ExceptionsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Exceptions</p>
-          <p className="text-2xl font-bold text-secondary-900">{exceptions.length}</p>
+          <p className="text-2xl font-bold text-secondary-900">{meta?.total ?? exceptions.length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Pending Review</p>
-          <p className="text-2xl font-bold text-warning-600">{exceptions.filter(e => e.status === 'pending').length}</p>
+          <p className="text-2xl font-bold text-warning-600">{exceptions.filter(e => e.status === 'pending' || e.status === 'open').length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Approved</p>
-          <p className="text-2xl font-bold text-success-600">{exceptions.filter(e => e.status === 'approved').length}</p>
+          <p className="text-sm text-secondary-500">Resolved</p>
+          <p className="text-2xl font-bold text-success-600">{exceptions.filter(e => e.status === 'resolved').length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Denied</p>
-          <p className="text-2xl font-bold text-danger-600">{exceptions.filter(e => e.status === 'denied').length}</p>
+          <p className="text-sm text-secondary-500">Escalated</p>
+          <p className="text-2xl font-bold text-danger-600">{exceptions.filter(e => e.status === 'escalated').length}</p>
         </Card>
       </div>
 
       {/* Filters */}
       <div className="flex gap-2">
-        {['all', 'pending', 'approved', 'denied'].map(f => (
+        {['all', 'pending', 'resolved', 'escalated'].map(f => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -174,53 +183,75 @@ export default function ExceptionsPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {filteredExceptions.map(exception => {
-              const status = statusConfig[exception.status as keyof typeof statusConfig];
-              const type = typeConfig[exception.type] || { variant: 'secondary' as const };
-              return (
-                <div key={exception.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge variant={type.variant}>{exception.type}</Badge>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                      </div>
-                      <p className="font-medium text-secondary-900">{exception.employee}</p>
-                      <p className="text-sm text-secondary-500">
-                        {exception.account}
-                        {exception.employeeId && ` • ${exception.employeeId}`}
-                      </p>
-                      <p className="text-secondary-700 mt-2">{exception.details}</p>
-                      <div className="flex items-center gap-4 mt-3 text-sm text-secondary-500">
-                        <span>Requested by {exception.requestedBy}</span>
-                        <span>{exception.requestedAt}</span>
-                        {exception.caseId && (
-                          <TextLink href={`/dashboard/cases/${exception.caseId}`}>
-                            {exception.caseId}
-                          </TextLink>
-                        )}
-                      </div>
-                      {exception.status !== 'pending' && (
-                        <p className="text-sm text-secondary-400 mt-2">
-                          Resolved by {exception.resolvedBy} on {exception.resolvedAt}
+            {filteredExceptions.length === 0 ? (
+              <div className="p-6 text-center text-secondary-500">
+                No exceptions found for this filter.
+              </div>
+            ) : (
+              filteredExceptions.map(exception => {
+                const status = statusConfig[exception.status] ?? { label: exception.status, variant: 'warning' as const };
+                return (
+                  <div key={exception.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Badge variant={exception.callType === 'crisis' ? 'danger' : 'secondary'}>{exception.callType}</Badge>
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                        </div>
+                        <p className="font-medium text-secondary-900">{exception.callerName}</p>
+                        <p className="text-sm text-secondary-500">
+                          {exception.callerPhone}
                         </p>
+                        <p className="text-secondary-700 mt-2">{exception.summary}</p>
+                        <div className="flex items-center gap-4 mt-3 text-sm text-secondary-500">
+                          <span>Logged: {new Date(exception.createdAt).toLocaleString()}</span>
+                          {exception.caseId && (
+                            <TextLink href={`/dashboard/cases/${exception.caseId}`}>
+                              Case: {exception.caseId.slice(0, 8)}
+                            </TextLink>
+                          )}
+                        </div>
+                      </div>
+                      {(exception.status === 'pending' || exception.status === 'open') && (
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-danger-600 border-danger-200 hover:bg-danger-50"
+                            onClick={() => handleDeny(exception.id, exception.callerName)}
+                          >
+                            Deny
+                          </Button>
+                          <Button size="sm" onClick={() => handleApprove(exception.id, exception.callerName)}>
+                            Approve
+                          </Button>
+                        </div>
                       )}
                     </div>
-                    {exception.status === 'pending' && (
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="text-danger-600 border-danger-200 hover:bg-danger-50" onClick={() => handleDeny(exception.employee)}>
-                          Deny
-                        </Button>
-                        <Button size="sm" onClick={() => handleApprove(exception.employee)}>Approve</Button>
-                      </div>
-                    )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-secondary-500">
+            Page {meta.page} of {meta.totalPages}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

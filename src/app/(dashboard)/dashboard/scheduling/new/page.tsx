@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Card,
@@ -12,6 +13,9 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { sessionsService, casesService, Case, providersService, Provider } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 const timeSlots = [
   '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
@@ -21,15 +25,96 @@ const timeSlots = [
 ];
 
 export default function NewAppointmentPage() {
+  const searchParams = useSearchParams();
+  const providerParam = searchParams.get('provider');
+  const router = useRouter();
+  const { addToast } = useToast();
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Form state
+  const [selectedCaseId, setSelectedCaseId] = useState('');
+  const [selectedProviderId, setSelectedProviderId] = useState(providerParam ?? '');
+  const [sessionDate, setSessionDate] = useState('');
+  const [duration, setDuration] = useState('60');
+  const [sessionMode, setSessionMode] = useState('video');
+  const [sessionType, setSessionType] = useState('individual');
+  const [sessionNotes, setSessionNotes] = useState('');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [providersRes, casesRes] = await Promise.all([
+          providersService.getActive({ page: 1, limit: 50 }),
+          casesService.list({ page: 1, limit: 50 }),
+        ]);
+        setProviders(providersRes.data.data);
+        setCases(casesRes.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const selectedCase = cases.find(c => c.id === selectedCaseId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedCaseId) {
+      addToast({ type: 'error', title: 'Missing case', message: 'Please select a case.' });
+      return;
+    }
+
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      const sessionData: Partial<Parameters<typeof sessionsService.create>[0]> = {
+        caseId: selectedCaseId,
+        providerId: selectedProviderId || null,
+        type: sessionType as 'individual' | 'couple' | 'family' | 'group',
+        mode: sessionMode as 'face_to_face' | 'video' | 'phone' | 'chat',
+        status: 'scheduled',
+        scheduledDate: sessionDate || null,
+        scheduledTime: selectedTime || null,
+        duration: parseInt(duration, 10),
+        notes: sessionNotes || null,
+      };
+
+      await sessionsService.create(sessionData as Parameters<typeof sessionsService.create>[0]);
+
+      addToast({
+        type: 'success',
+        title: 'Appointment scheduled',
+        message: 'The session has been scheduled successfully.',
+      });
+      router.push('/dashboard/scheduling');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl">
@@ -42,6 +127,12 @@ export default function NewAppointmentPage() {
         ]}
       />
 
+      {error && (
+        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+          <p className="text-danger-600">{error}</p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Case Selection */}
         <Card className="mb-6">
@@ -50,38 +141,44 @@ export default function NewAppointmentPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Case ID" placeholder="Search by case ID" hint="Enter case ID to auto-fill details" />
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Or Select Case</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Select Case</label>
+                <select
+                  value={selectedCaseId}
+                  onChange={(e) => setSelectedCaseId(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
                   <option value="">Select an active case</option>
-                  <option value="case-1">CASE-001 - John Doe (Counseling)</option>
-                  <option value="case-2">CASE-002 - Jane Smith (Family Therapy)</option>
-                  <option value="case-3">CASE-003 - Mike Johnson (Career)</option>
-                  <option value="case-4">CASE-004 - Sarah Williams (Anxiety)</option>
+                  {cases.filter(c => c.status === 'open' || c.status === 'in_progress').map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.caseNumber} - {c.summary} ({c.status})
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
-            <div className="mt-4 p-4 bg-secondary-50 rounded-xl">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                <div>
-                  <p className="text-secondary-500">Employee</p>
-                  <p className="font-medium text-secondary-900">John Doe</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Account</p>
-                  <p className="font-medium text-secondary-900">Acme Corp</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Case Type</p>
-                  <p className="font-medium text-secondary-900">Counseling</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Sessions Used</p>
-                  <p className="font-medium text-secondary-900">2 of 6</p>
+            {selectedCase && (
+              <div className="mt-4 p-4 bg-secondary-50 rounded-xl">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <p className="text-secondary-500">Case Number</p>
+                    <p className="font-medium text-secondary-900">{selectedCase.caseNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-secondary-500">Priority</p>
+                    <p className="font-medium text-secondary-900">{selectedCase.priority}</p>
+                  </div>
+                  <div>
+                    <p className="text-secondary-500">Category</p>
+                    <p className="font-medium text-secondary-900">{selectedCase.categoryCode ?? 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-secondary-500">Sessions Used</p>
+                    <p className="font-medium text-secondary-900">{selectedCase.sessionsUsed} of {selectedCase.sessionLimit}</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
@@ -93,14 +190,19 @@ export default function NewAppointmentPage() {
           <CardContent>
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-2">Select Provider</label>
-              <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <select
+                value={selectedProviderId}
+                onChange={(e) => setSelectedProviderId(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+              >
                 <option value="">Choose a provider</option>
-                <option value="dr-smith">Dr. Sarah Smith - Counseling (Available)</option>
-                <option value="dr-johnson">Dr. Michael Johnson - Substance Abuse (Available)</option>
-                <option value="dr-williams">Dr. Emily Williams - Family Therapy (Busy)</option>
-                <option value="dr-brown">Dr. Robert Brown - Trauma (Available)</option>
+                {providers.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.licenseNumber} - {p.specializations.join(', ') || 'General'} ({p.activeCaseload}/{p.maxCaseload} cases)
+                  </option>
+                ))}
               </select>
-              <p className="mt-2 text-sm text-secondary-500">Showing providers matching case specialty</p>
+              <p className="mt-2 text-sm text-secondary-500">Showing active providers</p>
             </div>
           </CardContent>
         </Card>
@@ -112,10 +214,20 @@ export default function NewAppointmentPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <Input label="Date" type="date" required />
+              <Input
+                label="Date"
+                type="date"
+                required
+                value={sessionDate}
+                onChange={(e) => setSessionDate(e.target.value)}
+              />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Duration</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
                   <option value="">Select duration</option>
                   <option value="30">30 minutes</option>
                   <option value="45">45 minutes</option>
@@ -155,28 +267,39 @@ export default function NewAppointmentPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="">Select session type</option>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Mode</label>
+                <select
+                  value={sessionMode}
+                  onChange={(e) => setSessionMode(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
+                  <option value="">Select session mode</option>
                   <option value="video">Video Call</option>
                   <option value="phone">Phone Call</option>
-                  <option value="in-person">In-Person</option>
+                  <option value="face_to_face">In-Person</option>
+                  <option value="chat">Chat</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Category</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="">Select category</option>
-                  <option value="initial">Initial Assessment</option>
-                  <option value="followup">Follow-up Session</option>
-                  <option value="crisis">Crisis Intervention</option>
-                  <option value="closing">Case Closing</option>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
+                <select
+                  value={sessionType}
+                  onChange={(e) => setSessionType(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
+                  <option value="">Select type</option>
+                  <option value="individual">Individual</option>
+                  <option value="couple">Couple</option>
+                  <option value="family">Family</option>
+                  <option value="group">Group</option>
                 </select>
               </div>
             </div>
             <div className="mt-4">
               <label className="block text-sm font-medium text-secondary-700 mb-2">Session Notes / Preparation</label>
               <textarea
+                value={sessionNotes}
+                onChange={(e) => setSessionNotes(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
                 rows={3}
                 placeholder="Any notes for the session..."

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,15 +12,47 @@ import {
   Input,
   PageHeader,
 } from '@/components/ui';
+import { accountsService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function NewAccountPage() {
+  const router = useRouter();
+  const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      await accountsService.create({
+        name: formData.get('companyName') as string,
+        companyCode: formData.get('companyCode') as string || undefined,
+        industry: formData.get('industry') as string,
+        headcount: Number(formData.get('employees')) || 0,
+        tin: formData.get('taxId') as string || undefined,
+        vatStatus: null,
+        logoUrl: null,
+        brandColor: null,
+      });
+
+      addToast({
+        type: 'success',
+        title: 'Account created',
+        message: 'The new account has been created successfully.',
+      });
+
+      router.push('/dashboard/accounts');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -33,6 +66,12 @@ export default function NewAccountPage() {
         ]}
       />
 
+      {error && (
+        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-600">{error}</p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Company Information */}
         <Card className="mb-6">
@@ -41,11 +80,11 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Company Name" placeholder="Acme Corporation" required />
-              <Input label="DBA (if different)" placeholder="Doing Business As" />
+              <Input label="Company Name" name="companyName" placeholder="Acme Corporation" required />
+              <Input label="Company Code" name="companyCode" placeholder="ACME-001" />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Industry</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="industry" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select industry</option>
                   <option value="technology">Technology</option>
                   <option value="healthcare">Healthcare</option>
@@ -58,9 +97,9 @@ export default function NewAccountPage() {
                   <option value="other">Other</option>
                 </select>
               </div>
-              <Input label="Number of Employees" type="number" placeholder="e.g., 500" />
-              <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" />
-              <Input label="Website" type="url" placeholder="https://company.com" />
+              <Input label="Number of Employees" name="employees" type="number" placeholder="e.g., 500" />
+              <Input label="Tax ID / EIN" name="taxId" placeholder="XX-XXXXXXX" />
+              <Input label="Website" name="website" type="url" placeholder="https://company.com" />
             </div>
           </CardContent>
         </Card>
@@ -73,14 +112,14 @@ export default function NewAccountPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <Input label="Street Address" placeholder="123 Business Ave, Suite 100" />
+                <Input label="Street Address" name="street" placeholder="123 Business Ave, Suite 100" />
               </div>
-              <Input label="City" placeholder="New York" />
-              <Input label="State" placeholder="NY" />
-              <Input label="ZIP Code" placeholder="10001" />
+              <Input label="City" name="city" placeholder="New York" />
+              <Input label="State" name="state" placeholder="NY" />
+              <Input label="ZIP Code" name="zip" placeholder="10001" />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Country</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="country" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select country</option>
                   <option value="us">United States</option>
                   <option value="ca">Canada</option>
@@ -98,10 +137,10 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Contact Name" placeholder="Jane Smith" required />
-              <Input label="Title" placeholder="HR Director" />
-              <Input label="Email" type="email" placeholder="jane.smith@company.com" required />
-              <Input label="Phone" type="tel" placeholder="(555) 123-4567" required />
+              <Input label="Contact Name" name="contactName" placeholder="Jane Smith" required />
+              <Input label="Title" name="contactTitle" placeholder="HR Director" />
+              <Input label="Email" name="contactEmail" type="email" placeholder="jane.smith@company.com" required />
+              <Input label="Phone" name="contactPhone" type="tel" placeholder="(555) 123-4567" required />
             </div>
           </CardContent>
         </Card>
@@ -115,7 +154,7 @@ export default function NewAccountPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Contract Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="contractType" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select contract type</option>
                   <option value="per-employee">Per Employee Per Month (PEPM)</option>
                   <option value="flat-rate">Flat Rate Annual</option>
@@ -125,7 +164,7 @@ export default function NewAccountPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">EAP Plan</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="eapPlan" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select EAP plan</option>
                   <option value="standard">Standard - 6 Sessions</option>
                   <option value="enhanced">Enhanced - 12 Sessions</option>
@@ -133,10 +172,10 @@ export default function NewAccountPage() {
                   <option value="custom">Custom Plan</option>
                 </select>
               </div>
-              <Input label="Contract Start Date" type="date" />
-              <Input label="Contract End Date" type="date" />
-              <Input label="Eligible Employees" type="number" placeholder="e.g., 500" hint="Number of employees covered" />
-              <Input label="Monthly Rate" type="number" placeholder="e.g., 5000" hint="USD per month" />
+              <Input label="Contract Start Date" name="contractStart" type="date" />
+              <Input label="Contract End Date" name="contractEnd" type="date" />
+              <Input label="Eligible Employees" name="eligibleEmployees" type="number" placeholder="e.g., 500" hint="Number of employees covered" />
+              <Input label="Monthly Rate" name="monthlyRate" type="number" placeholder="e.g., 5000" hint="USD per month" />
             </div>
           </CardContent>
         </Card>
@@ -159,7 +198,7 @@ export default function NewAccountPage() {
                 { id: 'reporting', label: 'Utilization Reporting', checked: true },
               ].map(service => (
                 <label key={service.id} className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                  <input type="checkbox" defaultChecked={service.checked} className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
+                  <input type="checkbox" name={`service_${service.id}`} defaultChecked={service.checked} className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
                   <span className="text-sm text-secondary-700 group-hover:text-secondary-900">{service.label}</span>
                 </label>
               ))}
@@ -174,11 +213,11 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Billing Contact" placeholder="Accounts Payable" />
-              <Input label="Billing Email" type="email" placeholder="ap@company.com" />
+              <Input label="Billing Contact" name="billingContact" placeholder="Accounts Payable" />
+              <Input label="Billing Email" name="billingEmail" type="email" placeholder="ap@company.com" />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Payment Terms</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="paymentTerms" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select payment terms</option>
                   <option value="net15">Net 15</option>
                   <option value="net30">Net 30</option>
@@ -188,7 +227,7 @@ export default function NewAccountPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Invoice Frequency</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select name="invoiceFrequency" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">Select frequency</option>
                   <option value="monthly">Monthly</option>
                   <option value="quarterly">Quarterly</option>

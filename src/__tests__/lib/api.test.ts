@@ -4,9 +4,8 @@ import { api, getErrorMessage, authApi } from '@/lib/api';
 describe('api module', () => {
   // ─── api instance configuration ───────────────────────
   describe('api instance', () => {
-    it('has a baseURL defined', () => {
-      expect(api.defaults.baseURL).toBeDefined();
-      expect(typeof api.defaults.baseURL).toBe('string');
+    it('uses relative URLs (no baseURL) to route through BFF proxy', () => {
+      expect(api.defaults.baseURL).toBeUndefined();
     });
 
     it('has Content-Type application/json header', () => {

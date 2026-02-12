@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/cn';
 
-const DEV_MODE = true;
+const DEV_MODE = false;
 
 const resetPasswordSchema = z
   .object({

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,38 +12,79 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
-import { cn } from '@/lib/cn';
-
-const services = [
-  { id: 'counseling', name: 'Counseling Services', sessions: 12, enabled: true },
-  { id: 'crisis', name: '24/7 Crisis Hotline', sessions: null, enabled: true },
-  { id: 'legal', name: 'Legal Consultations', sessions: 3, enabled: true },
-  { id: 'financial', name: 'Financial Consultations', sessions: 3, enabled: true },
-  { id: 'worklife', name: 'Work-Life Resources', sessions: null, enabled: true },
-  { id: 'manager', name: 'Manager Training', sessions: 4, enabled: false },
-  { id: 'webinars', name: 'Employee Webinars', sessions: null, enabled: true },
-  { id: 'substance', name: 'Substance Abuse Program', sessions: 6, enabled: false },
-];
-
-const eligibilityRules = [
-  { id: 'employee', label: 'Employees', enabled: true },
-  { id: 'spouse', label: 'Spouses/Partners', enabled: true },
-  { id: 'dependents', label: 'Dependents (18+)', enabled: true },
-  { id: 'minors', label: 'Minor Dependents', enabled: false },
-  { id: 'retirees', label: 'Retirees', enabled: false },
-];
+import { accountsService, Account, Contract, ProgramScope } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 export default function ProgramScopePage() {
+  const params = useParams();
+  const accountId = params.id as string;
+
   const [isEditing, setIsEditing] = useState(false);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [scopes, setScopes] = useState<ProgramScope[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [accountRes, contractsRes] = await Promise.all([
+          accountsService.getById(accountId),
+          accountsService.getContracts(accountId),
+        ]);
+        setAccount(accountRes.data.data);
+        setContracts(contractsRes.data.data);
+
+        // If there's an active contract, fetch its scopes
+        const firstContract = contractsRes.data.data[0];
+        if (firstContract) {
+          const scopesRes = await accountsService.getScopes(accountId, firstContract.id);
+          setScopes(scopesRes.data.data);
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [accountId]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const accountName = account?.name ?? 'Account';
+  const activeContract = contracts.length > 0 ? contracts[0] : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Program Scope"
-        description="Configure EAP program scope for Acme Corporation"
+        description={`Configure EAP program scope for ${accountName}`}
         breadcrumbs={[
           { label: 'Accounts', href: '/dashboard/accounts' },
-          { label: 'Acme Corporation', href: '/dashboard/accounts/acc-1' },
+          { label: accountName, href: `/dashboard/accounts/${accountId}` },
           { label: 'Program Scope' },
         ]}
         actions={
@@ -53,93 +95,76 @@ export default function ProgramScopePage() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Included Services */}
+        {/* Program Scopes from API */}
         <Card>
           <CardHeader>
-            <CardTitle>Included Services</CardTitle>
+            <CardTitle>Program Scopes</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {services.map(service => (
+              {scopes.length > 0 ? scopes.map(scope => (
                 <div
-                  key={service.id}
-                  className={cn(
-                    'flex items-center justify-between p-3 rounded-xl border-2 transition-all duration-200',
-                    service.enabled ? 'border-secondary-100 bg-white' : 'border-secondary-50 bg-secondary-50'
-                  )}
+                  key={scope.id}
+                  className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100 bg-white transition-all duration-200"
                 >
                   <div className="flex items-center gap-3">
-                    {isEditing ? (
-                      <input
-                        type="checkbox"
-                        defaultChecked={service.enabled}
-                        className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
-                      />
-                    ) : (
-                      <div className={cn(
-                        'w-2 h-2 rounded-full',
-                        service.enabled ? 'bg-success-500' : 'bg-secondary-300'
-                      )} />
-                    )}
-                    <span className={cn(
-                      'font-medium',
-                      service.enabled ? 'text-secondary-900' : 'text-secondary-400'
-                    )}>
-                      {service.name}
+                    <div className="w-2 h-2 rounded-full bg-success-500" />
+                    <span className="font-medium text-secondary-900">
+                      {scope.mode}
                     </span>
                   </div>
-                  {service.sessions && (
-                    <Badge variant={service.enabled ? 'secondary' : 'secondary'}>
-                      {service.sessions} sessions
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">
+                      {scope.sessionsIncluded} sessions
                     </Badge>
-                  )}
+                    {scope.ppuRate && (
+                      <Badge variant="info">
+                        ${scope.ppuRate}/session
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-              ))}
+              )) : (
+                <p className="text-secondary-500 text-center py-4">No scopes configured for this contract.</p>
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Eligibility Rules */}
+        {/* Contract Info */}
         <Card>
           <CardHeader>
-            <CardTitle>Eligibility Rules</CardTitle>
+            <CardTitle>Active Contract</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {eligibilityRules.map(rule => (
-                <div
-                  key={rule.id}
-                  className={cn(
-                    'flex items-center justify-between p-3 rounded-xl border-2 transition-all duration-200',
-                    rule.enabled ? 'border-secondary-100 bg-white' : 'border-secondary-50 bg-secondary-50'
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    {isEditing ? (
-                      <input
-                        type="checkbox"
-                        defaultChecked={rule.enabled}
-                        className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
-                      />
-                    ) : (
-                      <div className={cn(
-                        'w-2 h-2 rounded-full',
-                        rule.enabled ? 'bg-success-500' : 'bg-secondary-300'
-                      )} />
-                    )}
-                    <span className={cn(
-                      'font-medium',
-                      rule.enabled ? 'text-secondary-900' : 'text-secondary-400'
-                    )}>
-                      {rule.label}
-                    </span>
-                  </div>
-                  <Badge variant={rule.enabled ? 'success' : 'secondary'}>
-                    {rule.enabled ? 'Eligible' : 'Not Eligible'}
-                  </Badge>
+            {activeContract ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-secondary-500">Contract Number</p>
+                  <p className="font-medium text-secondary-900 font-mono">{activeContract.contractNumber}</p>
                 </div>
-              ))}
-            </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Program Type</p>
+                  <p className="font-medium text-secondary-900">{activeContract.programType}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Session Limit</p>
+                  <p className="font-medium text-secondary-900">{activeContract.sessionLimit}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Sessions Used</p>
+                  <p className="font-medium text-secondary-900">{activeContract.sessionsUsed} / {activeContract.sessionLimit}</p>
+                  <div className="mt-2 h-2 bg-secondary-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary-500 rounded-full"
+                      style={{ width: `${activeContract.sessionLimit > 0 ? (activeContract.sessionsUsed / activeContract.sessionLimit) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary-500 text-center py-4">No active contract found.</p>
+            )}
           </CardContent>
         </Card>
 
@@ -153,9 +178,9 @@ export default function ProgramScopePage() {
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Sessions per Issue</label>
                 {isEditing ? (
-                  <Input type="number" defaultValue="12" />
+                  <Input type="number" defaultValue={String(activeContract?.sessionLimit ?? 12)} />
                 ) : (
-                  <p className="text-lg font-bold text-secondary-900">12 sessions</p>
+                  <p className="text-lg font-bold text-secondary-900">{activeContract?.sessionLimit ?? 12} sessions</p>
                 )}
               </div>
               <div>

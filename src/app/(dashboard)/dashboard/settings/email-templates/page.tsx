@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -11,81 +11,8 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
-
-const emailTemplates = [
-  {
-    id: 'TPL-001',
-    name: 'Welcome Email',
-    category: 'Onboarding',
-    subject: 'Welcome to Your Employee Assistance Program',
-    status: 'active',
-    lastEdited: 'Jan 15, 2025',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-002',
-    name: 'Appointment Confirmation',
-    category: 'Scheduling',
-    subject: 'Your Appointment is Confirmed',
-    status: 'active',
-    lastEdited: 'Jan 20, 2025',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-003',
-    name: 'Appointment Reminder',
-    category: 'Scheduling',
-    subject: 'Reminder: Your Appointment Tomorrow',
-    status: 'active',
-    lastEdited: 'Jan 18, 2025',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-004',
-    name: 'Session Follow-up',
-    category: 'Care',
-    subject: 'How Are You Feeling?',
-    status: 'active',
-    lastEdited: 'Jan 12, 2025',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-005',
-    name: 'Satisfaction Survey',
-    category: 'Feedback',
-    subject: 'We Value Your Feedback',
-    status: 'active',
-    lastEdited: 'Jan 10, 2025',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-006',
-    name: 'Password Reset',
-    category: 'Security',
-    subject: 'Reset Your Password',
-    status: 'active',
-    lastEdited: 'Dec 20, 2024',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-007',
-    name: 'Account Activation',
-    category: 'Onboarding',
-    subject: 'Activate Your EAP Account',
-    status: 'active',
-    lastEdited: 'Dec 15, 2024',
-    editedBy: 'Admin',
-  },
-  {
-    id: 'TPL-008',
-    name: 'Crisis Resources',
-    category: 'Care',
-    subject: 'Important Resources for You',
-    status: 'draft',
-    lastEdited: 'Jan 25, 2025',
-    editedBy: 'Admin',
-  },
-];
+import { emailTemplatesService, EmailTemplate } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const categoryConfig: Record<string, { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }> = {
   Onboarding: { variant: 'default' },
@@ -98,12 +25,53 @@ const categoryConfig: Record<string, { variant: 'default' | 'success' | 'warning
 export default function EmailTemplatesPage() {
   const [filter, setFilter] = useState('all');
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const categories = ['all', ...new Set(emailTemplates.map(t => t.category))];
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await emailTemplatesService.list();
+        setEmailTemplates(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const categories = ['all', ...new Set(emailTemplates.map(t => t.type))];
 
   const filteredTemplates = filter === 'all'
     ? emailTemplates
-    : emailTemplates.filter(t => t.category === filter);
+    : emailTemplates.filter(t => t.type === filter);
 
   return (
     <div className="space-y-6">
@@ -132,15 +100,15 @@ export default function EmailTemplatesPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">{emailTemplates.filter(t => t.status === 'active').length}</p>
+          <p className="text-2xl font-bold text-success-600">{emailTemplates.filter(t => t.isActive).length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Drafts</p>
-          <p className="text-2xl font-bold text-warning-600">{emailTemplates.filter(t => t.status === 'draft').length}</p>
+          <p className="text-sm text-secondary-500">Inactive</p>
+          <p className="text-2xl font-bold text-warning-600">{emailTemplates.filter(t => !t.isActive).length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Categories</p>
-          <p className="text-2xl font-bold text-secondary-900">{new Set(emailTemplates.map(t => t.category)).size}</p>
+          <p className="text-sm text-secondary-500">Types</p>
+          <p className="text-2xl font-bold text-secondary-900">{new Set(emailTemplates.map(t => t.type)).size}</p>
         </Card>
       </div>
 
@@ -169,7 +137,7 @@ export default function EmailTemplatesPage() {
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
             {filteredTemplates.map(template => {
-              const category = categoryConfig[template.category] || { variant: 'secondary' as const };
+              const category = categoryConfig[template.type] || { variant: 'secondary' as const };
               return (
                 <div
                   key={template.id}
@@ -181,15 +149,15 @@ export default function EmailTemplatesPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <Badge variant={category.variant}>{template.category}</Badge>
-                        {template.status === 'draft' && (
-                          <Badge variant="warning">Draft</Badge>
+                        <Badge variant={category.variant}>{template.type}</Badge>
+                        {!template.isActive && (
+                          <Badge variant="warning">Inactive</Badge>
                         )}
                       </div>
                       <p className="font-medium text-secondary-900">{template.name}</p>
                       <p className="text-sm text-secondary-500 mt-1">Subject: {template.subject}</p>
                       <p className="text-xs text-secondary-400 mt-2">
-                        Last edited: {template.lastEdited} by {template.editedBy}
+                        Last edited: {new Date(template.updatedAt).toLocaleDateString()}
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -212,7 +180,16 @@ export default function EmailTemplatesPage() {
         <CardContent>
           <p className="text-sm text-secondary-500 mb-4">Use these variables in your templates. They will be replaced with actual values when emails are sent.</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
+            {Array.from(new Set(emailTemplates.flatMap(t => t.variables))).length > 0
+              ? Array.from(new Set(emailTemplates.flatMap(t => t.variables))).map(variable => (
+              <code
+                key={variable}
+                className="px-3 py-2 bg-secondary-100 rounded-lg text-sm text-secondary-700 font-mono"
+              >
+                {`{{${variable}}}`}
+              </code>
+            ))
+              : [
               '{{user.firstName}}',
               '{{user.lastName}}',
               '{{user.email}}',

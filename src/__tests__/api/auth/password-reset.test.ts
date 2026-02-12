@@ -26,7 +26,7 @@ describe('POST /api/auth/password-reset', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'Password reset successfully' }),
+      text: async () => JSON.stringify({ message: 'Password reset successfully' }),
     });
 
     const request = createResetRequest({
@@ -44,7 +44,7 @@ describe('POST /api/auth/password-reset', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: async () => ({ message: 'Invalid or expired token' }),
+      text: async () => JSON.stringify({ message: 'Invalid or expired token' }),
     });
 
     const request = createResetRequest({
@@ -76,7 +76,7 @@ describe('POST /api/auth/password-reset', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'OK' }),
+      text: async () => JSON.stringify({ message: 'OK' }),
     });
 
     const request = createResetRequest({

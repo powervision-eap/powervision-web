@@ -1,21 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
-interface OtpVerifyResponse {
-  accessToken?: string;
-  refreshToken?: string;
-  user?: {
-    id: string;
-    email: string;
-    role: string;
+interface BackendOtpResponse {
+  data?: {
+    accessToken: string;
+    refreshToken: string;
+    user: Record<string, unknown>;
   };
   message?: string;
 }
 
 /**
  * POST /api/auth/otp/verify
- * BFF proxy to verify OTP code
+ * BFF proxy to verify OTP code.
+ * Backend returns { data: { accessToken, refreshToken, user } }.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -29,17 +28,24 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = (await response.json()) as OtpVerifyResponse;
+    const text = await response.text();
+    const data = JSON.parse(text) as BackendOtpResponse;
 
     if (!response.ok) {
-      return NextResponse.json(data, { status: response.status });
+      return NextResponse.json(
+        { message: data.message || 'OTP verification failed' },
+        { status: response.status }
+      );
     }
 
-    const res = NextResponse.json(data);
+    const accessToken = data.data?.accessToken;
+    const refreshToken = data.data?.refreshToken;
+    const user = data.data?.user;
 
-    // Set auth cookies after successful OTP verification
-    if (data.accessToken) {
-      res.cookies.set('auth-token', data.accessToken, {
+    const res = NextResponse.json({ data: { user } });
+
+    if (accessToken) {
+      res.cookies.set('auth-token', accessToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -48,8 +54,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (data.refreshToken) {
-      res.cookies.set('refresh-token', data.refreshToken, {
+    if (refreshToken) {
+      res.cookies.set('refresh-token', refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',

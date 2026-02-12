@@ -50,8 +50,10 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await authApi.login(email, password);
+          const responseData = response.data;
 
-          if (response.data.requiresOtp) {
+          // Check if OTP is required
+          if (responseData.requiresOtp) {
             set({
               isLoading: false,
               pendingEmail: email,
@@ -60,7 +62,17 @@ export const useAuthStore = create<AuthState>()(
             return true;
           }
 
-          // If no OTP required (shouldn't happen in production)
+          // MFA disabled — backend returns tokens + user directly
+          if (responseData.data?.user) {
+            set({
+              isLoading: false,
+              user: responseData.data.user,
+              isAuthenticated: true,
+              lastActivity: Date.now(),
+            });
+            return true;
+          }
+
           set({ isLoading: false });
           return true;
         } catch (error) {
@@ -86,7 +98,7 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             isLoading: false,
-            user: response.data.user,
+            user: response.data.data.user,
             isAuthenticated: true,
             pendingEmail: null,
             otpRequired: false,
@@ -196,7 +208,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authApi.getMe();
           set({
-            user: response.data.user,
+            user: response.data.data,
             isAuthenticated: true,
             isLoading: false,
             lastActivity: Date.now(),

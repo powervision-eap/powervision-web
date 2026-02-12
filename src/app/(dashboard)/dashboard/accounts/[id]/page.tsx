@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -14,66 +15,9 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-
-// Mock account data
-const accountData = {
-  id: 'ACC-001',
-  name: 'Acme Corporation',
-  dba: null,
-  industry: 'Technology',
-  website: 'https://acme.com',
-  taxId: '12-3456789',
-  status: 'active',
-  createdAt: 'Jan 1, 2023',
-  address: {
-    street: '123 Business Ave, Suite 100',
-    city: 'New York',
-    state: 'NY',
-    zip: '10001',
-    country: 'United States',
-  },
-  primaryContact: {
-    name: 'Jane Smith',
-    title: 'HR Director',
-    email: 'jane.smith@acme.com',
-    phone: '(555) 123-4567',
-  },
-  contract: {
-    type: 'Per Employee Per Month (PEPM)',
-    plan: 'Enhanced - 12 Sessions',
-    startDate: 'Jan 1, 2024',
-    endDate: 'Dec 31, 2024',
-    eligibleEmployees: 500,
-    monthlyRate: 5000,
-    paymentTerms: 'Net 30',
-    invoiceFrequency: 'Monthly',
-  },
-  services: [
-    { name: 'Counseling Services', included: true },
-    { name: '24/7 Crisis Hotline', included: true },
-    { name: 'Legal Consultations', included: true },
-    { name: 'Financial Consultations', included: true },
-    { name: 'Work-Life Resources', included: true },
-    { name: 'Manager Training', included: false },
-    { name: 'Employee Webinars', included: true },
-    { name: 'Utilization Reporting', included: true },
-  ],
-  billing: {
-    contact: 'Accounts Payable',
-    email: 'ap@acme.com',
-  },
-  stats: {
-    totalEmployees: 487,
-    activeCases: 12,
-    sessionsThisMonth: 34,
-    utilizationRate: '6.8%',
-  },
-  recentCases: [
-    { id: 'CASE-001', employee: 'John Doe', type: 'Counseling', status: 'active', createdAt: 'Jan 15, 2024' },
-    { id: 'CASE-002', employee: 'Mary Johnson', type: 'Financial', status: 'active', createdAt: 'Jan 12, 2024' },
-    { id: 'CASE-003', employee: 'Bob Wilson', type: 'Legal', status: 'closed', createdAt: 'Jan 8, 2024' },
-  ],
-};
+import { accountsService, Account, Contract, AccountPoc } from '@/lib/services';
+import { casesService, Case } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
@@ -82,17 +26,50 @@ const statusConfig = {
   expired: { label: 'Expired', variant: 'secondary' as const },
 };
 
-const caseStatusConfig = {
-  active: { label: 'Active', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  closed: { label: 'Closed', variant: 'secondary' as const },
+const caseStatusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+  open: { label: 'Open', variant: 'success' },
+  in_progress: { label: 'In Progress', variant: 'info' },
+  closed: { label: 'Closed', variant: 'secondary' },
+  cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
 type TabType = 'overview' | 'employees' | 'cases' | 'billing' | 'reports';
 
 export default function AccountDetailPage() {
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const params = useParams();
+  const accountId = params.id as string;
   const { addToast } = useToast();
+
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [account, setAccount] = useState<Account | null>(null);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [pocs, setPocs] = useState<AccountPoc[]>([]);
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [accountRes, contractsRes, pocsRes, casesRes] = await Promise.all([
+          accountsService.getById(accountId),
+          accountsService.getContracts(accountId),
+          accountsService.getPocs(accountId),
+          casesService.getByAccount(accountId, { limit: 5 }),
+        ]);
+        setAccount(accountRes.data.data);
+        setContracts(contractsRes.data.data);
+        setPocs(pocsRes.data.data);
+        setCases(casesRes.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [accountId]);
 
   const handleEditAccount = () => {
     addToast({
@@ -110,7 +87,35 @@ export default function AccountDetailPage() {
     });
   };
 
-  const status = statusConfig[accountData.status as keyof typeof statusConfig];
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error || !account) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error || 'Account not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const status = account.isActive
+    ? statusConfig.active
+    : statusConfig.expired;
+
+  const activeContract = contracts.length > 0 ? contracts[0] : null;
+  const primaryPoc = pocs.length > 0 ? pocs[0] : null;
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -123,11 +128,11 @@ export default function AccountDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={accountData.name}
-        description={`${accountData.industry} - ${accountData.stats.totalEmployees} employees`}
+        title={account.name}
+        description={`${account.industry || 'N/A'} - ${account.headcount} employees`}
         breadcrumbs={[
           { label: 'Accounts', href: '/dashboard/accounts' },
-          { label: accountData.name },
+          { label: account.name },
         ]}
         actions={
           <div className="flex gap-3">
@@ -152,26 +157,30 @@ export default function AccountDetailPage() {
       {/* Status & Stats Bar */}
       <div className="flex flex-wrap items-center gap-4">
         <Badge variant={status.variant}>{status.label}</Badge>
-        <span className="text-sm text-secondary-500">Contract: {accountData.contract.startDate} - {accountData.contract.endDate}</span>
+        {activeContract && (
+          <span className="text-sm text-secondary-500">
+            Contract: {new Date(activeContract.startDate).toLocaleDateString()} - {new Date(activeContract.endDate).toLocaleDateString()}
+          </span>
+        )}
       </div>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Employees</p>
-          <p className="text-2xl font-bold text-secondary-900">{accountData.stats.totalEmployees}</p>
+          <p className="text-2xl font-bold text-secondary-900">{account.headcount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active Cases</p>
-          <p className="text-2xl font-bold text-primary-600">{accountData.stats.activeCases}</p>
+          <p className="text-2xl font-bold text-primary-600">{cases.filter(c => c.status === 'open' || c.status === 'in_progress').length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Sessions This Month</p>
-          <p className="text-2xl font-bold text-secondary-900">{accountData.stats.sessionsThisMonth}</p>
+          <p className="text-sm text-secondary-500">Contracts</p>
+          <p className="text-2xl font-bold text-secondary-900">{contracts.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Utilization Rate</p>
-          <p className="text-2xl font-bold text-success-600">{accountData.stats.utilizationRate}</p>
+          <p className="text-sm text-secondary-500">POCs</p>
+          <p className="text-2xl font-bold text-success-600">{pocs.length}</p>
         </Card>
       </div>
 
@@ -207,21 +216,19 @@ export default function AccountDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Company Name</p>
-                  <p className="font-medium text-secondary-900">{accountData.name}</p>
+                  <p className="font-medium text-secondary-900">{account.name}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Industry</p>
-                  <p className="text-secondary-900">{accountData.industry}</p>
+                  <p className="text-secondary-900">{account.industry || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Website</p>
-                  <a href={accountData.website} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
-                    {accountData.website}
-                  </a>
+                  <p className="text-sm text-secondary-500">Company Code</p>
+                  <p className="text-secondary-900 font-mono">{account.companyCode}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Tax ID</p>
-                  <p className="text-secondary-900">{accountData.taxId}</p>
+                  <p className="text-secondary-900">{account.tin || 'N/A'}</p>
                 </div>
               </div>
             </CardContent>
@@ -233,99 +240,104 @@ export default function AccountDetailPage() {
               <CardTitle className="text-base">Primary Contact (HR)</CardTitle>
             </CardHeader>
             <CardContent>
+              {primaryPoc ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-sm text-secondary-500">Name</p>
+                    <p className="font-medium text-secondary-900">{primaryPoc.firstName} {primaryPoc.lastName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Designation</p>
+                    <p className="text-secondary-900">{primaryPoc.designation || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Email</p>
+                    <p className="text-secondary-900">{primaryPoc.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Code</p>
+                    <p className="text-secondary-900 font-mono">{primaryPoc.code}</p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-secondary-500 text-center py-4">No POC assigned</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Account Details */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Account Details</CardTitle>
+            </CardHeader>
+            <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-secondary-500">Name</p>
-                  <p className="font-medium text-secondary-900">{accountData.primaryContact.name}</p>
+                  <p className="text-sm text-secondary-500">Created</p>
+                  <p className="text-secondary-900">{new Date(account.createdAt).toLocaleDateString()}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Title</p>
-                  <p className="text-secondary-900">{accountData.primaryContact.title}</p>
+                  <p className="text-sm text-secondary-500">Last Updated</p>
+                  <p className="text-secondary-900">{new Date(account.updatedAt).toLocaleDateString()}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{accountData.primaryContact.email}</p>
+                  <p className="text-sm text-secondary-500">VAT Status</p>
+                  <p className="text-secondary-900">{account.vatStatus || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Phone</p>
-                  <p className="text-secondary-900">{accountData.primaryContact.phone}</p>
+                  <p className="text-sm text-secondary-500">Headcount</p>
+                  <p className="text-secondary-900">{account.headcount}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Address */}
+          {/* Active Contract */}
+          {activeContract && (
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-base">Active Contract</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                  <div>
+                    <p className="text-sm text-secondary-500">Contract Number</p>
+                    <p className="font-medium text-secondary-900 font-mono">{activeContract.contractNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Program Type</p>
+                    <p className="font-medium text-secondary-900">{activeContract.programType}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Session Limit</p>
+                    <p className="font-medium text-secondary-900">{activeContract.sessionLimit}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Sessions Used</p>
+                    <p className="font-medium text-secondary-900">{activeContract.sessionsUsed}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-secondary-500">Period</p>
+                    <p className="font-medium text-secondary-900">
+                      {new Date(activeContract.startDate).toLocaleDateString()} - {new Date(activeContract.endDate).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Quick Links */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Address</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1 text-secondary-900">
-                <p>{accountData.address.street}</p>
-                <p>{accountData.address.city}, {accountData.address.state} {accountData.address.zip}</p>
-                <p>{accountData.address.country}</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Contract Details */}
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">Contract Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                <div>
-                  <p className="text-sm text-secondary-500">Contract Type</p>
-                  <p className="font-medium text-secondary-900">{accountData.contract.type}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">EAP Plan</p>
-                  <p className="font-medium text-secondary-900">{accountData.contract.plan}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Eligible Employees</p>
-                  <p className="font-medium text-secondary-900">{accountData.contract.eligibleEmployees}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Monthly Rate</p>
-                  <p className="font-medium text-secondary-900">${accountData.contract.monthlyRate.toLocaleString()}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Payment Terms</p>
-                  <p className="font-medium text-secondary-900">{accountData.contract.paymentTerms}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Invoice Frequency</p>
-                  <p className="font-medium text-secondary-900">{accountData.contract.invoiceFrequency}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Included Services */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Included Services</CardTitle>
+              <CardTitle className="text-base">Quick Links</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {accountData.services.map(service => (
-                  <div key={service.name} className="flex items-center gap-2">
-                    {service.included ? (
-                      <svg className="w-4 h-4 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4 text-secondary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    )}
-                    <span className={cn('text-sm', service.included ? 'text-secondary-700' : 'text-secondary-400')}>
-                      {service.name}
-                    </span>
-                  </div>
-                ))}
+                <TextLink href={`/dashboard/accounts/${accountId}/contracts`} variant="arrow" className="block">Contracts</TextLink>
+                <TextLink href={`/dashboard/accounts/${accountId}/pocs`} variant="arrow" className="block">Points of Contact</TextLink>
+                <TextLink href={`/dashboard/accounts/${accountId}/headcount`} variant="arrow" className="block">Headcount History</TextLink>
+                <TextLink href={`/dashboard/accounts/${accountId}/program-scope`} variant="arrow" className="block">Program Scope</TextLink>
               </div>
             </CardContent>
           </Card>
@@ -334,31 +346,33 @@ export default function AccountDetailPage() {
           <Card className="lg:col-span-3">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Recent Cases</CardTitle>
-              <TextLink href={`/dashboard/cases?account=${accountData.id}`} variant="arrow">View all</TextLink>
+              <TextLink href={`/dashboard/cases?account=${accountId}`} variant="arrow">View all</TextLink>
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-secondary-100">
-                {accountData.recentCases.map(caseItem => {
-                  const caseStatus = caseStatusConfig[caseItem.status as keyof typeof caseStatusConfig];
+                {cases.length > 0 ? cases.map(caseItem => {
+                  const caseStatus = caseStatusConfig[caseItem.status] ?? { label: caseItem.status, variant: 'secondary' as const };
                   return (
                     <div key={caseItem.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div>
                             <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-medium">
-                              {caseItem.id}
+                              {caseItem.caseNumber}
                             </TextLink>
-                            <p className="text-sm text-secondary-500">{caseItem.employee} - {caseItem.type}</p>
+                            <p className="text-sm text-secondary-500">{caseItem.summary}</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
-                          <p className="text-xs text-secondary-400 mt-1">{caseItem.createdAt}</p>
+                          <p className="text-xs text-secondary-400 mt-1">{new Date(caseItem.createdAt).toLocaleDateString()}</p>
                         </div>
                       </div>
                     </div>
                   );
-                })}
+                }) : (
+                  <p className="px-6 py-8 text-secondary-500 text-center">No cases found for this account.</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -368,7 +382,7 @@ export default function AccountDetailPage() {
       {activeTab === 'employees' && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Employees ({accountData.stats.totalEmployees})</CardTitle>
+            <CardTitle className="text-base">Employees ({account.headcount})</CardTitle>
             <div className="flex gap-3">
               <Button variant="outline" size="sm" onClick={handleExport}>Export</Button>
               <Button size="sm" asChild>
@@ -404,17 +418,21 @@ export default function AccountDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Billing Contact</CardTitle>
+              <CardTitle className="text-base">Billing Information</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-secondary-500">Contact</p>
-                  <p className="font-medium text-secondary-900">{accountData.billing.contact}</p>
+                  <p className="text-sm text-secondary-500">Company</p>
+                  <p className="font-medium text-secondary-900">{account.name}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{accountData.billing.email}</p>
+                  <p className="text-sm text-secondary-500">TIN</p>
+                  <p className="text-secondary-900">{account.tin || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">VAT Status</p>
+                  <p className="text-secondary-900">{account.vatStatus || 'N/A'}</p>
                 </div>
               </div>
             </CardContent>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -10,48 +11,21 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import api, { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
-const sessions = [
-  {
-    id: 'current',
-    device: 'MacBook Pro',
-    browser: 'Chrome 120',
-    location: 'New York, NY',
-    ip: '192.168.1.xxx',
-    lastActive: 'Now',
-    isCurrent: true,
-  },
-  {
-    id: 'session-2',
-    device: 'iPhone 15 Pro',
-    browser: 'Safari Mobile',
-    location: 'New York, NY',
-    ip: '192.168.1.xxx',
-    lastActive: '2 hours ago',
-    isCurrent: false,
-  },
-  {
-    id: 'session-3',
-    device: 'Windows PC',
-    browser: 'Firefox 121',
-    location: 'Boston, MA',
-    ip: '10.0.0.xxx',
-    lastActive: '1 day ago',
-    isCurrent: false,
-  },
-  {
-    id: 'session-4',
-    device: 'iPad Air',
-    browser: 'Safari',
-    location: 'New York, NY',
-    ip: '192.168.1.xxx',
-    lastActive: '3 days ago',
-    isCurrent: false,
-  },
-];
+interface ActiveSession {
+  id: string;
+  device: string;
+  browser: string;
+  location: string;
+  ip: string;
+  lastActive: string;
+  isCurrent: boolean;
+}
 
 function getDeviceIcon(device: string) {
-  if (device.toLowerCase().includes('iphone') || device.toLowerCase().includes('android')) {
+  if (device.toLowerCase().includes('iphone') || device.toLowerCase().includes('android') || device.toLowerCase().includes('mobile')) {
     return (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -73,6 +47,64 @@ function getDeviceIcon(device: string) {
 }
 
 export default function ActiveSessionsPage() {
+  const [sessions, setSessions] = useState<ActiveSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await api.get<{ data: ActiveSession[] }>('/api/v1/auth/sessions');
+        setSessions(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const handleSignOut = async (sessionId: string) => {
+    try {
+      await api.delete(`/api/v1/auth/sessions/${sessionId}`);
+      setSessions(prev => prev.filter(s => s.id !== sessionId));
+      addToast({ type: 'success', title: 'Session ended', message: 'The device has been signed out.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Failed to sign out', message: getErrorMessage(err) });
+    }
+  };
+
+  const handleSignOutAll = async () => {
+    try {
+      await api.delete('/api/v1/auth/sessions');
+      setSessions(prev => prev.filter(s => s.isCurrent));
+      addToast({ type: 'success', title: 'All devices signed out', message: 'All other sessions have been terminated.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Failed to sign out all', message: getErrorMessage(err) });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl">
       <PageHeader
@@ -84,7 +116,7 @@ export default function ActiveSessionsPage() {
           { label: 'Sessions' },
         ]}
         actions={
-          <Button variant="danger" size="sm">Sign Out All Devices</Button>
+          <Button variant="danger" size="sm" onClick={handleSignOutAll}>Sign Out All Devices</Button>
         }
       />
 
@@ -125,7 +157,7 @@ export default function ActiveSessionsPage() {
                   </div>
                 </div>
                 {!session.isCurrent && (
-                  <Button variant="outline" size="sm">Sign Out</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleSignOut(session.id)}>Sign Out</Button>
                 )}
               </div>
             ))}

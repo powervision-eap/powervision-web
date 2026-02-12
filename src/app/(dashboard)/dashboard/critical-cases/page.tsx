@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -13,65 +13,54 @@ import {
   TextLink,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { criticalCasesService, type CriticalCase, type CriticalCaseDashboard } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import type { PaginatedResponse } from '@/lib/api';
 
-const criticalCases = [
-  {
-    id: 'CC-001',
-    caseId: 'CASE-045',
-    employee: 'Anonymous',
-    account: 'Globex Industries',
-    riskLevel: 'imminent',
-    category: 'Suicidal Ideation',
-    reportedAt: 'Jan 29, 2024 2:30 PM',
-    reportedBy: 'Dr. Sarah Smith',
-    status: 'active',
-    lastAssessment: 'Jan 29, 2024 3:00 PM',
-    nextFollowUp: 'Jan 30, 2024 9:00 AM',
-  },
-  {
-    id: 'CC-002',
-    caseId: 'CASE-012',
-    employee: 'Tom Wilson',
-    account: 'Initech',
-    riskLevel: 'high',
-    category: 'Self-Harm',
-    reportedAt: 'Jan 28, 2024 11:00 AM',
-    reportedBy: 'Dr. Michael Johnson',
-    status: 'monitoring',
-    lastAssessment: 'Jan 28, 2024 4:00 PM',
-    nextFollowUp: 'Jan 31, 2024 10:00 AM',
-  },
-  {
-    id: 'CC-003',
-    caseId: 'CASE-089',
-    employee: 'Jane Smith',
-    account: 'Acme Corporation',
-    riskLevel: 'medium',
-    category: 'Domestic Violence',
-    reportedAt: 'Jan 25, 2024 9:15 AM',
-    reportedBy: 'Sarah Admin',
-    status: 'monitoring',
-    lastAssessment: 'Jan 27, 2024 2:00 PM',
-    nextFollowUp: 'Feb 1, 2024 11:00 AM',
-  },
-];
-
-const riskConfig = {
-  imminent: { label: 'Imminent', variant: 'danger' as const, color: 'bg-danger-500' },
-  high: { label: 'High', variant: 'danger' as const, color: 'bg-danger-400' },
-  medium: { label: 'Medium', variant: 'warning' as const, color: 'bg-warning-500' },
-  low: { label: 'Low', variant: 'info' as const, color: 'bg-info-500' },
+const riskConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'info' | 'secondary'; color: string }> = {
+  critical: { label: 'Critical', variant: 'danger', color: 'bg-danger-500' },
+  high: { label: 'High', variant: 'danger', color: 'bg-danger-400' },
+  medium: { label: 'Medium', variant: 'warning', color: 'bg-warning-500' },
+  low: { label: 'Low', variant: 'info', color: 'bg-info-500' },
 };
 
-const statusConfig = {
-  active: { label: 'Active Response', variant: 'danger' as const },
-  monitoring: { label: 'Monitoring', variant: 'warning' as const },
-  resolved: { label: 'Resolved', variant: 'success' as const },
+const statusConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'success' | 'info' }> = {
+  open: { label: 'Open', variant: 'danger' },
+  under_review: { label: 'Under Review', variant: 'warning' },
+  resolved: { label: 'Resolved', variant: 'success' },
+  escalated: { label: 'Escalated', variant: 'info' },
 };
 
 export default function CriticalCasesPage() {
   const [filter, setFilter] = useState('all');
+  const [criticalCases, setCriticalCases] = useState<CriticalCase[]>([]);
+  const [dashboard, setDashboard] = useState<CriticalCaseDashboard | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<CriticalCase>['meta'] | null>(null);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const [listResponse, dashboardResponse] = await Promise.all([
+          criticalCasesService.list({ page, limit: 10 }),
+          criticalCasesService.getDashboard(),
+        ]);
+        setCriticalCases(listResponse.data.data);
+        setMeta(listResponse.data.meta);
+        setDashboard(dashboardResponse.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page]);
 
   const handleTakeAction = (caseId: string) => {
     addToast({
@@ -84,6 +73,29 @@ export default function CriticalCasesPage() {
   const filteredCases = filter === 'all'
     ? criticalCases
     : criticalCases.filter(c => c.riskLevel === filter);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -106,15 +118,17 @@ export default function CriticalCasesPage() {
       />
 
       {/* Alert Banner */}
-      {criticalCases.some(c => c.riskLevel === 'imminent') && (
+      {criticalCases.some(c => c.riskLevel === 'critical') && (
         <div className="bg-danger-50 border-2 border-danger-200 rounded-2xl p-4">
           <div className="flex items-center gap-3">
             <svg className="w-6 h-6 text-danger-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <div>
-              <p className="font-medium text-danger-900">Imminent Risk Case Requires Attention</p>
-              <p className="text-sm text-danger-700">There is 1 case with imminent risk level that requires immediate action.</p>
+              <p className="font-medium text-danger-900">Critical Risk Case Requires Attention</p>
+              <p className="text-sm text-danger-700">
+                There {criticalCases.filter(c => c.riskLevel === 'critical').length === 1 ? 'is' : 'are'} {criticalCases.filter(c => c.riskLevel === 'critical').length} case(s) with critical risk level that require immediate action.
+              </p>
             </div>
           </div>
         </div>
@@ -123,26 +137,26 @@ export default function CriticalCasesPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md" className="border-l-4 border-l-danger-500">
-          <p className="text-sm text-secondary-500">Imminent Risk</p>
-          <p className="text-2xl font-bold text-danger-600">{criticalCases.filter(c => c.riskLevel === 'imminent').length}</p>
-        </Card>
-        <Card padding="md" className="border-l-4 border-l-danger-400">
-          <p className="text-sm text-secondary-500">High Risk</p>
-          <p className="text-2xl font-bold text-danger-500">{criticalCases.filter(c => c.riskLevel === 'high').length}</p>
+          <p className="text-sm text-secondary-500">Open</p>
+          <p className="text-2xl font-bold text-danger-600">{dashboard?.totalOpen ?? 0}</p>
         </Card>
         <Card padding="md" className="border-l-4 border-l-warning-500">
-          <p className="text-sm text-secondary-500">Medium Risk</p>
-          <p className="text-2xl font-bold text-warning-600">{criticalCases.filter(c => c.riskLevel === 'medium').length}</p>
+          <p className="text-sm text-secondary-500">Under Review</p>
+          <p className="text-2xl font-bold text-warning-600">{dashboard?.totalUnderReview ?? 0}</p>
+        </Card>
+        <Card padding="md" className="border-l-4 border-l-success-500">
+          <p className="text-sm text-secondary-500">Resolved</p>
+          <p className="text-2xl font-bold text-success-600">{dashboard?.totalResolved ?? 0}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Active</p>
-          <p className="text-2xl font-bold text-secondary-900">{criticalCases.length}</p>
+          <p className="text-2xl font-bold text-secondary-900">{meta?.total ?? criticalCases.length}</p>
         </Card>
       </div>
 
       {/* Filters */}
       <div className="flex gap-2">
-        {['all', 'imminent', 'high', 'medium', 'low'].map(f => (
+        {['all', 'critical', 'high', 'medium', 'low'].map(f => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -164,62 +178,81 @@ export default function CriticalCasesPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {filteredCases.map(critCase => {
-              const risk = riskConfig[critCase.riskLevel as keyof typeof riskConfig];
-              const status = statusConfig[critCase.status as keyof typeof statusConfig];
-              return (
-                <div key={critCase.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
-                  <div className="flex items-start gap-4">
-                    <div className={`w-3 h-3 rounded-full ${risk.color} mt-1.5 flex-shrink-0`} />
-                    <div className="flex-1">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="font-mono text-sm text-secondary-500">{critCase.id}</span>
-                            <Badge variant={risk.variant}>Risk: {risk.label}</Badge>
-                            <Badge variant={status.variant}>{status.label}</Badge>
+            {filteredCases.length === 0 ? (
+              <div className="p-6 text-center text-secondary-500">
+                No critical cases found for this filter.
+              </div>
+            ) : (
+              filteredCases.map(critCase => {
+                const risk = riskConfig[critCase.riskLevel] ?? riskConfig.low;
+                const status = statusConfig[critCase.status] ?? { label: critCase.status, variant: 'info' as const };
+                return (
+                  <div key={critCase.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+                    <div className="flex items-start gap-4">
+                      <div className={`w-3 h-3 rounded-full ${risk?.color} mt-1.5 flex-shrink-0`} />
+                      <div className="flex-1">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-mono text-sm text-secondary-500">{critCase.id.slice(0, 8)}</span>
+                              <Badge variant={risk?.variant}>Risk: {risk?.label}</Badge>
+                              <Badge variant={status.variant}>{status.label}</Badge>
+                            </div>
+                            <p className="font-medium text-secondary-900">{critCase.summary}</p>
+                            <p className="text-sm text-secondary-500">
+                              {critCase.description || 'No description provided'}
+                            </p>
+                            <TextLink href={`/dashboard/cases/${critCase.caseId}`} className="text-sm mt-1">
+                              View Case: {critCase.caseId.slice(0, 8)}
+                            </TextLink>
                           </div>
-                          <p className="font-medium text-secondary-900">{critCase.employee}</p>
-                          <p className="text-sm text-secondary-500">
-                            {critCase.account} • {critCase.category}
-                          </p>
-                          <TextLink href={`/dashboard/cases/${critCase.caseId}`} className="text-sm mt-1">
-                            View Case: {critCase.caseId}
-                          </TextLink>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/dashboard/critical-cases/${critCase.id}/assess`}>Assess</Link>
-                          </Button>
-                          {critCase.riskLevel === 'imminent' && (
-                            <Button size="sm" variant="danger" onClick={() => handleTakeAction(critCase.id)}>
-                              Take Action
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/dashboard/critical-cases/${critCase.id}/assess`}>Assess</Link>
                             </Button>
-                          )}
+                            {critCase.riskLevel === 'critical' && (
+                              <Button size="sm" variant="danger" onClick={() => handleTakeAction(critCase.id)}>
+                                Take Action
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-6 mt-4 pt-4 border-t border-secondary-100 text-sm">
-                        <div>
-                          <span className="text-secondary-500">Reported: </span>
-                          <span className="text-secondary-700">{critCase.reportedAt}</span>
-                        </div>
-                        <div>
-                          <span className="text-secondary-500">By: </span>
-                          <span className="text-secondary-700">{critCase.reportedBy}</span>
-                        </div>
-                        <div>
-                          <span className="text-secondary-500">Next Follow-up: </span>
-                          <span className="text-primary-600 font-medium">{critCase.nextFollowUp}</span>
+                        <div className="flex items-center gap-6 mt-4 pt-4 border-t border-secondary-100 text-sm">
+                          <div>
+                            <span className="text-secondary-500">Reported: </span>
+                            <span className="text-secondary-700">{new Date(critCase.createdAt).toLocaleString()}</span>
+                          </div>
+                          <div>
+                            <span className="text-secondary-500">By: </span>
+                            <span className="text-secondary-700">{critCase.flaggedById}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-secondary-500">
+            Page {meta.page} of {meta.totalPages}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

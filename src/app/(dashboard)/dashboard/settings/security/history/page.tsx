@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -10,17 +11,23 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import api, { getErrorMessage } from '@/lib/api';
 
-const loginHistory = [
-  { id: 1, action: 'Successful login', device: 'Chrome on MacBook Pro', location: 'New York, NY', ip: '192.168.1.xxx', timestamp: 'Today at 9:15 AM', status: 'success' },
-  { id: 2, action: 'Successful login', device: 'Safari on iPhone', location: 'New York, NY', ip: '192.168.1.xxx', timestamp: 'Yesterday at 6:42 PM', status: 'success' },
-  { id: 3, action: 'Password changed', device: 'Chrome on MacBook Pro', location: 'New York, NY', ip: '192.168.1.xxx', timestamp: 'Jan 25, 2024 at 2:30 PM', status: 'success' },
-  { id: 4, action: 'Failed login attempt', device: 'Unknown', location: 'Unknown', ip: '45.xxx.xxx.xxx', timestamp: 'Jan 24, 2024 at 11:15 PM', status: 'failed' },
-  { id: 5, action: 'Successful login', device: 'Firefox on Windows PC', location: 'Boston, MA', ip: '10.0.0.xxx', timestamp: 'Jan 24, 2024 at 3:20 PM', status: 'success' },
-  { id: 6, action: '2FA enabled', device: 'Chrome on MacBook Pro', location: 'New York, NY', ip: '192.168.1.xxx', timestamp: 'Jan 20, 2024 at 10:00 AM', status: 'success' },
-  { id: 7, action: 'Session expired', device: 'Safari on iPad', location: 'New York, NY', ip: '192.168.1.xxx', timestamp: 'Jan 18, 2024 at 5:00 PM', status: 'info' },
-  { id: 8, action: 'Failed login attempt', device: 'Unknown', location: 'Unknown', ip: '123.xxx.xxx.xxx', timestamp: 'Jan 15, 2024 at 8:30 AM', status: 'failed' },
-];
+interface LoginEvent {
+  id: string | number;
+  action: string;
+  device: string;
+  location: string;
+  ip: string;
+  timestamp: string;
+  status: 'success' | 'failed' | 'info';
+}
+
+interface LoginHistorySummary {
+  totalLogins: number;
+  failedAttempts: number;
+  uniqueLocations: number;
+}
 
 const statusConfig = {
   success: { variant: 'success' as const, icon: '✓' },
@@ -29,6 +36,67 @@ const statusConfig = {
 };
 
 export default function LoginHistoryPage() {
+  const [loginHistory, setLoginHistory] = useState<LoginEvent[]>([]);
+  const [summary, setSummary] = useState<LoginHistorySummary>({ totalLogins: 0, failedAttempts: 0, uniqueLocations: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await api.get<{ data: LoginEvent[]; meta?: { total: number; hasNext: boolean }; summary?: LoginHistorySummary }>('/api/v1/auth/login-history', { params: { page, limit: 20 } });
+        if (page === 1) {
+          setLoginHistory(response.data.data);
+        } else {
+          setLoginHistory(prev => [...prev, ...response.data.data]);
+        }
+        if (response.data.summary) {
+          setSummary(response.data.summary);
+        } else {
+          // Derive summary from data
+          const events = page === 1 ? response.data.data : loginHistory;
+          setSummary({
+            totalLogins: events.filter(e => e.status === 'success').length,
+            failedAttempts: events.filter(e => e.status === 'failed').length,
+            uniqueLocations: new Set(events.map(e => e.location).filter(l => l !== 'Unknown')).size,
+          });
+        }
+        setHasMore(response.data.meta?.hasNext ?? false);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [page]);
+
+  if (isLoading && loginHistory.length === 0) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-24 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl">
       <PageHeader
@@ -48,17 +116,17 @@ export default function LoginHistoryPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Logins</p>
-          <p className="text-2xl font-bold text-secondary-900 mt-1">42</p>
+          <p className="text-2xl font-bold text-secondary-900 mt-1">{summary.totalLogins}</p>
           <p className="text-xs text-secondary-400 mt-1">Last 30 days</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Failed Attempts</p>
-          <p className="text-2xl font-bold text-danger-600 mt-1">2</p>
+          <p className="text-2xl font-bold text-danger-600 mt-1">{summary.failedAttempts}</p>
           <p className="text-xs text-secondary-400 mt-1">Last 30 days</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Unique Locations</p>
-          <p className="text-2xl font-bold text-secondary-900 mt-1">3</p>
+          <p className="text-2xl font-bold text-secondary-900 mt-1">{summary.uniqueLocations}</p>
           <p className="text-xs text-secondary-400 mt-1">Last 30 days</p>
         </Card>
       </div>
@@ -71,7 +139,7 @@ export default function LoginHistoryPage() {
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
             {loginHistory.map((event) => {
-              const status = statusConfig[event.status as keyof typeof statusConfig];
+              const status = statusConfig[event.status];
               return (
                 <div
                   key={event.id}
@@ -110,9 +178,13 @@ export default function LoginHistoryPage() {
             })}
           </div>
         </CardContent>
-        <div className="px-6 py-4 border-t-2 border-secondary-100 bg-secondary-50/30 text-center">
-          <Button variant="ghost" size="sm">Load More</Button>
-        </div>
+        {hasMore && (
+          <div className="px-6 py-4 border-t-2 border-secondary-100 bg-secondary-50/30 text-center">
+            <Button variant="ghost" size="sm" onClick={() => setPage(p => p + 1)} disabled={isLoading}>
+              {isLoading ? 'Loading...' : 'Load More'}
+            </Button>
+          </div>
+        )}
       </Card>
     </div>
   );

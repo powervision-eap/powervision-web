@@ -6,6 +6,11 @@ const nextConfig = {
   // Strict mode for better development
   reactStrictMode: true,
 
+  // Lint only source directories during build (exclude tests)
+  eslint: {
+    dirs: ['src/app', 'src/components', 'src/hooks', 'src/lib', 'src/stores', 'src/types', 'src/styles'],
+  },
+
   // Image optimization
   images: {
     remotePatterns: [

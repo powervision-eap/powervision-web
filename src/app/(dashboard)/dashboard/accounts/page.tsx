@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -21,69 +22,8 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-
-// Mock data
-const stats = [
-  {
-    label: 'Total Accounts',
-    value: 48,
-    change: '+3',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-      </svg>
-    ),
-    color: 'primary',
-  },
-  {
-    label: 'Active Contracts',
-    value: 45,
-    change: '+2',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'success',
-  },
-  {
-    label: 'Employees Covered',
-    value: '12.4K',
-    change: '+850',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    ),
-    color: 'info',
-  },
-  {
-    label: 'Utilization Rate',
-    value: '7.8%',
-    change: '+0.4%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-      </svg>
-    ),
-    color: 'warning',
-  },
-];
-
-const accounts = [
-  { id: 'ACC-001', name: 'Acme Corporation', contractType: 'Enterprise', employees: 2500, status: 'active', utilization: '8.2%', renewalDate: '2025-06-15', activeCases: 12 },
-  { id: 'ACC-002', name: 'Tech Solutions Inc', contractType: 'Enterprise', employees: 1800, status: 'active', utilization: '9.1%', renewalDate: '2025-03-01', activeCases: 8 },
-  { id: 'ACC-003', name: 'Global Industries', contractType: 'Standard', employees: 850, status: 'active', utilization: '6.5%', renewalDate: '2025-08-20', activeCases: 5 },
-  { id: 'ACC-004', name: 'StartUp Inc', contractType: 'Small Business', employees: 125, status: 'pending', utilization: '4.0%', renewalDate: '2025-01-30', activeCases: 2 },
-  { id: 'ACC-005', name: 'Healthcare Plus', contractType: 'Enterprise', employees: 3200, status: 'active', utilization: '11.2%', renewalDate: '2025-09-10', activeCases: 18 },
-  { id: 'ACC-006', name: 'Manufacturing Corp', contractType: 'Standard', employees: 650, status: 'active', utilization: '7.8%', renewalDate: '2025-04-15', activeCases: 4 },
-  { id: 'ACC-007', name: 'Retail Group LLC', contractType: 'Enterprise', employees: 4500, status: 'active', utilization: '5.2%', renewalDate: '2025-11-30', activeCases: 15 },
-  { id: 'ACC-008', name: 'Finance Partners', contractType: 'Standard', employees: 420, status: 'expiring', utilization: '8.9%', renewalDate: '2024-02-15', activeCases: 3 },
-];
+import { accountsService, Account } from '@/lib/services';
+import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
@@ -99,14 +39,30 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
   inactive: 'secondary',
 };
 
-const contractColors: Record<string, 'info' | 'warning' | 'secondary'> = {
-  Enterprise: 'info',
-  Standard: 'secondary',
-  'Small Business': 'warning',
-};
-
 export default function AccountsPage() {
   const { addToast } = useToast();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<Account>['meta'] | null>(null);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await accountsService.list({ page, limit: 10, search: search || undefined });
+        setAccounts(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page, search]);
 
   const handleExport = () => {
     addToast({
@@ -115,6 +71,84 @@ export default function AccountsPage() {
       message: 'Accounts data is being exported to CSV.',
     });
   };
+
+  const totalAccounts = meta?.total ?? 0;
+  const activeAccounts = accounts.filter(a => a.isActive).length;
+  const totalEmployees = accounts.reduce((sum, a) => sum + (a.headcount || 0), 0);
+
+  const stats = [
+    {
+      label: 'Total Accounts',
+      value: totalAccounts,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+      ),
+      color: 'primary',
+    },
+    {
+      label: 'Active Accounts',
+      value: activeAccounts,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Employees Covered',
+      value: totalEmployees.toLocaleString(),
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Current Page',
+      value: `${page}/${meta?.totalPages ?? 1}`,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      ),
+      color: 'warning',
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -152,12 +186,14 @@ export default function AccountsPage() {
                 <div>
                   <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
                   <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
-                  <p className={cn(
-                    'mt-1 text-sm font-semibold',
-                    stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
-                  )}>
-                    {stat.change}
-                  </p>
+                  {stat.change && (
+                    <p className={cn(
+                      'mt-1 text-sm font-semibold',
+                      stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
+                    )}>
+                      {stat.change}
+                    </p>
+                  )}
                 </div>
                 <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
                   {stat.icon}
@@ -174,6 +210,8 @@ export default function AccountsPage() {
           <div className="flex-1">
             <Input
               placeholder="Search accounts..."
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               icon={
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -188,18 +226,17 @@ export default function AccountsPage() {
       <Card>
         <CardHeader>
           <CardTitle>All Accounts</CardTitle>
-          <span className="text-sm text-secondary-500">{accounts.length} accounts</span>
+          <span className="text-sm text-secondary-500">{meta?.total ?? 0} accounts</span>
         </CardHeader>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Company</TableHead>
-              <TableHead>Contract Type</TableHead>
+              <TableHead>Industry</TableHead>
               <TableHead>Employees</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Utilization</TableHead>
-              <TableHead>Active Cases</TableHead>
-              <TableHead>Renewal Date</TableHead>
+              <TableHead>Company Code</TableHead>
+              <TableHead>Created</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -215,31 +252,19 @@ export default function AccountsPage() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={contractColors[account.contractType]} size="sm">
-                    {account.contractType}
+                  <Badge variant="info" size="sm">
+                    {account.industry || 'N/A'}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-medium">{account.employees.toLocaleString()}</TableCell>
+                <TableCell className="font-medium">{account.headcount?.toLocaleString() ?? 0}</TableCell>
                 <TableCell>
-                  <Badge variant={statusColors[account.status]} size="sm" dot>
-                    {account.status}
+                  <Badge variant={account.isActive ? statusColors.active : statusColors.inactive} size="sm" dot>
+                    {account.isActive ? 'active' : 'inactive'}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-medium">{account.utilization}</TableCell>
-                <TableCell>
-                  {account.activeCases > 0 ? (
-                    <TextLink href={`/dashboard/cases?account=${account.id}`}>
-                      {account.activeCases}
-                    </TextLink>
-                  ) : (
-                    <span className="text-secondary-400">0</span>
-                  )}
-                </TableCell>
-                <TableCell className={cn(
-                  'text-sm',
-                  account.status === 'expiring' ? 'text-danger-600 font-semibold' : 'text-secondary-500'
-                )}>
-                  {account.renewalDate}
+                <TableCell className="font-mono text-sm text-secondary-500">{account.companyCode}</TableCell>
+                <TableCell className="text-sm text-secondary-500">
+                  {new Date(account.createdAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
@@ -259,6 +284,33 @@ export default function AccountsPage() {
             ))}
           </TableBody>
         </Table>
+
+        {/* Pagination */}
+        {meta && meta.totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t-2 border-secondary-100">
+            <p className="text-sm text-secondary-500">
+              Showing {((page - 1) * (meta.limit)) + 1} to {Math.min(page * meta.limit, meta.total)} of {meta.total}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!meta.hasPrev}
+                onClick={() => setPage(p => p - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!meta.hasNext}
+                onClick={() => setPage(p => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

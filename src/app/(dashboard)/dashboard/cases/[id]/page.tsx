@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -14,79 +15,57 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
+import { casesService, type Case, type CaseNote } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
-// Mock case data
-const caseData = {
-  id: 'CASE-001',
-  status: 'active',
-  priority: 'high',
-  createdAt: 'Jan 15, 2024',
-  updatedAt: 'Jan 28, 2024',
-  employee: {
-    id: 'emp-1',
-    name: 'John Doe',
-    email: 'john.doe@acme.com',
-    phone: '(555) 123-4567',
-    department: 'Engineering',
-  },
-  account: {
-    id: 'acc-1',
-    name: 'Acme Corporation',
-    plan: 'Enhanced - 12 Sessions',
-  },
-  caseDetails: {
-    type: 'Counseling',
-    referralSource: 'Self-Referral',
-    presentingIssue: 'Work-related stress and anxiety affecting productivity and work-life balance.',
-    sessionsAuthorized: 12,
-    sessionsUsed: 3,
-    preferredLanguage: 'English',
-  },
-  provider: {
-    id: 'prov-1',
-    name: 'Dr. Sarah Smith',
-    specialty: 'Counseling',
-    email: 'sarah.smith@provider.com',
-    phone: '(555) 987-6543',
-  },
-  sessions: [
-    { id: 1, date: 'Jan 18, 2024', time: '10:00 AM', type: 'Video', status: 'completed', notes: 'Initial assessment completed' },
-    { id: 2, date: 'Jan 22, 2024', time: '10:00 AM', type: 'Video', status: 'completed', notes: 'Follow-up session' },
-    { id: 3, date: 'Jan 26, 2024', time: '2:00 PM', type: 'Video', status: 'completed', notes: 'Progress review' },
-    { id: 4, date: 'Jan 30, 2024', time: '10:00 AM', type: 'Video', status: 'scheduled', notes: '' },
-  ],
-  notes: [
-    { id: 1, date: 'Jan 15, 2024', author: 'System', content: 'Case created via self-referral hotline' },
-    { id: 2, date: 'Jan 16, 2024', author: 'Jane Admin', content: 'Assigned to Dr. Sarah Smith based on availability and specialty match' },
-    { id: 3, date: 'Jan 18, 2024', author: 'Dr. Sarah Smith', content: 'Initial assessment completed. Client presenting with work-related stress. Recommended weekly sessions.' },
-  ],
+const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+  open: { label: 'Open', variant: 'success' },
+  in_progress: { label: 'In Progress', variant: 'info' },
+  closed: { label: 'Closed', variant: 'secondary' },
+  cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
-const statusConfig = {
-  active: { label: 'Active', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  closed: { label: 'Closed', variant: 'secondary' as const },
-  on_hold: { label: 'On Hold', variant: 'info' as const },
+const priorityConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }> = {
+  critical: { label: 'Critical', variant: 'danger' },
+  high: { label: 'High', variant: 'danger' },
+  medium: { label: 'Medium', variant: 'warning' },
+  low: { label: 'Low', variant: 'secondary' },
 };
 
-const priorityConfig = {
-  high: { label: 'High', variant: 'danger' as const },
-  medium: { label: 'Medium', variant: 'warning' as const },
-  low: { label: 'Low', variant: 'secondary' as const },
-};
-
-const sessionStatusConfig = {
-  completed: { label: 'Completed', variant: 'success' as const },
-  scheduled: { label: 'Scheduled', variant: 'info' as const },
-  cancelled: { label: 'Cancelled', variant: 'danger' as const },
-  no_show: { label: 'No Show', variant: 'warning' as const },
-};
-
-type TabType = 'overview' | 'sessions' | 'notes' | 'documents';
+type TabType = 'overview' | 'notes' | 'documents';
 
 export default function CaseDetailPage() {
+  const params = useParams();
+  const caseId = params.id as string;
+
+  const [caseData, setCaseData] = useState<Case | null>(null);
+  const [notes, setNotes] = useState<CaseNote[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [newNote, setNewNote] = useState('');
+  const [isAddingNote, setIsAddingNote] = useState(false);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const [caseResponse, notesResponse] = await Promise.all([
+          casesService.getById(caseId),
+          casesService.getNotes(caseId),
+        ]);
+        setCaseData(caseResponse.data.data);
+        setNotes(notesResponse.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [caseId]);
 
   const handleEditCase = () => {
     addToast({
@@ -96,12 +75,30 @@ export default function CaseDetailPage() {
     });
   };
 
-  const handleAddNote = () => {
-    addToast({
-      type: 'success',
-      title: 'Note added',
-      message: 'Your note has been saved to the case.',
-    });
+  const handleAddNote = async () => {
+    if (!newNote.trim()) return;
+    setIsAddingNote(true);
+    try {
+      const response = await casesService.createNote(caseId, {
+        content: newNote,
+        isConfidential: false,
+      });
+      setNotes(prev => [response.data.data, ...prev]);
+      setNewNote('');
+      addToast({
+        type: 'success',
+        title: 'Note added',
+        message: 'Your note has been saved to the case.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsAddingNote(false);
+    }
   };
 
   const handleUploadDocument = () => {
@@ -112,12 +109,36 @@ export default function CaseDetailPage() {
     });
   };
 
-  const status = statusConfig[caseData.status as keyof typeof statusConfig];
-  const priority = priorityConfig[caseData.priority as keyof typeof priorityConfig];
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  if (!caseData) return null;
+
+  const status = statusConfig[caseData.status] ?? { label: caseData.status, variant: 'secondary' as const };
+  const priority = priorityConfig[caseData.priority] ?? { label: caseData.priority, variant: 'secondary' as const };
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'sessions', label: 'Sessions' },
     { id: 'notes', label: 'Notes' },
     { id: 'documents', label: 'Documents' },
   ];
@@ -125,11 +146,11 @@ export default function CaseDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Case ${caseData.id}`}
-        description={`${caseData.caseDetails.type} - ${caseData.employee.name}`}
+        title={`Case ${caseData.caseNumber}`}
+        description={`${caseData.categoryCode || 'Uncategorized'} - ${caseData.summary}`}
         breadcrumbs={[
           { label: 'Cases', href: '/dashboard/cases' },
-          { label: caseData.id },
+          { label: caseData.caseNumber },
         ]}
         actions={
           <div className="flex gap-3">
@@ -155,8 +176,8 @@ export default function CaseDetailPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={status.variant}>{status.label}</Badge>
         <Badge variant={priority.variant}>Priority: {priority.label}</Badge>
-        <span className="text-sm text-secondary-500">Created: {caseData.createdAt}</span>
-        <span className="text-sm text-secondary-500">Updated: {caseData.updatedAt}</span>
+        <span className="text-sm text-secondary-500">Created: {new Date(caseData.createdAt).toLocaleDateString()}</span>
+        <span className="text-sm text-secondary-500">Updated: {new Date(caseData.updatedAt).toLocaleDateString()}</span>
       </div>
 
       {/* Tabs */}
@@ -182,36 +203,36 @@ export default function CaseDetailPage() {
       {/* Tab Content */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Employee Information */}
+          {/* Case Info */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Employee</CardTitle>
+              <CardTitle className="text-base">Case Info</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-secondary-500">Name</p>
-                  <TextLink href={`/dashboard/employees/${caseData.employee.id}`} className="font-medium">
-                    {caseData.employee.name}
+                  <p className="text-sm text-secondary-500">Case Number</p>
+                  <p className="font-medium text-secondary-900">{caseData.caseNumber}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Category</p>
+                  <p className="text-secondary-900">{caseData.categoryCode || 'Uncategorized'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Subcategory</p>
+                  <p className="text-secondary-900">{caseData.subcategoryCode || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Employee</p>
+                  <TextLink href={`/dashboard/employees/${caseData.employeeId}`} className="font-medium">
+                    {caseData.employeeId}
                   </TextLink>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{caseData.employee.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Phone</p>
-                  <p className="text-secondary-900">{caseData.employee.phone}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Department</p>
-                  <p className="text-secondary-900">{caseData.employee.department}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Account Information */}
+          {/* Account */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Account</CardTitle>
@@ -219,20 +240,16 @@ export default function CaseDetailPage() {
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-secondary-500">Company</p>
-                  <TextLink href={`/dashboard/accounts/${caseData.account.id}`} className="font-medium">
-                    {caseData.account.name}
+                  <p className="text-sm text-secondary-500">Account ID</p>
+                  <TextLink href={`/dashboard/accounts/${caseData.accountId}`} className="font-medium">
+                    {caseData.accountId}
                   </TextLink>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">EAP Plan</p>
-                  <p className="text-secondary-900">{caseData.account.plan}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Provider Information */}
+          {/* Provider */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Provider</CardTitle>
@@ -240,22 +257,14 @@ export default function CaseDetailPage() {
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-secondary-500">Name</p>
-                  <TextLink href={`/dashboard/providers/${caseData.provider.id}`} className="font-medium">
-                    {caseData.provider.name}
-                  </TextLink>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Specialty</p>
-                  <p className="text-secondary-900">{caseData.provider.specialty}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{caseData.provider.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Phone</p>
-                  <p className="text-secondary-900">{caseData.provider.phone}</p>
+                  <p className="text-sm text-secondary-500">Assigned Provider</p>
+                  {caseData.assignedProviderId ? (
+                    <TextLink href={`/dashboard/providers/${caseData.assignedProviderId}`} className="font-medium">
+                      {caseData.assignedProviderId}
+                    </TextLink>
+                  ) : (
+                    <p className="text-secondary-400 italic">Unassigned</p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -269,89 +278,77 @@ export default function CaseDetailPage() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div>
-                  <p className="text-sm text-secondary-500">Case Type</p>
-                  <p className="font-medium text-secondary-900">{caseData.caseDetails.type}</p>
+                  <p className="text-sm text-secondary-500">Status</p>
+                  <Badge variant={status.variant}>{status.label}</Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Referral Source</p>
-                  <p className="font-medium text-secondary-900">{caseData.caseDetails.referralSource}</p>
+                  <p className="text-sm text-secondary-500">Priority</p>
+                  <Badge variant={priority.variant}>{priority.label}</Badge>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Sessions Used</p>
                   <p className="font-medium text-secondary-900">
-                    {caseData.caseDetails.sessionsUsed} of {caseData.caseDetails.sessionsAuthorized}
+                    {caseData.sessionsUsed} of {caseData.sessionLimit}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Preferred Language</p>
-                  <p className="font-medium text-secondary-900">{caseData.caseDetails.preferredLanguage}</p>
+                  <p className="text-sm text-secondary-500">Opened</p>
+                  <p className="font-medium text-secondary-900">{new Date(caseData.openedAt).toLocaleDateString()}</p>
                 </div>
               </div>
-              <div className="mt-6">
-                <p className="text-sm text-secondary-500 mb-2">Presenting Issue</p>
-                <p className="text-secondary-700 bg-secondary-50 rounded-xl p-4">
-                  {caseData.caseDetails.presentingIssue}
-                </p>
-              </div>
+              {caseData.description && (
+                <div className="mt-6">
+                  <p className="text-sm text-secondary-500 mb-2">Description</p>
+                  <p className="text-secondary-700 bg-secondary-50 rounded-xl p-4">
+                    {caseData.description}
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
-      )}
-
-      {activeTab === 'sessions' && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Session History</CardTitle>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/scheduling/new">Schedule New Session</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-secondary-100">
-              {caseData.sessions.map(session => {
-                const sessionStatus = sessionStatusConfig[session.status as keyof typeof sessionStatusConfig];
-                return (
-                  <div key={session.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-600 font-medium">
-                          #{session.id}
-                        </div>
-                        <div>
-                          <p className="font-medium text-secondary-900">{session.date} at {session.time}</p>
-                          <p className="text-sm text-secondary-500">{session.type} Session</p>
-                        </div>
-                      </div>
-                      <Badge variant={sessionStatus.variant}>{sessionStatus.label}</Badge>
-                    </div>
-                    {session.notes && (
-                      <p className="mt-3 text-sm text-secondary-600 pl-14">{session.notes}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
       )}
 
       {activeTab === 'notes' && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Case Notes</CardTitle>
-            <Button size="sm" onClick={handleAddNote}>Add Note</Button>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent>
+            {/* Add Note Form */}
+            <div className="mb-6">
+              <textarea
+                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                rows={3}
+                placeholder="Add a note..."
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+              />
+              <div className="flex justify-end mt-2">
+                <Button size="sm" onClick={handleAddNote} disabled={isAddingNote || !newNote.trim()}>
+                  {isAddingNote ? 'Adding...' : 'Add Note'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Notes List */}
             <div className="divide-y divide-secondary-100">
-              {caseData.notes.map(note => (
-                <div key={note.id} className="px-6 py-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="font-medium text-secondary-900">{note.author}</span>
-                    <span className="text-sm text-secondary-400">{note.date}</span>
+              {notes.length === 0 ? (
+                <p className="text-secondary-500 text-center py-8">No notes yet</p>
+              ) : (
+                notes.map(note => (
+                  <div key={note.id} className="py-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-medium text-secondary-900">{note.authorId}</span>
+                      <span className="text-sm text-secondary-400">{new Date(note.createdAt).toLocaleDateString()}</span>
+                      {note.isConfidential && (
+                        <Badge variant="warning" size="sm">Confidential</Badge>
+                      )}
+                    </div>
+                    <p className="text-secondary-700">{note.content}</p>
                   </div>
-                  <p className="text-secondary-700">{note.content}</p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>

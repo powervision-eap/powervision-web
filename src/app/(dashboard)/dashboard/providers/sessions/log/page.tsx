@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Card,
@@ -12,16 +13,107 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
+import { sessionsService, casesService, Case } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function SessionLogPage() {
+  const searchParams = useSearchParams();
+  const caseIdParam = searchParams.get('case');
+  const router = useRouter();
+  const { addToast } = useToast();
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [caseData, setCaseData] = useState<Case | null>(null);
+  const [isLoadingCase, setIsLoadingCase] = useState(!!caseIdParam);
+
+  // Form state
+  const [sessionDate, setSessionDate] = useState('');
+  const [sessionTime, setSessionTime] = useState('');
+  const [duration, setDuration] = useState('60');
+  const [sessionMode, setSessionMode] = useState<'video' | 'phone' | 'face_to_face' | 'chat'>('video');
+  const [sessionType, setSessionType] = useState<'individual' | 'couple' | 'family' | 'group'>('individual');
+  const [sessionStatus, setSessionStatus] = useState<'completed' | 'no_show' | 'cancelled'>('completed');
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (caseIdParam) {
+      const fetchCase = async () => {
+        try {
+          setIsLoadingCase(true);
+          const response = await casesService.getById(caseIdParam);
+          setCaseData(response.data.data);
+        } catch (err) {
+          // Case may not exist, that's okay
+        } finally {
+          setIsLoadingCase(false);
+        }
+      };
+      fetchCase();
+    }
+  }, [caseIdParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!caseIdParam) {
+      addToast({
+        type: 'error',
+        title: 'Missing case',
+        message: 'Please provide a case ID to log a session.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      const session = await sessionsService.create({
+        caseId: caseIdParam,
+        type: sessionType,
+        mode: sessionMode,
+        status: sessionStatus === 'completed' ? 'completed' : sessionStatus === 'no_show' ? 'no_show' : 'cancelled',
+        scheduledDate: sessionDate || null,
+        scheduledTime: sessionTime || null,
+        duration: parseInt(duration, 10),
+        notes: notes || null,
+      });
+
+      // If session was marked as completed, also call complete endpoint
+      if (sessionStatus === 'completed' && session.data.data.id) {
+        try {
+          await sessionsService.complete(session.data.data.id, {
+            notes: notes || undefined,
+            duration: parseInt(duration, 10),
+          });
+        } catch {
+          // Complete may fail if already completed, that's okay
+        }
+      }
+
+      addToast({
+        type: 'success',
+        title: 'Session logged',
+        message: 'The session has been recorded successfully.',
+      });
+      router.push('/dashboard/providers/sessions/history');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoadingCase) {
+    return (
+      <div className="space-y-6 max-w-3xl">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -35,23 +127,35 @@ export default function SessionLogPage() {
         ]}
       />
 
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+          <p className="text-danger-600">{error}</p>
+        </div>
+      )}
+
       {/* Case Context */}
       <Card className="bg-secondary-50">
         <CardContent>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                JD
+                {caseData?.caseNumber?.slice(0, 2) ?? 'CA'}
               </div>
               <div>
-                <p className="font-medium text-secondary-900">John Doe</p>
-                <p className="text-sm text-secondary-500">CASE-001 • Counseling</p>
-                <p className="text-sm text-secondary-500">Acme Corporation</p>
+                <p className="font-medium text-secondary-900">{caseData?.summary ?? 'Case'}</p>
+                <p className="text-sm text-secondary-500">{caseData?.caseNumber ?? caseIdParam ?? 'No case selected'}</p>
+                <p className="text-sm text-secondary-500">
+                  {caseData ? `${caseData.categoryCode ?? 'No category'}` : ''}
+                </p>
               </div>
             </div>
             <div className="text-right">
-              <Badge variant="info">Session #4</Badge>
-              <p className="text-sm text-secondary-500 mt-1">4 of 12 sessions</p>
+              {caseData && (
+                <>
+                  <Badge variant="info">Session #{(caseData.sessionsUsed ?? 0) + 1}</Badge>
+                  <p className="text-sm text-secondary-500 mt-1">{caseData.sessionsUsed} of {caseData.sessionLimit} sessions</p>
+                </>
+              )}
             </div>
           </div>
         </CardContent>
@@ -65,11 +169,27 @@ export default function SessionLogPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Session Date" type="date" required />
-              <Input label="Session Time" type="time" required />
+              <Input
+                label="Session Date"
+                type="date"
+                required
+                value={sessionDate}
+                onChange={(e) => setSessionDate(e.target.value)}
+              />
+              <Input
+                label="Session Time"
+                type="time"
+                required
+                value={sessionTime}
+                onChange={(e) => setSessionTime(e.target.value)}
+              />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Duration</label>
-                <select defaultValue="60" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
                   <option value="30">30 minutes</option>
                   <option value="45">45 minutes</option>
                   <option value="60">60 minutes</option>
@@ -78,29 +198,40 @@ export default function SessionLogPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  value={sessionMode}
+                  onChange={(e) => setSessionMode(e.target.value as typeof sessionMode)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
                   <option value="video">Video Call</option>
                   <option value="phone">Phone Call</option>
-                  <option value="in-person">In-Person</option>
+                  <option value="face_to_face">In-Person</option>
+                  <option value="chat">Chat</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Session Status</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  value={sessionStatus}
+                  onChange={(e) => setSessionStatus(e.target.value as typeof sessionStatus)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
                   <option value="completed">Completed</option>
-                  <option value="no-show">No Show</option>
-                  <option value="cancelled">Cancelled by Client</option>
-                  <option value="cancelled-provider">Cancelled by Provider</option>
+                  <option value="no_show">No Show</option>
+                  <option value="cancelled">Cancelled</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Session Category</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="regular">Regular Session</option>
-                  <option value="initial">Initial Assessment</option>
-                  <option value="followup">Follow-up</option>
-                  <option value="closing">Case Closing</option>
-                  <option value="crisis">Crisis Intervention</option>
+                <select
+                  value={sessionType}
+                  onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                >
+                  <option value="individual">Individual</option>
+                  <option value="couple">Couple</option>
+                  <option value="family">Family</option>
+                  <option value="group">Group</option>
                 </select>
               </div>
             </div>
@@ -125,6 +256,8 @@ export default function SessionLogPage() {
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Session Summary</label>
                 <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
                   rows={5}
                   placeholder="Summarize the session content and client response..."

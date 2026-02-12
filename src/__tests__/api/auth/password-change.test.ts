@@ -46,7 +46,7 @@ describe('POST /api/auth/password-change', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'Password changed successfully' }),
+      text: async () => JSON.stringify({ message: 'Password changed successfully' }),
     });
 
     const request = createChangeRequest(
@@ -66,7 +66,7 @@ describe('POST /api/auth/password-change', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'OK' }),
+      text: async () => JSON.stringify({ message: 'OK' }),
     });
 
     const request = createChangeRequest(
@@ -94,7 +94,7 @@ describe('POST /api/auth/password-change', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: async () => ({ message: 'Current password is incorrect' }),
+      text: async () => JSON.stringify({ message: 'Current password is incorrect' }),
     });
 
     const request = createChangeRequest(

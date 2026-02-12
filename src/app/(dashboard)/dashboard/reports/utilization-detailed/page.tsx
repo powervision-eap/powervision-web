@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -10,98 +11,101 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
-
-const detailedData = [
-  {
-    account: 'Acme Corporation',
-    department: 'Engineering',
-    eligible: 450,
-    counseling: 68,
-    managerConsult: 12,
-    workLife: 8,
-    crisis: 2,
-    total: 90,
-    rate: 20.0,
-  },
-  {
-    account: 'Acme Corporation',
-    department: 'Sales',
-    eligible: 320,
-    counseling: 42,
-    managerConsult: 8,
-    workLife: 5,
-    crisis: 1,
-    total: 56,
-    rate: 17.5,
-  },
-  {
-    account: 'Acme Corporation',
-    department: 'HR',
-    eligible: 80,
-    counseling: 15,
-    managerConsult: 6,
-    workLife: 3,
-    crisis: 0,
-    total: 24,
-    rate: 30.0,
-  },
-  {
-    account: 'Globex Industries',
-    department: 'Operations',
-    eligible: 600,
-    counseling: 78,
-    managerConsult: 15,
-    workLife: 10,
-    crisis: 3,
-    total: 106,
-    rate: 17.7,
-  },
-  {
-    account: 'Globex Industries',
-    department: 'Finance',
-    eligible: 250,
-    counseling: 35,
-    managerConsult: 8,
-    workLife: 4,
-    crisis: 1,
-    total: 48,
-    rate: 19.2,
-  },
-  {
-    account: 'Initech',
-    department: 'IT',
-    eligible: 400,
-    counseling: 52,
-    managerConsult: 10,
-    workLife: 6,
-    crisis: 2,
-    total: 70,
-    rate: 17.5,
-  },
-  {
-    account: 'Umbrella Corp',
-    department: 'Research',
-    eligible: 800,
-    counseling: 95,
-    managerConsult: 18,
-    workLife: 12,
-    crisis: 5,
-    total: 130,
-    rate: 16.3,
-  },
-];
+import { useToast } from '@/stores/ui-store';
+import { reportsService, UtilizationDetailed } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 export default function UtilizationDetailedPage() {
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [sortBy, setSortBy] = useState('rate');
+  const [detailedReport, setDetailedReport] = useState<UtilizationDetailed | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const { addToast } = useToast();
 
-  const accounts = ['all', ...new Set(detailedData.map(d => d.account))];
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const params = selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined;
+        const response = await reportsService.getUtilizationDetailed(params);
+        setDetailedReport(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [selectedAccount]);
 
-  const filteredData = selectedAccount === 'all'
-    ? detailedData
-    : detailedData.filter(d => d.account === selectedAccount);
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
-  const sortedData = [...filteredData].sort((a, b) => {
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      const response = await reportsService.exportReport({
+        type: 'utilization-detailed',
+        format: 'xlsx',
+        filters: selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined,
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `utilization-detailed-${new Date().toISOString().split('T')[0]}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+      addToast({
+        type: 'success',
+        title: 'Report exported',
+        message: 'The Excel file has been downloaded successfully.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Export failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Build table rows from the detailed report data
+  const detailedData = detailedReport?.byProgramType.map(pt => ({
+    account: detailedReport.accountName,
+    department: pt.programType,
+    eligible: pt.sessionLimit,
+    total: pt.sessionsUsed,
+    rate: pt.sessionLimit > 0 ? parseFloat(((pt.sessionsUsed / pt.sessionLimit) * 100).toFixed(1)) : 0,
+  })) ?? [];
+
+  const accounts = ['all'];
+
+  const sortedData = [...detailedData].sort((a, b) => {
     if (sortBy === 'rate') return b.rate - a.rate;
     if (sortBy === 'total') return b.total - a.total;
     if (sortBy === 'eligible') return b.eligible - a.eligible;
@@ -111,13 +115,9 @@ export default function UtilizationDetailedPage() {
   const totals = sortedData.reduce(
     (acc, row) => ({
       eligible: acc.eligible + row.eligible,
-      counseling: acc.counseling + row.counseling,
-      managerConsult: acc.managerConsult + row.managerConsult,
-      workLife: acc.workLife + row.workLife,
-      crisis: acc.crisis + row.crisis,
       total: acc.total + row.total,
     }),
-    { eligible: 0, counseling: 0, managerConsult: 0, workLife: 0, crisis: 0, total: 0 }
+    { eligible: 0, total: 0 }
   );
 
   return (
@@ -132,11 +132,11 @@ export default function UtilizationDetailedPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExportExcel} disabled={isExporting}>
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Export Excel
+              {isExporting ? 'Exporting...' : 'Export Excel'}
             </Button>
             <Button variant="outline">
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,20 +185,16 @@ export default function UtilizationDetailedPage() {
       {/* Data Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Utilization by Department ({sortedData.length} rows)</CardTitle>
+          <CardTitle>Utilization by Program Type ({sortedData.length} rows)</CardTitle>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full min-w-[800px]">
             <thead className="bg-secondary-50">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Account</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Department</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Eligible</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Counseling</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Manager</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Work-Life</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Crisis</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Total</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Program Type</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Session Limit</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Sessions Used</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Rate</th>
               </tr>
             </thead>
@@ -208,10 +204,6 @@ export default function UtilizationDetailedPage() {
                   <td className="px-4 py-3 font-medium text-secondary-900">{row.account}</td>
                   <td className="px-4 py-3 text-secondary-600">{row.department}</td>
                   <td className="px-4 py-3 text-right text-secondary-600">{row.eligible}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{row.counseling}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{row.managerConsult}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{row.workLife}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{row.crisis}</td>
                   <td className="px-4 py-3 text-right font-medium text-secondary-900">{row.total}</td>
                   <td className="px-4 py-3 text-right">
                     <Badge variant={row.rate >= 20 ? 'success' : row.rate >= 15 ? 'info' : 'secondary'}>
@@ -225,19 +217,42 @@ export default function UtilizationDetailedPage() {
               <tr>
                 <td className="px-4 py-3 font-bold text-secondary-900" colSpan={2}>Totals</td>
                 <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.eligible}</td>
-                <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.counseling}</td>
-                <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.managerConsult}</td>
-                <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.workLife}</td>
-                <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.crisis}</td>
                 <td className="px-4 py-3 text-right font-bold text-secondary-900">{totals.total}</td>
                 <td className="px-4 py-3 text-right font-bold text-secondary-900">
-                  {((totals.total / totals.eligible) * 100).toFixed(1)}%
+                  {totals.eligible > 0 ? ((totals.total / totals.eligible) * 100).toFixed(1) : '0'}%
                 </td>
               </tr>
             </tfoot>
           </table>
         </CardContent>
       </Card>
+
+      {/* By Provider */}
+      {detailedReport?.byProvider && detailedReport.byProvider.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>By Provider</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <table className="w-full">
+              <thead className="bg-secondary-50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Provider</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Sessions Completed</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-secondary-100">
+                {detailedReport.byProvider.map(provider => (
+                  <tr key={provider.providerId} className="hover:bg-secondary-50/50">
+                    <td className="px-4 py-3 font-medium text-secondary-900">{provider.providerName}</td>
+                    <td className="px-4 py-3 text-right text-secondary-600">{provider.sessionsCompleted}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

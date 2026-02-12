@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -13,68 +14,78 @@ import {
   TextLink,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { employeesService, Employee } from '@/lib/services';
+import { casesService, Case } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
-// Mock employee data
-const employeeData = {
-  id: 'EMP-001234',
-  firstName: 'John',
-  lastName: 'Doe',
-  email: 'john.doe@acme.com',
-  phone: '(555) 123-4567',
-  dateOfBirth: 'March 15, 1985',
-  gender: 'Male',
-  account: {
-    id: 'acc-1',
-    name: 'Acme Corporation',
-  },
-  department: 'Engineering',
-  jobTitle: 'Senior Software Engineer',
-  hireDate: 'June 1, 2020',
-  workLocation: 'New York, NY',
-  eligibility: {
-    status: 'eligible',
-    coverageStart: 'June 1, 2020',
-    sessionsAvailable: 12,
-    sessionsUsed: 5,
-    planType: 'Enhanced - 12 Sessions',
-  },
-  emergencyContact: {
-    name: 'Jane Doe',
-    relationship: 'Spouse',
-    phone: '(555) 987-6543',
-    email: 'jane.doe@email.com',
-  },
-  cases: [
-    { id: 'CASE-001', type: 'Counseling', status: 'active', provider: 'Dr. Sarah Smith', createdAt: 'Jan 15, 2024' },
-    { id: 'CASE-089', type: 'Financial Guidance', status: 'closed', provider: 'John Financial', createdAt: 'Aug 10, 2023' },
-  ],
-  sessions: [
-    { id: 1, date: 'Jan 26, 2024', type: 'Counseling', provider: 'Dr. Sarah Smith', status: 'completed' },
-    { id: 2, date: 'Jan 22, 2024', type: 'Counseling', provider: 'Dr. Sarah Smith', status: 'completed' },
-    { id: 3, date: 'Jan 18, 2024', type: 'Counseling', provider: 'Dr. Sarah Smith', status: 'completed' },
-    { id: 4, date: 'Aug 15, 2023', type: 'Financial', provider: 'John Financial', status: 'completed' },
-    { id: 5, date: 'Aug 12, 2023', type: 'Financial', provider: 'John Financial', status: 'completed' },
-  ],
+const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'secondary' }> = {
+  active: { label: 'Active', variant: 'success' },
+  pending: { label: 'Pending', variant: 'warning' },
+  inactive: { label: 'Inactive', variant: 'secondary' },
 };
 
-const eligibilityConfig = {
-  eligible: { label: 'Eligible', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  ineligible: { label: 'Ineligible', variant: 'danger' as const },
-};
-
-const caseStatusConfig = {
-  active: { label: 'Active', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  closed: { label: 'Closed', variant: 'secondary' as const },
+const caseStatusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+  open: { label: 'Open', variant: 'success' },
+  in_progress: { label: 'In Progress', variant: 'info' },
+  closed: { label: 'Closed', variant: 'secondary' },
+  cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
 type TabType = 'overview' | 'cases' | 'sessions' | 'activity';
 
 export default function EmployeeDetailPage() {
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const params = useParams();
+  const employeeId = params.id as string;
 
-  const eligibility = eligibilityConfig[employeeData.eligibility.status as keyof typeof eligibilityConfig];
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [employee, setEmployee] = useState<Employee | null>(null);
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [employeeRes, casesRes] = await Promise.all([
+          employeesService.getById(employeeId),
+          casesService.getByEmployee(employeeId, { limit: 10 }),
+        ]);
+        setEmployee(employeeRes.data.data);
+        setCases(casesRes.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [employeeId]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error || !employee) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error || 'Employee not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const eligibility = statusConfig[employee.status] ?? statusConfig.inactive;
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -86,11 +97,11 @@ export default function EmployeeDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`${employeeData.firstName} ${employeeData.lastName}`}
-        description={`${employeeData.jobTitle} at ${employeeData.account.name}`}
+        title={`${employee.firstName} ${employee.lastName}`}
+        description={`${employee.designation || 'Employee'} - ${employee.department || 'N/A'}`}
         breadcrumbs={[
           { label: 'Employees', href: '/dashboard/employees' },
-          { label: `${employeeData.firstName} ${employeeData.lastName}` },
+          { label: `${employee.firstName} ${employee.lastName}` },
         ]}
         actions={
           <div className="flex gap-3">
@@ -114,9 +125,12 @@ export default function EmployeeDetailPage() {
 
       {/* Status Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <Badge variant={eligibility.variant}>EAP: {eligibility.label}</Badge>
-        <span className="text-sm text-secondary-500">ID: {employeeData.id}</span>
-        <span className="text-sm text-secondary-500">Hired: {employeeData.hireDate}</span>
+        <Badge variant={eligibility?.variant}>Status: {eligibility?.label}</Badge>
+        <Badge variant={employee.approvalStatus === 'approved' ? 'success' : employee.approvalStatus === 'pending' ? 'warning' : 'danger'}>
+          Approval: {employee.approvalStatus}
+        </Badge>
+        <span className="text-sm text-secondary-500">Code: {employee.employeeCode}</span>
+        <span className="text-sm text-secondary-500">Created: {new Date(employee.createdAt).toLocaleDateString()}</span>
       </div>
 
       {/* Tabs */}
@@ -151,23 +165,23 @@ export default function EmployeeDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Full Name</p>
-                  <p className="font-medium text-secondary-900">{employeeData.firstName} {employeeData.lastName}</p>
+                  <p className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{employeeData.email}</p>
+                  <p className="text-secondary-900">{employee.email}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Phone</p>
-                  <p className="text-secondary-900">{employeeData.phone}</p>
+                  <p className="text-secondary-900">{employee.phone || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Date of Birth</p>
-                  <p className="text-secondary-900">{employeeData.dateOfBirth}</p>
+                  <p className="text-secondary-900">{employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Gender</p>
-                  <p className="text-secondary-900">{employeeData.gender}</p>
+                  <p className="text-secondary-900">{employee.gender || 'N/A'}</p>
                 </div>
               </div>
             </CardContent>
@@ -182,87 +196,54 @@ export default function EmployeeDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Account</p>
-                  <TextLink href={`/dashboard/accounts/${employeeData.account.id}`} className="font-medium">
-                    {employeeData.account.name}
+                  <TextLink href={`/dashboard/accounts/${employee.accountId}`} className="font-medium">
+                    Account: {employee.accountId}
                   </TextLink>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Department</p>
-                  <p className="text-secondary-900">{employeeData.department}</p>
+                  <p className="text-secondary-900">{employee.department || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Job Title</p>
-                  <p className="text-secondary-900">{employeeData.jobTitle}</p>
+                  <p className="text-sm text-secondary-500">Designation</p>
+                  <p className="text-secondary-900">{employee.designation || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Hire Date</p>
-                  <p className="text-secondary-900">{employeeData.hireDate}</p>
+                  <p className="text-sm text-secondary-500">Employee Code</p>
+                  <p className="text-secondary-900 font-mono">{employee.employeeCode}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Work Location</p>
-                  <p className="text-secondary-900">{employeeData.workLocation}</p>
+                  <p className="text-sm text-secondary-500">Location</p>
+                  <p className="text-secondary-900">{employee.location || 'N/A'}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* EAP Eligibility */}
+          {/* Status Info */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">EAP Eligibility</CardTitle>
+              <CardTitle className="text-base">Status Details</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Status</p>
-                  <Badge variant={eligibility.variant}>{eligibility.label}</Badge>
+                  <Badge variant={eligibility?.variant}>{eligibility?.label}</Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Plan Type</p>
-                  <p className="text-secondary-900">{employeeData.eligibility.planType}</p>
+                  <p className="text-sm text-secondary-500">Approval Status</p>
+                  <Badge variant={employee.approvalStatus === 'approved' ? 'success' : employee.approvalStatus === 'pending' ? 'warning' : 'danger'}>
+                    {employee.approvalStatus}
+                  </Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Coverage Start</p>
-                  <p className="text-secondary-900">{employeeData.eligibility.coverageStart}</p>
+                  <p className="text-sm text-secondary-500">Civil Status</p>
+                  <p className="text-secondary-900">{employee.civilStatus || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Sessions Used</p>
-                  <p className="text-secondary-900">
-                    {employeeData.eligibility.sessionsUsed} of {employeeData.eligibility.sessionsAvailable}
-                  </p>
-                  <div className="mt-2 h-2 bg-secondary-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary-500 rounded-full"
-                      style={{ width: `${(employeeData.eligibility.sessionsUsed / employeeData.eligibility.sessionsAvailable) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Emergency Contact - Full Width */}
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <CardTitle className="text-base">Emergency Contact</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div>
-                  <p className="text-sm text-secondary-500">Name</p>
-                  <p className="font-medium text-secondary-900">{employeeData.emergencyContact.name}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Relationship</p>
-                  <p className="text-secondary-900">{employeeData.emergencyContact.relationship}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Phone</p>
-                  <p className="text-secondary-900">{employeeData.emergencyContact.phone}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Email</p>
-                  <p className="text-secondary-900">{employeeData.emergencyContact.email}</p>
+                  <p className="text-sm text-secondary-500">Active Cases</p>
+                  <p className="text-secondary-900">{cases.filter(c => c.status === 'open' || c.status === 'in_progress').length}</p>
                 </div>
               </div>
             </CardContent>
@@ -273,15 +254,15 @@ export default function EmployeeDetailPage() {
       {activeTab === 'cases' && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Case History</CardTitle>
+            <CardTitle className="text-base">Case History ({cases.length})</CardTitle>
             <Button size="sm" asChild>
               <Link href="/dashboard/cases/new">Create New Case</Link>
             </Button>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {employeeData.cases.map(caseItem => {
-                const caseStatus = caseStatusConfig[caseItem.status as keyof typeof caseStatusConfig];
+              {cases.length > 0 ? cases.map(caseItem => {
+                const caseStatus = caseStatusConfig[caseItem.status] ?? { label: caseItem.status, variant: 'secondary' as const };
                 return (
                   <div key={caseItem.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
                     <div className="flex items-center justify-between">
@@ -293,19 +274,21 @@ export default function EmployeeDetailPage() {
                         </div>
                         <div>
                           <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-medium">
-                            {caseItem.id}
+                            {caseItem.caseNumber}
                           </TextLink>
-                          <p className="text-sm text-secondary-500">{caseItem.type} - {caseItem.provider}</p>
+                          <p className="text-sm text-secondary-500">{caseItem.summary}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
-                        <p className="text-xs text-secondary-400 mt-1">{caseItem.createdAt}</p>
+                        <p className="text-xs text-secondary-400 mt-1">{new Date(caseItem.createdAt).toLocaleDateString()}</p>
                       </div>
                     </div>
                   </div>
                 );
-              })}
+              }) : (
+                <p className="px-6 py-8 text-secondary-500 text-center">No cases found for this employee.</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -316,25 +299,10 @@ export default function EmployeeDetailPage() {
           <CardHeader>
             <CardTitle className="text-base">Session History</CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-secondary-100">
-              {employeeData.sessions.map(session => (
-                <div key={session.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-secondary-100 flex items-center justify-center text-secondary-600 font-medium text-sm">
-                        #{session.id}
-                      </div>
-                      <div>
-                        <p className="font-medium text-secondary-900">{session.date}</p>
-                        <p className="text-sm text-secondary-500">{session.type} with {session.provider}</p>
-                      </div>
-                    </div>
-                    <Badge variant="success">Completed</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <CardContent>
+            <p className="text-secondary-500 text-center py-8">
+              Session history data will be loaded from the scheduling module.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -345,24 +313,9 @@ export default function EmployeeDetailPage() {
             <CardTitle className="text-base">Activity Log</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {[
-                { date: 'Jan 26, 2024', action: 'Session completed', details: 'Counseling session with Dr. Sarah Smith' },
-                { date: 'Jan 22, 2024', action: 'Session completed', details: 'Counseling session with Dr. Sarah Smith' },
-                { date: 'Jan 18, 2024', action: 'Session completed', details: 'Initial assessment with Dr. Sarah Smith' },
-                { date: 'Jan 15, 2024', action: 'Case opened', details: 'Case CASE-001 created via self-referral' },
-                { date: 'Aug 15, 2023', action: 'Case closed', details: 'Case CASE-089 (Financial Guidance) completed' },
-              ].map((activity, index) => (
-                <div key={index} className="flex gap-4">
-                  <div className="w-2 h-2 rounded-full bg-primary-500 mt-2 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-secondary-900">{activity.action}</p>
-                    <p className="text-sm text-secondary-500">{activity.details}</p>
-                    <p className="text-xs text-secondary-400 mt-1">{activity.date}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="text-secondary-500 text-center py-8">
+              Activity log data will be loaded from the audit module.
+            </p>
           </CardContent>
         </Card>
       )}

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -12,53 +13,103 @@ import {
   PageHeader,
   TextLink,
 } from '@/components/ui';
-
-const employeeData = {
-  id: 'emp-pending-1',
-  employeeId: 'EMP-005001',
-  firstName: 'Robert',
-  lastName: 'Chen',
-  email: 'robert.chen@acme.com',
-  phone: '(555) 123-4567',
-  dateOfBirth: 'May 15, 1990',
-  gender: 'Male',
-  account: {
-    id: 'acc-1',
-    name: 'Acme Corporation',
-  },
-  department: 'Marketing',
-  jobTitle: 'Marketing Manager',
-  hireDate: 'Jan 15, 2024',
-  workLocation: 'New York, NY',
-  submittedAt: 'Jan 28, 2024 9:30 AM',
-  submittedBy: {
-    name: 'Jane Smith',
-    role: 'HR Director',
-    email: 'jane.smith@acme.com',
-  },
-  reason: 'New hire - January 2024 cohort',
-  notes: 'Part of the new marketing expansion team. Eligible for enhanced EAP plan per contract amendment dated Jan 1, 2024.',
-};
+import { employeesService, Employee } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function ApproveEmployeePage() {
+  const params = useParams();
+  const router = useRouter();
+  const { addToast } = useToast();
+  const employeeId = params.id as string;
+
+  const [employee, setEmployee] = useState<Employee | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isApproving, setIsApproving] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectForm, setShowRejectForm] = useState(false);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await employeesService.getById(employeeId);
+        setEmployee(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [employeeId]);
+
   const handleApprove = async () => {
     setIsApproving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsApproving(false);
-    // Would redirect to pending list
+    try {
+      await employeesService.approve(employeeId);
+      addToast({
+        type: 'success',
+        title: 'Employee approved',
+        message: 'The employee registration has been approved.',
+      });
+      router.push('/dashboard/employees/pending');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsApproving(false);
+    }
   };
 
   const handleReject = async () => {
     setIsRejecting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsRejecting(false);
-    // Would redirect to pending list
+    try {
+      await employeesService.update(employeeId, { approvalStatus: 'rejected' });
+      addToast({
+        type: 'success',
+        title: 'Employee rejected',
+        message: 'The employee registration has been rejected.',
+      });
+      router.push('/dashboard/employees/pending');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsRejecting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-24 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !employee) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error || 'Employee not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -82,7 +133,7 @@ export default function ApproveEmployeePage() {
             <div>
               <p className="font-medium text-warning-900">Pending Review</p>
               <p className="text-sm text-warning-700">
-                Submitted by {employeeData.submittedBy.name} ({employeeData.submittedBy.role}) on {employeeData.submittedAt}
+                Submitted on {new Date(employee.createdAt).toLocaleDateString()}
               </p>
             </div>
           </div>
@@ -100,23 +151,23 @@ export default function ApproveEmployeePage() {
             <div className="space-y-3">
               <div>
                 <p className="text-sm text-secondary-500">Full Name</p>
-                <p className="font-medium text-secondary-900">{employeeData.firstName} {employeeData.lastName}</p>
+                <p className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Email</p>
-                <p className="text-secondary-900">{employeeData.email}</p>
+                <p className="text-secondary-900">{employee.email}</p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Phone</p>
-                <p className="text-secondary-900">{employeeData.phone}</p>
+                <p className="text-secondary-900">{employee.phone || 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Date of Birth</p>
-                <p className="text-secondary-900">{employeeData.dateOfBirth}</p>
+                <p className="text-secondary-900">{employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Gender</p>
-                <p className="text-secondary-900">{employeeData.gender}</p>
+                <p className="text-secondary-900">{employee.gender || 'N/A'}</p>
               </div>
             </div>
           </CardContent>
@@ -130,56 +181,53 @@ export default function ApproveEmployeePage() {
           <CardContent>
             <div className="space-y-3">
               <div>
-                <p className="text-sm text-secondary-500">Employee ID</p>
-                <p className="font-mono font-medium text-secondary-900">{employeeData.employeeId}</p>
+                <p className="text-sm text-secondary-500">Employee Code</p>
+                <p className="font-mono font-medium text-secondary-900">{employee.employeeCode}</p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Account</p>
-                <TextLink href={`/dashboard/accounts/${employeeData.account.id}`}>
-                  {employeeData.account.name}
+                <TextLink href={`/dashboard/accounts/${employee.accountId}`}>
+                  Account: {employee.accountId}
                 </TextLink>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Department</p>
-                <p className="text-secondary-900">{employeeData.department}</p>
+                <p className="text-secondary-900">{employee.department || 'N/A'}</p>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Job Title</p>
-                <p className="text-secondary-900">{employeeData.jobTitle}</p>
+                <p className="text-sm text-secondary-500">Designation</p>
+                <p className="text-secondary-900">{employee.designation || 'N/A'}</p>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Hire Date</p>
-                <p className="text-secondary-900">{employeeData.hireDate}</p>
-              </div>
-              <div>
-                <p className="text-sm text-secondary-500">Work Location</p>
-                <p className="text-secondary-900">{employeeData.workLocation}</p>
+                <p className="text-sm text-secondary-500">Location</p>
+                <p className="text-secondary-900">{employee.location || 'N/A'}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Submission Details */}
+        {/* Status Details */}
         <Card>
           <CardHeader>
-            <CardTitle>Submission Details</CardTitle>
+            <CardTitle>Status Details</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               <div>
-                <p className="text-sm text-secondary-500">Registration Reason</p>
-                <p className="text-secondary-900">{employeeData.reason}</p>
+                <p className="text-sm text-secondary-500">Current Status</p>
+                <Badge variant="warning">{employee.status}</Badge>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Submitted By</p>
-                <p className="text-secondary-900">{employeeData.submittedBy.name}</p>
-                <p className="text-sm text-secondary-500">{employeeData.submittedBy.role}</p>
+                <p className="text-sm text-secondary-500">Approval Status</p>
+                <Badge variant="warning">{employee.approvalStatus}</Badge>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Notes</p>
-                <p className="text-secondary-700 bg-secondary-50 rounded-xl p-3 text-sm">
-                  {employeeData.notes}
-                </p>
+                <p className="text-sm text-secondary-500">Created</p>
+                <p className="text-secondary-900">{new Date(employee.createdAt).toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-sm text-secondary-500">Civil Status</p>
+                <p className="text-secondary-900">{employee.civilStatus || 'N/A'}</p>
               </div>
             </div>
           </CardContent>

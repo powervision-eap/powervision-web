@@ -10,8 +10,8 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/cn';
 
-// Dev mode - bypasses authentication
-const DEV_MODE = true;
+// Dev mode flag — set to false for real API integration
+const DEV_MODE = false;
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),

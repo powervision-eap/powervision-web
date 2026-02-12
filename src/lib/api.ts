@@ -1,22 +1,18 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-// API Base URL
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-
-// Create axios instance
+// Create axios instance — uses relative URLs so all calls go through Next.js BFF proxy
+// Auth calls: /api/auth/* (handled by dedicated BFF routes)
+// Data calls: /api/v1/* (handled by generic BFF proxy → backend)
 export const api = axios.create({
-  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true, // Send cookies with requests
+  withCredentials: true,
 });
 
-// Request interceptor - Add auth token
+// Request interceptor
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // Token is handled via httpOnly cookies on the server
-    // For client-side, we can add additional headers if needed
     return config;
   },
   (error) => {
@@ -24,23 +20,19 @@ api.interceptors.request.use(
   }
 );
 
-// Response interceptor - Handle errors and token refresh
+// Response interceptor — handle 401 with token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    // Handle 401 Unauthorized - Token expired
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        // Attempt to refresh token
         await api.post('/api/auth/refresh');
-        // Retry original request
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed - redirect to login
         if (typeof window !== 'undefined') {
           window.location.href = '/login?session=expired';
         }
@@ -71,13 +63,13 @@ export function getErrorMessage(error: unknown): string {
   return 'An unexpected error occurred';
 }
 
-// Auth API endpoints
+// Auth API endpoints (through BFF auth routes)
 export const authApi = {
   login: (email: string, password: string) =>
-    api.post<{ requiresOtp: boolean; message: string }>('/api/auth/login', { email, password }),
+    api.post<{ data?: { user: User }; requiresOtp?: boolean }>('/api/auth/login', { email, password }),
 
   verifyOtp: (email: string, otp: string) =>
-    api.post<{ user: User; message: string }>('/api/auth/otp/verify', { email, otp }),
+    api.post<{ data: { user: User } }>('/api/auth/otp/verify', { email, otp }),
 
   resendOtp: (email: string) =>
     api.post<{ message: string }>('/api/auth/otp/resend', { email }),
@@ -95,7 +87,7 @@ export const authApi = {
     api.post<{ message: string }>('/api/auth/logout'),
 
   getMe: () =>
-    api.get<{ user: User }>('/api/auth/me'),
+    api.get<{ data: User }>('/api/auth/me'),
 
   refreshToken: () =>
     api.post<{ message: string }>('/api/auth/refresh'),
@@ -107,11 +99,34 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc';
+  role: 'super_admin' | 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc' | 'account_manager' | 'scheduler';
+  roleId?: string;
   accountId?: string;
   avatarUrl?: string;
+  isActive?: boolean;
+  isFirstLogin?: boolean;
+  mfaEnabled?: boolean;
   lastLoginAt?: string;
   createdAt: string;
+}
+
+// Pagination types
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
+export interface PaginationParams {
+  page?: number;
+  limit?: number;
+  search?: string;
 }
 
 // Export default instance

@@ -1,6 +1,8 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -10,25 +12,98 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
-
-const uploadResults = {
-  filename: 'employees_jan_2024.csv',
-  uploadedAt: 'Jan 29, 2024 10:30 AM',
-  totalRows: 150,
-  successful: 142,
-  failed: 5,
-  duplicates: 3,
-  errors: [
-    { row: 12, field: 'email', error: 'Invalid email format', value: 'john.doe@' },
-    { row: 34, field: 'employee_id', error: 'Employee ID already exists', value: 'EMP-001234' },
-    { row: 67, field: 'hire_date', error: 'Invalid date format', value: '2024/01/15' },
-    { row: 89, field: 'email', error: 'Email already registered', value: 'jane@acme.com' },
-    { row: 123, field: 'first_name', error: 'Required field is empty', value: '' },
-  ],
-  duplicateRows: [45, 78, 112],
-};
+import { employeesService, ImportJob } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 export default function UploadResultsPage() {
+  const searchParams = useSearchParams();
+  const jobId = searchParams.get('jobId');
+
+  const [job, setJob] = useState<ImportJob | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!jobId) {
+      setError('No import job ID provided.');
+      setIsLoading(false);
+      return;
+    }
+
+    const fetchJob = async () => {
+      try {
+        setIsLoading(true);
+        const response = await employeesService.getImportJob(jobId);
+        setJob(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchJob();
+  }, [jobId]);
+
+  // Poll for updates if the job is still processing
+  useEffect(() => {
+    if (!jobId || !job || job.status === 'completed' || job.status === 'failed') return;
+
+    const interval = setInterval(() => {
+      void (async () => {
+        try {
+          const response = await employeesService.getImportJob(jobId);
+          setJob(response.data.data);
+          if (response.data.data.status === 'completed' || response.data.data.status === 'failed') {
+            clearInterval(interval);
+          }
+        } catch {
+          clearInterval(interval);
+        }
+      })();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [jobId, job]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-20 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error || !job) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error || 'Import job not found'}</p>
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/employees/bulk-upload">Back to Upload</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const successfulRows = job.successRows;
+  const failedRows = job.errorRows;
+  const errors = job.errors ?? [];
+
+  const statusBadge = (() => {
+    switch (job.status) {
+      case 'completed': return <Badge variant="success">Completed</Badge>;
+      case 'processing': return <Badge variant="warning">Processing</Badge>;
+      case 'pending': return <Badge variant="secondary">Pending</Badge>;
+      case 'failed': return <Badge variant="danger">Failed</Badge>;
+      default: return <Badge variant="secondary">{job.status}</Badge>;
+    }
+  })();
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -45,19 +120,19 @@ export default function UploadResultsPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Rows</p>
-          <p className="text-2xl font-bold text-secondary-900">{uploadResults.totalRows}</p>
+          <p className="text-2xl font-bold text-secondary-900">{job.totalRows}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Successful</p>
-          <p className="text-2xl font-bold text-success-600">{uploadResults.successful}</p>
+          <p className="text-2xl font-bold text-success-600">{successfulRows}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Failed</p>
-          <p className="text-2xl font-bold text-danger-600">{uploadResults.failed}</p>
+          <p className="text-2xl font-bold text-danger-600">{failedRows}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Duplicates</p>
-          <p className="text-2xl font-bold text-warning-600">{uploadResults.duplicates}</p>
+          <p className="text-sm text-secondary-500">Processed</p>
+          <p className="text-2xl font-bold text-warning-600">{job.processedRows}/{job.totalRows}</p>
         </Card>
       </div>
 
@@ -71,23 +146,39 @@ export default function UploadResultsPage() {
               </svg>
             </div>
             <div>
-              <p className="font-medium text-secondary-900">{uploadResults.filename}</p>
-              <p className="text-sm text-secondary-500">Uploaded: {uploadResults.uploadedAt}</p>
+              <p className="font-medium text-secondary-900">{job.fileName}</p>
+              <p className="text-sm text-secondary-500">
+                Uploaded: {new Date(job.createdAt).toLocaleString()}
+                {job.completedAt && ` | Completed: ${new Date(job.completedAt).toLocaleString()}`}
+              </p>
             </div>
           </div>
-          <Badge variant="warning">Review Required</Badge>
+          {statusBadge}
         </CardContent>
       </Card>
 
+      {/* Processing indicator */}
+      {(job.status === 'pending' || job.status === 'processing') && (
+        <Card>
+          <CardContent className="text-center py-8">
+            <div className="w-12 h-12 mx-auto mb-4 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+            <p className="font-medium text-secondary-900">Processing your upload...</p>
+            <p className="text-sm text-secondary-500 mt-1">
+              {job.processedRows} of {job.totalRows} rows processed. This page will update automatically.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Errors */}
-      {uploadResults.errors.length > 0 && (
+      {errors.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="text-danger-600">
               <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              Errors ({uploadResults.errors.length})
+              Errors ({errors.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -97,20 +188,16 @@ export default function UploadResultsPage() {
                   <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Row</th>
                   <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Field</th>
                   <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Error</th>
-                  <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Value</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondary-100">
-                {uploadResults.errors.map((error, index) => (
+                {errors.map((errorItem, index) => (
                   <tr key={index} className="hover:bg-danger-50/50">
-                    <td className="px-6 py-3 font-mono text-sm">{error.row}</td>
+                    <td className="px-6 py-3 font-mono text-sm">{errorItem.row ?? index + 1}</td>
                     <td className="px-6 py-3">
-                      <Badge variant="secondary">{error.field}</Badge>
+                      <Badge variant="secondary">{errorItem.field ?? 'unknown'}</Badge>
                     </td>
-                    <td className="px-6 py-3 text-danger-600">{error.error}</td>
-                    <td className="px-6 py-3 font-mono text-sm text-secondary-500">
-                      {error.value || <span className="italic">(empty)</span>}
-                    </td>
+                    <td className="px-6 py-3 text-danger-600">{errorItem.message ?? errorItem.error ?? JSON.stringify(errorItem)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -119,54 +206,43 @@ export default function UploadResultsPage() {
         </Card>
       )}
 
-      {/* Duplicates */}
-      {uploadResults.duplicates > 0 && (
+      {/* Actions */}
+      {(job.status === 'completed' || job.status === 'failed') && (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-warning-600">
-              <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              Duplicate Rows ({uploadResults.duplicates})
-            </CardTitle>
-          </CardHeader>
           <CardContent>
-            <p className="text-secondary-600 mb-3">
-              The following rows were identified as duplicates and will be skipped:
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {uploadResults.duplicateRows.map(row => (
-                <Badge key={row} variant="warning">Row {row}</Badge>
-              ))}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
+                {job.status === 'completed' ? (
+                  <>
+                    <p className="font-medium text-secondary-900">Import completed: {successfulRows} employees added.</p>
+                    <p className="text-sm text-secondary-500">
+                      {failedRows > 0 ? `${failedRows} rows were skipped due to errors.` : 'All rows were processed successfully.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-medium text-danger-600">Import failed.</p>
+                    <p className="text-sm text-secondary-500">Please check the errors and try uploading again.</p>
+                  </>
+                )}
+              </div>
+              <div className="flex gap-3">
+                <Button variant="outline" asChild>
+                  <Link href="/dashboard/employees/bulk-upload">Upload New File</Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/dashboard/employees">
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    View Employees
+                  </Link>
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
       )}
-
-      {/* Actions */}
-      <Card>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <p className="font-medium text-secondary-900">Ready to import {uploadResults.successful} employees?</p>
-              <p className="text-sm text-secondary-500">
-                {uploadResults.failed + uploadResults.duplicates} rows will be skipped due to errors or duplicates.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <Button variant="outline" asChild>
-                <Link href="/dashboard/employees/bulk-upload">Upload New File</Link>
-              </Button>
-              <Button>
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                Confirm Import
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

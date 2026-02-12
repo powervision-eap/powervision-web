@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,15 +12,51 @@ import {
   Input,
   PageHeader,
 } from '@/components/ui';
+import { casesService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function NewCasePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { addToast } = useToast();
+
+  // Form state
+  const [employeeId, setEmployeeId] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [categoryCode, setCategoryCode] = useState('');
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
+  const [summary, setSummary] = useState('');
+  const [description, setDescription] = useState('');
+  const [sessionLimit, setSessionLimit] = useState('6');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      const response = await casesService.create({
+        employeeId,
+        accountId: accountId || undefined,
+        categoryCode: categoryCode || undefined,
+        priority,
+        summary,
+        description: description || undefined,
+        sessionLimit: parseInt(sessionLimit) || 6,
+      });
+      addToast({
+        type: 'success',
+        title: 'Case created',
+        message: `Case ${response.data.data.caseNumber} has been created successfully.`,
+      });
+      router.push(`/dashboard/cases/${response.data.data.id}`);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -33,6 +70,12 @@ export default function NewCasePage() {
         ]}
       />
 
+      {error && (
+        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Employee Information */}
         <Card className="mb-6">
@@ -45,24 +88,17 @@ export default function NewCasePage() {
                 label="Employee ID"
                 placeholder="Search by employee ID"
                 hint="Enter the employee's ID to auto-fill information"
-              />
-              <Input
-                label="Employee Name"
-                placeholder="Full name"
-              />
-              <Input
-                label="Email"
-                type="email"
-                placeholder="employee@company.com"
-              />
-              <Input
-                label="Phone"
-                type="tel"
-                placeholder="(555) 123-4567"
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value)}
+                required
               />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Account</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={accountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                >
                   <option value="">Select company account</option>
                   <option value="acme">Acme Corporation</option>
                   <option value="globex">Globex Industries</option>
@@ -70,10 +106,6 @@ export default function NewCasePage() {
                   <option value="umbrella">Umbrella Corp</option>
                 </select>
               </div>
-              <Input
-                label="Department"
-                placeholder="e.g., Engineering, HR, Sales"
-              />
             </div>
           </CardContent>
         </Card>
@@ -87,7 +119,11 @@ export default function NewCasePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Case Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={categoryCode}
+                  onChange={(e) => setCategoryCode(e.target.value)}
+                >
                   <option value="">Select case type</option>
                   <option value="counseling">Counseling</option>
                   <option value="legal">Legal Assistance</option>
@@ -100,8 +136,11 @@ export default function NewCasePage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Priority</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="">Select priority level</option>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high' | 'critical')}
+                >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
@@ -124,6 +163,17 @@ export default function NewCasePage() {
                 type="number"
                 placeholder="e.g., 6"
                 hint="Number of sessions covered"
+                value={sessionLimit}
+                onChange={(e) => setSessionLimit(e.target.value)}
+              />
+            </div>
+            <div className="mt-4">
+              <Input
+                label="Summary"
+                placeholder="Brief summary of the case"
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                required
               />
             </div>
             <div className="mt-4">
@@ -134,6 +184,8 @@ export default function NewCasePage() {
                 className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
                 rows={4}
                 placeholder="Describe the employee's presenting issue..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
               />
             </div>
           </CardContent>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -12,6 +13,9 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { providersService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 const specialties = [
   { id: 'counseling', label: 'Individual Counseling' },
@@ -37,8 +41,16 @@ const languages = [
 
 export default function NewProviderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['en']);
+  const [licenseNumber, setLicenseNumber] = useState('');
+  const [location, setLocation] = useState('');
+  const [bio, setBio] = useState('');
+  const [maxCaseload, setMaxCaseload] = useState('');
+  const [sessionModes, setSessionModes] = useState<string[]>(['video', 'phone']);
+  const router = useRouter();
+  const { addToast } = useToast();
 
   const toggleSpecialty = (id: string) => {
     setSelectedSpecialties(prev =>
@@ -52,11 +64,38 @@ export default function NewProviderPage() {
     );
   };
 
+  const toggleSessionMode = (mode: string) => {
+    setSessionModes(prev =>
+      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      await providersService.create({
+        licenseNumber,
+        specializations: selectedSpecialties,
+        languages: selectedLanguages,
+        sessionModes,
+        location: location || null,
+        bio: bio || null,
+        maxCaseload: maxCaseload ? parseInt(maxCaseload, 10) : 25,
+      });
+      addToast({
+        type: 'success',
+        title: 'Provider added',
+        message: 'The new provider has been successfully registered.',
+      });
+      router.push('/dashboard/providers');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -69,6 +108,12 @@ export default function NewProviderPage() {
           { label: 'Add Provider' },
         ]}
       />
+
+      {error && (
+        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+          <p className="text-danger-600">{error}</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         {/* Personal Information */}
@@ -104,7 +149,14 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="License Number" placeholder="LIC-123456" required hint="State-issued license number" />
+              <Input
+                label="License Number"
+                placeholder="LIC-123456"
+                required
+                hint="State-issued license number"
+                value={licenseNumber}
+                onChange={(e) => setLicenseNumber(e.target.value)}
+              />
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">License Type <span className="text-danger-500">*</span></label>
                 <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
@@ -121,6 +173,14 @@ export default function NewProviderPage() {
               <Input label="License Expiration" type="date" />
               <Input label="NPI Number" placeholder="1234567890" hint="National Provider Identifier" />
               <Input label="Years of Experience" type="number" placeholder="e.g., 10" />
+              <Input
+                label="Max Caseload"
+                type="number"
+                placeholder="e.g., 25"
+                value={maxCaseload}
+                onChange={(e) => setMaxCaseload(e.target.value)}
+                hint="Maximum number of active cases"
+              />
             </div>
           </CardContent>
         </Card>
@@ -186,7 +246,12 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Office Address" placeholder="123 Main Street" />
+              <Input
+                label="Office Address"
+                placeholder="123 Main Street"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
               <Input label="City" placeholder="New York" />
               <Input label="State" placeholder="NY" />
               <Input label="ZIP Code" placeholder="10001" />
@@ -194,15 +259,30 @@ export default function NewProviderPage() {
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Session Types Offered</label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
+                    <input
+                      type="checkbox"
+                      checked={sessionModes.includes('video')}
+                      onChange={() => toggleSessionMode('video')}
+                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                    />
                     <span className="text-sm text-secondary-700">Video</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
+                    <input
+                      type="checkbox"
+                      checked={sessionModes.includes('phone')}
+                      onChange={() => toggleSessionMode('phone')}
+                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                    />
                     <span className="text-sm text-secondary-700">Phone</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
+                    <input
+                      type="checkbox"
+                      checked={sessionModes.includes('face_to_face')}
+                      onChange={() => toggleSessionMode('face_to_face')}
+                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                    />
                     <span className="text-sm text-secondary-700">In-Person</span>
                   </label>
                 </div>
@@ -230,6 +310,22 @@ export default function NewProviderPage() {
               </div>
               <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" />
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Bio */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Bio</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              rows={4}
+              placeholder="Brief bio or professional summary..."
+            />
           </CardContent>
         </Card>
 

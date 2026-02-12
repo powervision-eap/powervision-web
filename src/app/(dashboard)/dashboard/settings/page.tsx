@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 const settingsSections = [
   {
@@ -106,6 +107,7 @@ const quickSettings = [
 
 export default function SettingsPage() {
   const { addToast } = useToast();
+  const { user } = useAuthStore();
   const [quickSettingsState, setQuickSettingsState] = useState(quickSettings);
 
   const handleDeleteAccount = () => {
@@ -142,11 +144,11 @@ export default function SettingsPage() {
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row items-center gap-6">
-            <Avatar name="John Doe" size="xl" />
+            <Avatar name={user ? `${user.firstName} ${user.lastName}` : 'User'} size="xl" />
             <div className="flex-1 text-center sm:text-left">
-              <h2 className="text-xl font-bold text-secondary-900">John Doe</h2>
-              <p className="text-secondary-500">john.doe@powervision.com</p>
-              <p className="text-sm text-primary-600 font-medium mt-1">Administrator</p>
+              <h2 className="text-xl font-bold text-secondary-900">{user ? `${user.firstName} ${user.lastName}` : 'User'}</h2>
+              <p className="text-secondary-500">{user?.email ?? ''}</p>
+              <p className="text-sm text-primary-600 font-medium mt-1">{user?.role ?? 'Staff'}</p>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" size="md" asChild>

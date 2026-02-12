@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -21,69 +22,8 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-
-// Mock data
-const stats = [
-  {
-    label: 'Total Employees',
-    value: '2,847',
-    change: '+124',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    ),
-    color: 'primary',
-  },
-  {
-    label: 'Active Cases',
-    value: 142,
-    change: '+12',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-    ),
-    color: 'info',
-  },
-  {
-    label: 'Pending Eligibility',
-    value: 23,
-    change: '-5',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'warning',
-  },
-  {
-    label: 'Utilization Rate',
-    value: '8.2%',
-    change: '+0.5%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-      </svg>
-    ),
-    color: 'success',
-  },
-];
-
-const employees = [
-  { id: 'EMP-001', name: 'Sarah Johnson', email: 'sarah.johnson@acmecorp.com', account: 'Acme Corp', status: 'active', casesCount: 2, lastActivity: '2024-01-28' },
-  { id: 'EMP-002', name: 'Michael Chen', email: 'michael.chen@techsolutions.com', account: 'Tech Solutions', status: 'active', casesCount: 1, lastActivity: '2024-01-28' },
-  { id: 'EMP-003', name: 'Emily Davis', email: 'emily.davis@globalind.com', account: 'Global Industries', status: 'active', casesCount: 1, lastActivity: '2024-01-27' },
-  { id: 'EMP-004', name: 'Robert Wilson', email: 'robert.wilson@startup.com', account: 'StartUp Inc', status: 'pending', casesCount: 0, lastActivity: '2024-01-27' },
-  { id: 'EMP-005', name: 'Amanda Brown', email: 'amanda.brown@acmecorp.com', account: 'Acme Corp', status: 'active', casesCount: 3, lastActivity: '2024-01-26' },
-  { id: 'EMP-006', name: 'David Kim', email: 'david.kim@healthplus.com', account: 'Healthcare Plus', status: 'active', casesCount: 1, lastActivity: '2024-01-25' },
-  { id: 'EMP-007', name: 'Jennifer Martinez', email: 'jennifer.martinez@techsolutions.com', account: 'Tech Solutions', status: 'inactive', casesCount: 0, lastActivity: '2024-01-15' },
-  { id: 'EMP-008', name: 'Thomas Anderson', email: 'thomas.anderson@globalind.com', account: 'Global Industries', status: 'active', casesCount: 0, lastActivity: '2024-01-24' },
-];
+import { employeesService, Employee } from '@/lib/services';
+import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
@@ -100,6 +40,28 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 
 export default function EmployeesPage() {
   const { addToast } = useToast();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<Employee>['meta'] | null>(null);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await employeesService.list({ page, limit: 10, search: search || undefined });
+        setEmployees(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page, search]);
 
   const handleExport = () => {
     addToast({
@@ -108,6 +70,84 @@ export default function EmployeesPage() {
       message: 'Employee data is being exported to CSV.',
     });
   };
+
+  const totalEmployees = meta?.total ?? 0;
+  const activeEmployees = employees.filter(e => e.status === 'active').length;
+  const pendingEmployees = employees.filter(e => e.status === 'pending' || e.approvalStatus === 'pending').length;
+
+  const stats = [
+    {
+      label: 'Total Employees',
+      value: totalEmployees.toLocaleString(),
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      ),
+      color: 'primary',
+    },
+    {
+      label: 'Active',
+      value: activeEmployees,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Pending',
+      value: pendingEmployees,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'warning',
+    },
+    {
+      label: 'Current Page',
+      value: `${page}/${meta?.totalPages ?? 1}`,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      ),
+      color: 'success',
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -153,12 +193,14 @@ export default function EmployeesPage() {
                 <div>
                   <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
                   <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
-                  <p className={cn(
-                    'mt-1 text-sm font-semibold',
-                    stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
-                  )}>
-                    {stat.change}
-                  </p>
+                  {stat.change && (
+                    <p className={cn(
+                      'mt-1 text-sm font-semibold',
+                      stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
+                    )}>
+                      {stat.change}
+                    </p>
+                  )}
                 </div>
                 <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
                   {stat.icon}
@@ -176,6 +218,8 @@ export default function EmployeesPage() {
             <div className="flex-1">
               <Input
                 placeholder="Search by name, email, or employee ID..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 icon={
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -191,16 +235,16 @@ export default function EmployeesPage() {
       <Card>
         <CardHeader>
           <CardTitle>All Employees</CardTitle>
-          <span className="text-sm text-secondary-500">{employees.length} employees</span>
+          <span className="text-sm text-secondary-500">{meta?.total ?? 0} employees</span>
         </CardHeader>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
-              <TableHead>Account</TableHead>
+              <TableHead>Department</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Active Cases</TableHead>
-              <TableHead>Last Activity</TableHead>
+              <TableHead>Approval</TableHead>
+              <TableHead>Location</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -209,35 +253,32 @@ export default function EmployeesPage() {
               <TableRow key={employee.id} isClickable>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <Avatar name={employee.name} size="md" />
+                    <Avatar name={`${employee.firstName} ${employee.lastName}`} size="md" />
                     <div>
                       <TextLink href={`/dashboard/employees/${employee.id}`} className="font-medium">
-                        {employee.name}
+                        {employee.firstName} {employee.lastName}
                       </TextLink>
                       <p className="text-xs text-secondary-500">{employee.email}</p>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <TextLink href={`/dashboard/accounts?search=${encodeURIComponent(employee.account)}`} variant="secondary">
-                    {employee.account}
-                  </TextLink>
+                  <span className="text-secondary-700">{employee.department || 'N/A'}</span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={statusColors[employee.status]} size="sm" dot>
+                  <Badge variant={statusColors[employee.status] ?? 'secondary'} size="sm" dot>
                     {employee.status}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {employee.casesCount > 0 ? (
-                    <TextLink href={`/dashboard/cases?employee=${employee.id}`}>
-                      {employee.casesCount} case{employee.casesCount !== 1 ? 's' : ''}
-                    </TextLink>
-                  ) : (
-                    <span className="text-secondary-400">None</span>
-                  )}
+                  <Badge
+                    variant={employee.approvalStatus === 'approved' ? 'success' : employee.approvalStatus === 'pending' ? 'warning' : 'danger'}
+                    size="sm"
+                  >
+                    {employee.approvalStatus}
+                  </Badge>
                 </TableCell>
-                <TableCell className="text-secondary-500 text-sm">{employee.lastActivity}</TableCell>
+                <TableCell className="text-secondary-500 text-sm">{employee.location || 'N/A'}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Button variant="outline" size="xs" asChild>
@@ -256,6 +297,23 @@ export default function EmployeesPage() {
             ))}
           </TableBody>
         </Table>
+
+        {/* Pagination */}
+        {meta && meta.totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t-2 border-secondary-100">
+            <p className="text-sm text-secondary-500">
+              Showing {((page - 1) * meta.limit) + 1} to {Math.min(page * meta.limit, meta.total)} of {meta.total}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+                Previous
+              </Button>
+              <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

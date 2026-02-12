@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -11,22 +11,11 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
+import { sessionsService, Session } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const timeSlots = ['9:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-
-const schedule = {
-  'Mon-10:00': { employee: 'John Doe', type: 'Counseling', status: 'confirmed' },
-  'Mon-14:00': { employee: 'Jane Smith', type: 'Follow-up', status: 'confirmed' },
-  'Tue-9:00': { employee: 'Bob Wilson', type: 'Initial', status: 'pending' },
-  'Tue-11:00': { employee: 'Alice Brown', type: 'Counseling', status: 'confirmed' },
-  'Wed-10:00': { employee: 'John Doe', type: 'Counseling', status: 'confirmed' },
-  'Wed-15:00': { employee: 'Mary Johnson', type: 'Follow-up', status: 'confirmed' },
-  'Thu-9:00': { employee: 'Tom Davis', type: 'Initial', status: 'confirmed' },
-  'Thu-14:00': { employee: 'Jane Smith', type: 'Counseling', status: 'confirmed' },
-  'Thu-16:00': { employee: 'Bob Wilson', type: 'Follow-up', status: 'pending' },
-  'Fri-10:00': { employee: 'Alice Brown', type: 'Counseling', status: 'confirmed' },
-};
 
 const statusConfig = {
   confirmed: { color: 'bg-success-100 border-success-300 text-success-800' },
@@ -35,8 +24,61 @@ const statusConfig = {
 };
 
 export default function ProviderSchedulePage() {
-  const [currentWeek, setCurrentWeek] = useState('Jan 27 - Jan 31, 2024');
+  const [currentWeekStart, setCurrentWeekStart] = useState(() => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(now.setDate(diff));
+  });
   const { addToast } = useToast();
+
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const formatWeekRange = (start: Date) => {
+    const end = new Date(start);
+    end.setDate(end.getDate() + 4);
+    return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  };
+
+  useEffect(() => {
+    const fetchSessions = async () => {
+      try {
+        setIsLoading(true);
+        const response = await sessionsService.list({ page: 1, limit: 50 });
+        setSessions(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchSessions();
+  }, [currentWeekStart]);
+
+  // Build a schedule map from sessions
+  const scheduleMap: Record<string, { employee: string; type: string; status: string }> = {};
+  sessions.forEach(session => {
+    if (session.scheduledDate && session.scheduledTime) {
+      const date = new Date(session.scheduledDate);
+      const dayIndex = date.getDay();
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const day = dayNames[dayIndex] ?? '';
+      if (weekDays.includes(day)) {
+        const hour = session.scheduledTime.split(':')[0] || '';
+        const timeKey = `${hour}:00`;
+        scheduleMap[`${day}-${timeKey}`] = {
+          employee: session.caseId,
+          type: session.type,
+          status: session.status === 'scheduled' ? 'confirmed' : session.status === 'cancelled' ? 'cancelled' : 'pending',
+        };
+      }
+    }
+  });
+
+  const confirmedCount = sessions.filter(s => s.status === 'scheduled').length;
+  const pendingCount = sessions.filter(s => s.status === 'unscheduled').length;
 
   const handleBlockTime = () => {
     addToast({
@@ -55,20 +97,18 @@ export default function ProviderSchedulePage() {
   };
 
   const handlePreviousWeek = () => {
-    setCurrentWeek('Jan 20 - Jan 24, 2024');
-    addToast({
-      type: 'info',
-      title: 'Week changed',
-      message: 'Showing previous week.',
+    setCurrentWeekStart(prev => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() - 7);
+      return d;
     });
   };
 
   const handleNextWeek = () => {
-    setCurrentWeek('Feb 3 - Feb 7, 2024');
-    addToast({
-      type: 'info',
-      title: 'Week changed',
-      message: 'Showing next week.',
+    setCurrentWeekStart(prev => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + 7);
+      return d;
     });
   };
 
@@ -87,6 +127,29 @@ export default function ProviderSchedulePage() {
       });
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -124,7 +187,7 @@ export default function ProviderSchedulePage() {
             </svg>
             Previous Week
           </Button>
-          <p className="font-medium text-secondary-900">{currentWeek}</p>
+          <p className="font-medium text-secondary-900">{formatWeekRange(currentWeekStart)}</p>
           <Button variant="ghost" size="sm" onClick={handleNextWeek}>
             Next Week
             <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,19 +201,19 @@ export default function ProviderSchedulePage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">This Week</p>
-          <p className="text-2xl font-bold text-secondary-900">10 sessions</p>
+          <p className="text-2xl font-bold text-secondary-900">{sessions.length} sessions</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Confirmed</p>
-          <p className="text-2xl font-bold text-success-600">8</p>
+          <p className="text-sm text-secondary-500">Scheduled</p>
+          <p className="text-2xl font-bold text-success-600">{confirmedCount}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Pending</p>
-          <p className="text-2xl font-bold text-warning-600">2</p>
+          <p className="text-sm text-secondary-500">Unscheduled</p>
+          <p className="text-2xl font-bold text-warning-600">{pendingCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Available Slots</p>
-          <p className="text-2xl font-bold text-primary-600">35</p>
+          <p className="text-2xl font-bold text-primary-600">{(weekDays.length * timeSlots.length) - Object.keys(scheduleMap).length}</p>
         </Card>
       </div>
 
@@ -176,7 +239,7 @@ export default function ProviderSchedulePage() {
                 <tr key={time} className="border-b border-secondary-100">
                   <td className="px-4 py-2 text-sm font-medium text-secondary-600">{time}</td>
                   {weekDays.map(day => {
-                    const slot = schedule[`${day}-${time}` as keyof typeof schedule];
+                    const slot = scheduleMap[`${day}-${time}`];
                     return (
                       <td key={`${day}-${time}`} className="px-2 py-2">
                         {slot ? (
@@ -184,7 +247,7 @@ export default function ProviderSchedulePage() {
                             onClick={() => handleSlotClick(day, time, true)}
                             className={cn(
                               'w-full p-2 rounded-xl border-2 text-left text-xs transition-all duration-200 hover:shadow-md',
-                              statusConfig[slot.status as keyof typeof statusConfig].color
+                              statusConfig[slot.status as keyof typeof statusConfig]?.color ?? statusConfig.pending.color
                             )}
                           >
                             <p className="font-medium truncate">{slot.employee}</p>

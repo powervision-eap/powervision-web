@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth-store';
+import type { User } from '@/lib/api';
 
 jest.mock('@/lib/api', () => ({
   authApi: {
@@ -18,6 +19,15 @@ jest.mock('@/lib/api', () => ({
 }));
 
 const { authApi, getErrorMessage } = jest.requireMock('@/lib/api');
+
+const mockUser: User = {
+  id: 'test-id',
+  email: 'test@test.com',
+  firstName: 'Test',
+  lastName: 'User',
+  role: 'admin',
+  createdAt: '2026-01-01T00:00:00Z',
+};
 
 const initialState = {
   user: null,
@@ -96,7 +106,7 @@ describe('auth-store', () => {
       const loginPromise = useAuthStore.getState().login('user@example.com', 'pass');
       expect(useAuthStore.getState().isLoading).toBe(true);
 
-      resolveLogin!({ user: { id: '1' } });
+      resolveLogin!({ data: { requiresOtp: false } });
       await loginPromise;
 
       expect(useAuthStore.getState().isLoading).toBe(false);
@@ -105,9 +115,8 @@ describe('auth-store', () => {
 
   describe('verifyOtp', () => {
     it('should verify OTP and set user when pendingEmail exists', async () => {
-      const mockUser = { id: '1', email: 'user@example.com' };
       useAuthStore.setState({ pendingEmail: 'user@example.com', otpRequired: true });
-      authApi.verifyOtp.mockResolvedValue({ data: { user: mockUser } });
+      authApi.verifyOtp.mockResolvedValue({ data: { data: { user: mockUser } } });
 
       await useAuthStore.getState().verifyOtp('123456');
 
@@ -162,7 +171,7 @@ describe('auth-store', () => {
   describe('logout', () => {
     it('should clear all state on logout', async () => {
       useAuthStore.setState({
-        user: { id: '1', email: 'test@test.com' },
+        user: mockUser,
         isAuthenticated: true,
         pendingEmail: 'test@test.com',
         otpRequired: true,
@@ -181,7 +190,7 @@ describe('auth-store', () => {
 
     it('should clear state even if API call fails', async () => {
       useAuthStore.setState({
-        user: { id: '1' },
+        user: mockUser,
         isAuthenticated: true,
       });
       authApi.logout.mockRejectedValue(new Error('Network error'));
@@ -252,8 +261,7 @@ describe('auth-store', () => {
 
   describe('fetchUser', () => {
     it('should set user on success', async () => {
-      const mockUser = { id: '1', email: 'user@example.com' };
-      authApi.getMe.mockResolvedValue({ data: { user: mockUser } });
+      authApi.getMe.mockResolvedValue({ data: { data: mockUser } });
 
       await useAuthStore.getState().fetchUser();
 
@@ -262,7 +270,7 @@ describe('auth-store', () => {
     });
 
     it('should clear user on error', async () => {
-      useAuthStore.setState({ user: { id: '1' }, isAuthenticated: true });
+      useAuthStore.setState({ user: mockUser, isAuthenticated: true });
       authApi.getMe.mockRejectedValue(new Error('Unauthorized'));
 
       await useAuthStore.getState().fetchUser();
@@ -319,7 +327,7 @@ describe('auth-store', () => {
       const fifteenMinutesAgo = Date.now() - 16 * 60 * 1000;
       useAuthStore.setState({
         isAuthenticated: true,
-        user: { id: '1' },
+        user: mockUser,
         lastActivity: fifteenMinutesAgo,
         sessionTimeoutMinutes: 15,
       });
@@ -333,8 +341,6 @@ describe('auth-store', () => {
 
   describe('setUser', () => {
     it('should set user and isAuthenticated to true', () => {
-      const mockUser = { id: '1', email: 'user@example.com' };
-
       useAuthStore.getState().setUser(mockUser);
 
       expect(useAuthStore.getState().user).toEqual(mockUser);
@@ -342,7 +348,7 @@ describe('auth-store', () => {
     });
 
     it('should set isAuthenticated to false when user is null', () => {
-      useAuthStore.setState({ user: { id: '1' }, isAuthenticated: true });
+      useAuthStore.setState({ user: mockUser, isAuthenticated: true });
 
       useAuthStore.getState().setUser(null);
 

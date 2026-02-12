@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -11,58 +12,8 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-
-// Mock data
-const stats = [
-  {
-    label: 'Cases This Month',
-    value: 284,
-    change: '+18%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-    ),
-    color: 'primary',
-  },
-  {
-    label: 'Avg Resolution',
-    value: '4.2 days',
-    change: '-0.5 days',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'info',
-  },
-  {
-    label: 'Satisfaction Score',
-    value: '4.7/5',
-    change: '+0.2',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-      </svg>
-    ),
-    color: 'success',
-  },
-  {
-    label: 'Utilization Rate',
-    value: '8.2%',
-    change: '+0.8%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-      </svg>
-    ),
-    color: 'warning',
-  },
-];
+import { reportsService, DashboardReport } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const reportCategories = [
   {
@@ -127,13 +78,6 @@ const reportCategories = [
   },
 ];
 
-const scheduledReports = [
-  { name: 'Weekly Utilization Summary', frequency: 'Weekly', nextRun: 'Monday 8:00 AM', recipients: 3, status: 'active' },
-  { name: 'Monthly Account Reports', frequency: 'Monthly', nextRun: 'Feb 1, 2024', recipients: 12, status: 'active' },
-  { name: 'Provider Performance', frequency: 'Bi-weekly', nextRun: 'Feb 12, 2024', recipients: 5, status: 'active' },
-  { name: 'Critical Case Alerts', frequency: 'Daily', nextRun: 'Tomorrow 6:00 AM', recipients: 8, status: 'paused' },
-];
-
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
   info: { bg: 'bg-info-50', text: 'text-info-600', icon: 'bg-info-100 text-info-600' },
@@ -143,6 +87,24 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 
 export default function ReportsPage() {
   const { addToast } = useToast();
+  const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchDashboard() {
+      try {
+        setIsLoading(true);
+        const response = await reportsService.getDashboard();
+        setDashboard(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchDashboard();
+  }, []);
 
   const handleScheduleReport = () => {
     addToast({
@@ -175,6 +137,80 @@ export default function ReportsPage() {
       message: `Running ${reportName}. This may take a moment.`,
     });
   };
+
+  const stats = dashboard ? [
+    {
+      label: 'Total Cases',
+      value: dashboard.totalCases,
+      change: `${dashboard.activeCases} active`,
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      ),
+      color: 'primary',
+    },
+    {
+      label: 'Total Sessions',
+      value: dashboard.totalSessions,
+      change: `${dashboard.totalAccounts} accounts`,
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Total Employees',
+      value: dashboard.totalEmployees.toLocaleString(),
+      change: `${dashboard.criticalCases} critical`,
+      changeType: dashboard.criticalCases > 0 ? 'negative' as const : 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Utilization Rate',
+      value: `${dashboard.utilizationRate}%`,
+      change: `${dashboard.totalAccounts} accounts`,
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      ),
+      color: 'warning',
+    },
+  ] : [];
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -268,49 +304,40 @@ export default function ReportsPage() {
         ))}
       </div>
 
-      {/* Scheduled Reports */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Scheduled Reports</CardTitle>
-          <Button variant="outline" size="xs" onClick={handleScheduleReport}>Manage Schedules</Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-secondary-100">
-            {scheduledReports.map((report) => (
-              <div
-                key={report.name}
-                className="px-6 py-4 flex items-center justify-between hover:bg-secondary-50/50 transition-all duration-200"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-secondary-100 flex items-center justify-center text-secondary-500">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
+      {/* Top Accounts */}
+      {dashboard?.topAccounts && dashboard.topAccounts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Top Accounts</CardTitle>
+            <Button variant="outline" size="xs" onClick={handleScheduleReport}>Manage Schedules</Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="divide-y divide-secondary-100">
+              {dashboard.topAccounts.map((account) => (
+                <div
+                  key={account.accountId}
+                  className="px-6 py-4 flex items-center justify-between hover:bg-secondary-50/50 transition-all duration-200"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-secondary-100 flex items-center justify-center text-secondary-500">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-medium text-secondary-900">{account.accountName}</p>
+                      <p className="text-sm text-secondary-500">{account.caseCount} cases</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-secondary-900">{report.name}</p>
-                    <p className="text-sm text-secondary-500">{report.frequency} · {report.recipients} recipients</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-sm text-secondary-700">Next run</p>
-                    <p className="text-xs text-secondary-500">{report.nextRun}</p>
-                  </div>
-                  <Badge variant={report.status === 'active' ? 'success' : 'warning'} size="sm" dot>
-                    {report.status}
+                  <Badge variant="info" size="sm">
+                    {account.caseCount} cases
                   </Badge>
-                  <Button variant="ghost" size="icon-sm" onClick={handleScheduleReport}>
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                    </svg>
-                  </Button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

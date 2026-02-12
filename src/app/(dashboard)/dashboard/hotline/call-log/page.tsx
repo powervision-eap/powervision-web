@@ -2,20 +2,34 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
   Button,
-  Badge,
   PageHeader,
 } from '@/components/ui';
+import { hotlineService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function CallLogPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [callDuration, setCallDuration] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const router = useRouter();
+  const { addToast } = useToast();
+
+  // Form state
+  const [callerName, setCallerName] = useState('');
+  const [callerPhone, setCallerPhone] = useState('');
+  const [callType, setCallType] = useState<'inquiry' | 'crisis' | 'follow_up' | 'referral' | 'complaint'>('inquiry');
+  const [riskLevel, setRiskLevel] = useState<'none' | 'low' | 'medium' | 'high' | 'critical'>('none');
+  const [summary, setSummary] = useState('');
+  const [notes, setNotes] = useState('');
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -37,8 +51,28 @@ export default function CallLogPage() {
     e.preventDefault();
     setIsSubmitting(true);
     setIsTimerRunning(false);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      await hotlineService.create({
+        callerName,
+        callerPhone,
+        callType,
+        riskLevel,
+        summary,
+        notes: notes || undefined,
+        callDuration,
+      });
+      addToast({
+        type: 'success',
+        title: 'Call logged',
+        message: 'The call has been logged successfully.',
+      });
+      router.push('/dashboard/hotline');
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -75,6 +109,12 @@ export default function CallLogPage() {
         </CardContent>
       </Card>
 
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Caller Info */}
         <Card className="mb-6">
@@ -82,31 +122,29 @@ export default function CallLogPage() {
             <CardTitle>Caller Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="p-4 bg-secondary-50 rounded-xl mb-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                <div>
-                  <p className="text-secondary-500">Name</p>
-                  <p className="font-medium text-secondary-900">John Doe</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Account</p>
-                  <p className="font-medium text-secondary-900">Acme Corporation</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Employee ID</p>
-                  <p className="font-medium text-secondary-900">EMP-001234</p>
-                </div>
-                <div>
-                  <p className="text-secondary-500">Sessions</p>
-                  <p className="font-medium text-secondary-900">3 of 12 used</p>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Caller Name <span className="text-danger-500">*</span></label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  placeholder="Caller's name"
+                  value={callerName}
+                  onChange={(e) => setCallerName(e.target.value)}
+                  required
+                />
               </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <Badge variant="success">Verified Caller</Badge>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/dashboard/employees/emp-1">View Full Profile</Link>
-              </Button>
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Phone <span className="text-danger-500">*</span></label>
+                <input
+                  type="tel"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  placeholder="(555) 123-4567"
+                  value={callerPhone}
+                  onChange={(e) => setCallerPhone(e.target.value)}
+                  required
+                />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -120,53 +158,44 @@ export default function CallLogPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Call Type <span className="text-danger-500">*</span></label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200" required>
-                  <option value="">Select call type</option>
-                  <option value="intake">New Intake</option>
-                  <option value="followup">Follow-up</option>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={callType}
+                  onChange={(e) => setCallType(e.target.value as typeof callType)}
+                  required
+                >
+                  <option value="inquiry">Inquiry</option>
                   <option value="crisis">Crisis</option>
-                  <option value="info">Information Request</option>
-                  <option value="scheduling">Scheduling</option>
-                  <option value="feedback">Feedback/Complaint</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Problem Category</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="">Select category</option>
-                  <option value="anxiety">Anxiety/Stress</option>
-                  <option value="depression">Depression</option>
-                  <option value="relationship">Relationship Issues</option>
-                  <option value="work">Work-Related</option>
-                  <option value="substance">Substance Abuse</option>
-                  <option value="grief">Grief/Loss</option>
-                  <option value="financial">Financial Concerns</option>
-                  <option value="legal">Legal Issues</option>
-                  <option value="other">Other</option>
+                  <option value="follow_up">Follow-up</option>
+                  <option value="referral">Referral</option>
+                  <option value="complaint">Complaint</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Risk Level</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={riskLevel}
+                  onChange={(e) => setRiskLevel(e.target.value as typeof riskLevel)}
+                >
                   <option value="none">No Risk Identified</option>
                   <option value="low">Low Risk</option>
                   <option value="medium">Medium Risk</option>
                   <option value="high">High Risk</option>
-                  <option value="imminent">Imminent Risk</option>
+                  <option value="critical">Critical Risk</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Outcome</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="">Select outcome</option>
-                  <option value="case-created">Case Created</option>
-                  <option value="case-linked">Linked to Existing Case</option>
-                  <option value="scheduled">Session Scheduled</option>
-                  <option value="info-provided">Information Provided</option>
-                  <option value="referral">External Referral</option>
-                  <option value="followup">Follow-up Required</option>
-                </select>
-              </div>
+            </div>
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Summary <span className="text-danger-500">*</span></label>
+              <input
+                type="text"
+                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                placeholder="Brief summary of the call"
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                required
+              />
             </div>
           </CardContent>
         </Card>
@@ -181,6 +210,8 @@ export default function CallLogPage() {
               className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
               rows={5}
               placeholder="Enter detailed notes about the call..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
             />
             <p className="text-xs text-secondary-400 mt-2">
               Include presenting issue, caller&apos;s emotional state, actions taken, and any follow-up required.

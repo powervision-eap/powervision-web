@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -13,88 +13,51 @@ import {
   Avatar,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-
-const users = [
-  {
-    id: 'USR-001',
-    name: 'John Doe',
-    email: 'john.doe@powervision.com',
-    role: 'Admin',
-    department: 'IT',
-    status: 'active',
-    lastLogin: 'Jan 29, 2025 3:45 PM',
-    createdAt: 'Jan 1, 2024',
-  },
-  {
-    id: 'USR-002',
-    name: 'Dr. Sarah Smith',
-    email: 'sarah.smith@powervision.com',
-    role: 'Provider',
-    department: 'Clinical',
-    status: 'active',
-    lastLogin: 'Jan 29, 2025 2:30 PM',
-    createdAt: 'Mar 15, 2024',
-  },
-  {
-    id: 'USR-003',
-    name: 'Mike Johnson',
-    email: 'mike.johnson@powervision.com',
-    role: 'Coordinator',
-    department: 'Operations',
-    status: 'active',
-    lastLogin: 'Jan 29, 2025 10:15 AM',
-    createdAt: 'Jun 20, 2024',
-  },
-  {
-    id: 'USR-004',
-    name: 'Emily Williams',
-    email: 'emily.williams@powervision.com',
-    role: 'Provider',
-    department: 'Clinical',
-    status: 'active',
-    lastLogin: 'Jan 28, 2025 4:00 PM',
-    createdAt: 'Aug 10, 2024',
-  },
-  {
-    id: 'USR-005',
-    name: 'Robert Chen',
-    email: 'robert.chen@powervision.com',
-    role: 'Manager',
-    department: 'Operations',
-    status: 'inactive',
-    lastLogin: 'Dec 15, 2024 9:00 AM',
-    createdAt: 'Feb 1, 2024',
-  },
-  {
-    id: 'USR-006',
-    name: 'Lisa Anderson',
-    email: 'lisa.anderson@powervision.com',
-    role: 'Hotline',
-    department: 'Support',
-    status: 'active',
-    lastLogin: 'Jan 29, 2025 1:20 PM',
-    createdAt: 'Sep 5, 2024',
-  },
-];
+import { usersService } from '@/lib/services';
+import { User, getErrorMessage } from '@/lib/api';
 
 const roleConfig: Record<string, { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }> = {
-  Admin: { variant: 'danger' },
-  Provider: { variant: 'success' },
-  Coordinator: { variant: 'info' },
-  Manager: { variant: 'warning' },
-  Hotline: { variant: 'default' },
+  admin: { variant: 'danger' },
+  super_admin: { variant: 'danger' },
+  provider: { variant: 'success' },
+  coordinator: { variant: 'info' },
+  manager: { variant: 'warning' },
+  hotline: { variant: 'default' },
+  hr_poc: { variant: 'info' },
+  account_manager: { variant: 'warning' },
+  scheduler: { variant: 'default' },
 };
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
   inactive: { label: 'Inactive', variant: 'secondary' as const },
-  suspended: { label: 'Suspended', variant: 'danger' as const },
 };
 
 export default function UsersPage() {
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { addToast } = useToast();
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await usersService.list({ page, limit: 50, search: searchTerm || undefined });
+        setUsers(response.data.data);
+        setTotalUsers(response.data.meta.total);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [page, searchTerm]);
 
   const handleEditUser = (userName: string) => {
     addToast({
@@ -104,21 +67,54 @@ export default function UsersPage() {
     });
   };
 
-  const handleToggleStatus = (userName: string, currentStatus: string) => {
-    const action = currentStatus === 'active' ? 'deactivated' : 'activated';
-    addToast({
-      type: 'success',
-      title: `User ${action}`,
-      message: `${userName} has been ${action}.`,
-    });
+  const handleToggleStatus = async (user: User) => {
+    const newStatus = user.isActive ? false : true;
+    const action = newStatus ? 'activated' : 'deactivated';
+    const fullName = `${user.firstName} ${user.lastName}`;
+    try {
+      await usersService.update(user.id, { isActive: newStatus } as Partial<User>);
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: newStatus } : u));
+      addToast({
+        type: 'success',
+        title: `User ${action}`,
+        message: `${fullName} has been ${action}.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Update failed',
+        message: getErrorMessage(err),
+      });
+    }
   };
 
+  if (isLoading && users.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-24 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
   const filteredUsers = users.filter(user => {
-    const matchesFilter = filter === 'all' || user.status === filter;
-    const matchesSearch = searchTerm === '' ||
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesFilter && matchesSearch;
+    const userStatus = user.isActive !== false ? 'active' : 'inactive';
+    const matchesFilter = filter === 'all' || userStatus === filter;
+    return matchesFilter;
   });
 
   return (
@@ -146,19 +142,19 @@ export default function UsersPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Users</p>
-          <p className="text-2xl font-bold text-secondary-900">{users.length}</p>
+          <p className="text-2xl font-bold text-secondary-900">{totalUsers}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">{users.filter(u => u.status === 'active').length}</p>
+          <p className="text-2xl font-bold text-success-600">{users.filter(u => u.isActive !== false).length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Providers</p>
-          <p className="text-2xl font-bold text-primary-600">{users.filter(u => u.role === 'Provider').length}</p>
+          <p className="text-2xl font-bold text-primary-600">{users.filter(u => u.role === 'provider').length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
-          <p className="text-2xl font-bold text-danger-600">{users.filter(u => u.role === 'Admin').length}</p>
+          <p className="text-2xl font-bold text-danger-600">{users.filter(u => u.role === 'admin' || u.role === 'super_admin').length}</p>
         </Card>
       </div>
 
@@ -205,7 +201,7 @@ export default function UsersPage() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">User</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Department</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Account</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Last Login</th>
                 <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Actions</th>
@@ -214,36 +210,39 @@ export default function UsersPage() {
             <tbody className="divide-y divide-secondary-100">
               {filteredUsers.map(user => {
                 const role = roleConfig[user.role] || { variant: 'secondary' as const };
-                const status = statusConfig[user.status as keyof typeof statusConfig];
+                const userStatus = user.isActive !== false ? 'active' : 'inactive';
+                const status = statusConfig[userStatus];
+                const fullName = `${user.firstName} ${user.lastName}`;
+                const roleLabel = user.role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 return (
                   <tr key={user.id} className="hover:bg-secondary-50/50">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <Avatar name={user.name} size="md" />
+                        <Avatar name={fullName} size="md" />
                         <div>
-                          <p className="font-medium text-secondary-900">{user.name}</p>
+                          <p className="font-medium text-secondary-900">{fullName}</p>
                           <p className="text-sm text-secondary-500">{user.email}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={role.variant}>{user.role}</Badge>
+                      <Badge variant={role.variant}>{roleLabel}</Badge>
                     </td>
-                    <td className="px-6 py-4 text-secondary-600">{user.department}</td>
+                    <td className="px-6 py-4 text-secondary-600">{user.accountId ?? 'N/A'}</td>
                     <td className="px-6 py-4">
                       <Badge variant={status.variant}>{status.label}</Badge>
                     </td>
-                    <td className="px-6 py-4 text-sm text-secondary-500">{user.lastLogin}</td>
+                    <td className="px-6 py-4 text-sm text-secondary-500">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(user.name)}>Edit</Button>
+                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(fullName)}>Edit</Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className={user.status === 'active' ? 'text-danger-600' : 'text-success-600'}
-                          onClick={() => handleToggleStatus(user.name, user.status)}
+                          className={userStatus === 'active' ? 'text-danger-600' : 'text-success-600'}
+                          onClick={() => handleToggleStatus(user)}
                         >
-                          {user.status === 'active' ? 'Deactivate' : 'Activate'}
+                          {userStatus === 'active' ? 'Deactivate' : 'Activate'}
                         </Button>
                       </div>
                     </td>

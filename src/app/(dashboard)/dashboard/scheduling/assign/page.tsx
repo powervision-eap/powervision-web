@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -12,114 +12,107 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-
-const unassignedCases = [
-  {
-    id: 'CASE-051',
-    employee: 'John D.',
-    account: 'Acme Corporation',
-    type: 'Individual Counseling',
-    preferredTime: 'Evenings',
-    preferredDays: ['Mon', 'Wed', 'Fri'],
-    location: 'Virtual',
-    priority: 'normal',
-    waitingSince: 'Jan 27, 2025',
-  },
-  {
-    id: 'CASE-052',
-    employee: 'Sarah M.',
-    account: 'Globex Industries',
-    type: 'Couples Counseling',
-    preferredTime: 'Afternoons',
-    preferredDays: ['Tue', 'Thu'],
-    location: 'In-Person (Downtown)',
-    priority: 'high',
-    waitingSince: 'Jan 26, 2025',
-  },
-  {
-    id: 'CASE-053',
-    employee: 'Mike R.',
-    account: 'Initech',
-    type: 'Crisis Support',
-    preferredTime: 'ASAP',
-    preferredDays: ['Any'],
-    location: 'Virtual',
-    priority: 'urgent',
-    waitingSince: 'Jan 29, 2025',
-  },
-];
-
-const availableProviders = [
-  {
-    id: 'PROV-001',
-    name: 'Dr. Sarah Smith',
-    specialty: 'Anxiety, Depression',
-    availability: [
-      { day: 'Mon', slots: ['9:00 AM', '10:00 AM', '2:00 PM'] },
-      { day: 'Wed', slots: ['11:00 AM', '3:00 PM', '4:00 PM'] },
-      { day: 'Fri', slots: ['9:00 AM', '10:00 AM'] },
-    ],
-    currentLoad: 18,
-    maxLoad: 25,
-    location: 'Virtual',
-  },
-  {
-    id: 'PROV-002',
-    name: 'Dr. Mike Johnson',
-    specialty: 'Workplace Stress, Burnout',
-    availability: [
-      { day: 'Tue', slots: ['1:00 PM', '2:00 PM', '3:00 PM'] },
-      { day: 'Thu', slots: ['10:00 AM', '11:00 AM', '4:00 PM'] },
-    ],
-    currentLoad: 22,
-    maxLoad: 25,
-    location: 'Downtown Office',
-  },
-  {
-    id: 'PROV-003',
-    name: 'Emily Williams, LCSW',
-    specialty: 'Family Therapy, Couples',
-    availability: [
-      { day: 'Mon', slots: ['3:00 PM', '4:00 PM', '5:00 PM'] },
-      { day: 'Tue', slots: ['5:00 PM', '6:00 PM'] },
-      { day: 'Thu', slots: ['3:00 PM', '4:00 PM', '5:00 PM'] },
-    ],
-    currentLoad: 15,
-    maxLoad: 20,
-    location: 'Virtual + Downtown',
-  },
-];
-
-const priorityConfig = {
-  normal: { label: 'Normal', variant: 'secondary' as const },
-  high: { label: 'High', variant: 'warning' as const },
-  urgent: { label: 'Urgent', variant: 'danger' as const },
-};
+import { sessionsService, Session, providersService, Provider } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function SchedulingAssignPage() {
-  const [selectedCase, setSelectedCase] = useState<string | null>(null);
+  const { addToast } = useToast();
+  const [selectedSession, setSelectedSession] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<{ day: string; time: string } | null>(null);
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [unscheduledSessions, setUnscheduledSessions] = useState<Session[]>([]);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [sessionsRes, providersRes] = await Promise.all([
+          sessionsService.getUnscheduled({ page: 1, limit: 20 }),
+          providersService.getActive({ page: 1, limit: 50 }),
+        ]);
+        setUnscheduledSessions(sessionsRes.data.data);
+        setProviders(providersRes.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
   const handleAssign = async () => {
-    if (!selectedCase || !selectedProvider || !selectedSlot) return;
+    if (!selectedSession || !selectedProvider || !selectedDate || !selectedTime) return;
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
-    setSelectedCase(null);
-    setSelectedProvider(null);
-    setSelectedSlot(null);
+
+    try {
+      await sessionsService.assign(selectedSession, {
+        providerId: selectedProvider,
+        scheduledDate: selectedDate,
+        scheduledTime: selectedTime,
+      });
+
+      addToast({
+        type: 'success',
+        title: 'Session assigned',
+        message: 'The session has been assigned to the provider.',
+      });
+
+      // Remove assigned session from list
+      setUnscheduledSessions(prev => prev.filter(s => s.id !== selectedSession));
+      setSelectedSession(null);
+      setSelectedProvider(null);
+      setSelectedDate('');
+      setSelectedTime('');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Assignment failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const selectedCaseData = unassignedCases.find(c => c.id === selectedCase);
-  const selectedProviderData = availableProviders.find(p => p.id === selectedProvider);
+  const selectedSessionData = unscheduledSessions.find(s => s.id === selectedSession);
+  const selectedProviderData = providers.find(p => p.id === selectedProvider);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Assign Cases"
-        description="Match unassigned cases with available providers"
+        description="Match unassigned sessions with available providers"
         breadcrumbs={[
           { label: 'Scheduling', href: '/dashboard/scheduling' },
           { label: 'Assign' },
@@ -129,65 +122,69 @@ export default function SchedulingAssignPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Unassigned Cases</p>
-          <p className="text-2xl font-bold text-warning-600">{unassignedCases.length}</p>
-        </Card>
-        <Card padding="md">
-          <p className="text-sm text-secondary-500">Urgent</p>
-          <p className="text-2xl font-bold text-danger-600">{unassignedCases.filter(c => c.priority === 'urgent').length}</p>
+          <p className="text-sm text-secondary-500">Unassigned Sessions</p>
+          <p className="text-2xl font-bold text-warning-600">{unscheduledSessions.length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Available Providers</p>
-          <p className="text-2xl font-bold text-success-600">{availableProviders.length}</p>
+          <p className="text-2xl font-bold text-success-600">{providers.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Open Slots</p>
+          <p className="text-sm text-secondary-500">Total Capacity</p>
           <p className="text-2xl font-bold text-primary-600">
-            {availableProviders.reduce((acc, p) => acc + p.availability.reduce((a, d) => a + d.slots.length, 0), 0)}
+            {providers.reduce((acc, p) => acc + (p.maxCaseload - p.activeCaseload), 0)}
+          </p>
+        </Card>
+        <Card padding="md">
+          <p className="text-sm text-secondary-500">Avg Load</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {providers.length > 0 ? Math.round(providers.reduce((acc, p) => acc + (p.activeCaseload / p.maxCaseload) * 100, 0) / providers.length) : 0}%
           </p>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Unassigned Cases */}
+        {/* Unassigned Sessions */}
         <Card>
           <CardHeader>
-            <CardTitle>1. Select Case</CardTitle>
+            <CardTitle>1. Select Session</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y divide-secondary-100">
-              {unassignedCases.map(caseItem => {
-                const priority = priorityConfig[caseItem.priority as keyof typeof priorityConfig];
-                return (
+            {unscheduledSessions.length > 0 ? (
+              <div className="divide-y divide-secondary-100">
+                {unscheduledSessions.map(session => (
                   <button
-                    key={caseItem.id}
+                    key={session.id}
                     onClick={() => {
-                      setSelectedCase(caseItem.id);
+                      setSelectedSession(session.id);
                       setSelectedProvider(null);
-                      setSelectedSlot(null);
+                      setSelectedDate('');
+                      setSelectedTime('');
                     }}
                     className={cn(
                       'w-full p-4 text-left transition-all duration-200',
-                      selectedCase === caseItem.id
+                      selectedSession === session.id
                         ? 'bg-primary-50 border-l-4 border-l-primary-500'
                         : 'hover:bg-secondary-50'
                     )}
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-mono text-sm text-secondary-500">{caseItem.id}</span>
-                      <Badge variant={priority.variant}>{priority.label}</Badge>
+                      <span className="font-mono text-sm text-secondary-500">#{session.sessionNumber}</span>
+                      <Badge variant="warning">Unscheduled</Badge>
                     </div>
-                    <p className="font-medium text-secondary-900">{caseItem.employee}</p>
-                    <p className="text-sm text-secondary-500">{caseItem.type}</p>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      <Badge variant="secondary" size="sm">{caseItem.preferredTime}</Badge>
-                      <Badge variant="secondary" size="sm">{caseItem.location}</Badge>
-                    </div>
-                    <p className="text-xs text-secondary-400 mt-2">Waiting since {caseItem.waitingSince}</p>
+                    <p className="font-medium text-secondary-900">Case: {session.caseId}</p>
+                    <p className="text-sm text-secondary-500">{session.type} - {session.mode}</p>
+                    <p className="text-xs text-secondary-400 mt-2">
+                      Created: {new Date(session.createdAt).toLocaleDateString()}
+                    </p>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-6 text-center text-secondary-500">
+                No unassigned sessions
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -197,20 +194,21 @@ export default function SchedulingAssignPage() {
             <CardTitle>2. Select Provider</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {!selectedCase ? (
+            {!selectedSession ? (
               <div className="p-6 text-center text-secondary-500">
-                Select a case first
+                Select a session first
               </div>
             ) : (
               <div className="divide-y divide-secondary-100">
-                {availableProviders.map(provider => {
-                  const loadPercentage = (provider.currentLoad / provider.maxLoad) * 100;
+                {providers.map(provider => {
+                  const loadPercentage = (provider.activeCaseload / provider.maxCaseload) * 100;
                   return (
                     <button
                       key={provider.id}
                       onClick={() => {
                         setSelectedProvider(provider.id);
-                        setSelectedSlot(null);
+                        setSelectedDate('');
+                        setSelectedTime('');
                       }}
                       className={cn(
                         'w-full p-4 text-left transition-all duration-200',
@@ -219,13 +217,13 @@ export default function SchedulingAssignPage() {
                           : 'hover:bg-secondary-50'
                       )}
                     >
-                      <p className="font-medium text-secondary-900">{provider.name}</p>
-                      <p className="text-sm text-secondary-500">{provider.specialty}</p>
-                      <p className="text-xs text-secondary-400 mt-1">{provider.location}</p>
+                      <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
+                      <p className="text-sm text-secondary-500">{provider.specializations.join(', ') || 'General'}</p>
+                      <p className="text-xs text-secondary-400 mt-1">{provider.location ?? 'No location'}</p>
                       <div className="mt-2">
                         <div className="flex justify-between text-xs text-secondary-500 mb-1">
                           <span>Case Load</span>
-                          <span>{provider.currentLoad}/{provider.maxLoad}</span>
+                          <span>{provider.activeCaseload}/{provider.maxCaseload}</span>
                         </div>
                         <div className="h-1.5 bg-secondary-100 rounded-full overflow-hidden">
                           <div
@@ -245,10 +243,10 @@ export default function SchedulingAssignPage() {
           </CardContent>
         </Card>
 
-        {/* Time Slot Selection */}
+        {/* Date & Time Selection */}
         <Card>
           <CardHeader>
-            <CardTitle>3. Select Time</CardTitle>
+            <CardTitle>3. Select Date & Time</CardTitle>
           </CardHeader>
           <CardContent>
             {!selectedProvider ? (
@@ -257,27 +255,31 @@ export default function SchedulingAssignPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {selectedProviderData?.availability.map(day => (
-                  <div key={day.day}>
-                    <p className="text-sm font-medium text-secondary-700 mb-2">{day.day}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {day.slots.map(time => (
-                        <button
-                          key={`${day.day}-${time}`}
-                          onClick={() => setSelectedSlot({ day: day.day, time })}
-                          className={cn(
-                            'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
-                            selectedSlot?.day === day.day && selectedSlot?.time === time
-                              ? 'border-primary-500 bg-primary-50 text-primary-700'
-                              : 'border-secondary-200 text-secondary-700 hover:border-primary-200'
-                          )}
-                        >
-                          {time}
-                        </button>
-                      ))}
-                    </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Date</label>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Time</label>
+                  <input
+                    type="time"
+                    value={selectedTime}
+                    onChange={(e) => setSelectedTime(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  />
+                </div>
+                {selectedProviderData && (
+                  <div className="p-4 bg-secondary-50 rounded-xl">
+                    <p className="text-sm font-medium text-secondary-700 mb-2">Provider Info</p>
+                    <p className="text-sm text-secondary-600">Languages: {selectedProviderData.languages.join(', ') || 'N/A'}</p>
+                    <p className="text-sm text-secondary-600">Modes: {selectedProviderData.sessionModes.join(', ') || 'N/A'}</p>
                   </div>
-                ))}
+                )}
               </div>
             )}
           </CardContent>
@@ -285,14 +287,15 @@ export default function SchedulingAssignPage() {
       </div>
 
       {/* Assignment Summary */}
-      {selectedCase && selectedProvider && selectedSlot && (
+      {selectedSession && selectedProvider && selectedDate && selectedTime && (
         <Card className="bg-success-50 border-success-200">
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium text-secondary-900">Ready to Assign</p>
                 <p className="text-sm text-secondary-600">
-                  {selectedCaseData?.employee} ({selectedCaseData?.id}) → {selectedProviderData?.name} on {selectedSlot.day} at {selectedSlot.time}
+                  Session #{selectedSessionData?.sessionNumber} (Case: {selectedSessionData?.caseId}) {' -> '}
+                  {selectedProviderData?.licenseNumber} on {selectedDate} at {selectedTime}
                 </p>
               </div>
               <Button onClick={handleAssign} disabled={isSubmitting}>

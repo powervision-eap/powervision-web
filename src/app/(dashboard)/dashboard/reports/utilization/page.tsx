@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -11,38 +11,92 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
-
-const utilizationData = {
-  overall: {
-    totalEligible: 12450,
-    totalUtilized: 1867,
-    utilizationRate: 15.0,
-    trend: '+2.3%',
-  },
-  byService: [
-    { service: 'Counseling Sessions', count: 1245, percentage: 66.7 },
-    { service: 'Manager Consultations', count: 312, percentage: 16.7 },
-    { service: 'Work-Life Services', count: 198, percentage: 10.6 },
-    { service: 'Crisis Support', count: 112, percentage: 6.0 },
-  ],
-  byMonth: [
-    { month: 'Jan', utilized: 145, rate: 11.6 },
-    { month: 'Feb', utilized: 162, rate: 13.0 },
-    { month: 'Mar', utilized: 178, rate: 14.3 },
-    { month: 'Apr', utilized: 201, rate: 16.1 },
-    { month: 'May', utilized: 189, rate: 15.2 },
-    { month: 'Jun', utilized: 156, rate: 12.5 },
-  ],
-  topAccounts: [
-    { name: 'Acme Corporation', eligible: 2500, utilized: 425, rate: 17.0 },
-    { name: 'Globex Industries', eligible: 1800, utilized: 288, rate: 16.0 },
-    { name: 'Initech', eligible: 1200, utilized: 168, rate: 14.0 },
-    { name: 'Umbrella Corp', eligible: 3000, utilized: 390, rate: 13.0 },
-  ],
-};
+import { useToast } from '@/stores/ui-store';
+import { reportsService, UtilizationReport } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 export default function UtilizationReportPage() {
   const [dateRange, setDateRange] = useState('ytd');
+  const [data, setData] = useState<UtilizationReport[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await reportsService.getUtilization({ period: dateRange });
+        setData(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [dateRange]);
+
+  const totalHeadcount = data.reduce((sum, r) => sum + r.headcount, 0);
+  const totalSessionsUsed = data.reduce((sum, r) => sum + r.sessionsUsed, 0);
+  const avgUtilization = data.length > 0
+    ? (data.reduce((sum, r) => sum + r.utilizationRate, 0) / data.length).toFixed(1)
+    : '0';
+
+  const handleExportPDF = async () => {
+    try {
+      setIsExporting(true);
+      const response = await reportsService.exportReport({
+        type: 'utilization',
+        format: 'pdf',
+        filters: { period: dateRange },
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `utilization-report-${dateRange}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+      addToast({
+        type: 'success',
+        title: 'Report exported',
+        message: 'The PDF has been downloaded successfully.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Export failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -65,11 +119,11 @@ export default function UtilizationReportPage() {
               <option value="q2">Q2 2024</option>
               <option value="last12">Last 12 Months</option>
             </select>
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Export PDF
+              {isExporting ? 'Exporting...' : 'Export PDF'}
             </Button>
           </div>
         }
@@ -78,79 +132,27 @@ export default function UtilizationReportPage() {
       {/* Overall Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Eligible</p>
-          <p className="text-2xl font-bold text-secondary-900">{utilizationData.overall.totalEligible.toLocaleString()}</p>
+          <p className="text-sm text-secondary-500">Total Headcount</p>
+          <p className="text-2xl font-bold text-secondary-900">{totalHeadcount.toLocaleString()}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Utilized</p>
-          <p className="text-2xl font-bold text-primary-600">{utilizationData.overall.totalUtilized.toLocaleString()}</p>
+          <p className="text-sm text-secondary-500">Sessions Used</p>
+          <p className="text-2xl font-bold text-primary-600">{totalSessionsUsed.toLocaleString()}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Utilization Rate</p>
-          <p className="text-2xl font-bold text-secondary-900">{utilizationData.overall.utilizationRate}%</p>
+          <p className="text-sm text-secondary-500">Avg Utilization Rate</p>
+          <p className="text-2xl font-bold text-secondary-900">{avgUtilization}%</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">vs Previous Period</p>
-          <p className="text-2xl font-bold text-success-600">{utilizationData.overall.trend}</p>
+          <p className="text-sm text-secondary-500">Accounts</p>
+          <p className="text-2xl font-bold text-success-600">{data.length}</p>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* By Service */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Utilization by Service</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {utilizationData.byService.map(service => (
-                <div key={service.service}>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-secondary-700">{service.service}</span>
-                    <span className="font-medium text-secondary-900">{service.count} ({service.percentage}%)</span>
-                  </div>
-                  <div className="h-2 bg-secondary-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary-500 rounded-full"
-                      style={{ width: `${service.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Monthly Trend */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Monthly Trend</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {utilizationData.byMonth.map(month => (
-                <div key={month.month} className="flex items-center gap-4">
-                  <span className="w-8 text-sm text-secondary-500">{month.month}</span>
-                  <div className="flex-1 h-6 bg-secondary-100 rounded-lg overflow-hidden">
-                    <div
-                      className="h-full bg-primary-500 rounded-lg flex items-center justify-end pr-2"
-                      style={{ width: `${(month.rate / 20) * 100}%` }}
-                    >
-                      <span className="text-xs text-white font-medium">{month.rate}%</span>
-                    </div>
-                  </div>
-                  <span className="w-16 text-right text-sm text-secondary-700">{month.utilized}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Top Accounts */}
+      {/* Accounts Table */}
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <CardTitle>Top Accounts by Utilization</CardTitle>
+          <CardTitle>Account Utilization ({data.length})</CardTitle>
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/reports/utilization-detailed">View Detailed Report</Link>
           </Button>
@@ -160,26 +162,28 @@ export default function UtilizationReportPage() {
             <thead className="bg-secondary-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Account</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Eligible</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Utilized</th>
+                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Headcount</th>
+                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Sessions Used</th>
+                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Active Cases</th>
                 <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Rate</th>
                 <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {utilizationData.topAccounts.map(account => (
-                <tr key={account.name} className="hover:bg-secondary-50/50">
-                  <td className="px-6 py-4 font-medium text-secondary-900">{account.name}</td>
-                  <td className="px-6 py-4 text-right text-secondary-600">{account.eligible.toLocaleString()}</td>
-                  <td className="px-6 py-4 text-right text-secondary-600">{account.utilized.toLocaleString()}</td>
+              {data.map(account => (
+                <tr key={account.accountId} className="hover:bg-secondary-50/50">
+                  <td className="px-6 py-4 font-medium text-secondary-900">{account.accountName}</td>
+                  <td className="px-6 py-4 text-right text-secondary-600">{account.headcount.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-secondary-600">{account.sessionsUsed.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-secondary-600">{account.activeCases}</td>
                   <td className="px-6 py-4 text-right">
-                    <Badge variant={account.rate >= 15 ? 'success' : account.rate >= 12 ? 'warning' : 'secondary'}>
-                      {account.rate}%
+                    <Badge variant={account.utilizationRate >= 15 ? 'success' : account.utilizationRate >= 12 ? 'warning' : 'secondary'}>
+                      {account.utilizationRate}%
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/dashboard/reports/account?id=${account.name}`}>View</Link>
+                      <Link href={`/dashboard/reports/account?id=${account.accountId}`}>View</Link>
                     </Button>
                   </td>
                 </tr>

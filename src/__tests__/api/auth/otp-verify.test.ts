@@ -24,15 +24,17 @@ describe('POST /api/auth/otp-verify', () => {
 
   it('sets cookies on successful OTP verification with tokens', async () => {
     const mockResponse = {
-      accessToken: 'access-token-123',
-      refreshToken: 'refresh-token-456',
-      user: { id: '1', email: 'test@test.com', role: 'admin' },
+      data: {
+        accessToken: 'access-token-123',
+        refreshToken: 'refresh-token-456',
+        user: { id: '1', email: 'test@test.com', role: 'admin' },
+      },
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => mockResponse,
+      text: async () => JSON.stringify(mockResponse),
     });
 
     const request = createOtpRequest({
@@ -44,7 +46,7 @@ describe('POST /api/auth/otp-verify', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.user).toBeDefined();
+    expect(data.data?.user).toBeDefined();
 
     const setCookieHeaders = response.headers.getSetCookie();
     const cookieString = setCookieHeaders.join('; ');
@@ -58,7 +60,7 @@ describe('POST /api/auth/otp-verify', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: async () => ({ message: 'Invalid OTP code' }),
+      text: async () => JSON.stringify({ message: 'Invalid OTP code' }),
     });
 
     const request = createOtpRequest({
@@ -88,11 +90,14 @@ describe('POST /api/auth/otp-verify', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({
-        accessToken: 'token',
-        refreshToken: 'refresh',
-        user: { id: '1' },
-      }),
+      text: async () =>
+        JSON.stringify({
+          data: {
+            accessToken: 'token',
+            refreshToken: 'refresh',
+            user: { id: '1' },
+          },
+        }),
     });
 
     const request = createOtpRequest({

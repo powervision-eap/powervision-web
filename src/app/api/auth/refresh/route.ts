@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
 interface RefreshResponse {
   accessToken?: string;
@@ -31,20 +31,24 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ refreshToken }),
     });
 
-    const data = (await response.json()) as RefreshResponse;
+    const text = await response.text();
+    const raw = JSON.parse(text) as { data?: RefreshResponse; message?: string };
 
     if (!response.ok) {
-      // Clear cookies on refresh failure
-      const res = NextResponse.json(data, { status: response.status });
+      const res = NextResponse.json(
+        { message: raw.message || 'Token refresh failed' },
+        { status: response.status }
+      );
       res.cookies.set('auth-token', '', { maxAge: 0, path: '/' });
       res.cookies.set('refresh-token', '', { maxAge: 0, path: '/' });
       res.cookies.set('pv-session', '', { maxAge: 0, path: '/' });
       return res;
     }
 
+    // Backend wraps in { data: { accessToken, refreshToken } }
+    const data = raw.data || raw as unknown as RefreshResponse;
     const res = NextResponse.json({ message: 'Token refreshed' });
 
-    // Update access token cookie
     if (data.accessToken) {
       res.cookies.set('auth-token', data.accessToken, {
         httpOnly: true,

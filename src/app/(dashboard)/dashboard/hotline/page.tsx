@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -19,68 +20,8 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { cn } from '@/lib/cn';
-
-// Mock data
-const stats = [
-  {
-    label: 'Pending Calls',
-    value: 8,
-    change: '-2',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-      </svg>
-    ),
-    color: 'info',
-  },
-  {
-    label: 'In Progress',
-    value: 3,
-    change: '+1',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
-      </svg>
-    ),
-    color: 'primary',
-  },
-  {
-    label: 'Resolved Today',
-    value: 24,
-    change: '+18%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'success',
-  },
-  {
-    label: 'Avg Wait Time',
-    value: '2:34',
-    change: '-30s',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'danger',
-  },
-];
-
-const callQueue = [
-  { id: 'CALL-001', caller: 'Sarah Johnson', phone: '(555) 123-4567', reason: 'Counseling Request', waitTime: '5:23', status: 'waiting', priority: 'normal', account: 'Acme Corp' },
-  { id: 'CALL-002', caller: 'Anonymous', phone: 'Private', reason: 'Crisis Support', waitTime: '2:45', status: 'waiting', priority: 'urgent', account: 'Tech Solutions' },
-  { id: 'CALL-003', caller: 'Michael Chen', phone: '(555) 987-6543', reason: 'Schedule Appointment', waitTime: '1:12', status: 'waiting', priority: 'normal', account: 'Global Industries' },
-  { id: 'CALL-004', caller: 'Emily Davis', phone: '(555) 456-7890', reason: 'Follow-up Question', waitTime: '0:45', status: 'waiting', priority: 'low', account: 'StartUp Inc' },
-  { id: 'CALL-005', caller: 'Robert Wilson', phone: '(555) 321-0987', reason: 'Legal Consultation', waitTime: '8:15', status: 'in_progress', priority: 'normal', account: 'Healthcare Plus', agent: 'John Doe' },
-  { id: 'CALL-006', caller: 'Jennifer Martinez', phone: '(555) 654-3210', reason: 'Financial Question', waitTime: '3:22', status: 'in_progress', priority: 'normal', account: 'Acme Corp', agent: 'Jane Smith' },
-  { id: 'CALL-007', caller: 'David Kim', phone: '(555) 789-0123', reason: 'Work-Life Balance', waitTime: '1:58', status: 'in_progress', priority: 'normal', account: 'Tech Solutions', agent: 'Mike Johnson' },
-];
+import { hotlineService, type HotlineLog } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
@@ -90,15 +31,89 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
+  none: 'secondary',
   low: 'secondary',
-  normal: 'info',
-  urgent: 'danger',
+  medium: 'info',
+  high: 'warning',
+  critical: 'danger',
 };
 
 export default function HotlinePage() {
-  const waitingCalls = callQueue.filter(c => c.status === 'waiting');
-  const activeCalls = callQueue.filter(c => c.status === 'in_progress');
+  const [logs, setLogs] = useState<HotlineLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const response = await hotlineService.list({ page: 1, limit: 20 });
+        setLogs(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const pendingLogs = logs.filter(l => l.status === 'pending' || l.status === 'open');
+  const activeLogs = logs.filter(l => l.status === 'escalated');
+  const resolvedLogs = logs.filter(l => l.status === 'resolved');
+
+  const stats = [
+    {
+      label: 'Pending',
+      value: pendingLogs.length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Escalated',
+      value: activeLogs.length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
+        </svg>
+      ),
+      color: 'primary',
+    },
+    {
+      label: 'Resolved Today',
+      value: resolvedLogs.length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Total Calls',
+      value: logs.length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'danger',
+    },
+  ];
 
   const handleTakeCall = (callId?: string) => {
     addToast({
@@ -108,13 +123,28 @@ export default function HotlinePage() {
     });
   };
 
-  const handleTransfer = (callId: string) => {
-    addToast({
-      type: 'info',
-      title: 'Transfer Initiated',
-      message: `Transferring ${callId} to available agent...`,
-    });
-  };
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -147,17 +177,11 @@ export default function HotlinePage() {
         {stats.map((stat) => {
           const colors = colorStyles[stat.color] ?? colorStyles.primary;
           return (
-            <CardLink key={stat.label} href="/dashboard/hotline/call-log" padding="md">
+            <CardLink key={stat.label} href="/dashboard/hotline/call-history" padding="md">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
                   <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
-                  <p className={cn(
-                    'mt-1 text-sm font-semibold',
-                    stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
-                  )}>
-                    {stat.change}
-                  </p>
                 </div>
                 <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
                   {stat.icon}
@@ -170,57 +194,49 @@ export default function HotlinePage() {
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Call Queue */}
+        {/* Recent Calls */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Call Queue
-              <Badge variant="warning" size="sm">{waitingCalls.length} waiting</Badge>
+              Recent Calls
+              <Badge variant="warning" size="sm">{pendingLogs.length} pending</Badge>
             </CardTitle>
           </CardHeader>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Caller</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Wait Time</TableHead>
-                <TableHead>Priority</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Risk</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {waitingCalls.map((call) => (
-                <TableRow key={call.id} isClickable>
+              {logs.slice(0, 7).map((log) => (
+                <TableRow key={log.id} isClickable>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Avatar name={call.caller} size="sm" />
+                      <Avatar name={log.callerName} size="sm" />
                       <div>
-                        <p className="font-medium text-secondary-900">{call.caller}</p>
-                        <p className="text-xs text-secondary-500">{call.phone}</p>
+                        <p className="font-medium text-secondary-900">{log.callerName}</p>
+                        <p className="text-xs text-secondary-500">{log.callerPhone}</p>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>{call.reason}</TableCell>
-                  <TableCell className="text-sm text-secondary-500">{call.account}</TableCell>
+                  <TableCell className="text-sm text-secondary-600">{log.callType}</TableCell>
                   <TableCell>
-                    <span className={cn(
-                      'font-mono text-sm font-semibold',
-                      parseInt(call.waitTime) > 5 ? 'text-danger-600' : 'text-secondary-700'
-                    )}>
-                      {call.waitTime}
-                    </span>
+                    <Badge variant={priorityColors[log.riskLevel] ?? 'secondary'} size="sm" dot>
+                      {log.riskLevel}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={priorityColors[call.priority]} size="sm" dot>
-                      {call.priority}
+                    <Badge variant={log.status === 'resolved' ? 'success' : log.status === 'escalated' ? 'danger' : 'warning'} size="sm">
+                      {log.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button variant="outline" size="xs" onClick={() => handleTransfer(call.id)}>Transfer</Button>
-                      <Button size="xs" onClick={() => handleTakeCall(call.id)}>Take Call</Button>
-                    </div>
+                    <Button variant="outline" size="xs" onClick={() => handleTakeCall(log.id)}>View</Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -228,32 +244,36 @@ export default function HotlinePage() {
           </Table>
         </Card>
 
-        {/* Active Calls */}
+        {/* Active/Escalated Calls */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Active Calls
-              <Badge variant="info" size="sm">{activeCalls.length}</Badge>
+              Escalated
+              <Badge variant="info" size="sm">{activeLogs.length}</Badge>
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {activeCalls.map((call) => (
-                <div key={call.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Avatar name={call.caller} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-secondary-900 truncate">{call.caller}</p>
-                      <p className="text-xs text-secondary-500">{call.reason}</p>
+              {activeLogs.length === 0 ? (
+                <div className="px-6 py-8 text-center text-secondary-500">No escalated calls</div>
+              ) : (
+                activeLogs.slice(0, 5).map((log) => (
+                  <div key={log.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
+                    <div className="flex items-center gap-3 mb-2">
+                      <Avatar name={log.callerName} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-secondary-900 truncate">{log.callerName}</p>
+                        <p className="text-xs text-secondary-500">{log.summary}</p>
+                      </div>
+                      <Badge variant="danger" size="sm">Escalated</Badge>
                     </div>
-                    <Badge variant="info" size="sm">Active</Badge>
+                    <div className="flex items-center justify-between text-xs text-secondary-500">
+                      <span>{log.callType}</span>
+                      <span>{new Date(log.createdAt).toLocaleTimeString()}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-secondary-500">
-                    <span>Agent: {call.agent}</span>
-                    <span className="font-mono">{call.waitTime}</span>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -290,7 +310,7 @@ export default function HotlinePage() {
               </div>
               <span className="text-sm font-semibold text-secondary-700 group-hover:text-secondary-900 transition-colors">Find Provider</span>
             </CardLink>
-            <CardLink href="/dashboard/employees" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
+            <CardLink href="/dashboard/hotline/search" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
               <div className="w-14 h-14 rounded-2xl border-2 border-warning-200 bg-warning-50 text-warning-600 flex items-center justify-center transition-all duration-200 group-hover:scale-110">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -12,63 +12,8 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-
-const assessments = [
-  {
-    id: 'ASSESS-001',
-    name: 'PHQ-9 Depression Screening',
-    type: 'Clinical',
-    questions: 9,
-    status: 'active',
-    usageCount: 3456,
-    lastUsed: 'Jan 29, 2025',
-  },
-  {
-    id: 'ASSESS-002',
-    name: 'GAD-7 Anxiety Assessment',
-    type: 'Clinical',
-    questions: 7,
-    status: 'active',
-    usageCount: 2890,
-    lastUsed: 'Jan 29, 2025',
-  },
-  {
-    id: 'ASSESS-003',
-    name: 'Workplace Stress Inventory',
-    type: 'Self-Assessment',
-    questions: 15,
-    status: 'active',
-    usageCount: 1567,
-    lastUsed: 'Jan 28, 2025',
-  },
-  {
-    id: 'ASSESS-004',
-    name: 'Work-Life Balance Check',
-    type: 'Self-Assessment',
-    questions: 10,
-    status: 'active',
-    usageCount: 1234,
-    lastUsed: 'Jan 28, 2025',
-  },
-  {
-    id: 'ASSESS-005',
-    name: 'Substance Use Screening (CAGE)',
-    type: 'Clinical',
-    questions: 4,
-    status: 'active',
-    usageCount: 892,
-    lastUsed: 'Jan 27, 2025',
-  },
-  {
-    id: 'ASSESS-006',
-    name: 'Employee Engagement Survey',
-    type: 'Organizational',
-    questions: 20,
-    status: 'draft',
-    usageCount: 0,
-    lastUsed: null,
-  },
-];
+import { assessmentsService, AssessmentTemplate } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
@@ -85,10 +30,51 @@ const typeConfig = {
 export default function AssessmentsSettingsPage() {
   const [filter, setFilter] = useState('all');
   const { addToast } = useToast();
+  const [assessments, setAssessments] = useState<AssessmentTemplate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const response = await assessmentsService.getTemplates();
+        setAssessments(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   const filteredAssessments = filter === 'all'
     ? assessments
-    : assessments.filter(a => a.status === filter);
+    : assessments.filter(a => (a.isActive ? 'active' : 'draft') === filter);
 
   const handleCreateAssessment = () => {
     addToast({
@@ -149,15 +135,15 @@ export default function AssessmentsSettingsPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">{assessments.filter(a => a.status === 'active').length}</p>
+          <p className="text-2xl font-bold text-success-600">{assessments.filter(a => a.isActive).length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Uses</p>
-          <p className="text-2xl font-bold text-primary-600">{assessments.reduce((acc, a) => acc + a.usageCount, 0).toLocaleString()}</p>
+          <p className="text-sm text-secondary-500">Inactive</p>
+          <p className="text-2xl font-bold text-warning-600">{assessments.filter(a => !a.isActive).length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Types</p>
-          <p className="text-2xl font-bold text-secondary-900">3</p>
+          <p className="text-2xl font-bold text-secondary-900">{new Set(assessments.map(a => a.type)).size}</p>
         </Card>
       </div>
 
@@ -186,28 +172,29 @@ export default function AssessmentsSettingsPage() {
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
             {filteredAssessments.map(assessment => {
-              const status = statusConfig[assessment.status as keyof typeof statusConfig];
-              const type = typeConfig[assessment.type as keyof typeof typeConfig];
+              const statusKey = assessment.isActive ? 'active' : 'draft';
+              const status = statusConfig[statusKey];
+              const type = typeConfig[assessment.type as keyof typeof typeConfig] ?? { variant: 'secondary' as const };
               return (
                 <div key={assessment.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-sm text-secondary-500">{assessment.id}</span>
+                        <span className="font-mono text-sm text-secondary-500">{assessment.id.slice(0, 12)}</span>
                         <Badge variant={status.variant}>{status.label}</Badge>
                         <Badge variant={type.variant}>{assessment.type}</Badge>
                       </div>
                       <p className="font-medium text-secondary-900">{assessment.name}</p>
                       <div className="flex items-center gap-4 mt-2 text-sm text-secondary-500">
-                        <span>{assessment.questions} questions</span>
-                        <span>{assessment.usageCount.toLocaleString()} uses</span>
-                        {assessment.lastUsed && <span>Last used: {assessment.lastUsed}</span>}
+                        <span>{assessment.questions.length} questions</span>
+                        {assessment.description && <span>{assessment.description}</span>}
+                        <span>Updated: {new Date(assessment.updatedAt).toLocaleDateString()}</span>
                       </div>
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => handlePreview(assessment.name)}>Preview</Button>
                       <Button variant="ghost" size="sm" onClick={() => handleEdit(assessment.name)}>Edit</Button>
-                      {assessment.status === 'draft' && (
+                      {!assessment.isActive && (
                         <Button size="sm" onClick={() => handlePublish(assessment.name)}>Publish</Button>
                       )}
                     </div>

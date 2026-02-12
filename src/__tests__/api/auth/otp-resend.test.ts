@@ -26,7 +26,7 @@ describe('POST /api/auth/otp-resend', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'OTP resent successfully' }),
+      text: async () => JSON.stringify({ message: 'OTP resent successfully' }),
     });
 
     const request = createResendRequest({
@@ -44,7 +44,7 @@ describe('POST /api/auth/otp-resend', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 429,
-      json: async () => ({ message: 'Too many requests' }),
+      text: async () => JSON.stringify({ message: 'Too many requests' }),
     });
 
     const request = createResendRequest({
@@ -72,7 +72,7 @@ describe('POST /api/auth/otp-resend', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'OK' }),
+      text: async () => JSON.stringify({ message: 'OK' }),
     });
 
     const request = createResendRequest({

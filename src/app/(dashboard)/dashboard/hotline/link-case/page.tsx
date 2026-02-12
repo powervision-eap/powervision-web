@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -13,38 +14,64 @@ import {
   Input,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-
-const existingCases = [
-  {
-    id: 'CASE-001',
-    type: 'Counseling',
-    status: 'active',
-    provider: 'Dr. Sarah Smith',
-    createdAt: 'Jan 15, 2024',
-    lastSession: 'Jan 26, 2024',
-    sessionsCompleted: 3,
-  },
-  {
-    id: 'CASE-089',
-    type: 'Financial Guidance',
-    status: 'closed',
-    provider: 'John Financial',
-    createdAt: 'Aug 10, 2023',
-    lastSession: 'Aug 30, 2023',
-    sessionsCompleted: 2,
-  },
-];
+import { hotlineService } from '@/lib/services';
+import { casesService, type Case } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function LinkCasePage() {
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
   const [isLinking, setIsLinking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoadingCases, setIsLoadingCases] = useState(true);
+  const router = useRouter();
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchCases = async () => {
+      try {
+        setIsLoadingCases(true);
+        const response = await casesService.list({ page: 1, limit: 20 });
+        setCases(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoadingCases(false);
+      }
+    };
+    fetchCases();
+  }, []);
 
   const handleLink = async () => {
     if (!selectedCase) return;
     setIsLinking(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLinking(false);
+    setError(null);
+
+    try {
+      await hotlineService.linkCase('current', { caseId: selectedCase });
+      addToast({
+        type: 'success',
+        title: 'Call linked',
+        message: `Call has been linked to case ${selectedCase.slice(0, 8)}.`,
+      });
+      router.push('/dashboard/hotline');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsLinking(false);
+    }
   };
+
+  if (isLoadingCases) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -62,15 +89,21 @@ export default function LinkCasePage() {
         <CardContent>
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-              JD
+              --
             </div>
             <div>
-              <p className="font-medium text-secondary-900">John Doe</p>
-              <p className="text-sm text-secondary-500">Acme Corporation • EMP-001234</p>
+              <p className="font-medium text-secondary-900">Current Caller</p>
+              <p className="text-sm text-secondary-500">Link this call to an existing case</p>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
 
       {/* Search Existing Cases */}
       <Card>
@@ -87,11 +120,11 @@ export default function LinkCasePage() {
       {/* Existing Cases */}
       <Card>
         <CardHeader>
-          <CardTitle>Employee&apos;s Cases ({existingCases.length})</CardTitle>
+          <CardTitle>Available Cases ({cases.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {existingCases.map(caseItem => (
+            {cases.map(caseItem => (
               <button
                 key={caseItem.id}
                 onClick={() => setSelectedCase(caseItem.id)}
@@ -105,18 +138,17 @@ export default function LinkCasePage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-medium text-secondary-900">{caseItem.id}</span>
-                      <Badge variant={caseItem.status === 'active' ? 'success' : 'secondary'}>
-                        {caseItem.status}
+                      <span className="font-mono font-medium text-secondary-900">{caseItem.caseNumber}</span>
+                      <Badge variant={caseItem.status === 'open' || caseItem.status === 'in_progress' ? 'success' : 'secondary'}>
+                        {caseItem.status.replace('_', ' ')}
                       </Badge>
                     </div>
-                    <p className="text-secondary-700 mt-1">{caseItem.type}</p>
-                    <p className="text-sm text-secondary-500 mt-1">Provider: {caseItem.provider}</p>
+                    <p className="text-secondary-700 mt-1">{caseItem.summary}</p>
+                    <p className="text-sm text-secondary-500 mt-1">Category: {caseItem.categoryCode || 'Uncategorized'}</p>
                   </div>
                   <div className="text-right text-sm">
-                    <p className="text-secondary-500">Created: {caseItem.createdAt}</p>
-                    <p className="text-secondary-500">Last Session: {caseItem.lastSession}</p>
-                    <p className="text-secondary-600 mt-1">{caseItem.sessionsCompleted} sessions completed</p>
+                    <p className="text-secondary-500">Created: {new Date(caseItem.createdAt).toLocaleDateString()}</p>
+                    <p className="text-secondary-600 mt-1">{caseItem.sessionsUsed} sessions used</p>
                   </div>
                 </div>
                 {selectedCase === caseItem.id && (

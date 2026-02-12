@@ -47,7 +47,7 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => mockUser,
+      text: async () => JSON.stringify(mockUser),
     });
 
     const request = createMeRequest({ 'auth-token': 'valid-token' });
@@ -63,7 +63,7 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ id: '1' }),
+      text: async () => JSON.stringify({ id: '1' }),
     });
 
     const request = createMeRequest({ 'auth-token': 'my-token-123' });
@@ -71,7 +71,7 @@ describe('GET /api/auth/me', () => {
     await GET(request);
 
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/auth/me'),
+      expect.stringContaining('/auth/profile'),
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: 'Bearer my-token-123',
@@ -84,7 +84,7 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 403,
-      json: async () => ({ message: 'Forbidden' }),
+      text: async () => JSON.stringify({ message: 'Forbidden' }),
     });
 
     const request = createMeRequest({ 'auth-token': 'expired-token' });

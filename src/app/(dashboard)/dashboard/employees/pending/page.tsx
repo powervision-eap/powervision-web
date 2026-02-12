@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -11,56 +11,34 @@ import {
   PageHeader,
   TextLink,
 } from '@/components/ui';
-
-const pendingEmployees = [
-  {
-    id: 'emp-pending-1',
-    employeeId: 'EMP-005001',
-    name: 'Robert Chen',
-    email: 'robert.chen@acme.com',
-    account: 'Acme Corporation',
-    department: 'Marketing',
-    submittedAt: 'Jan 28, 2024',
-    submittedBy: 'Jane Smith (HR)',
-    reason: 'New hire',
-  },
-  {
-    id: 'emp-pending-2',
-    employeeId: 'EMP-005002',
-    name: 'Maria Garcia',
-    email: 'maria.garcia@globex.com',
-    account: 'Globex Industries',
-    department: 'Sales',
-    submittedAt: 'Jan 28, 2024',
-    submittedBy: 'Mike Johnson (HR)',
-    reason: 'Transfer from subsidiary',
-  },
-  {
-    id: 'emp-pending-3',
-    employeeId: 'EMP-005003',
-    name: 'James Wilson',
-    email: 'james.wilson@initech.com',
-    account: 'Initech',
-    department: 'Engineering',
-    submittedAt: 'Jan 27, 2024',
-    submittedBy: 'Sarah Davis (HR)',
-    reason: 'New hire',
-  },
-  {
-    id: 'emp-pending-4',
-    employeeId: 'EMP-005004',
-    name: 'Emily Brown',
-    email: 'emily.brown@acme.com',
-    account: 'Acme Corporation',
-    department: 'Finance',
-    submittedAt: 'Jan 27, 2024',
-    submittedBy: 'Jane Smith (HR)',
-    reason: 'Rehire',
-  },
-];
+import { employeesService, Employee } from '@/lib/services';
+import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function PendingEmployeesPage() {
+  const { addToast } = useToast();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<Employee>['meta'] | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await employeesService.getPending({ page, limit: 20 });
+        setEmployees(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev =>
@@ -69,12 +47,87 @@ export default function PendingEmployeesPage() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === pendingEmployees.length) {
+    if (selectedIds.length === employees.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(pendingEmployees.map(e => e.id));
+      setSelectedIds(employees.map(e => e.id));
     }
   };
+
+  const handleApprove = async (id: string) => {
+    try {
+      await employeesService.approve(id);
+      setEmployees(prev => prev.filter(e => e.id !== id));
+      setSelectedIds(prev => prev.filter(i => i !== id));
+      addToast({
+        type: 'success',
+        title: 'Employee approved',
+        message: 'The employee registration has been approved.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    try {
+      await employeesService.update(id, { approvalStatus: 'rejected' });
+      setEmployees(prev => prev.filter(e => e.id !== id));
+      setSelectedIds(prev => prev.filter(i => i !== id));
+      addToast({
+        type: 'success',
+        title: 'Employee rejected',
+        message: 'The employee registration has been rejected.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    }
+  };
+
+  const handleBulkApprove = async () => {
+    for (const id of selectedIds) {
+      await handleApprove(id);
+    }
+    setSelectedIds([]);
+  };
+
+  const handleBulkReject = async () => {
+    for (const id of selectedIds) {
+      await handleReject(id);
+    }
+    setSelectedIds([]);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-20 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -91,15 +144,15 @@ export default function PendingEmployeesPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Pending Approval</p>
-          <p className="text-2xl font-bold text-warning-600">{pendingEmployees.length}</p>
+          <p className="text-2xl font-bold text-warning-600">{meta?.total ?? employees.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Approved Today</p>
-          <p className="text-2xl font-bold text-success-600">12</p>
+          <p className="text-sm text-secondary-500">Current Page</p>
+          <p className="text-2xl font-bold text-success-600">{page}/{meta?.totalPages ?? 1}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Rejected Today</p>
-          <p className="text-2xl font-bold text-danger-600">2</p>
+          <p className="text-sm text-secondary-500">Selected</p>
+          <p className="text-2xl font-bold text-danger-600">{selectedIds.length}</p>
         </Card>
       </div>
 
@@ -114,10 +167,10 @@ export default function PendingEmployeesPage() {
               <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>
                 Clear Selection
               </Button>
-              <Button variant="danger" size="sm">
+              <Button variant="danger" size="sm" onClick={handleBulkReject}>
                 Reject Selected
               </Button>
-              <Button size="sm">
+              <Button size="sm" onClick={handleBulkApprove}>
                 Approve Selected
               </Button>
             </div>
@@ -129,11 +182,11 @@ export default function PendingEmployeesPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Pending Registrations ({pendingEmployees.length})</CardTitle>
+            <CardTitle>Pending Registrations ({meta?.total ?? employees.length})</CardTitle>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={selectedIds.length === pendingEmployees.length}
+                checked={employees.length > 0 && selectedIds.length === employees.length}
                 onChange={toggleSelectAll}
                 className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
               />
@@ -143,7 +196,7 @@ export default function PendingEmployeesPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {pendingEmployees.map(employee => (
+            {employees.length > 0 ? employees.map(employee => (
               <div key={employee.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
                 <div className="flex items-start gap-4">
                   <input
@@ -157,40 +210,64 @@ export default function PendingEmployeesPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <TextLink href={`/dashboard/employees/${employee.id}/approve`} className="font-medium">
-                            {employee.name}
+                            {employee.firstName} {employee.lastName}
                           </TextLink>
                           <Badge variant="warning">Pending</Badge>
                         </div>
                         <p className="text-sm text-secondary-500 mt-1">{employee.email}</p>
                         <div className="flex items-center gap-4 mt-2 text-sm text-secondary-600">
-                          <span>{employee.account}</span>
-                          <span>{employee.department}</span>
-                          <span className="font-mono">{employee.employeeId}</span>
+                          <span>{employee.department || 'N/A'}</span>
+                          <span>{employee.location || 'N/A'}</span>
+                          <span className="font-mono">{employee.employeeCode}</span>
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="text-danger-600 border-danger-200 hover:bg-danger-50">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-danger-600 border-danger-200 hover:bg-danger-50"
+                          onClick={() => handleReject(employee.id)}
+                        >
                           Reject
                         </Button>
-                        <Button size="sm">Approve</Button>
+                        <Button size="sm" onClick={() => handleApprove(employee.id)}>Approve</Button>
                       </div>
                     </div>
                     <div className="mt-4 pt-4 border-t border-secondary-100 flex items-center justify-between text-sm">
                       <div>
-                        <span className="text-secondary-500">Reason: </span>
-                        <span className="text-secondary-700">{employee.reason}</span>
+                        <span className="text-secondary-500">Department: </span>
+                        <span className="text-secondary-700">{employee.department || 'N/A'}</span>
                       </div>
                       <div className="text-secondary-400">
-                        Submitted by {employee.submittedBy} on {employee.submittedAt}
+                        Submitted on {new Date(employee.createdAt).toLocaleDateString()}
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            ))}
+            )) : (
+              <p className="px-6 py-8 text-secondary-500 text-center">No pending employee registrations found.</p>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-secondary-500">
+            Showing {((page - 1) * meta.limit) + 1} to {Math.min(page * meta.limit, meta.total)} of {meta.total}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

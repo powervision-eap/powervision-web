@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -11,80 +11,76 @@ import {
   PageHeader,
   TextLink,
 } from '@/components/ui';
+import { casesService, Case } from '@/lib/services';
+import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 
-const cases = [
-  {
-    id: 'CASE-001',
-    employee: 'John Doe',
-    account: 'Acme Corporation',
-    type: 'Counseling',
-    status: 'active',
-    priority: 'medium',
-    sessionsCompleted: 3,
-    sessionsAuthorized: 12,
-    lastSession: 'Jan 26, 2024',
-    nextSession: 'Jan 30, 2024',
-    createdAt: 'Jan 15, 2024',
-  },
-  {
-    id: 'CASE-005',
-    employee: 'Alice Brown',
-    account: 'Globex Industries',
-    type: 'Anxiety & Depression',
-    status: 'active',
-    priority: 'high',
-    sessionsCompleted: 5,
-    sessionsAuthorized: 12,
-    lastSession: 'Jan 25, 2024',
-    nextSession: 'Jan 29, 2024',
-    createdAt: 'Dec 10, 2023',
-  },
-  {
-    id: 'CASE-012',
-    employee: 'Tom Wilson',
-    account: 'Initech',
-    type: 'Trauma & PTSD',
-    status: 'active',
-    priority: 'high',
-    sessionsCompleted: 2,
-    sessionsAuthorized: 12,
-    lastSession: 'Jan 24, 2024',
-    nextSession: 'Jan 31, 2024',
-    createdAt: 'Jan 10, 2024',
-  },
-  {
-    id: 'CASE-018',
-    employee: 'Mary Johnson',
-    account: 'Acme Corporation',
-    type: 'Career Counseling',
-    status: 'closing',
-    priority: 'low',
-    sessionsCompleted: 6,
-    sessionsAuthorized: 6,
-    lastSession: 'Jan 23, 2024',
-    nextSession: null,
-    createdAt: 'Nov 15, 2023',
-  },
-];
-
-const statusConfig = {
-  active: { label: 'Active', variant: 'success' as const },
-  closing: { label: 'Closing', variant: 'warning' as const },
-  closed: { label: 'Closed', variant: 'secondary' as const },
+const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'danger' }> = {
+  open: { label: 'Open', variant: 'success' },
+  in_progress: { label: 'In Progress', variant: 'success' },
+  closed: { label: 'Closed', variant: 'secondary' },
+  cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
-const priorityConfig = {
-  high: { label: 'High', variant: 'danger' as const },
-  medium: { label: 'Medium', variant: 'warning' as const },
-  low: { label: 'Low', variant: 'secondary' as const },
+const priorityConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }> = {
+  critical: { label: 'Critical', variant: 'danger' },
+  high: { label: 'High', variant: 'danger' },
+  medium: { label: 'Medium', variant: 'warning' },
+  low: { label: 'Low', variant: 'secondary' },
 };
 
 export default function ProviderCasesPage() {
-  const [filter, setFilter] = useState('active');
+  const [filter, setFilter] = useState('all');
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<Case>['meta'] | null>(null);
+
+  useEffect(() => {
+    const fetchCases = async () => {
+      try {
+        setIsLoading(true);
+        const response = await casesService.list({ page, limit: 20 });
+        setCases(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCases();
+  }, [page]);
 
   const filteredCases = filter === 'all'
     ? cases
     : cases.filter(c => c.status === filter);
+
+  const activeCases = cases.filter(c => c.status === 'open' || c.status === 'in_progress');
+  const highPriority = cases.filter(c => c.priority === 'high' || c.priority === 'critical');
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -101,25 +97,25 @@ export default function ProviderCasesPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active Cases</p>
-          <p className="text-2xl font-bold text-secondary-900">{cases.filter(c => c.status === 'active').length}</p>
+          <p className="text-2xl font-bold text-secondary-900">{activeCases.length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">High Priority</p>
-          <p className="text-2xl font-bold text-danger-600">{cases.filter(c => c.priority === 'high').length}</p>
+          <p className="text-2xl font-bold text-danger-600">{highPriority.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Sessions This Week</p>
-          <p className="text-2xl font-bold text-primary-600">8</p>
+          <p className="text-sm text-secondary-500">Total Cases</p>
+          <p className="text-2xl font-bold text-primary-600">{meta?.total ?? cases.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Pending Notes</p>
-          <p className="text-2xl font-bold text-warning-600">2</p>
+          <p className="text-sm text-secondary-500">Closed</p>
+          <p className="text-2xl font-bold text-warning-600">{cases.filter(c => c.status === 'closed').length}</p>
         </Card>
       </div>
 
       {/* Filters */}
       <div className="flex gap-2">
-        {['all', 'active', 'closing', 'closed'].map(f => (
+        {['all', 'open', 'in_progress', 'closed', 'cancelled'].map(f => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -129,7 +125,7 @@ export default function ProviderCasesPage() {
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
             }`}
           >
-            {f.charAt(0).toUpperCase() + f.slice(1)}
+            {f === 'all' ? 'All' : f === 'in_progress' ? 'In Progress' : f.charAt(0).toUpperCase() + f.slice(1)}
           </button>
         ))}
       </div>
@@ -141,32 +137,34 @@ export default function ProviderCasesPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {filteredCases.map(caseItem => {
-              const status = statusConfig[caseItem.status as keyof typeof statusConfig];
-              const priority = priorityConfig[caseItem.priority as keyof typeof priorityConfig];
+            {filteredCases.length > 0 ? filteredCases.map(caseItem => {
+              const status = statusConfig[caseItem.status] ?? statusConfig.open;
+              const priority = priorityConfig[caseItem.priority] ?? priorityConfig.low;
               return (
                 <div key={caseItem.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <TextLink href={`/dashboard/providers/cases/${caseItem.id}`} className="font-mono font-medium">
-                          {caseItem.id}
+                          {caseItem.caseNumber}
                         </TextLink>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                        <Badge variant={priority.variant}>Priority: {priority.label}</Badge>
+                        <Badge variant={status?.variant}>{status?.label}</Badge>
+                        <Badge variant={priority?.variant}>Priority: {priority?.label}</Badge>
                       </div>
-                      <p className="font-medium text-secondary-900">{caseItem.employee}</p>
-                      <p className="text-sm text-secondary-500">{caseItem.account} • {caseItem.type}</p>
+                      <p className="font-medium text-secondary-900">{caseItem.summary}</p>
+                      <p className="text-sm text-secondary-500">
+                        {caseItem.categoryCode ?? 'No category'} {caseItem.subcategoryCode ? `- ${caseItem.subcategoryCode}` : ''}
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-secondary-500">Sessions</p>
                       <p className="font-medium text-secondary-900">
-                        {caseItem.sessionsCompleted} / {caseItem.sessionsAuthorized}
+                        {caseItem.sessionsUsed} / {caseItem.sessionLimit}
                       </p>
                       <div className="w-24 h-2 bg-secondary-100 rounded-full mt-1 overflow-hidden">
                         <div
                           className="h-full bg-primary-500 rounded-full"
-                          style={{ width: `${(caseItem.sessionsCompleted / caseItem.sessionsAuthorized) * 100}%` }}
+                          style={{ width: `${caseItem.sessionLimit > 0 ? (caseItem.sessionsUsed / caseItem.sessionLimit) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
@@ -174,13 +172,13 @@ export default function ProviderCasesPage() {
                   <div className="flex items-center justify-between mt-4 pt-4 border-t border-secondary-100">
                     <div className="flex items-center gap-6 text-sm">
                       <div>
-                        <span className="text-secondary-500">Last Session: </span>
-                        <span className="text-secondary-700">{caseItem.lastSession}</span>
+                        <span className="text-secondary-500">Opened: </span>
+                        <span className="text-secondary-700">{new Date(caseItem.openedAt).toLocaleDateString()}</span>
                       </div>
-                      {caseItem.nextSession && (
+                      {caseItem.closedAt && (
                         <div>
-                          <span className="text-secondary-500">Next Session: </span>
-                          <span className="text-primary-600 font-medium">{caseItem.nextSession}</span>
+                          <span className="text-secondary-500">Closed: </span>
+                          <span className="text-secondary-700">{new Date(caseItem.closedAt).toLocaleDateString()}</span>
                         </div>
                       )}
                     </div>
@@ -195,10 +193,31 @@ export default function ProviderCasesPage() {
                   </div>
                 </div>
               );
-            })}
+            }) : (
+              <div className="p-8 text-center text-secondary-500">
+                No cases found matching the current filter
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-secondary-500">
+            Showing {cases.length} of {meta.total} cases
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

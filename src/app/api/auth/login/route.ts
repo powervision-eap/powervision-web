@@ -1,22 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
-interface LoginResponse {
-  accessToken?: string;
-  refreshToken?: string;
-  user?: {
-    id: string;
-    email: string;
-    role: string;
+interface BackendLoginResponse {
+  data?: {
+    accessToken: string;
+    refreshToken: string;
+    user: {
+      id: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      role: string;
+      roleId: string;
+    };
   };
   requiresOtp?: boolean;
   message?: string;
+  statusCode?: number;
 }
 
 /**
  * POST /api/auth/login
- * BFF proxy to backend authentication
+ * BFF proxy to backend authentication.
+ * Backend returns { data: { accessToken, refreshToken, user } }.
+ * BFF sets tokens as httpOnly cookies and returns { data: { user }, requiresOtp? }.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -30,18 +38,36 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = (await response.json()) as LoginResponse;
+    // Parse response as text first, then JSON (avoids undici streaming issues)
+    const responseText = await response.text();
+    const data = JSON.parse(responseText) as BackendLoginResponse;
 
     if (!response.ok) {
-      return NextResponse.json(data, { status: response.status });
+      return NextResponse.json(
+        { message: data.message || 'Authentication failed' },
+        { status: response.status }
+      );
     }
 
-    // Create response with data
-    const res = NextResponse.json(data);
+    // Check if OTP is required
+    if (data.requiresOtp) {
+      return NextResponse.json({ requiresOtp: true });
+    }
 
-    // If backend returns tokens, set them as httpOnly cookies
-    if (data.accessToken) {
-      res.cookies.set('auth-token', data.accessToken, {
+    // Extract tokens and user from backend's { data: { ... } } wrapper
+    const accessToken = data.data?.accessToken;
+    const refreshToken = data.data?.refreshToken;
+    const user = data.data?.user;
+
+    // Build client response — return user data (tokens stay server-side in cookies)
+    const res = NextResponse.json({
+      data: { user },
+      requiresOtp: false,
+    });
+
+    // Set tokens as httpOnly cookies
+    if (accessToken) {
+      res.cookies.set('auth-token', accessToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -50,8 +76,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (data.refreshToken) {
-      res.cookies.set('refresh-token', data.refreshToken, {
+    if (refreshToken) {
+      res.cookies.set('refresh-token', refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',

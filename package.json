@@ -77,10 +77,9 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --fix",
-      "prettier --write"
+      "eslint --fix --max-warnings 0"
     ],
-    "*.{json,md,css}": [
+    "*.{ts,tsx,css,json,md}": [
       "prettier --write"
     ]
   },

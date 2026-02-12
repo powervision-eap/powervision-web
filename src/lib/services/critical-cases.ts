@@ -1,0 +1,93 @@
+import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
+
+export interface CriticalCase {
+  id: string;
+  caseId: string;
+  riskLevel: 'low' | 'medium' | 'high' | 'critical';
+  status: 'open' | 'under_review' | 'resolved' | 'escalated';
+  summary: string;
+  description: string | null;
+  flaggedById: string;
+  reviewedById: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RiskFactor {
+  id: string;
+  criticalCaseId: string;
+  factor: string;
+  severity: 'low' | 'medium' | 'high';
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface SafetyPlan {
+  id: string;
+  criticalCaseId: string;
+  warningSignals: string[];
+  copingStrategies: string[];
+  supportContacts: { name: string; phone: string; relationship: string }[];
+  professionalContacts: { name: string; phone: string; role: string }[];
+  environmentSafety: string[];
+  reasonsForLiving: string[];
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CriticalCaseDashboard {
+  totalOpen: number;
+  totalUnderReview: number;
+  totalResolved: number;
+  byRiskLevel: { riskLevel: string; count: number }[];
+  recentCases: CriticalCase[];
+}
+
+export const criticalCasesService = {
+  list: (params?: PaginationParams) =>
+    api.get<PaginatedResponse<CriticalCase>>('/api/v1/critical-cases', { params }),
+
+  create: (data: Partial<CriticalCase>) =>
+    api.post<{ data: CriticalCase }>('/api/v1/critical-cases', data),
+
+  getDashboard: () =>
+    api.get<{ data: CriticalCaseDashboard }>('/api/v1/critical-cases/dashboard'),
+
+  getByRiskLevel: (riskLevel: string, params?: PaginationParams) =>
+    api.get<PaginatedResponse<CriticalCase>>(`/api/v1/critical-cases/risk/${riskLevel}`, { params }),
+
+  getByCase: (caseId: string) =>
+    api.get<{ data: CriticalCase }>(`/api/v1/critical-cases/case/${caseId}`),
+
+  getById: (id: string) =>
+    api.get<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}`),
+
+  update: (id: string, data: Partial<CriticalCase>) =>
+    api.patch<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}`, data),
+
+  archive: (id: string) =>
+    api.delete(`/api/v1/critical-cases/${id}`),
+
+  getRiskFactors: (id: string) =>
+    api.get<{ data: RiskFactor[] }>(`/api/v1/critical-cases/${id}/risk-factors`),
+
+  createRiskFactor: (id: string, data: Partial<RiskFactor>) =>
+    api.post<{ data: RiskFactor }>(`/api/v1/critical-cases/${id}/risk-factors`, data),
+
+  getSafetyPlan: (id: string) =>
+    api.get<{ data: SafetyPlan }>(`/api/v1/critical-cases/${id}/safety-plan`),
+
+  createSafetyPlan: (id: string, data: Partial<SafetyPlan>) =>
+    api.post<{ data: SafetyPlan }>(`/api/v1/critical-cases/${id}/safety-plan`, data),
+
+  notify: (id: string, data: { recipientIds: string[]; message: string }) =>
+    api.post<{ data: { notified: number } }>(`/api/v1/critical-cases/${id}/notify`, data),
+
+  review: (id: string, data: { notes?: string }) =>
+    api.patch<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}/review`, data),
+
+  resolve: (id: string, data: { resolution: string }) =>
+    api.patch<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}/resolve`, data),
+};

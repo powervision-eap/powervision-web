@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,49 +12,72 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
+import { accountsService, Account, Contract } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
-const contracts = [
-  {
-    id: 'CON-001',
-    type: 'Per Employee Per Month (PEPM)',
-    plan: 'Enhanced - 12 Sessions',
-    startDate: 'Jan 1, 2024',
-    endDate: 'Dec 31, 2024',
-    status: 'active',
-    eligibleEmployees: 500,
-    monthlyRate: 5000,
-    totalValue: 60000,
-  },
-  {
-    id: 'CON-002',
-    type: 'Per Employee Per Month (PEPM)',
-    plan: 'Standard - 6 Sessions',
-    startDate: 'Jan 1, 2023',
-    endDate: 'Dec 31, 2023',
-    status: 'expired',
-    eligibleEmployees: 450,
-    monthlyRate: 4500,
-    totalValue: 54000,
-  },
-];
-
-const statusConfig = {
-  active: { label: 'Active', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  expired: { label: 'Expired', variant: 'secondary' as const },
+const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' }> = {
+  active: { label: 'Active', variant: 'success' },
+  pending: { label: 'Pending', variant: 'warning' },
+  expired: { label: 'Expired', variant: 'secondary' },
 };
 
 export default function AccountContractsPage() {
+  const params = useParams();
+  const accountId = params.id as string;
+
   const [showNewContract, setShowNewContract] = useState(false);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [accountRes, contractsRes] = await Promise.all([
+          accountsService.getById(accountId),
+          accountsService.getContracts(accountId),
+        ]);
+        setAccount(accountRes.data.data);
+        setContracts(contractsRes.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [accountId]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  const accountName = account?.name ?? 'Account';
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Contracts"
-        description="Manage contracts for Acme Corporation"
+        description={`Manage contracts for ${accountName}`}
         breadcrumbs={[
           { label: 'Accounts', href: '/dashboard/accounts' },
-          { label: 'Acme Corporation', href: '/dashboard/accounts/acc-1' },
+          { label: accountName, href: `/dashboard/accounts/${accountId}` },
           { label: 'Contracts' },
         ]}
         actions={
@@ -106,36 +130,40 @@ export default function AccountContractsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Contract History</CardTitle>
+          <CardTitle>Contract History ({contracts.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {contracts.map(contract => {
-              const status = statusConfig[contract.status as keyof typeof statusConfig];
+            {contracts.length > 0 ? contracts.map(contract => {
+              const isExpired = new Date(contract.endDate) < new Date();
+              const statusKey = isExpired ? 'expired' : 'active';
+              const status = statusConfig[statusKey] ?? { label: statusKey, variant: 'secondary' as const };
               return (
                 <div key={contract.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-3 mb-2">
-                        <span className="font-mono text-sm text-secondary-500">{contract.id}</span>
+                        <span className="font-mono text-sm text-secondary-500">{contract.contractNumber}</span>
                         <Badge variant={status.variant}>{status.label}</Badge>
                       </div>
-                      <h3 className="font-medium text-secondary-900">{contract.plan}</h3>
-                      <p className="text-sm text-secondary-500 mt-1">{contract.type}</p>
+                      <h3 className="font-medium text-secondary-900">{contract.programType}</h3>
+                      <p className="text-sm text-secondary-500 mt-1">Session Limit: {contract.sessionLimit}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold text-secondary-900">${contract.totalValue.toLocaleString()}</p>
-                      <p className="text-sm text-secondary-500">${contract.monthlyRate.toLocaleString()}/month</p>
+                      <p className="text-lg font-bold text-secondary-900">{contract.sessionsUsed} / {contract.sessionLimit}</p>
+                      <p className="text-sm text-secondary-500">sessions used</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-secondary-100">
                     <div>
                       <p className="text-xs text-secondary-500">Period</p>
-                      <p className="text-sm font-medium text-secondary-900">{contract.startDate} - {contract.endDate}</p>
+                      <p className="text-sm font-medium text-secondary-900">
+                        {new Date(contract.startDate).toLocaleDateString()} - {new Date(contract.endDate).toLocaleDateString()}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-xs text-secondary-500">Eligible Employees</p>
-                      <p className="text-sm font-medium text-secondary-900">{contract.eligibleEmployees}</p>
+                      <p className="text-xs text-secondary-500">Sessions Used</p>
+                      <p className="text-sm font-medium text-secondary-900">{contract.sessionsUsed}</p>
                     </div>
                     <div className="text-right">
                       <Button variant="outline" size="sm">View Details</Button>
@@ -143,7 +171,9 @@ export default function AccountContractsPage() {
                   </div>
                 </div>
               );
-            })}
+            }) : (
+              <p className="p-6 text-secondary-500 text-center">No contracts found.</p>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
+
+/**
+ * Generic BFF proxy for all data API calls.
+ * Forwards /api/v1/* to the backend with auth token from httpOnly cookie.
+ * Auth routes are handled separately by /api/auth/* BFF routes.
+ */
+async function proxyRequest(
+  request: NextRequest,
+  { params }: { params: Promise<{ path: string[] }> },
+  method: string
+) {
+  try {
+    const { path } = await params;
+    const backendPath = path.join('/');
+    const url = new URL(request.url);
+    const queryString = url.search;
+
+    const authToken = request.cookies.get('auth-token')?.value;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`;
+    }
+
+    const fetchOptions: RequestInit = {
+      method,
+      headers,
+    };
+
+    // Add body for POST, PATCH, PUT, DELETE with body
+    if (['POST', 'PATCH', 'PUT'].includes(method)) {
+      try {
+        const body = await request.json();
+        fetchOptions.body = JSON.stringify(body);
+      } catch {
+        // No body or invalid JSON — that's ok for some requests
+      }
+    }
+
+    const backendUrl = `${BACKEND_URL}/${backendPath}${queryString}`;
+    const response = await fetch(backendUrl, fetchOptions);
+
+    // Handle file downloads (CSV, XLSX, PDF)
+    const contentType = response.headers.get('content-type') || '';
+    if (
+      contentType.includes('application/octet-stream') ||
+      contentType.includes('text/csv') ||
+      contentType.includes('application/vnd.openxmlformats') ||
+      contentType.includes('application/pdf')
+    ) {
+      const blob = await response.arrayBuffer();
+      return new NextResponse(blob, {
+        status: response.status,
+        headers: {
+          'Content-Type': contentType,
+          'Content-Disposition':
+            response.headers.get('content-disposition') || 'attachment',
+        },
+      });
+    }
+
+    const text = await response.text();
+    const data = JSON.parse(text);
+    return NextResponse.json(data, { status: response.status });
+  } catch (error) {
+    console.error(`BFF proxy error [${method}]:`, error);
+    return NextResponse.json(
+      { message: 'Service unavailable' },
+      { status: 503 }
+    );
+  }
+}
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  return proxyRequest(request, context, 'GET');
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  return proxyRequest(request, context, 'POST');
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  return proxyRequest(request, context, 'PATCH');
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  return proxyRequest(request, context, 'PUT');
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  return proxyRequest(request, context, 'DELETE');
+}

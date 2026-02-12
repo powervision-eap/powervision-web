@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -12,76 +13,42 @@ import {
   TextLink,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { hotlineService, type HotlineLog } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import type { PaginatedResponse } from '@/lib/api';
 
-const callHistory = [
-  {
-    id: 'call-1',
-    date: 'Jan 29, 2024',
-    time: '10:30 AM',
-    duration: '12:45',
-    caller: 'John Doe',
-    account: 'Acme Corporation',
-    type: 'New Intake',
-    category: 'Anxiety/Stress',
-    outcome: 'Case Created',
-    riskLevel: 'low',
-    agent: 'Sarah Admin',
-    caseId: 'CASE-001',
-  },
-  {
-    id: 'call-2',
-    date: 'Jan 29, 2024',
-    time: '9:15 AM',
-    duration: '08:22',
-    caller: 'Jane Smith',
-    account: 'Globex Industries',
-    type: 'Follow-up',
-    category: 'Work-Related',
-    outcome: 'Session Scheduled',
-    riskLevel: 'none',
-    agent: 'Sarah Admin',
-    caseId: 'CASE-045',
-  },
-  {
-    id: 'call-3',
-    date: 'Jan 28, 2024',
-    time: '4:45 PM',
-    duration: '25:10',
-    caller: 'Anonymous',
-    account: 'Initech',
-    type: 'Crisis',
-    category: 'Depression',
-    outcome: 'Referral',
-    riskLevel: 'high',
-    agent: 'Mike Johnson',
-    caseId: null,
-  },
-  {
-    id: 'call-4',
-    date: 'Jan 28, 2024',
-    time: '2:00 PM',
-    duration: '05:30',
-    caller: 'Bob Wilson',
-    account: 'Acme Corporation',
-    type: 'Information Request',
-    category: null,
-    outcome: 'Information Provided',
-    riskLevel: 'none',
-    agent: 'Sarah Admin',
-    caseId: null,
-  },
-];
-
-const riskConfig = {
-  none: { label: 'No Risk', variant: 'secondary' as const },
-  low: { label: 'Low', variant: 'success' as const },
-  medium: { label: 'Medium', variant: 'warning' as const },
-  high: { label: 'High', variant: 'danger' as const },
-  imminent: { label: 'Imminent', variant: 'danger' as const },
+const riskConfig: Record<string, { label: string; variant: 'secondary' | 'success' | 'warning' | 'danger' }> = {
+  none: { label: 'No Risk', variant: 'secondary' },
+  low: { label: 'Low', variant: 'success' },
+  medium: { label: 'Medium', variant: 'warning' },
+  high: { label: 'High', variant: 'danger' },
+  critical: { label: 'Critical', variant: 'danger' },
 };
 
 export default function CallHistoryPage() {
+  const [logs, setLogs] = useState<HotlineLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<HotlineLog>['meta'] | null>(null);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const response = await hotlineService.list({ page, limit: 10 });
+        setLogs(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page]);
 
   const handleExport = () => {
     addToast({
@@ -106,6 +73,25 @@ export default function CallHistoryPage() {
       message: `Loading call ${callId}...`,
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -147,19 +133,16 @@ export default function CallHistoryPage() {
               <label className="block text-sm font-medium text-secondary-700 mb-2">Call Type</label>
               <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                 <option value="">All Types</option>
-                <option value="intake">New Intake</option>
-                <option value="followup">Follow-up</option>
+                <option value="inquiry">Inquiry</option>
                 <option value="crisis">Crisis</option>
-                <option value="info">Information</option>
+                <option value="follow_up">Follow-up</option>
+                <option value="referral">Referral</option>
               </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-2">Account</label>
               <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                 <option value="">All Accounts</option>
-                <option value="acme">Acme Corporation</option>
-                <option value="globex">Globex Industries</option>
-                <option value="initech">Initech</option>
               </select>
             </div>
             <div className="flex items-end">
@@ -172,7 +155,7 @@ export default function CallHistoryPage() {
       {/* Call List */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Calls ({callHistory.length})</CardTitle>
+          <CardTitle>Recent Calls ({meta?.total ?? logs.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <table className="w-full">
@@ -181,48 +164,46 @@ export default function CallHistoryPage() {
                 <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Date/Time</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Caller</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Type</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Category</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Risk</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Outcome</th>
+                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Status</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Duration</th>
                 <th className="text-right px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {callHistory.map(call => {
-                const risk = riskConfig[call.riskLevel as keyof typeof riskConfig];
+              {logs.map(log => {
+                const risk = riskConfig[log.riskLevel] ?? riskConfig.none;
                 return (
-                  <tr key={call.id} className="hover:bg-secondary-50/50 transition-all duration-200">
+                  <tr key={log.id} className="hover:bg-secondary-50/50 transition-all duration-200">
                     <td className="px-6 py-4">
-                      <p className="font-medium text-secondary-900">{call.date}</p>
-                      <p className="text-sm text-secondary-500">{call.time}</p>
+                      <p className="font-medium text-secondary-900">{new Date(log.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm text-secondary-500">{new Date(log.createdAt).toLocaleTimeString()}</p>
                     </td>
                     <td className="px-6 py-4">
-                      <p className="font-medium text-secondary-900">{call.caller}</p>
-                      <p className="text-sm text-secondary-500">{call.account}</p>
+                      <p className="font-medium text-secondary-900">{log.callerName}</p>
+                      <p className="text-sm text-secondary-500">{log.callerPhone}</p>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={call.type === 'Crisis' ? 'danger' : 'secondary'}>{call.type}</Badge>
-                    </td>
-                    <td className="px-6 py-4 text-secondary-600">
-                      {call.category || '—'}
+                      <Badge variant={log.callType === 'crisis' ? 'danger' : 'secondary'}>{log.callType}</Badge>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={risk.variant}>{risk.label}</Badge>
+                      <Badge variant={risk?.variant}>{risk?.label}</Badge>
                     </td>
                     <td className="px-6 py-4">
-                      <p className="text-secondary-700">{call.outcome}</p>
-                      {call.caseId && (
-                        <TextLink href={`/dashboard/cases/${call.caseId}`} className="text-xs">
-                          {call.caseId}
+                      <Badge variant={log.status === 'resolved' ? 'success' : log.status === 'escalated' ? 'danger' : 'warning'}>
+                        {log.status}
+                      </Badge>
+                      {log.caseId && (
+                        <TextLink href={`/dashboard/cases/${log.caseId}`} className="text-xs block mt-1">
+                          {log.caseId.slice(0, 8)}
                         </TextLink>
                       )}
                     </td>
                     <td className="px-6 py-4 font-mono text-secondary-600">
-                      {call.duration}
+                      {log.callDuration ? `${Math.floor(log.callDuration / 60)}:${(log.callDuration % 60).toString().padStart(2, '0')}` : '--:--'}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => handleViewCall(call.id)}>View</Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleViewCall(log.id)}>View</Button>
                     </td>
                   </tr>
                 );
@@ -231,6 +212,23 @@ export default function CallHistoryPage() {
           </table>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-secondary-500">
+            Page {meta.page} of {meta.totalPages} ({meta.total} total)
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

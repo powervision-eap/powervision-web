@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -12,67 +13,131 @@ import {
   PageHeader,
   TextLink,
 } from '@/components/ui';
+import { criticalCasesService, type CriticalCase, type RiskFactor, type SafetyPlan } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
-const criticalCase = {
-  id: 'CC-001',
-  caseId: 'CASE-045',
-  employee: 'Anonymous',
-  account: 'Globex Industries',
-  riskLevel: 'imminent',
-  category: 'Suicidal Ideation',
-  reportedAt: 'Jan 29, 2024 2:30 PM',
-  reportedBy: 'Dr. Sarah Smith',
-  description: 'Client expressed active suicidal ideation during session. Reported having a plan but no immediate access to means. Client agreed to safety planning but emotional state was highly distressed.',
-  protectiveFactors: 'Has supportive spouse, mentioned wanting to see children grow up, agreed to remove medications from home',
-  actionsTaken: 'Completed safety plan, emergency contact notified (spouse), follow-up call scheduled for same evening, provided crisis hotline numbers',
-};
-
-const assessmentHistory = [
-  {
-    id: 1,
-    date: 'Jan 29, 2024 3:00 PM',
-    assessor: 'Dr. Sarah Smith',
-    riskLevel: 'imminent',
-    notes: 'Initial assessment completed. Client remains at imminent risk. Spouse has been contacted and is with client. Follow-up call completed at 6 PM - client reports feeling calmer.',
-    actions: ['Safety plan completed', 'Spouse notified', 'Follow-up call scheduled'],
-  },
-  {
-    id: 2,
-    date: 'Jan 29, 2024 6:30 PM',
-    assessor: 'Dr. Sarah Smith',
-    riskLevel: 'high',
-    notes: 'Follow-up call completed. Client reports feeling calmer with spouse present. Agreed to attend session tomorrow morning. Risk level reduced to high but still requires close monitoring.',
-    actions: ['Evening check-in completed', 'Morning session confirmed'],
-  },
-];
-
-const riskConfig = {
-  imminent: { label: 'Imminent', variant: 'danger' as const },
-  high: { label: 'High', variant: 'danger' as const },
-  medium: { label: 'Medium', variant: 'warning' as const },
-  low: { label: 'Low', variant: 'info' as const },
+const riskConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'info' | 'secondary' }> = {
+  critical: { label: 'Critical', variant: 'danger' },
+  high: { label: 'High', variant: 'danger' },
+  medium: { label: 'Medium', variant: 'warning' },
+  low: { label: 'Low', variant: 'info' },
 };
 
 export default function AssessCriticalCasePage() {
+  const params = useParams();
+  const criticalCaseId = params.id as string;
+
+  const [criticalCase, setCriticalCase] = useState<CriticalCase | null>(null);
+  const [riskFactors, setRiskFactors] = useState<RiskFactor[]>([]);
+  const [safetyPlan, setSafetyPlan] = useState<SafetyPlan | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [assessmentNotes, setAssessmentNotes] = useState('');
+  const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const [caseResponse, riskResponse] = await Promise.all([
+          criticalCasesService.getById(criticalCaseId),
+          criticalCasesService.getRiskFactors(criticalCaseId),
+        ]);
+        setCriticalCase(caseResponse.data.data);
+        setRiskFactors(riskResponse.data.data);
+        setUpdatedRiskLevel(caseResponse.data.data.riskLevel);
+
+        // Try to load safety plan (may not exist yet)
+        try {
+          const safetyResponse = await criticalCasesService.getSafetyPlan(criticalCaseId);
+          setSafetyPlan(safetyResponse.data.data);
+        } catch {
+          // Safety plan may not exist yet, that's OK
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [criticalCaseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+
+    try {
+      await criticalCasesService.review(criticalCaseId, {
+        notes: assessmentNotes,
+      });
+
+      if (updatedRiskLevel !== criticalCase?.riskLevel) {
+        await criticalCasesService.update(criticalCaseId, {
+          riskLevel: updatedRiskLevel as CriticalCase['riskLevel'],
+        });
+      }
+
+      addToast({
+        type: 'success',
+        title: 'Assessment submitted',
+        message: 'The risk assessment has been recorded.',
+      });
+
+      // Refresh data
+      const caseResponse = await criticalCasesService.getById(criticalCaseId);
+      setCriticalCase(caseResponse.data.data);
+      setAssessmentNotes('');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Error',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const risk = riskConfig[criticalCase.riskLevel as keyof typeof riskConfig];
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  if (!criticalCase) return null;
+
+  const risk = riskConfig[criticalCase.riskLevel] ?? riskConfig.low;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Risk Assessment"
-        description={`Critical Case ${criticalCase.id}`}
+        description={`Critical Case ${criticalCase.id.slice(0, 8)}`}
         breadcrumbs={[
           { label: 'Critical Cases', href: '/dashboard/critical-cases' },
-          { label: criticalCase.id },
+          { label: criticalCase.id.slice(0, 8) },
           { label: 'Assess' },
         ]}
       />
@@ -83,43 +148,46 @@ export default function AssessCriticalCasePage() {
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant={risk.variant} size="lg">Current Risk: {risk.label}</Badge>
+                <Badge variant={risk?.variant} size="lg">Current Risk: {risk?.label}</Badge>
               </div>
-              <p className="font-medium text-secondary-900">{criticalCase.employee}</p>
-              <p className="text-sm text-secondary-500">{criticalCase.account} • {criticalCase.category}</p>
+              <p className="font-medium text-secondary-900">{criticalCase.summary}</p>
+              <p className="text-sm text-secondary-500">{criticalCase.description || 'No description'}</p>
               <TextLink href={`/dashboard/cases/${criticalCase.caseId}`} className="text-sm mt-1">
-                {criticalCase.caseId}
+                Case: {criticalCase.caseId.slice(0, 8)}
               </TextLink>
             </div>
             <div className="text-right text-sm text-secondary-500">
-              <p>Reported: {criticalCase.reportedAt}</p>
-              <p>By: {criticalCase.reportedBy}</p>
+              <p>Reported: {new Date(criticalCase.createdAt).toLocaleString()}</p>
+              <p>By: {criticalCase.flaggedById}</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Original Report */}
+        {/* Risk Factors */}
         <Card>
           <CardHeader>
-            <CardTitle>Original Report</CardTitle>
+            <CardTitle>Risk Factors</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-secondary-500 mb-1">Risk Description</p>
-                <p className="text-secondary-700">{criticalCase.description}</p>
+            {riskFactors.length === 0 ? (
+              <p className="text-secondary-500">No risk factors documented yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {riskFactors.map(factor => (
+                  <div key={factor.id} className="p-3 bg-secondary-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-medium text-secondary-900">{factor.factor}</span>
+                      <Badge variant={factor.severity === 'high' ? 'danger' : factor.severity === 'medium' ? 'warning' : 'info'} size="sm">
+                        {factor.severity}
+                      </Badge>
+                    </div>
+                    {factor.notes && <p className="text-sm text-secondary-600">{factor.notes}</p>}
+                  </div>
+                ))}
               </div>
-              <div>
-                <p className="text-sm font-medium text-secondary-500 mb-1">Protective Factors</p>
-                <p className="text-secondary-700">{criticalCase.protectiveFactors}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-secondary-500 mb-1">Actions Taken</p>
-                <p className="text-secondary-700">{criticalCase.actionsTaken}</p>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
@@ -159,6 +227,43 @@ export default function AssessCriticalCasePage() {
         </Card>
       </div>
 
+      {/* Safety Plan */}
+      {safetyPlan && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Safety Plan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <p className="text-sm font-medium text-secondary-500 mb-2">Warning Signals</p>
+                <ul className="list-disc list-inside text-secondary-700 space-y-1">
+                  {safetyPlan.warningSignals.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-secondary-500 mb-2">Coping Strategies</p>
+                <ul className="list-disc list-inside text-secondary-700 space-y-1">
+                  {safetyPlan.copingStrategies.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-secondary-500 mb-2">Reasons for Living</p>
+                <ul className="list-disc list-inside text-secondary-700 space-y-1">
+                  {safetyPlan.reasonsForLiving.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-secondary-500 mb-2">Environment Safety</p>
+                <ul className="list-disc list-inside text-secondary-700 space-y-1">
+                  {safetyPlan.environmentSafety.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* New Assessment Form */}
       <Card>
         <CardHeader>
@@ -169,12 +274,15 @@ export default function AssessCriticalCasePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Current Risk Level</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
-                  <option value="imminent">Imminent - Active danger</option>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={updatedRiskLevel}
+                  onChange={(e) => setUpdatedRiskLevel(e.target.value)}
+                >
+                  <option value="critical">Critical - Active danger</option>
                   <option value="high">High - Serious concern</option>
                   <option value="medium">Medium - Elevated risk</option>
                   <option value="low">Low - Monitoring</option>
-                  <option value="resolved">Resolved - No current risk</option>
                 </select>
               </div>
               <div>
@@ -191,6 +299,8 @@ export default function AssessCriticalCasePage() {
                 className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
+                value={assessmentNotes}
+                onChange={(e) => setAssessmentNotes(e.target.value)}
                 required
               />
             </div>
@@ -214,37 +324,6 @@ export default function AssessCriticalCasePage() {
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
-
-      {/* Assessment History */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Assessment History</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-secondary-100">
-            {assessmentHistory.map(assessment => {
-              const assessmentRisk = riskConfig[assessment.riskLevel as keyof typeof riskConfig];
-              return (
-                <div key={assessment.id} className="p-6">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Badge variant={assessmentRisk.variant}>{assessmentRisk.label}</Badge>
-                      <span className="text-sm text-secondary-500">{assessment.assessor}</span>
-                    </div>
-                    <span className="text-sm text-secondary-400">{assessment.date}</span>
-                  </div>
-                  <p className="text-secondary-700 mb-3">{assessment.notes}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {assessment.actions.map(action => (
-                      <Badge key={action} variant="secondary" size="sm">{action}</Badge>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </CardContent>
       </Card>
     </div>

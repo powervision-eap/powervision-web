@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -9,7 +9,6 @@ import {
   CardContent,
   Button,
   Badge,
-  Avatar,
   Table,
   TableHeader,
   TableBody,
@@ -27,68 +26,9 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-
-// Mock data
-const stats = [
-  {
-    label: 'Total Active',
-    value: 142,
-    change: '+8%',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-    ),
-    color: 'primary',
-  },
-  {
-    label: 'New Today',
-    value: 12,
-    change: '+3',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
-      </svg>
-    ),
-    color: 'success',
-  },
-  {
-    label: 'Critical',
-    value: 3,
-    change: '+1',
-    changeType: 'negative' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-      </svg>
-    ),
-    color: 'danger',
-  },
-  {
-    label: 'Pending Review',
-    value: 18,
-    change: '-2',
-    changeType: 'positive' as const,
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
-    color: 'info',
-  },
-];
-
-const cases = [
-  { id: 'CASE-2024-001', employee: 'Sarah Johnson', account: 'Acme Corp', type: 'Counseling', status: 'in_progress', priority: 'medium', provider: 'Dr. Emily Chen', created: '2024-01-28', updated: '2024-01-28' },
-  { id: 'CASE-2024-002', employee: 'Michael Chen', account: 'Tech Solutions', type: 'Crisis Support', status: 'urgent', priority: 'critical', provider: 'Dr. James Wilson', created: '2024-01-28', updated: '2024-01-28' },
-  { id: 'CASE-2024-003', employee: 'Emily Davis', account: 'Global Industries', type: 'Work-Life Balance', status: 'new', priority: 'low', provider: 'Unassigned', created: '2024-01-27', updated: '2024-01-27' },
-  { id: 'CASE-2024-004', employee: 'Robert Wilson', account: 'StartUp Inc', type: 'Legal Consultation', status: 'scheduled', priority: 'medium', provider: 'Lisa Thompson, JD', created: '2024-01-27', updated: '2024-01-27' },
-  { id: 'CASE-2024-005', employee: 'Amanda Brown', account: 'Acme Corp', type: 'Financial Wellness', status: 'completed', priority: 'low', provider: 'Mark Davis, CFP', created: '2024-01-26', updated: '2024-01-28' },
-  { id: 'CASE-2024-006', employee: 'David Kim', account: 'Healthcare Plus', type: 'Stress Management', status: 'in_progress', priority: 'medium', provider: 'Dr. Sarah Lee', created: '2024-01-25', updated: '2024-01-28' },
-  { id: 'CASE-2024-007', employee: 'Jennifer Martinez', account: 'Tech Solutions', type: 'Relationship Issues', status: 'scheduled', priority: 'medium', provider: 'Dr. Emily Chen', created: '2024-01-24', updated: '2024-01-27' },
-];
+import { casesService, type Case } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import type { PaginatedResponse } from '@/lib/api';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
@@ -98,11 +38,10 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
-  new: 'success',
+  open: 'success',
   in_progress: 'info',
-  scheduled: 'warning',
-  urgent: 'danger',
-  completed: 'secondary',
+  closed: 'secondary',
+  cancelled: 'danger',
 };
 
 const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
@@ -115,7 +54,29 @@ const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' |
 export default function CasesPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
+  const [cases, setCases] = useState<Case[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PaginatedResponse<Case>['meta'] | null>(null);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const response = await casesService.list({ page, limit: 10 });
+        setCases(response.data.data);
+        setMeta(response.data.meta);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [page]);
 
   const handleExport = () => {
     addToast({
@@ -124,6 +85,81 @@ export default function CasesPage() {
       message: 'Cases data is being exported to CSV.',
     });
   };
+
+  // Derive stats from loaded data
+  const stats = [
+    {
+      label: 'Total Active',
+      value: meta?.total ?? 0,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      ),
+      color: 'primary',
+    },
+    {
+      label: 'Open',
+      value: cases.filter(c => c.status === 'open').length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Critical',
+      value: cases.filter(c => c.priority === 'critical').length,
+      change: '',
+      changeType: 'negative' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      ),
+      color: 'danger',
+    },
+    {
+      label: 'In Progress',
+      value: cases.filter(c => c.status === 'in_progress').length,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      color: 'info',
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -161,12 +197,14 @@ export default function CasesPage() {
                 <div>
                   <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
                   <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
-                  <p className={cn(
-                    'mt-1 text-sm font-semibold',
-                    stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
-                  )}>
-                    {stat.change}
-                  </p>
+                  {stat.change && (
+                    <p className={cn(
+                      'mt-1 text-sm font-semibold',
+                      stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
+                    )}>
+                      {stat.change}
+                    </p>
+                  )}
                 </div>
                 <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
                   {stat.icon}
@@ -198,11 +236,10 @@ export default function CasesPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="open">Open</SelectItem>
                   <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="scheduled">Scheduled</SelectItem>
-                  <SelectItem value="urgent">Urgent</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={priorityFilter} onValueChange={setPriorityFilter}>
@@ -226,17 +263,16 @@ export default function CasesPage() {
       <Card>
         <CardHeader>
           <CardTitle>All Cases</CardTitle>
-          <span className="text-sm text-secondary-500">{cases.length} total</span>
+          <span className="text-sm text-secondary-500">{meta?.total ?? cases.length} total</span>
         </CardHeader>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Case ID</TableHead>
-              <TableHead>Employee</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Provider</TableHead>
+              <TableHead>Case #</TableHead>
+              <TableHead>Summary</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Priority</TableHead>
+              <TableHead>Sessions</TableHead>
               <TableHead>Updated</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -246,35 +282,31 @@ export default function CasesPage() {
               <TableRow key={caseItem.id} isClickable>
                 <TableCell>
                   <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-mono text-xs">
-                    {caseItem.id}
+                    {caseItem.caseNumber}
                   </TextLink>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar name={caseItem.employee} size="sm" />
-                    <div>
-                      <p className="font-medium text-secondary-900">{caseItem.employee}</p>
-                      <p className="text-xs text-secondary-500">{caseItem.account}</p>
-                    </div>
+                  <div>
+                    <p className="font-medium text-secondary-900">{caseItem.summary}</p>
+                    <p className="text-xs text-secondary-500">{caseItem.categoryCode || 'Uncategorized'}</p>
                   </div>
                 </TableCell>
-                <TableCell>{caseItem.type}</TableCell>
                 <TableCell>
-                  <span className={caseItem.provider === 'Unassigned' ? 'text-secondary-400 italic' : ''}>
-                    {caseItem.provider}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={statusColors[caseItem.status]} size="sm">
+                  <Badge variant={statusColors[caseItem.status] ?? 'secondary'} size="sm">
                     {caseItem.status.replace('_', ' ')}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={priorityColors[caseItem.priority]} size="sm" dot>
+                  <Badge variant={priorityColors[caseItem.priority] ?? 'secondary'} size="sm" dot>
                     {caseItem.priority}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-secondary-500 text-sm">{caseItem.updated}</TableCell>
+                <TableCell className="text-secondary-500 text-sm">
+                  {caseItem.sessionsUsed}/{caseItem.sessionLimit}
+                </TableCell>
+                <TableCell className="text-secondary-500 text-sm">
+                  {new Date(caseItem.updatedAt).toLocaleDateString()}
+                </TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="icon-sm" asChild>
                     <Link href={`/dashboard/cases/${caseItem.id}`}>
@@ -288,6 +320,33 @@ export default function CasesPage() {
             ))}
           </TableBody>
         </Table>
+
+        {/* Pagination */}
+        {meta && meta.totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t-2 border-secondary-100">
+            <p className="text-sm text-secondary-500">
+              Page {meta.page} of {meta.totalPages} ({meta.total} total)
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!meta.hasPrev}
+                onClick={() => setPage(p => p - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!meta.hasNext}
+                onClick={() => setPage(p => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

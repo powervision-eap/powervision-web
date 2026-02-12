@@ -8,53 +8,35 @@ import {
   CardTitle,
   CardContent,
   Button,
-  Badge,
   PageHeader,
   Input,
 } from '@/components/ui';
-
-const searchResults = [
-  {
-    id: 'emp-1',
-    employeeId: 'EMP-001234',
-    name: 'John Doe',
-    email: 'john.doe@acme.com',
-    phone: '(555) 123-4567',
-    account: 'Acme Corporation',
-    department: 'Engineering',
-    eligibility: 'eligible',
-    sessionsUsed: 3,
-    sessionsAvailable: 12,
-    activeCases: 1,
-  },
-  {
-    id: 'emp-2',
-    employeeId: 'EMP-001235',
-    name: 'John Davis',
-    email: 'john.davis@globex.com',
-    phone: '(555) 234-5678',
-    account: 'Globex Industries',
-    department: 'Sales',
-    eligibility: 'eligible',
-    sessionsUsed: 0,
-    sessionsAvailable: 6,
-    activeCases: 0,
-  },
-];
-
-const eligibilityConfig = {
-  eligible: { label: 'Eligible', variant: 'success' as const },
-  pending: { label: 'Pending', variant: 'warning' as const },
-  ineligible: { label: 'Ineligible', variant: 'danger' as const },
-};
+import { hotlineService, type EmployeeLookupResult } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 export default function HotlineSearchPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchResults, setSearchResults] = useState<EmployeeLookupResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!searchQuery.trim()) return;
+
+    setIsSearching(true);
+    setError(null);
     setHasSearched(true);
+
+    try {
+      const response = await hotlineService.lookupEmployee({ search: searchQuery });
+      setSearchResults(response.data.data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   return (
@@ -90,17 +72,14 @@ export default function HotlineSearchPage() {
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Account</label>
                 <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
                   <option value="">All Accounts</option>
-                  <option value="acme">Acme Corporation</option>
-                  <option value="globex">Globex Industries</option>
-                  <option value="initech">Initech</option>
                 </select>
               </div>
               <div className="flex items-end">
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={isSearching}>
                   <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
-                  Search
+                  {isSearching ? 'Searching...' : 'Search'}
                 </Button>
               </div>
             </div>
@@ -108,67 +87,61 @@ export default function HotlineSearchPage() {
         </CardContent>
       </Card>
 
+      {/* Error */}
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
+
       {/* Search Results */}
-      {hasSearched && (
+      {hasSearched && searchResults.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Search Results ({searchResults.length})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {searchResults.map(employee => {
-                const eligibility = eligibilityConfig[employee.eligibility as keyof typeof eligibilityConfig];
-                return (
-                  <div key={employee.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                          {employee.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-secondary-900">{employee.name}</span>
-                            <Badge variant={eligibility.variant}>{eligibility.label}</Badge>
-                            {employee.activeCases > 0 && (
-                              <Badge variant="info">{employee.activeCases} active case(s)</Badge>
-                            )}
-                          </div>
-                          <p className="text-sm text-secondary-500 mt-1">{employee.email} • {employee.phone}</p>
-                          <div className="flex items-center gap-4 mt-2 text-sm text-secondary-600">
-                            <span>{employee.account}</span>
-                            <span>{employee.department}</span>
-                            <span className="font-mono">{employee.employeeId}</span>
-                          </div>
-                          <div className="mt-2">
-                            <span className="text-sm text-secondary-500">
-                              Sessions: {employee.sessionsUsed} of {employee.sessionsAvailable} used
-                            </span>
-                          </div>
-                        </div>
+              {searchResults.map(employee => (
+                <div key={employee.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+                        {employee.firstName[0]}{employee.lastName[0]}
                       </div>
-                      <div className="flex flex-col gap-2">
-                        <Button size="sm" asChild>
-                          <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
-                            Log Call
-                          </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
-                            Create Case
-                          </Link>
-                        </Button>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</span>
+                        </div>
+                        <p className="text-sm text-secondary-500 mt-1">{employee.email}</p>
+                        <div className="flex items-center gap-4 mt-2 text-sm text-secondary-600">
+                          <span>{employee.accountName}</span>
+                          <span className="font-mono">{employee.employeeCode}</span>
+                        </div>
                       </div>
                     </div>
+                    <div className="flex flex-col gap-2">
+                      <Button size="sm" asChild>
+                        <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
+                          Log Call
+                        </Link>
+                      </Button>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
+                          Create Case
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
       )}
 
       {/* No Results */}
-      {hasSearched && searchResults.length === 0 && (
+      {hasSearched && searchResults.length === 0 && !error && (
         <Card>
           <CardContent className="text-center py-12">
             <svg className="w-12 h-12 mx-auto text-secondary-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

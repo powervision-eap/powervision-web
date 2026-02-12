@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Card,
@@ -11,64 +12,101 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
-
-const caseNotes = [
-  {
-    id: 'note-1',
-    date: 'Jan 26, 2024',
-    type: 'Session Note',
-    session: '#3',
-    content: 'Client reported improvement in sleep patterns. Discussed coping strategies for work-related stress. Client is practicing mindfulness exercises as discussed in previous session. Will continue to monitor progress.',
-    author: 'Dr. Sarah Smith',
-  },
-  {
-    id: 'note-2',
-    date: 'Jan 22, 2024',
-    type: 'Session Note',
-    session: '#2',
-    content: 'Follow-up session. Client expressed frustration with workplace dynamics. Explored root causes of anxiety triggers. Introduced cognitive behavioral techniques for managing intrusive thoughts.',
-    author: 'Dr. Sarah Smith',
-  },
-  {
-    id: 'note-3',
-    date: 'Jan 18, 2024',
-    type: 'Session Note',
-    session: '#1',
-    content: 'Initial assessment completed. Client presenting with work-related stress and generalized anxiety. No current risk factors identified. Recommended weekly sessions for 12-week treatment plan.',
-    author: 'Dr. Sarah Smith',
-  },
-  {
-    id: 'note-4',
-    date: 'Jan 16, 2024',
-    type: 'Administrative Note',
-    session: null,
-    content: 'Case assigned by scheduling team. Initial appointment scheduled for Jan 18.',
-    author: 'System',
-  },
-];
+import { casesService, Case, CaseNote } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function CaseNotesPage() {
+  const params = useParams();
+  const caseId = params.id as string;
+
+  const [caseData, setCaseData] = useState<Case | null>(null);
+  const [notes, setNotes] = useState<CaseNote[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
+  const [noteType, setNoteType] = useState('general');
+  const [isConfidential, setIsConfidential] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [caseResponse, notesResponse] = await Promise.all([
+          casesService.getById(caseId),
+          casesService.getNotes(caseId),
+        ]);
+        setCaseData(caseResponse.data.data);
+        setNotes(notesResponse.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [caseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNote.trim()) return;
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
-    setNewNote('');
+
+    try {
+      const response = await casesService.createNote(caseId, {
+        content: newNote,
+        isConfidential,
+      });
+      setNotes(prev => [response.data.data, ...prev]);
+      setNewNote('');
+      setIsConfidential(false);
+      addToast({
+        type: 'success',
+        title: 'Note added',
+        message: 'Your note has been saved successfully.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Failed to add note',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-danger-600 mb-4">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Case Notes"
-        description="View and add notes for CASE-001"
+        description={`View and add notes for ${caseData?.caseNumber ?? caseId}`}
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
           { label: 'My Cases', href: '/dashboard/providers/cases' },
-          { label: 'CASE-001', href: '/dashboard/providers/cases/CASE-001' },
+          { label: caseData?.caseNumber ?? caseId, href: `/dashboard/providers/cases/${caseId}` },
           { label: 'Notes' },
         ]}
       />
@@ -79,20 +117,20 @@ export default function CaseNotesPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                JD
+                {caseData?.caseNumber?.slice(0, 2) ?? 'CA'}
               </div>
               <div>
-                <p className="font-medium text-secondary-900">John Doe</p>
-                <p className="text-sm text-secondary-500">CASE-001 • Counseling</p>
-                <p className="text-sm text-secondary-500">Acme Corporation</p>
+                <p className="font-medium text-secondary-900">{caseData?.summary ?? 'Case'}</p>
+                <p className="text-sm text-secondary-500">{caseData?.caseNumber ?? caseId} {caseData?.categoryCode ? `- ${caseData.categoryCode}` : ''}</p>
+                <p className="text-sm text-secondary-500">Sessions: {caseData?.sessionsUsed ?? 0} / {caseData?.sessionLimit ?? 0}</p>
               </div>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
-                <Link href="/dashboard/providers/cases/CASE-001">View Case</Link>
+                <Link href={`/dashboard/providers/cases/${caseId}`}>View Case</Link>
               </Button>
               <Button size="sm" asChild>
-                <Link href="/dashboard/providers/sessions/log?case=CASE-001">Log Session</Link>
+                <Link href={`/dashboard/providers/sessions/log?case=${caseId}`}>Log Session</Link>
               </Button>
             </div>
           </div>
@@ -108,7 +146,11 @@ export default function CaseNotesPage() {
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary-700 mb-2">Note Type</label>
-              <select className="w-full md:w-64 px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <select
+                value={noteType}
+                onChange={(e) => setNoteType(e.target.value)}
+                className="w-full md:w-64 px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+              >
                 <option value="general">General Note</option>
                 <option value="clinical">Clinical Observation</option>
                 <option value="treatment">Treatment Plan Update</option>
@@ -122,7 +164,16 @@ export default function CaseNotesPage() {
               rows={4}
               placeholder="Enter your note here..."
             />
-            <div className="flex justify-end gap-3 mt-4">
+            <div className="flex items-center justify-between mt-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isConfidential}
+                  onChange={(e) => setIsConfidential(e.target.checked)}
+                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700">Mark as confidential</span>
+              </label>
               <Button type="submit" disabled={!newNote.trim() || isSubmitting}>
                 {isSubmitting ? 'Adding...' : 'Add Note'}
               </Button>
@@ -134,32 +185,35 @@ export default function CaseNotesPage() {
       {/* Notes Timeline */}
       <Card>
         <CardHeader>
-          <CardTitle>Notes History ({caseNotes.length})</CardTitle>
+          <CardTitle>Notes History ({notes.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {caseNotes.map(note => (
+            {notes.length > 0 ? notes.map(note => (
               <div key={note.id} className="p-6">
                 <div className="flex items-start gap-4">
                   <div className="w-2 h-2 rounded-full bg-primary-500 mt-2 flex-shrink-0" />
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Badge variant={note.type === 'Session Note' ? 'default' : 'secondary'}>
-                          {note.type}
+                        <Badge variant={note.isConfidential ? 'warning' : 'default'}>
+                          {note.isConfidential ? 'Confidential' : 'Note'}
                         </Badge>
-                        {note.session && (
-                          <span className="text-sm text-secondary-500">Session {note.session}</span>
-                        )}
                       </div>
-                      <span className="text-sm text-secondary-400">{note.date}</span>
+                      <span className="text-sm text-secondary-400">
+                        {new Date(note.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
                     <p className="text-secondary-700 whitespace-pre-wrap">{note.content}</p>
-                    <p className="text-sm text-secondary-400 mt-2">— {note.author}</p>
+                    <p className="text-sm text-secondary-400 mt-2">Author: {note.authorId}</p>
                   </div>
                 </div>
               </div>
-            ))}
+            )) : (
+              <div className="p-8 text-center text-secondary-500">
+                No notes yet. Add the first note above.
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

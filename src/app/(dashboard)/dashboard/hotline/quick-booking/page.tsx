@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -12,30 +13,9 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-
-const availableProviders = [
-  {
-    id: 'prov-1',
-    name: 'Dr. Sarah Smith',
-    specialty: 'Counseling',
-    nextAvailable: 'Today',
-    slots: ['2:00 PM', '3:00 PM', '4:00 PM'],
-  },
-  {
-    id: 'prov-2',
-    name: 'Dr. Michael Johnson',
-    specialty: 'Substance Abuse',
-    nextAvailable: 'Tomorrow',
-    slots: ['9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM'],
-  },
-  {
-    id: 'prov-3',
-    name: 'Dr. Emily Williams',
-    specialty: 'Family Therapy',
-    nextAvailable: 'Jan 31',
-    slots: ['10:00 AM', '11:00 AM'],
-  },
-];
+import { hotlineService, providersService, type Provider } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 const timeSlots = [
   '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
@@ -44,16 +24,66 @@ const timeSlots = [
 ];
 
 export default function QuickBookingPage() {
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [isLoadingProviders, setIsLoadingProviders] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>('');
+  const [sessionMode, setSessionMode] = useState('video');
   const [isBooking, setIsBooking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { addToast } = useToast();
+
+  useEffect(() => {
+    const fetchProviders = async () => {
+      try {
+        setIsLoadingProviders(true);
+        const response = await providersService.getActive({ page: 1, limit: 50 });
+        setProviders(response.data.data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoadingProviders(false);
+      }
+    };
+    fetchProviders();
+  }, []);
 
   const handleBook = async () => {
+    if (!selectedProvider || !selectedTime || !selectedDate) return;
+
     setIsBooking(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsBooking(false);
+    setError(null);
+
+    try {
+      await hotlineService.bookSession('current', {
+        providerId: selectedProvider,
+        scheduledDate: selectedDate,
+        scheduledTime: selectedTime,
+        mode: sessionMode,
+      });
+      addToast({
+        type: 'success',
+        title: 'Session booked',
+        message: `Session scheduled on ${selectedDate} at ${selectedTime}.`,
+      });
+      router.push('/dashboard/hotline');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsBooking(false);
+    }
   };
+
+  if (isLoadingProviders) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
+        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -72,20 +102,22 @@ export default function QuickBookingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                JD
+                --
               </div>
               <div>
-                <p className="font-medium text-secondary-900">John Doe</p>
-                <p className="text-sm text-secondary-500">Acme Corporation • Case: CASE-001</p>
+                <p className="font-medium text-secondary-900">Select employee from search</p>
+                <p className="text-sm text-secondary-500">Use Employee Search to find and link a caller</p>
               </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-secondary-500">Sessions Available</p>
-              <p className="text-lg font-bold text-secondary-900">9 of 12</p>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Provider Selection */}
@@ -94,27 +126,42 @@ export default function QuickBookingPage() {
             <CardTitle>Select Provider</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y divide-secondary-100">
-              {availableProviders.map(provider => (
-                <button
-                  key={provider.id}
-                  onClick={() => setSelectedProvider(provider.id)}
-                  className={cn(
-                    'w-full p-4 text-left transition-all duration-200',
-                    selectedProvider === provider.id
-                      ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                      : 'hover:bg-secondary-50'
-                  )}
-                >
-                  <p className="font-medium text-secondary-900">{provider.name}</p>
-                  <p className="text-sm text-secondary-500">{provider.specialty}</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant="success" size="sm">Next: {provider.nextAvailable}</Badge>
-                    <span className="text-xs text-secondary-400">{provider.slots.length} slots</span>
-                  </div>
-                </button>
-              ))}
-            </div>
+            {providers.length === 0 ? (
+              <div className="p-6 text-center text-secondary-500">
+                <p>No providers available</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-secondary-100">
+                {providers.map(provider => (
+                  <button
+                    key={provider.id}
+                    onClick={() => setSelectedProvider(provider.id)}
+                    className={cn(
+                      'w-full p-4 text-left transition-all duration-200',
+                      selectedProvider === provider.id
+                        ? 'bg-primary-50 border-l-4 border-l-primary-500'
+                        : 'hover:bg-secondary-50'
+                    )}
+                  >
+                    <p className="font-medium text-secondary-900">{provider.userId}</p>
+                    {provider.specializations.length > 0 && (
+                      <p className="text-sm text-secondary-500">{provider.specializations[0]}</p>
+                    )}
+                    <div className="flex items-center gap-2 mt-2">
+                      <Badge
+                        variant={provider.isActive ? 'success' : 'secondary'}
+                        size="sm"
+                      >
+                        {provider.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                      <span className="text-xs text-secondary-400">
+                        {provider.activeCaseload}/{provider.maxCaseload} cases
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -139,27 +186,20 @@ export default function QuickBookingPage() {
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-3">Available Times</label>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {timeSlots.map(time => {
-                  const isAvailable = selectedProvider
-                    ? availableProviders.find(p => p.id === selectedProvider)?.slots.includes(time)
-                    : true;
-                  return (
-                    <button
-                      key={time}
-                      onClick={() => isAvailable && setSelectedTime(time)}
-                      disabled={!isAvailable}
-                      className={cn(
-                        'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
-                        !isAvailable && 'opacity-40 cursor-not-allowed',
-                        selectedTime === time
-                          ? 'border-primary-500 bg-primary-50 text-primary-700'
-                          : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
-                      )}
-                    >
-                      {time}
-                    </button>
-                  );
-                })}
+                {timeSlots.map(time => (
+                  <button
+                    key={time}
+                    onClick={() => setSelectedTime(time)}
+                    className={cn(
+                      'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
+                      selectedTime === time
+                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                    )}
+                  >
+                    {time}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -168,15 +208,36 @@ export default function QuickBookingPage() {
               <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
               <div className="flex gap-3">
                 <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
-                  <input type="radio" name="sessionType" value="video" defaultChecked className="text-primary-600" />
+                  <input
+                    type="radio"
+                    name="sessionType"
+                    value="video"
+                    checked={sessionMode === 'video'}
+                    onChange={() => setSessionMode('video')}
+                    className="text-primary-600"
+                  />
                   <span className="text-sm text-secondary-700">Video Call</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
-                  <input type="radio" name="sessionType" value="phone" className="text-primary-600" />
+                  <input
+                    type="radio"
+                    name="sessionType"
+                    value="phone"
+                    checked={sessionMode === 'phone'}
+                    onChange={() => setSessionMode('phone')}
+                    className="text-primary-600"
+                  />
                   <span className="text-sm text-secondary-700">Phone Call</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
-                  <input type="radio" name="sessionType" value="in-person" className="text-primary-600" />
+                  <input
+                    type="radio"
+                    name="sessionType"
+                    value="in-person"
+                    checked={sessionMode === 'in-person'}
+                    onChange={() => setSessionMode('in-person')}
+                    className="text-primary-600"
+                  />
                   <span className="text-sm text-secondary-700">In-Person</span>
                 </label>
               </div>
@@ -193,7 +254,7 @@ export default function QuickBookingPage() {
               <div>
                 <p className="font-medium text-success-900">Booking Summary</p>
                 <p className="text-success-700">
-                  {availableProviders.find(p => p.id === selectedProvider)?.name} • {selectedDate} at {selectedTime}
+                  {selectedDate} at {selectedTime}
                 </p>
               </div>
               <Badge variant="success">Ready to Book</Badge>

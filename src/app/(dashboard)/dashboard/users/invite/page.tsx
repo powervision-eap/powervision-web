@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,14 +12,9 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
-
-const roles = [
-  { id: 'admin', name: 'Admin', description: 'Full system access and user management' },
-  { id: 'manager', name: 'Manager', description: 'Oversee operations and view reports' },
-  { id: 'coordinator', name: 'Coordinator', description: 'Manage cases and scheduling' },
-  { id: 'provider', name: 'Provider', description: 'Access assigned cases and log sessions' },
-  { id: 'hotline', name: 'Hotline', description: 'Handle incoming calls and register employees' },
-];
+import { useToast } from '@/stores/ui-store';
+import { usersService, rolesService, Role } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
 
 const departments = [
   'Clinical',
@@ -29,15 +25,64 @@ const departments = [
   'Finance',
 ];
 
+const fallbackRoles = [
+  { id: 'admin', name: 'Admin', description: 'Full system access and user management' },
+  { id: 'manager', name: 'Manager', description: 'Oversee operations and view reports' },
+  { id: 'coordinator', name: 'Coordinator', description: 'Manage cases and scheduling' },
+  { id: 'provider', name: 'Provider', description: 'Access assigned cases and log sessions' },
+  { id: 'hotline', name: 'Hotline', description: 'Handle incoming calls and register employees' },
+];
+
 export default function InviteUserPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedRole, setSelectedRole] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [roles, setRoles] = useState<{ id: string; name: string; description: string | null }[]>(fallbackRoles);
+  const { addToast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    async function fetchRoles() {
+      try {
+        const response = await rolesService.list();
+        if (response.data.data.length > 0) {
+          setRoles(response.data.data.map((r: Role) => ({ id: r.id, name: r.name, description: r.description })));
+        }
+      } catch {
+        // Use fallback roles
+      }
+    }
+    fetchRoles();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    try {
+      await usersService.create({
+        firstName,
+        lastName,
+        email,
+        roleId: selectedRole,
+        password: crypto.randomUUID().slice(0, 16),
+      } as Parameters<typeof usersService.create>[0]);
+      addToast({
+        type: 'success',
+        title: 'Invitation sent',
+        message: `An invitation has been sent to ${email}.`,
+      });
+      router.push('/dashboard/users');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Failed to create user',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -60,10 +105,10 @@ export default function InviteUserPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="First Name" placeholder="John" required />
-              <Input label="Last Name" placeholder="Doe" required />
+              <Input label="First Name" placeholder="John" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <Input label="Last Name" placeholder="Doe" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
               <div className="md:col-span-2">
-                <Input label="Email Address" type="email" placeholder="john.doe@powervision.com" required />
+                <Input label="Email Address" type="email" placeholder="john.doe@powervision.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
             </div>
           </CardContent>

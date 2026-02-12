@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -11,15 +12,47 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
+import { hotlineService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function QuickRegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { addToast } = useToast();
+
+  // Form state
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [accountId, setAccountId] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    setError(null);
+
+    try {
+      // Use a placeholder hotline log ID for quick register
+      // In practice, this would be linked to an active call
+      await hotlineService.quickRegister('current', {
+        firstName,
+        lastName,
+        email,
+        accountId,
+      });
+      addToast({
+        type: 'success',
+        title: 'Employee registered',
+        message: `${firstName} ${lastName} has been registered and is ready for call logging.`,
+      });
+      router.push('/dashboard/hotline/call-log');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -33,6 +66,12 @@ export default function QuickRegisterPage() {
         ]}
       />
 
+      {error && (
+        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+          <p className="text-danger-700">{error}</p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Basic Information */}
         <Card className="mb-6">
@@ -41,9 +80,27 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="First Name" placeholder="John" required />
-              <Input label="Last Name" placeholder="Doe" required />
-              <Input label="Email" type="email" placeholder="john.doe@company.com" />
+              <Input
+                label="First Name"
+                placeholder="John"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+              />
+              <Input
+                label="Last Name"
+                placeholder="Doe"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+              />
+              <Input
+                label="Email"
+                type="email"
+                placeholder="john.doe@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
               <Input label="Phone" type="tel" placeholder="(555) 123-4567" required />
             </div>
           </CardContent>
@@ -58,7 +115,12 @@ export default function QuickRegisterPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">Account <span className="text-danger-500">*</span></label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200" required>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  value={accountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  required
+                >
                   <option value="">Select company account</option>
                   <option value="acme">Acme Corporation</option>
                   <option value="globex">Globex Industries</option>
