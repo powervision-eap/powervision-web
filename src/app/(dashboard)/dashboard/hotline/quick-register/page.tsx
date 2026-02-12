@@ -1,0 +1,144 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  Input,
+} from '@/components/ui';
+
+export default function QuickRegisterPage() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setIsSubmitting(false);
+  };
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <PageHeader
+        title="Quick Register"
+        description="Quickly register a caller who is not in the system"
+        breadcrumbs={[
+          { label: 'Hotline', href: '/dashboard/hotline' },
+          { label: 'Quick Register' },
+        ]}
+      />
+
+      <form onSubmit={handleSubmit}>
+        {/* Basic Information */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Caller Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Input label="First Name" placeholder="John" required />
+              <Input label="Last Name" placeholder="Doe" required />
+              <Input label="Email" type="email" placeholder="john.doe@company.com" />
+              <Input label="Phone" type="tel" placeholder="(555) 123-4567" required />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Employment */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Employment Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Account <span className="text-danger-500">*</span></label>
+                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200" required>
+                  <option value="">Select company account</option>
+                  <option value="acme">Acme Corporation</option>
+                  <option value="globex">Globex Industries</option>
+                  <option value="initech">Initech</option>
+                  <option value="umbrella">Umbrella Corp</option>
+                </select>
+              </div>
+              <Input label="Employee ID" placeholder="EMP-XXXXXX" hint="If known" />
+              <Input label="Department" placeholder="e.g., Engineering, HR" />
+              <Input label="Job Title" placeholder="e.g., Software Engineer" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Verification */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Verification</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Verification Method</label>
+                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                  <option value="">Select verification method</option>
+                  <option value="dob">Date of Birth</option>
+                  <option value="ssn">Last 4 SSN</option>
+                  <option value="empid">Employee ID</option>
+                  <option value="manager">Manager Verification</option>
+                  <option value="hr">HR Verification</option>
+                </select>
+              </div>
+              <Input label="Verification Data" placeholder="Enter verification data" />
+              <div className="p-4 bg-warning-50 rounded-xl">
+                <p className="text-sm text-warning-700">
+                  <strong>Note:</strong> Quick registrations require HR verification within 24 hours.
+                  The employee will have limited access until verified.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Reason */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Call Reason</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Reason for Call</label>
+              <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 mb-4">
+                <option value="">Select reason</option>
+                <option value="counseling">Counseling Request</option>
+                <option value="crisis">Crisis Support</option>
+                <option value="info">Information Request</option>
+                <option value="worklife">Work-Life Resources</option>
+                <option value="legal">Legal Consultation</option>
+                <option value="financial">Financial Consultation</option>
+              </select>
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Additional Notes</label>
+              <textarea
+                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                rows={3}
+                placeholder="Notes about the call..."
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/hotline">Cancel</Link>
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Registering...' : 'Register & Log Call'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
