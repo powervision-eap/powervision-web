@@ -4,6 +4,8 @@ import './globals.css';
 import { ToastContainer } from '@/components/ui/toast';
 import { QueryProvider } from '@/components/providers';
 import { APP_NAME, APP_DESCRIPTION } from '@/lib/constants';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { AppInsightsInitializer } from '@/components/AppInsightsInitializer';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -12,18 +14,17 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className={inter.className}>
-        <QueryProvider>
-          {children}
-          <ToastContainer />
-        </QueryProvider>
+        <ErrorBoundary>
+          <QueryProvider>
+            <AppInsightsInitializer />
+            {children}
+            <ToastContainer />
+          </QueryProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

@@ -1,3 +1,5 @@
+export { appInsightsService } from './appInsights';
+
 export { accountsService } from './accounts';
 export type { Account, Contract, AccountPoc, HeadcountHistory, ProgramScope } from './accounts';
 
@@ -35,7 +37,12 @@ export { rolesService } from './roles';
 export type { Role, Permission } from './roles';
 
 export { assessmentsService } from './assessments';
-export type { AssessmentTemplate, AssessmentQuestion, AssessmentResult, AssessmentConfig } from './assessments';
+export type {
+  AssessmentTemplate,
+  AssessmentQuestion,
+  AssessmentResult,
+  AssessmentConfig,
+} from './assessments';
 
 export { emailTemplatesService } from './email-templates';
 export type { EmailTemplate } from './email-templates';
@@ -48,3 +55,13 @@ export type { CategorySet, Category } from './category-sets';
 
 export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';
+
+export { signalRService } from './signalr';
+export type {
+  SignalRNotification,
+  SignalRChatMessage,
+  SignalRDashboardUpdate,
+  SignalRSessionStatusChange,
+  SignalRCaseAssignment,
+  SignalRCriticalCaseAlert,
+} from './signalr';
