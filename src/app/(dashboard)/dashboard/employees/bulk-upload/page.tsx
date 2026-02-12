@@ -1,0 +1,172 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Badge,
+  PageHeader,
+} from '@/components/ui';
+import { cn } from '@/lib/cn';
+
+export default function BulkUploadPage() {
+  const [isDragging, setIsDragging] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer.files[0];
+    if (droppedFile && (droppedFile.type === 'text/csv' || droppedFile.name.endsWith('.csv'))) {
+      setFile(droppedFile);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!file) return;
+    setIsUploading(true);
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsUploading(false);
+    // Would redirect to results page
+  };
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <PageHeader
+        title="Bulk Upload Employees"
+        description="Upload multiple employees via CSV file"
+        breadcrumbs={[
+          { label: 'Employees', href: '/dashboard/employees' },
+          { label: 'Bulk Upload' },
+        ]}
+      />
+
+      {/* Instructions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Upload Instructions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="list-decimal list-inside space-y-2 text-secondary-700">
+            <li>Download the CSV template below</li>
+            <li>Fill in employee data following the required format</li>
+            <li>Save the file as CSV (UTF-8)</li>
+            <li>Upload the completed file</li>
+            <li>Review and confirm the import</li>
+          </ol>
+          <div className="mt-4">
+            <Button variant="outline" size="sm">
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download CSV Template
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Required Fields */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Required Fields</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {[
+              { field: 'employee_id', required: true },
+              { field: 'first_name', required: true },
+              { field: 'last_name', required: true },
+              { field: 'email', required: true },
+              { field: 'phone', required: false },
+              { field: 'department', required: false },
+              { field: 'job_title', required: false },
+              { field: 'hire_date', required: false },
+              { field: 'work_location', required: false },
+            ].map(item => (
+              <div key={item.field} className="flex items-center gap-2 p-2 rounded-xl bg-secondary-50">
+                <code className="text-sm text-secondary-700">{item.field}</code>
+                {item.required && <Badge variant="danger" size="sm">Required</Badge>}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upload Area */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Upload File</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={cn(
+              'border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200',
+              isDragging ? 'border-primary-500 bg-primary-50' : 'border-secondary-200 hover:border-secondary-300',
+              file && 'border-success-500 bg-success-50'
+            )}
+          >
+            {file ? (
+              <div>
+                <svg className="w-12 h-12 mx-auto text-success-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p className="font-medium text-secondary-900">{file.name}</p>
+                <p className="text-sm text-secondary-500 mt-1">{(file.size / 1024).toFixed(1)} KB</p>
+                <Button variant="ghost" size="sm" className="mt-4" onClick={() => setFile(null)}>
+                  Remove File
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <svg className="w-12 h-12 mx-auto text-secondary-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                <p className="font-medium text-secondary-900">Drag and drop your CSV file here</p>
+                <p className="text-sm text-secondary-500 mt-1">or click to browse</p>
+                <input
+                  type="file"
+                  accept=".csv"
+                  className="hidden"
+                  id="file-upload"
+                  onChange={(e) => e.target.files?.[0] && setFile(e.target.files[0])}
+                />
+                <Button variant="outline" size="sm" className="mt-4" asChild>
+                  <label htmlFor="file-upload" className="cursor-pointer">Browse Files</label>
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Account Selection */}
+          <div className="mt-6">
+            <label className="block text-sm font-medium text-secondary-700 mb-2">Target Account</label>
+            <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <option value="">Select account for these employees</option>
+              <option value="acme">Acme Corporation</option>
+              <option value="globex">Globex Industries</option>
+              <option value="initech">Initech</option>
+            </select>
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-end gap-3 mt-6">
+            <Button variant="outline" asChild>
+              <Link href="/dashboard/employees">Cancel</Link>
+            </Button>
+            <Button onClick={handleUpload} disabled={!file || isUploading}>
+              {isUploading ? 'Uploading...' : 'Upload & Validate'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
