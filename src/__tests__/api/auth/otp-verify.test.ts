@@ -34,7 +34,7 @@ describe('POST /api/auth/otp-verify', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify(mockResponse),
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
     });
 
     const request = createOtpRequest({
@@ -43,10 +43,10 @@ describe('POST /api/auth/otp-verify', () => {
     });
 
     const response = await POST(request);
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
-    expect(data.data?.user).toBeDefined();
+    expect((data.data as Record<string, unknown>)?.user).toBeDefined();
 
     const setCookieHeaders = response.headers.getSetCookie();
     const cookieString = setCookieHeaders.join('; ');
@@ -60,7 +60,7 @@ describe('POST /api/auth/otp-verify', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 400,
-      text: async () => JSON.stringify({ message: 'Invalid OTP code' }),
+      text: async () => Promise.resolve(JSON.stringify({ message: 'Invalid OTP code' })),
     });
 
     const request = createOtpRequest({
@@ -91,13 +91,15 @@ describe('POST /api/auth/otp-verify', () => {
       ok: true,
       status: 200,
       text: async () =>
-        JSON.stringify({
-          data: {
-            accessToken: 'token',
-            refreshToken: 'refresh',
-            user: { id: '1' },
-          },
-        }),
+        Promise.resolve(
+          JSON.stringify({
+            data: {
+              accessToken: 'token',
+              refreshToken: 'refresh',
+              user: { id: '1' },
+            },
+          }),
+        ),
     });
 
     const request = createOtpRequest({
@@ -113,5 +115,53 @@ describe('POST /api/auth/otp-verify', () => {
         method: 'POST',
       }),
     );
+  });
+
+  it('handles successful OTP response without tokens', async () => {
+    const mockResponse = {
+      data: {
+        user: { id: '1', email: 'test@test.com', role: 'admin' },
+      },
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
+    });
+
+    const request = createOtpRequest({
+      otpSessionId: 'otp-session-123',
+      code: '123456',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect((data.data as Record<string, unknown>)?.user).toBeDefined();
+
+    const setCookieHeaders = response.headers.getSetCookie();
+    // Should have pv-session but no auth-token since it was missing
+    expect(setCookieHeaders.length).toBeGreaterThan(0);
+  });
+
+  it('returns appropriate error message when backend error has no message field', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => Promise.resolve(JSON.stringify({})),
+    });
+
+    const request = createOtpRequest({
+      otpSessionId: 'otp-session-123',
+      code: '123456',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(500);
+    expect(data.message).toBe('OTP verification failed');
   });
 });

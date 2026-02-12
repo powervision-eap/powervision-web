@@ -46,7 +46,7 @@ describe('POST /api/auth/refresh', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify(mockResponse),
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
     });
 
     const request = createRefreshRequest({
@@ -69,7 +69,7 @@ describe('POST /api/auth/refresh', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 401,
-      text: async () => JSON.stringify({ message: 'Invalid refresh token' }),
+      text: async () => Promise.resolve(JSON.stringify({ message: 'Invalid refresh token' })),
     });
 
     const request = createRefreshRequest({
@@ -94,12 +94,14 @@ describe('POST /api/auth/refresh', () => {
       ok: true,
       status: 200,
       text: async () =>
-        JSON.stringify({
-          data: {
-            accessToken: 'new-token',
-            refreshToken: 'new-refresh',
-          },
-        }),
+        Promise.resolve(
+          JSON.stringify({
+            data: {
+              accessToken: 'new-token',
+              refreshToken: 'new-refresh',
+            },
+          }),
+        ),
     });
 
     const request = createRefreshRequest({
@@ -126,5 +128,106 @@ describe('POST /api/auth/refresh', () => {
     const response = await POST(request);
 
     expect(response.status).toBe(503);
+  });
+
+  it('handles successful refresh with only accessToken (no refreshToken rotation)', async () => {
+    const mockResponse = {
+      data: {
+        accessToken: 'new-access-token-only',
+      },
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
+    });
+
+    const request = createRefreshRequest({
+      'refresh-token': 'old-refresh-token',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+
+    expect(cookieString).toContain('auth-token');
+    expect(cookieString).toContain('pv-session');
+  });
+
+  it('handles successful refresh with only refreshToken (no accessToken)', async () => {
+    const mockResponse = {
+      data: {
+        refreshToken: 'new-refresh-token-only',
+      },
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
+    });
+
+    const request = createRefreshRequest({
+      'refresh-token': 'old-refresh-token',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+
+    expect(cookieString).toContain('refresh-token');
+    expect(cookieString).toContain('pv-session');
+  });
+
+  it('handles refresh response without data wrapper (flat response)', async () => {
+    const mockResponse = {
+      accessToken: 'new-access-token-flat',
+      refreshToken: 'new-refresh-token-flat',
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => Promise.resolve(JSON.stringify(mockResponse)),
+    });
+
+    const request = createRefreshRequest({
+      'refresh-token': 'old-refresh-token',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+
+    expect(cookieString).toContain('auth-token');
+    expect(cookieString).toContain('refresh-token');
+  });
+
+  it('returns appropriate error message when backend error has no message field', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => Promise.resolve(JSON.stringify({})),
+    });
+
+    const request = createRefreshRequest({
+      'refresh-token': 'valid-refresh-token',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(500);
+    expect(data.message).toBe('Token refresh failed');
   });
 });

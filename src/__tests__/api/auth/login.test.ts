@@ -34,7 +34,7 @@ describe('POST /api/auth/login', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify(mockBackendResponse),
+      text: async () => Promise.resolve(JSON.stringify(mockBackendResponse)),
     });
 
     const request = createLoginRequest({
@@ -43,10 +43,10 @@ describe('POST /api/auth/login', () => {
     });
 
     const response = await POST(request);
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
-    expect(data.data?.user).toBeDefined();
+    expect((data.data as Record<string, unknown>)?.user).toBeDefined();
 
     const setCookieHeaders = response.headers.getSetCookie();
     const cookieString = setCookieHeaders.join('; ');
@@ -64,7 +64,7 @@ describe('POST /api/auth/login', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify(mockOtpResponse),
+      text: async () => Promise.resolve(JSON.stringify(mockOtpResponse)),
     });
 
     const request = createLoginRequest({
@@ -73,7 +73,7 @@ describe('POST /api/auth/login', () => {
     });
 
     const response = await POST(request);
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
     expect(data.requiresOtp).toBe(true);
@@ -83,7 +83,7 @@ describe('POST /api/auth/login', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 401,
-      text: async () => JSON.stringify({ message: 'Invalid credentials' }),
+      text: async () => Promise.resolve(JSON.stringify({ message: 'Invalid credentials' })),
     });
 
     const request = createLoginRequest({
@@ -114,13 +114,15 @@ describe('POST /api/auth/login', () => {
       ok: true,
       status: 200,
       text: async () =>
-        JSON.stringify({
-          data: {
-            accessToken: 'token',
-            refreshToken: 'refresh',
-            user: { id: '1' },
-          },
-        }),
+        Promise.resolve(
+          JSON.stringify({
+            data: {
+              accessToken: 'token',
+              refreshToken: 'refresh',
+              user: { id: '1' },
+            },
+          }),
+        ),
     });
 
     const request = createLoginRequest({
@@ -136,5 +138,50 @@ describe('POST /api/auth/login', () => {
         method: 'POST',
       }),
     );
+  });
+
+  it('handles successful login response without accessToken/refreshToken', async () => {
+    const mockBackendResponse = {
+      data: {
+        user: { id: '1', email: 'test@test.com', role: 'admin' },
+      },
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => Promise.resolve(JSON.stringify(mockBackendResponse)),
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect((data.data as Record<string, unknown>)?.user).toBeDefined();
+    expect(data.requiresOtp).toBe(false);
+  });
+
+  it('returns appropriate error message when backend returns error without message field', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => Promise.resolve(JSON.stringify({})),
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(500);
+    expect(data.message).toBe('Authentication failed');
   });
 });

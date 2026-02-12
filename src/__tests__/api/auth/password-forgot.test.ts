@@ -26,13 +26,13 @@ describe('POST /api/auth/password-forgot', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ message: 'Email sent' }),
+      json: async () => Promise.resolve({ message: 'Email sent' }),
     });
 
     const request = createForgotRequest({ email: 'user@test.com' });
 
     const response = await POST(request);
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
     expect(data.message).toBeDefined();
@@ -42,7 +42,7 @@ describe('POST /api/auth/password-forgot', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 404,
-      json: async () => ({ message: 'User not found' }),
+      json: async () => Promise.resolve({ message: 'User not found' }),
     });
 
     const request = createForgotRequest({ email: 'nonexistent@test.com' });
@@ -70,7 +70,7 @@ describe('POST /api/auth/password-forgot', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({}),
+      json: async () => Promise.resolve({}),
     });
 
     const request = createForgotRequest({ email: 'user@test.com' });
@@ -83,5 +83,18 @@ describe('POST /api/auth/password-forgot', () => {
         method: 'POST',
       }),
     );
+  });
+
+  it('returns 200 when request.json() fails (malformed body)', async () => {
+    const request = new NextRequest('http://localhost/api/auth/password-forgot', {
+      method: 'POST',
+      body: 'invalid json {',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as Record<string, unknown>;
+    expect(typeof data.message).toBe('string');
   });
 });

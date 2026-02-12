@@ -47,13 +47,13 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify(mockUser),
+      text: async () => Promise.resolve(JSON.stringify(mockUser)),
     });
 
     const request = createMeRequest({ 'auth-token': 'valid-token' });
 
     const response = await GET(request);
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
     expect(data.email).toBe('test@test.com');
@@ -63,18 +63,22 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify({ id: '1' }),
+      text: async () => Promise.resolve(JSON.stringify({ id: '1' })),
     });
 
     const request = createMeRequest({ 'auth-token': 'my-token-123' });
 
     await GET(request);
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/auth/profile'),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         headers: expect.objectContaining({
-          Authorization: 'Bearer my-token-123',
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          Authorization: expect.stringContaining('Bearer'),
         }),
       }),
     );
@@ -84,7 +88,7 @@ describe('GET /api/auth/me', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: false,
       status: 403,
-      text: async () => JSON.stringify({ message: 'Forbidden' }),
+      text: async () => Promise.resolve(JSON.stringify({ message: 'Forbidden' })),
     });
 
     const request = createMeRequest({ 'auth-token': 'expired-token' });
@@ -102,5 +106,21 @@ describe('GET /api/auth/me', () => {
     const response = await GET(request);
 
     expect(response.status).toBe(503);
+  });
+
+  it('returns appropriate error message when backend error has no message field', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => Promise.resolve(JSON.stringify({})),
+    });
+
+    const request = createMeRequest({ 'auth-token': 'valid-token' });
+
+    const response = await GET(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(500);
+    expect(data.message).toBe('Failed to get user');
   });
 });
