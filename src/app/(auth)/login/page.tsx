@@ -1,0 +1,290 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { TextLink, Button } from '@/components/ui';
+import Image from 'next/image';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useAuthStore } from '@/stores/auth-store';
+import { cn } from '@/lib/cn';
+
+// Dev mode - bypasses authentication
+const DEV_MODE = true;
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+  remember: z.boolean().optional(),
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const sessionExpired = searchParams.get('session') === 'expired';
+
+  const { isLoading, error, isAuthenticated, otpRequired, login, clearError } = useAuthStore();
+  const [devLoading, setDevLoading] = useState(false);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      remember: false,
+    },
+  });
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.replace('/dashboard');
+    }
+  }, [isAuthenticated, router]);
+
+  // Redirect to OTP page when required
+  useEffect(() => {
+    if (otpRequired) {
+      router.push('/otp');
+    }
+  }, [otpRequired, router]);
+
+  // Clear error on unmount
+  useEffect(() => {
+    return () => clearError();
+  }, [clearError]);
+
+  async function onSubmit(data: LoginForm) {
+    // Dev mode - bypass authentication and go straight to dashboard
+    if (DEV_MODE) {
+      setDevLoading(true);
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 800);
+      return;
+    }
+    await login(data.email, data.password);
+  }
+
+  const inputClasses = (fieldName: string, hasError: boolean) =>
+    cn(
+      'w-full px-4 py-3.5 bg-white border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
+      hasError
+        ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
+        : focusedField === fieldName
+        ? 'border-primary-500 ring-4 ring-primary-500/10'
+        : 'border-secondary-200 hover:border-secondary-300'
+    );
+
+  return (
+    <div className="w-full">
+      {/* Logo & Header */}
+      <div className="text-center mb-10">
+        <div className="inline-flex items-center justify-center mb-6">
+          <Image
+            src="/images/logo.png"
+            alt="PowerVision EAP"
+            width={220}
+            height={60}
+            className="h-14 w-auto"
+            priority
+          />
+        </div>
+        <h1 className="text-2xl font-semibold text-secondary-900 mb-2">
+          Welcome back
+        </h1>
+        <p className="text-secondary-500">
+          Sign in to access your dashboard
+        </p>
+      </div>
+
+      {/* Session expired message */}
+      {sessionExpired && (
+        <div className="mb-6 p-4 bg-amber-50 border-2 border-amber-200 rounded-xl flex items-start gap-3">
+          <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-amber-800">Session expired</p>
+            <p className="text-sm text-amber-700 mt-0.5">Please sign in again to continue.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Dev mode banner */}
+      {DEV_MODE && (
+        <div className="mb-6 p-4 bg-primary-50 border-2 border-primary-200 rounded-xl flex items-start gap-3">
+          <div className="w-5 h-5 rounded-full bg-primary-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-primary-800">Development Mode</p>
+            <p className="text-sm text-primary-700 mt-0.5">Authentication bypassed. Click Sign In to continue.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Error message */}
+      {error && !DEV_MODE && (
+        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
+          <div className="w-5 h-5 rounded-full bg-danger-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-danger-800">Authentication failed</p>
+            <p className="text-sm text-danger-700 mt-0.5">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Login Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* Email Field */}
+        <div>
+          <label className="block text-sm font-medium text-secondary-700 mb-2">
+            Email Address
+          </label>
+          <div className="relative">
+            <input
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              className={inputClasses('email', !!errors.email)}
+              onFocus={() => setFocusedField('email')}
+              {...register('email', {
+                onBlur: () => setFocusedField(null),
+              })}
+            />
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+          </div>
+          {errors.email && (
+            <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              {errors.email.message}
+            </p>
+          )}
+        </div>
+
+        {/* Password Field */}
+        <div>
+          <label className="block text-sm font-medium text-secondary-700 mb-2">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              className={inputClasses('password', !!errors.password)}
+              onFocus={() => setFocusedField('password')}
+              {...register('password', {
+                onBlur: () => setFocusedField(null),
+              })}
+            />
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+          </div>
+          {errors.password && (
+            <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        {/* Remember & Forgot */}
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 -mx-2 -my-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
+            <div className="relative">
+              <input
+                type="checkbox"
+                className="peer sr-only"
+                {...register('remember')}
+              />
+              <div className="w-5 h-5 border-2 border-secondary-300 rounded-lg peer-checked:bg-primary-600 peer-checked:border-primary-600 transition-all group-hover:border-primary-400 group-hover:shadow-sm peer-focus:ring-4 peer-focus:ring-primary-500/20" />
+              <svg
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth={3}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="text-sm text-secondary-600 group-hover:text-secondary-900 transition-colors">
+              Remember me
+            </span>
+          </label>
+          <TextLink href="/forgot-password" className="px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-primary-50">
+            Forgot password?
+          </TextLink>
+        </div>
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          isLoading={isLoading || devLoading}
+          loadingText="Signing in..."
+        >
+          Sign In
+          <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </Button>
+      </form>
+
+      {/* Footer */}
+      <div className="mt-10 pt-6 border-t border-secondary-200">
+        <p className="text-center text-sm text-secondary-500">
+          Protected by enterprise-grade security
+        </p>
+        <div className="flex items-center justify-center gap-6 mt-4">
+          <div className="flex items-center gap-1.5 text-secondary-400">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            <span className="text-xs">SOC 2</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-secondary-400">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+            </svg>
+            <span className="text-xs">256-bit SSL</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-secondary-400">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z" />
+            </svg>
+            <span className="text-xs">HIPAA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
