@@ -1,0 +1,138 @@
+/**
+ * @jest-environment node
+ */
+import { POST } from '@/app/api/auth/login/route';
+import { NextRequest } from 'next/server';
+
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
+
+describe('POST /api/auth/login', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    global.fetch = jest.fn();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  function createLoginRequest(body: Record<string, unknown>): NextRequest {
+    return new NextRequest('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('returns tokens and sets httpOnly cookies on successful login', async () => {
+    const mockTokens = {
+      accessToken: 'access-token-123',
+      refreshToken: 'refresh-token-456',
+      user: { id: '1', email: 'test@test.com', role: 'admin' },
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockTokens,
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.user).toBeDefined();
+
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+
+    expect(cookieString).toContain('auth-token');
+    expect(cookieString).toContain('refresh-token');
+    expect(cookieString).toContain('HttpOnly');
+  });
+
+  it('returns OTP-required response without setting token cookies', async () => {
+    const mockOtpResponse = {
+      requiresOtp: true,
+      otpSessionId: 'otp-session-123',
+    };
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockOtpResponse,
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.requiresOtp).toBe(true);
+  });
+
+  it('passes through backend 401 error', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: 'Invalid credentials' }),
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'wrongpass',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('returns 503 on network error', async () => {
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(503);
+  });
+
+  it('sends request to backend login endpoint', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        accessToken: 'token',
+        refreshToken: 'refresh',
+        user: { id: '1' },
+      }),
+    });
+
+    const request = createLoginRequest({
+      email: 'test@test.com',
+      password: 'pass123',
+    });
+
+    await POST(request);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/login'),
+      expect.objectContaining({
+        method: 'POST',
+      }),
+    );
+  });
+});

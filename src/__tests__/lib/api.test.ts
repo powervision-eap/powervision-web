@@ -1,0 +1,147 @@
+import axios, { AxiosError, AxiosHeaders } from 'axios';
+import { api, getErrorMessage, authApi } from '@/lib/api';
+
+describe('api module', () => {
+  // ─── api instance configuration ───────────────────────
+  describe('api instance', () => {
+    it('has a baseURL defined', () => {
+      expect(api.defaults.baseURL).toBeDefined();
+      expect(typeof api.defaults.baseURL).toBe('string');
+    });
+
+    it('has Content-Type application/json header', () => {
+      const headers = api.defaults.headers;
+      const contentType =
+        (headers.common as Record<string, string>)?.['Content-Type'] ??
+        (headers as Record<string, unknown>)['Content-Type'];
+      expect(contentType).toBe('application/json');
+    });
+
+    it('has withCredentials set to true', () => {
+      expect(api.defaults.withCredentials).toBe(true);
+    });
+
+    it('has request interceptors configured', () => {
+      expect(api.interceptors.request).toBeDefined();
+    });
+
+    it('has response interceptors configured', () => {
+      expect(api.interceptors.response).toBeDefined();
+    });
+  });
+
+  // ─── getErrorMessage ──────────────────────────────────
+  describe('getErrorMessage', () => {
+    it('extracts message from AxiosError with response data', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: { message: 'Invalid credentials' },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      expect(getErrorMessage(error)).toBe('Invalid credentials');
+    });
+
+    it('falls back to error.message from AxiosError when no response data message', () => {
+      const error = new AxiosError('Network Error');
+      expect(getErrorMessage(error)).toBe('Network Error');
+    });
+
+    it('extracts message from plain Error', () => {
+      const error = new Error('Something went wrong');
+      expect(getErrorMessage(error)).toBe('Something went wrong');
+    });
+
+    it('returns default message for unknown error types (string)', () => {
+      expect(getErrorMessage('string error')).toBe('An unexpected error occurred');
+    });
+
+    it('returns default message for null', () => {
+      expect(getErrorMessage(null)).toBe('An unexpected error occurred');
+    });
+
+    it('returns default message for undefined', () => {
+      expect(getErrorMessage(undefined)).toBe('An unexpected error occurred');
+    });
+
+    it('returns default message for number', () => {
+      expect(getErrorMessage(42)).toBe('An unexpected error occurred');
+    });
+
+    it('returns default message for object without message', () => {
+      expect(getErrorMessage({ code: 'ERR' })).toBe('An unexpected error occurred');
+    });
+
+    it('handles AxiosError with response but null data', () => {
+      const error = new AxiosError('Failed');
+      error.response = {
+        data: null,
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      const result = getErrorMessage(error);
+      expect(typeof result).toBe('string');
+      expect(result.length).toBeGreaterThan(0);
+    });
+
+    it('handles AxiosError with empty message in response data', () => {
+      const error = new AxiosError('Axios Error');
+      error.response = {
+        data: { message: '' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      const result = getErrorMessage(error);
+      expect(typeof result).toBe('string');
+      expect(result.length).toBeGreaterThan(0);
+    });
+  });
+
+  // ─── authApi ──────────────────────────────────────────
+  describe('authApi', () => {
+    it('has a login function', () => {
+      expect(typeof authApi.login).toBe('function');
+    });
+
+    it('has a logout function', () => {
+      expect(typeof authApi.logout).toBe('function');
+    });
+
+    it('has a refreshToken function', () => {
+      expect(typeof authApi.refreshToken).toBe('function');
+    });
+
+    it('has a getMe function', () => {
+      expect(typeof authApi.getMe).toBe('function');
+    });
+
+    it('has a forgotPassword function', () => {
+      expect(typeof authApi.forgotPassword).toBe('function');
+    });
+
+    it('has a resetPassword function', () => {
+      expect(typeof authApi.resetPassword).toBe('function');
+    });
+
+    it('has a changePassword function', () => {
+      expect(typeof authApi.changePassword).toBe('function');
+    });
+
+    it('has a verifyOtp function', () => {
+      expect(typeof authApi.verifyOtp).toBe('function');
+    });
+
+    it('has a resendOtp function', () => {
+      expect(typeof authApi.resendOtp).toBe('function');
+    });
+  });
+});

@@ -1,0 +1,182 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+
+let mockPathname = '/dashboard';
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
+}));
+
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({ children, ...props }: any) => <a {...props}>{children}</a>,
+}));
+
+import { NavLink, NavGroup, Breadcrumbs, MobileNav } from '@/components/ui/nav-link';
+
+describe('NavLink', () => {
+  beforeEach(() => {
+    mockPathname = '/dashboard';
+  });
+
+  it('renders a link with the correct href', () => {
+    render(<NavLink href="/dashboard">Dashboard</NavLink>);
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('sets data-active when pathname matches', () => {
+    mockPathname = '/dashboard';
+    render(<NavLink href="/dashboard">Dashboard</NavLink>);
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('data-active', 'true');
+  });
+
+  it('sets data-active for startsWith match by default', () => {
+    mockPathname = '/dashboard/settings';
+    render(<NavLink href="/dashboard">Dashboard</NavLink>);
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('data-active', 'true');
+  });
+
+  it('does not set data-active when pathname does not match', () => {
+    mockPathname = '/accounts';
+    render(<NavLink href="/dashboard">Dashboard</NavLink>);
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('data-active', 'false');
+  });
+
+  it('activeOnExact only matches exact path', () => {
+    mockPathname = '/dashboard/settings';
+    render(
+      <NavLink href="/dashboard" activeOnExact>
+        Dashboard
+      </NavLink>
+    );
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('data-active', 'false');
+  });
+
+  it('activeOnExact matches when path is exact', () => {
+    mockPathname = '/dashboard';
+    render(
+      <NavLink href="/dashboard" activeOnExact>
+        Dashboard
+      </NavLink>
+    );
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toHaveAttribute('data-active', 'true');
+  });
+
+  it('renders icon when provided', () => {
+    const icon = <span data-testid="nav-icon">Icon</span>;
+    render(
+      <NavLink href="/dashboard" icon={icon}>
+        Dashboard
+      </NavLink>
+    );
+    expect(screen.getByTestId('nav-icon')).toBeInTheDocument();
+  });
+
+  it('renders with sidebar variant by default', () => {
+    render(<NavLink href="/dashboard">Dashboard</NavLink>);
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toBeInTheDocument();
+  });
+
+  it('renders with tab variant', () => {
+    render(
+      <NavLink href="/settings" variant="tab">
+        Settings
+      </NavLink>
+    );
+    expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
+  });
+
+  it('renders with pill variant', () => {
+    render(
+      <NavLink href="/profile" variant="pill">
+        Profile
+      </NavLink>
+    );
+    expect(screen.getByRole('link', { name: /profile/i })).toBeInTheDocument();
+  });
+});
+
+describe('NavGroup', () => {
+  it('renders children', () => {
+    render(
+      <NavGroup>
+        <NavLink href="/a">Link A</NavLink>
+        <NavLink href="/b">Link B</NavLink>
+      </NavGroup>
+    );
+    expect(screen.getByText('Link A')).toBeInTheDocument();
+    expect(screen.getByText('Link B')).toBeInTheDocument();
+  });
+
+  it('renders label when provided', () => {
+    render(
+      <NavGroup label="Main Menu">
+        <NavLink href="/a">Link A</NavLink>
+      </NavGroup>
+    );
+    expect(screen.getByText('Main Menu')).toBeInTheDocument();
+  });
+
+  it('renders without label', () => {
+    render(
+      <NavGroup>
+        <NavLink href="/a">Link A</NavLink>
+      </NavGroup>
+    );
+    expect(screen.getByText('Link A')).toBeInTheDocument();
+  });
+});
+
+describe('Breadcrumbs', () => {
+  it('renders breadcrumb items', () => {
+    const items = [
+      { label: 'Home', href: '/' },
+      { label: 'Dashboard', href: '/dashboard' },
+      { label: 'Settings' },
+    ];
+    render(<Breadcrumbs items={items} />);
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('Settings')).toBeInTheDocument();
+  });
+
+  it('renders separators between items', () => {
+    const items = [
+      { label: 'Home', href: '/' },
+      { label: 'Dashboard', href: '/dashboard' },
+      { label: 'Settings' },
+    ];
+    const { container } = render(<Breadcrumbs items={items} />);
+    // Separators should exist between items (2 separators for 3 items)
+    const separators = container.querySelectorAll('[aria-hidden="true"]');
+    expect(separators.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('renders with custom separator', () => {
+    const items = [
+      { label: 'Home', href: '/' },
+      { label: 'Settings' },
+    ];
+    render(<Breadcrumbs items={items} separator=">" />);
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByText('Settings')).toBeInTheDocument();
+  });
+});
+
+describe('MobileNav', () => {
+  it('renders children', () => {
+    render(
+      <MobileNav>
+        <NavLink href="/dashboard">Dashboard</NavLink>
+      </MobileNav>
+    );
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+  });
+});

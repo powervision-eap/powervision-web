@@ -1,0 +1,353 @@
+import { useAuthStore } from '@/stores/auth-store';
+
+jest.mock('@/lib/api', () => ({
+  authApi: {
+    login: jest.fn(),
+    verifyOtp: jest.fn(),
+    resendOtp: jest.fn(),
+    logout: jest.fn(),
+    forgotPassword: jest.fn(),
+    resetPassword: jest.fn(),
+    changePassword: jest.fn(),
+    getMe: jest.fn(),
+  },
+  getErrorMessage: jest.fn((error: unknown) => {
+    if (error instanceof Error) return error.message;
+    return 'An unexpected error occurred';
+  }),
+}));
+
+const { authApi, getErrorMessage } = jest.requireMock('@/lib/api');
+
+const initialState = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  error: null,
+  pendingEmail: null,
+  otpRequired: false,
+  lastActivity: Date.now(),
+  sessionTimeoutMinutes: 15,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useAuthStore.setState(initialState);
+});
+
+describe('auth-store', () => {
+  describe('initial state', () => {
+    it('should have correct initial values', () => {
+      const state = useAuthStore.getState();
+      expect(state.user).toBeNull();
+      expect(state.isAuthenticated).toBe(false);
+      expect(state.isLoading).toBe(false);
+      expect(state.error).toBeNull();
+      expect(state.pendingEmail).toBeNull();
+      expect(state.otpRequired).toBe(false);
+      expect(state.sessionTimeoutMinutes).toBe(15);
+      expect(typeof state.lastActivity).toBe('number');
+    });
+  });
+
+  describe('login', () => {
+    it('should set pendingEmail and otpRequired when OTP is required', async () => {
+      authApi.login.mockResolvedValue({ data: { requiresOtp: true } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      const state = useAuthStore.getState();
+      expect(state.pendingEmail).toBe('user@example.com');
+      expect(state.otpRequired).toBe(true);
+      expect(state.isLoading).toBe(false);
+      expect(authApi.login).toHaveBeenCalledWith('user@example.com', 'password123');
+    });
+
+    it('should complete login without OTP when requiresOtp is false', async () => {
+      authApi.login.mockResolvedValue({ data: { requiresOtp: false } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      const state = useAuthStore.getState();
+      expect(state.isLoading).toBe(false);
+    });
+
+    it('should set error on login failure', async () => {
+      const error = new Error('Invalid credentials');
+      authApi.login.mockRejectedValue(error);
+      getErrorMessage.mockReturnValue('Invalid credentials');
+
+      await useAuthStore.getState().login('user@example.com', 'wrong');
+
+      const state = useAuthStore.getState();
+      expect(state.error).toBe('Invalid credentials');
+      expect(state.isLoading).toBe(false);
+      expect(state.isAuthenticated).toBe(false);
+    });
+
+    it('should set isLoading to true during login', async () => {
+      let resolveLogin: (value: unknown) => void;
+      authApi.login.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLogin = resolve;
+        })
+      );
+
+      const loginPromise = useAuthStore.getState().login('user@example.com', 'pass');
+      expect(useAuthStore.getState().isLoading).toBe(true);
+
+      resolveLogin!({ user: { id: '1' } });
+      await loginPromise;
+
+      expect(useAuthStore.getState().isLoading).toBe(false);
+    });
+  });
+
+  describe('verifyOtp', () => {
+    it('should verify OTP and set user when pendingEmail exists', async () => {
+      const mockUser = { id: '1', email: 'user@example.com' };
+      useAuthStore.setState({ pendingEmail: 'user@example.com', otpRequired: true });
+      authApi.verifyOtp.mockResolvedValue({ data: { user: mockUser } });
+
+      await useAuthStore.getState().verifyOtp('123456');
+
+      const state = useAuthStore.getState();
+      expect(state.user).toEqual(mockUser);
+      expect(state.isAuthenticated).toBe(true);
+      expect(state.otpRequired).toBe(false);
+      expect(state.pendingEmail).toBeNull();
+      expect(authApi.verifyOtp).toHaveBeenCalledWith('user@example.com', '123456');
+    });
+
+    it('should set error when no pendingEmail', async () => {
+      useAuthStore.setState({ pendingEmail: null });
+
+      await useAuthStore.getState().verifyOtp('123456');
+
+      expect(useAuthStore.getState().error).toBeTruthy();
+      expect(authApi.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('should set error on OTP verification failure', async () => {
+      useAuthStore.setState({ pendingEmail: 'user@example.com' });
+      authApi.verifyOtp.mockRejectedValue(new Error('Invalid OTP'));
+      getErrorMessage.mockReturnValue('Invalid OTP');
+
+      await useAuthStore.getState().verifyOtp('000000');
+
+      expect(useAuthStore.getState().error).toBe('Invalid OTP');
+    });
+  });
+
+  describe('resendOtp', () => {
+    it('should resend OTP when pendingEmail exists', async () => {
+      useAuthStore.setState({ pendingEmail: 'user@example.com' });
+      authApi.resendOtp.mockResolvedValue({});
+
+      await useAuthStore.getState().resendOtp();
+
+      expect(authApi.resendOtp).toHaveBeenCalledWith('user@example.com');
+    });
+
+    it('should set error when no pendingEmail', async () => {
+      useAuthStore.setState({ pendingEmail: null });
+
+      await useAuthStore.getState().resendOtp();
+
+      expect(useAuthStore.getState().error).toBeTruthy();
+      expect(authApi.resendOtp).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    it('should clear all state on logout', async () => {
+      useAuthStore.setState({
+        user: { id: '1', email: 'test@test.com' },
+        isAuthenticated: true,
+        pendingEmail: 'test@test.com',
+        otpRequired: true,
+      });
+      authApi.logout.mockResolvedValue({});
+
+      await useAuthStore.getState().logout();
+
+      const state = useAuthStore.getState();
+      expect(state.user).toBeNull();
+      expect(state.isAuthenticated).toBe(false);
+      expect(state.pendingEmail).toBeNull();
+      expect(state.otpRequired).toBe(false);
+      expect(state.error).toBeNull();
+    });
+
+    it('should clear state even if API call fails', async () => {
+      useAuthStore.setState({
+        user: { id: '1' },
+        isAuthenticated: true,
+      });
+      authApi.logout.mockRejectedValue(new Error('Network error'));
+
+      await useAuthStore.getState().logout();
+
+      expect(useAuthStore.getState().user).toBeNull();
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('should call authApi.forgotPassword', async () => {
+      authApi.forgotPassword.mockResolvedValue({});
+
+      await useAuthStore.getState().forgotPassword('user@example.com');
+
+      expect(authApi.forgotPassword).toHaveBeenCalledWith('user@example.com');
+    });
+
+    it('should set error on failure', async () => {
+      authApi.forgotPassword.mockRejectedValue(new Error('Not found'));
+      getErrorMessage.mockReturnValue('Not found');
+
+      await useAuthStore.getState().forgotPassword('unknown@example.com');
+
+      expect(useAuthStore.getState().error).toBe('Not found');
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should call authApi.resetPassword with token and password', async () => {
+      authApi.resetPassword.mockResolvedValue({});
+
+      await useAuthStore.getState().resetPassword('token123', 'newPassword');
+
+      expect(authApi.resetPassword).toHaveBeenCalledWith('token123', 'newPassword');
+    });
+
+    it('should set error on failure', async () => {
+      authApi.resetPassword.mockRejectedValue(new Error('Expired token'));
+      getErrorMessage.mockReturnValue('Expired token');
+
+      await useAuthStore.getState().resetPassword('bad-token', 'pass');
+
+      expect(useAuthStore.getState().error).toBe('Expired token');
+    });
+  });
+
+  describe('changePassword', () => {
+    it('should call authApi.changePassword', async () => {
+      authApi.changePassword.mockResolvedValue({});
+
+      await useAuthStore.getState().changePassword('oldPass', 'newPass');
+
+      expect(authApi.changePassword).toHaveBeenCalledWith('oldPass', 'newPass');
+    });
+
+    it('should set error on failure', async () => {
+      authApi.changePassword.mockRejectedValue(new Error('Wrong password'));
+      getErrorMessage.mockReturnValue('Wrong password');
+
+      await useAuthStore.getState().changePassword('wrong', 'newPass');
+
+      expect(useAuthStore.getState().error).toBe('Wrong password');
+    });
+  });
+
+  describe('fetchUser', () => {
+    it('should set user on success', async () => {
+      const mockUser = { id: '1', email: 'user@example.com' };
+      authApi.getMe.mockResolvedValue({ data: { user: mockUser } });
+
+      await useAuthStore.getState().fetchUser();
+
+      expect(useAuthStore.getState().user).toEqual(mockUser);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    });
+
+    it('should clear user on error', async () => {
+      useAuthStore.setState({ user: { id: '1' }, isAuthenticated: true });
+      authApi.getMe.mockRejectedValue(new Error('Unauthorized'));
+
+      await useAuthStore.getState().fetchUser();
+
+      expect(useAuthStore.getState().user).toBeNull();
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+  });
+
+  describe('clearError', () => {
+    it('should clear the error', () => {
+      useAuthStore.setState({ error: 'Some error' });
+
+      useAuthStore.getState().clearError();
+
+      expect(useAuthStore.getState().error).toBeNull();
+    });
+  });
+
+  describe('updateLastActivity', () => {
+    it('should update lastActivity to current time', () => {
+      const before = Date.now();
+
+      useAuthStore.getState().updateLastActivity();
+
+      const state = useAuthStore.getState();
+      expect(state.lastActivity).toBeGreaterThanOrEqual(before);
+      expect(state.lastActivity).toBeLessThanOrEqual(Date.now());
+    });
+  });
+
+  describe('checkSessionTimeout', () => {
+    it('should return false when not authenticated', () => {
+      useAuthStore.setState({ isAuthenticated: false });
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(false);
+    });
+
+    it('should return false when session is still active', () => {
+      useAuthStore.setState({
+        isAuthenticated: true,
+        lastActivity: Date.now(),
+        sessionTimeoutMinutes: 15,
+      });
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(false);
+    });
+
+    it('should return true and call logout when session is timed out', async () => {
+      const fifteenMinutesAgo = Date.now() - 16 * 60 * 1000;
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: { id: '1' },
+        lastActivity: fifteenMinutesAgo,
+        sessionTimeoutMinutes: 15,
+      });
+      authApi.logout.mockResolvedValue({});
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(true);
+    });
+  });
+
+  describe('setUser', () => {
+    it('should set user and isAuthenticated to true', () => {
+      const mockUser = { id: '1', email: 'user@example.com' };
+
+      useAuthStore.getState().setUser(mockUser);
+
+      expect(useAuthStore.getState().user).toEqual(mockUser);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    });
+
+    it('should set isAuthenticated to false when user is null', () => {
+      useAuthStore.setState({ user: { id: '1' }, isAuthenticated: true });
+
+      useAuthStore.getState().setUser(null);
+
+      expect(useAuthStore.getState().user).toBeNull();
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+  });
+});
