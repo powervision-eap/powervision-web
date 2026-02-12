@@ -1,0 +1,308 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Badge,
+  Avatar,
+  CardLink,
+  TextLink,
+} from '@/components/ui';
+import { cn } from '@/lib/cn';
+
+// Mock data
+const stats = [
+  {
+    label: "Today's Sessions",
+    value: 18,
+    change: '+3',
+    changeType: 'positive' as const,
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+    color: 'primary',
+  },
+  {
+    label: 'This Week',
+    value: 87,
+    change: '+12%',
+    changeType: 'positive' as const,
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    ),
+    color: 'info',
+  },
+  {
+    label: 'Cancellations',
+    value: 3,
+    change: '-2',
+    changeType: 'positive' as const,
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    ),
+    color: 'warning',
+  },
+  {
+    label: 'No-Shows',
+    value: 1,
+    change: '-1',
+    changeType: 'positive' as const,
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+    color: 'danger',
+  },
+];
+
+const todaySessions = [
+  { id: 'APT-001', time: '09:00 AM', employee: 'Sarah Johnson', provider: 'Dr. Emily Chen', type: 'Counseling', status: 'completed', duration: '60 min' },
+  { id: 'APT-002', time: '10:00 AM', employee: 'Michael Chen', provider: 'Dr. James Wilson', type: 'Crisis Support', status: 'completed', duration: '90 min' },
+  { id: 'APT-003', time: '11:30 AM', employee: 'Emily Davis', provider: 'Dr. Sarah Lee', type: 'Stress Management', status: 'in_progress', duration: '60 min' },
+  { id: 'APT-004', time: '01:00 PM', employee: 'Robert Wilson', provider: 'Lisa Thompson, JD', type: 'Legal Consultation', status: 'upcoming', duration: '45 min' },
+  { id: 'APT-005', time: '02:00 PM', employee: 'Amanda Brown', provider: 'Mark Davis, CFP', type: 'Financial Wellness', status: 'upcoming', duration: '60 min' },
+  { id: 'APT-006', time: '03:30 PM', employee: 'David Kim', provider: 'Dr. Emily Chen', type: 'Work-Life Balance', status: 'upcoming', duration: '60 min' },
+  { id: 'APT-007', time: '04:30 PM', employee: 'Jennifer Martinez', provider: 'Dr. Michael Brown', type: 'Career Coaching', status: 'upcoming', duration: '45 min' },
+];
+
+const upcomingAppointments = [
+  { date: 'Tomorrow', count: 21, appointments: [
+    { time: '09:00 AM', employee: 'Thomas Anderson', provider: 'Dr. Emily Chen', type: 'Follow-up' },
+    { time: '10:30 AM', employee: 'Lisa Park', provider: 'Dr. James Wilson', type: 'Initial Consultation' },
+  ]},
+  { date: 'Wednesday', count: 19, appointments: [
+    { time: '11:00 AM', employee: 'James Cooper', provider: 'Dr. Sarah Lee', type: 'Counseling' },
+    { time: '02:00 PM', employee: 'Maria Garcia', provider: 'Mark Davis, CFP', type: 'Financial Planning' },
+  ]},
+  { date: 'Thursday', count: 24, appointments: [] },
+  { date: 'Friday', count: 15, appointments: [] },
+];
+
+const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
+  primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
+  info: { bg: 'bg-info-50', text: 'text-info-600', icon: 'bg-info-100 text-info-600' },
+  success: { bg: 'bg-success-50', text: 'text-success-600', icon: 'bg-success-100 text-success-600' },
+  warning: { bg: 'bg-warning-50', text: 'text-warning-600', icon: 'bg-warning-100 text-warning-600' },
+  danger: { bg: 'bg-danger-50', text: 'text-danger-600', icon: 'bg-danger-100 text-danger-600' },
+};
+
+const statusStyles: Record<string, { color: 'success' | 'info' | 'secondary' | 'warning' | 'danger'; label: string }> = {
+  completed: { color: 'success', label: 'Completed' },
+  in_progress: { color: 'info', label: 'In Progress' },
+  upcoming: { color: 'secondary', label: 'Upcoming' },
+  cancelled: { color: 'danger', label: 'Cancelled' },
+  no_show: { color: 'warning', label: 'No Show' },
+};
+
+export default function SchedulingPage() {
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+
+  return (
+    <div className="space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Scheduling</h1>
+          <p className="mt-1 text-secondary-500">Manage appointments and sessions</p>
+        </div>
+        <div className="flex gap-3">
+          <div className="flex rounded-xl border-2 border-secondary-200 p-1 bg-white">
+            <button
+              onClick={() => setViewMode('list')}
+              className={cn(
+                'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
+                viewMode === 'list' ? 'bg-primary-600 text-white shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
+              )}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setViewMode('calendar')}
+              className={cn(
+                'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
+                viewMode === 'calendar' ? 'bg-primary-600 text-white shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
+              )}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
+          <Button size="md" asChild>
+            <Link href="/dashboard/scheduling/new">
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              New Appointment
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        {stats.map((stat) => {
+          const colors = colorStyles[stat.color] ?? colorStyles.primary;
+          return (
+            <CardLink key={stat.label} href="/dashboard/scheduling" padding="md">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
+                  <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
+                  <p className={cn(
+                    'mt-1 text-sm font-semibold',
+                    stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600'
+                  )}>
+                    {stat.change}
+                  </p>
+                </div>
+                <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
+                  {stat.icon}
+                </div>
+              </div>
+            </CardLink>
+          );
+        })}
+      </div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Today's Schedule */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div>
+              <CardTitle>Today&apos;s Schedule</CardTitle>
+              <p className="text-sm text-secondary-500 mt-1">Monday, January 29, 2024</p>
+            </div>
+            <TextLink href="/dashboard/scheduling?view=today" variant="arrow">
+              View all
+            </TextLink>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="divide-y divide-secondary-100">
+              {todaySessions.map((session) => {
+                const status = statusStyles[session.status] ?? statusStyles.upcoming;
+                return (
+                  <div
+                    key={session.id}
+                    className={cn(
+                      'px-6 py-4 flex items-center gap-4 hover:bg-secondary-50/50 transition-all duration-200',
+                      session.status === 'in_progress' && 'bg-info-50/30 border-l-4 border-info-500'
+                    )}
+                  >
+                    <div className="text-center w-20 flex-shrink-0">
+                      <p className="font-semibold text-secondary-900">{session.time}</p>
+                      <p className="text-xs text-secondary-500">{session.duration}</p>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={session.employee} size="sm" />
+                        <div className="min-w-0">
+                          <p className="font-medium text-secondary-900 truncate">{session.employee}</p>
+                          <p className="text-sm text-secondary-500 truncate">{session.provider}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="hidden sm:block">
+                      <p className="text-sm text-secondary-600">{session.type}</p>
+                    </div>
+                    <Badge variant={status?.color ?? 'secondary'} size="sm" dot>
+                      {status?.label ?? 'Unknown'}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Upcoming Days */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Upcoming</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="divide-y divide-secondary-100">
+              {upcomingAppointments.map((day) => (
+                <div key={day.date} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="font-semibold text-secondary-900">{day.date}</p>
+                    <Badge variant="secondary" size="sm">{day.count} sessions</Badge>
+                  </div>
+                  {day.appointments.length > 0 && (
+                    <div className="space-y-2 mt-3">
+                      {day.appointments.map((apt, idx) => (
+                        <div key={idx} className="text-sm">
+                          <span className="text-secondary-500">{apt.time}</span>
+                          <span className="mx-2 text-secondary-300">·</span>
+                          <span className="text-secondary-700">{apt.employee}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <CardLink href="/dashboard/scheduling/new" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
+              <div className="w-14 h-14 rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 flex items-center justify-center transition-all duration-200 group-hover:scale-110">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="text-sm font-semibold text-secondary-700 group-hover:text-secondary-900 transition-colors">New Appointment</span>
+            </CardLink>
+            <CardLink href="/dashboard/providers?availability=available" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
+              <div className="w-14 h-14 rounded-2xl border-2 border-info-200 bg-info-50 text-info-600 flex items-center justify-center transition-all duration-200 group-hover:scale-110">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <span className="text-sm font-semibold text-secondary-700 group-hover:text-secondary-900 transition-colors">Find Available</span>
+            </CardLink>
+            <CardLink href="/dashboard/scheduling?view=reschedule" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
+              <div className="w-14 h-14 rounded-2xl border-2 border-warning-200 bg-warning-50 text-warning-600 flex items-center justify-center transition-all duration-200 group-hover:scale-110">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </div>
+              <span className="text-sm font-semibold text-secondary-700 group-hover:text-secondary-900 transition-colors">Reschedule</span>
+            </CardLink>
+            <CardLink href="/dashboard/reports?type=scheduling" padding="md" className="flex flex-col items-center gap-3 hover:bg-primary-50/30">
+              <div className="w-14 h-14 rounded-2xl border-2 border-violet-200 bg-violet-50 text-violet-600 flex items-center justify-center transition-all duration-200 group-hover:scale-110">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <span className="text-sm font-semibold text-secondary-700 group-hover:text-secondary-900 transition-colors">View Reports</span>
+            </CardLink>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
