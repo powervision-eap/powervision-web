@@ -1,0 +1,168 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/cn';
+
+const navLinkVariants = cva(
+  'inline-flex items-center gap-3 font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
+  {
+    variants: {
+      variant: {
+        // Sidebar navigation
+        sidebar:
+          'group w-full px-4 py-3 sm:py-2.5 rounded-xl text-sm border-2 border-transparent text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900 hover:border-secondary-200 hover:shadow-sm data-[active=true]:bg-primary-50 data-[active=true]:text-primary-700 data-[active=true]:font-semibold data-[active=true]:border-primary-100 data-[active=true]:shadow-sm data-[active=true]:shadow-primary-500/10',
+        // Top navigation
+        topnav:
+          'px-3 py-2 text-sm text-secondary-500 hover:text-secondary-900 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
+        // Tab-style navigation
+        tab: 'px-4 py-2.5 text-sm border-b-2 border-transparent text-secondary-500 hover:text-secondary-900 data-[active=true]:border-primary-600 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
+        // Pill-style navigation
+        pill: 'px-5 py-2.5 text-sm rounded-xl text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 data-[active=true]:bg-primary-600 data-[active=true]:text-white data-[active=true]:shadow-sm data-[active=true]:shadow-primary-600/25',
+        // Mobile bottom navigation
+        mobile:
+          'flex-col items-center gap-1 px-3 py-2 text-xs text-secondary-500 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
+        // Breadcrumb link
+        breadcrumb: 'text-sm text-secondary-500 hover:text-secondary-900 data-[active=true]:text-secondary-900 data-[active=true]:font-semibold',
+      },
+      size: {
+        sm: 'text-xs',
+        md: 'text-sm',
+        lg: 'text-base',
+      },
+    },
+    defaultVariants: {
+      variant: 'sidebar',
+      size: 'md',
+    },
+  }
+);
+
+export interface NavLinkProps
+  extends Omit<React.ComponentProps<typeof Link>, 'className'>,
+    VariantProps<typeof navLinkVariants> {
+  className?: string;
+  icon?: React.ReactNode;
+  activeOnExact?: boolean;
+}
+
+function NavLink({
+  className,
+  variant,
+  size,
+  href,
+  icon,
+  children,
+  activeOnExact = false,
+  ...props
+}: NavLinkProps) {
+  const pathname = usePathname();
+  const hrefString = typeof href === 'string' ? href : href.pathname || '';
+
+  const isActive = activeOnExact
+    ? pathname === hrefString
+    : pathname === hrefString || pathname.startsWith(hrefString + '/');
+
+  return (
+    <Link
+      href={href}
+      className={cn(navLinkVariants({ variant, size }), className)}
+      data-active={isActive}
+      {...props}
+    >
+      {icon && (
+        <span className={cn(
+          'flex-shrink-0 w-5 h-5 transition-colors duration-200',
+          isActive ? 'text-primary-600' : 'text-secondary-400 group-hover:text-primary-600'
+        )}>
+          {icon}
+        </span>
+      )}
+      <span>{children}</span>
+    </Link>
+  );
+}
+
+// Navigation group for sidebar sections
+interface NavGroupProps {
+  label?: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+function NavGroup({ label, children, className }: NavGroupProps) {
+  return (
+    <div className={cn('space-y-1', className)}>
+      {label && (
+        <h3 className="px-3 text-xs font-semibold text-secondary-400 uppercase tracking-wider mb-2">
+          {label}
+        </h3>
+      )}
+      {children}
+    </div>
+  );
+}
+
+// Breadcrumbs component
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface BreadcrumbsProps {
+  items: BreadcrumbItem[];
+  className?: string;
+  separator?: React.ReactNode;
+}
+
+function Breadcrumbs({ items, className, separator }: BreadcrumbsProps) {
+  const defaultSeparator = (
+    <svg className="w-4 h-4 text-secondary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+    </svg>
+  );
+
+  return (
+    <nav className={cn('flex items-center gap-2', className)} aria-label="Breadcrumb">
+      {items.map((item, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && (
+            <span className="text-secondary-300" aria-hidden="true">
+              {separator || defaultSeparator}
+            </span>
+          )}
+          {item.href && index < items.length - 1 ? (
+            <NavLink href={item.href} variant="breadcrumb">
+              {item.label}
+            </NavLink>
+          ) : (
+            <span className="text-sm font-semibold text-secondary-900">{item.label}</span>
+          )}
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
+// Mobile bottom navigation bar
+interface MobileNavProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+function MobileNav({ children, className }: MobileNavProps) {
+  return (
+    <nav
+      className={cn(
+        'fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-white/95 backdrop-blur-sm border-t-2 border-secondary-100 pb-safe lg:hidden shadow-lg shadow-secondary-900/5',
+        className
+      )}
+    >
+      {children}
+    </nav>
+  );
+}
+
+export { NavLink, NavGroup, Breadcrumbs, MobileNav, navLinkVariants };
