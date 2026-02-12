@@ -1,0 +1,237 @@
+import { z } from 'zod';
+
+// ===========================================
+// AUTH VALIDATORS
+// ===========================================
+
+export const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  rememberMe: z.boolean().optional(),
+});
+
+export const otpSchema = z.object({
+  code: z.string().length(6, 'Please enter a 6-digit code'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  password: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+    .regex(/[0-9]/, 'Password must contain at least one number')
+    .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+    .regex(/[0-9]/, 'Password must contain at least one number')
+    .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+  confirmPassword: z.string(),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+});
+
+// ===========================================
+// ACCOUNT VALIDATORS
+// ===========================================
+
+export const accountSchema = z.object({
+  name: z.string().min(2, 'Account name must be at least 2 characters'),
+  industry: z.string().min(1, 'Please select an industry'),
+  employeeCount: z.number().min(1, 'Employee count must be at least 1'),
+  contractStart: z.string().min(1, 'Contract start date is required'),
+  contractEnd: z.string().min(1, 'Contract end date is required'),
+});
+
+export const contractSchema = z.object({
+  type: z.string().min(1, 'Please select a contract type'),
+  startDate: z.string().min(1, 'Start date is required'),
+  endDate: z.string().min(1, 'End date is required'),
+  value: z.number().min(0, 'Value must be a positive number'),
+});
+
+export const pocSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Please enter a valid email address'),
+  phone: z.string().min(10, 'Please enter a valid phone number'),
+  role: z.string().min(1, 'Role is required'),
+  isPrimary: z.boolean().optional(),
+});
+
+// ===========================================
+// EMPLOYEE VALIDATORS
+// ===========================================
+
+export const employeeSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Please enter a valid email address'),
+  phone: z.string().optional(),
+  employeeId: z.string().min(1, 'Employee ID is required'),
+  department: z.string().optional(),
+  accountId: z.string().min(1, 'Please select an account'),
+});
+
+export const bulkUploadSchema = z.object({
+  file: z.instanceof(File).refine((file) => file.size > 0, 'Please select a file'),
+  accountId: z.string().min(1, 'Please select an account'),
+});
+
+// ===========================================
+// CASE VALIDATORS
+// ===========================================
+
+export const caseSchema = z.object({
+  employeeId: z.string().min(1, 'Please select an employee'),
+  type: z.enum(['individual', 'couples', 'family', 'crisis', 'manager_consultation']),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']),
+  presentingIssue: z.string().min(10, 'Please provide more detail about the presenting issue'),
+  sessionsAuthorized: z.number().min(1).max(20),
+});
+
+export const caseNoteSchema = z.object({
+  content: z.string().min(10, 'Notes must be at least 10 characters'),
+  isPrivate: z.boolean().optional(),
+});
+
+// ===========================================
+// SESSION VALIDATORS
+// ===========================================
+
+export const sessionSchema = z.object({
+  caseId: z.string().min(1, 'Case is required'),
+  providerId: z.string().min(1, 'Provider is required'),
+  type: z.enum(['in_person', 'video', 'phone']),
+  scheduledAt: z.string().min(1, 'Scheduled time is required'),
+  duration: z.number().min(15).max(120),
+});
+
+export const sessionLogSchema = z.object({
+  status: z.enum(['completed', 'cancelled', 'no_show']),
+  notes: z.string().optional(),
+  duration: z.number().min(1),
+});
+
+// ===========================================
+// PROVIDER VALIDATORS
+// ===========================================
+
+export const providerSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  credentials: z.string().min(1, 'Credentials are required'),
+  specialty: z.array(z.string()).min(1, 'At least one specialty is required'),
+  hourlyRate: z.number().min(0, 'Rate must be a positive number'),
+  maxCaseLoad: z.number().min(1).max(100),
+});
+
+// ===========================================
+// CRITICAL CASE VALIDATORS
+// ===========================================
+
+export const criticalCaseSchema = z.object({
+  caseId: z.string().min(1, 'Case is required'),
+  riskLevel: z.enum(['low', 'medium', 'high', 'imminent']),
+  category: z.string().min(1, 'Category is required'),
+  description: z.string().min(20, 'Please provide more detail'),
+  protectiveFactors: z.string().optional(),
+  actionsTaken: z.string().min(10, 'Please describe actions taken'),
+});
+
+export const riskAssessmentSchema = z.object({
+  riskLevel: z.enum(['low', 'medium', 'high', 'imminent', 'resolved']),
+  notes: z.string().min(10, 'Assessment notes are required'),
+  actions: z.array(z.string()).optional(),
+  nextFollowUp: z.string().optional(),
+});
+
+// ===========================================
+// SERVICE ORDER VALIDATORS
+// ===========================================
+
+export const serviceOrderSchema = z.object({
+  accountId: z.string().min(1, 'Please select an account'),
+  service: z.string().min(1, 'Please select a service type'),
+  quantity: z.number().min(1, 'Quantity must be at least 1'),
+  priority: z.enum(['normal', 'high', 'urgent']),
+  preferredDate: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+// ===========================================
+// USER VALIDATORS
+// ===========================================
+
+export const inviteUserSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Please enter a valid email address'),
+  role: z.enum(['admin', 'manager', 'coordinator', 'provider', 'hotline']),
+  department: z.string().min(1, 'Department is required'),
+});
+
+export const profileSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Please enter a valid email address'),
+  phone: z.string().optional(),
+});
+
+// ===========================================
+// HOTLINE VALIDATORS
+// ===========================================
+
+export const callLogSchema = z.object({
+  callerName: z.string().min(1, 'Caller name is required'),
+  callerPhone: z.string().min(10, 'Please enter a valid phone number'),
+  reason: z.string().min(1, 'Reason for call is required'),
+  notes: z.string().optional(),
+  employeeId: z.string().optional(),
+});
+
+export const quickRegisterSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  phone: z.string().min(10, 'Please enter a valid phone number'),
+  accountId: z.string().min(1, 'Please select an account'),
+  employeeId: z.string().optional(),
+});
+
+// ===========================================
+// TYPE EXPORTS
+// ===========================================
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type OtpInput = z.infer<typeof otpSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type AccountInput = z.infer<typeof accountSchema>;
+export type ContractInput = z.infer<typeof contractSchema>;
+export type PocInput = z.infer<typeof pocSchema>;
+export type EmployeeInput = z.infer<typeof employeeSchema>;
+export type CaseInput = z.infer<typeof caseSchema>;
+export type CaseNoteInput = z.infer<typeof caseNoteSchema>;
+export type SessionInput = z.infer<typeof sessionSchema>;
+export type SessionLogInput = z.infer<typeof sessionLogSchema>;
+export type ProviderInput = z.infer<typeof providerSchema>;
+export type CriticalCaseInput = z.infer<typeof criticalCaseSchema>;
+export type RiskAssessmentInput = z.infer<typeof riskAssessmentSchema>;
+export type ServiceOrderInput = z.infer<typeof serviceOrderSchema>;
+export type InviteUserInput = z.infer<typeof inviteUserSchema>;
+export type ProfileInput = z.infer<typeof profileSchema>;
+export type CallLogInput = z.infer<typeof callLogSchema>;
+export type QuickRegisterInput = z.infer<typeof quickRegisterSchema>;

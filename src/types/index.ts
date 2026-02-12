@@ -1,0 +1,294 @@
+// ===========================================
+// USER & AUTH TYPES
+// ===========================================
+
+export type UserRole = 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc';
+
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  department: string;
+  avatarUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string;
+}
+
+export interface AuthSession {
+  user: User;
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: string;
+}
+
+// ===========================================
+// ACCOUNT TYPES
+// ===========================================
+
+export type AccountStatus = 'active' | 'inactive' | 'pending' | 'suspended';
+
+export interface Account {
+  id: string;
+  name: string;
+  industry: string;
+  status: AccountStatus;
+  employeeCount: number;
+  contractStart: string;
+  contractEnd: string;
+  utilizationRate: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Contract {
+  id: string;
+  accountId: string;
+  type: string;
+  startDate: string;
+  endDate: string;
+  value: number;
+  status: 'active' | 'expired' | 'pending';
+}
+
+export interface POC {
+  id: string;
+  accountId: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  isPrimary: boolean;
+}
+
+// ===========================================
+// EMPLOYEE TYPES
+// ===========================================
+
+export type EmployeeStatus = 'active' | 'inactive' | 'pending' | 'terminated';
+
+export interface Employee {
+  id: string;
+  accountId: string;
+  employeeId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  department?: string;
+  status: EmployeeStatus;
+  eligibleDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===========================================
+// CASE TYPES
+// ===========================================
+
+export type CaseStatus = 'open' | 'in_progress' | 'pending_review' | 'closed' | 'cancelled';
+export type CasePriority = 'low' | 'medium' | 'high' | 'urgent';
+export type CaseType = 'individual' | 'couples' | 'family' | 'crisis' | 'manager_consultation';
+
+export interface Case {
+  id: string;
+  employeeId: string;
+  providerId?: string;
+  accountId: string;
+  type: CaseType;
+  status: CaseStatus;
+  priority: CasePriority;
+  presentingIssue: string;
+  sessionsAuthorized: number;
+  sessionsUsed: number;
+  openedAt: string;
+  closedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaseNote {
+  id: string;
+  caseId: string;
+  authorId: string;
+  content: string;
+  isPrivate: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===========================================
+// PROVIDER TYPES
+// ===========================================
+
+export type ProviderStatus = 'available' | 'busy' | 'offline' | 'on_leave';
+
+export interface Provider {
+  id: string;
+  userId: string;
+  name: string;
+  credentials: string;
+  specialty: string[];
+  status: ProviderStatus;
+  rating: number;
+  caseLoad: number;
+  maxCaseLoad: number;
+  hourlyRate: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===========================================
+// SESSION TYPES
+// ===========================================
+
+export type SessionStatus = 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+export type SessionType = 'in_person' | 'video' | 'phone';
+
+export interface Session {
+  id: string;
+  caseId: string;
+  providerId: string;
+  employeeId: string;
+  type: SessionType;
+  status: SessionStatus;
+  scheduledAt: string;
+  duration: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===========================================
+// CRITICAL CASE TYPES
+// ===========================================
+
+export type RiskLevel = 'low' | 'medium' | 'high' | 'imminent';
+
+export interface CriticalCase {
+  id: string;
+  caseId: string;
+  riskLevel: RiskLevel;
+  category: string;
+  description: string;
+  protectiveFactors?: string;
+  actionsTaken: string;
+  reportedBy: string;
+  reportedAt: string;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RiskAssessment {
+  id: string;
+  criticalCaseId: string;
+  assessorId: string;
+  riskLevel: RiskLevel;
+  notes: string;
+  actions: string[];
+  nextFollowUp?: string;
+  createdAt: string;
+}
+
+// ===========================================
+// SERVICE ORDER TYPES
+// ===========================================
+
+export type ServiceOrderStatus = 'pending' | 'processing' | 'scheduled' | 'completed' | 'cancelled';
+
+export interface ServiceOrder {
+  id: string;
+  accountId: string;
+  service: string;
+  quantity: number;
+  status: ServiceOrderStatus;
+  priority: 'normal' | 'high' | 'urgent';
+  requestedBy: string;
+  requestedAt: string;
+  scheduledDate?: string;
+  completedAt?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===========================================
+// HOTLINE TYPES
+// ===========================================
+
+export type CallStatus = 'in_progress' | 'completed' | 'transferred' | 'abandoned';
+
+export interface HotlineCall {
+  id: string;
+  employeeId?: string;
+  callerId: string;
+  callerName: string;
+  callerPhone: string;
+  reason: string;
+  status: CallStatus;
+  duration: number;
+  notes?: string;
+  linkedCaseId?: string;
+  handledBy: string;
+  startedAt: string;
+  endedAt?: string;
+  createdAt: string;
+}
+
+// ===========================================
+// REPORT TYPES
+// ===========================================
+
+export interface UtilizationReport {
+  period: string;
+  totalEligible: number;
+  totalUtilized: number;
+  utilizationRate: number;
+  byService: { service: string; count: number; percentage: number }[];
+  byMonth: { month: string; utilized: number; rate: number }[];
+}
+
+// ===========================================
+// NOTIFICATION TYPES
+// ===========================================
+
+export type NotificationType = 'critical' | 'case' | 'schedule' | 'service' | 'system' | 'employee' | 'report';
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+// ===========================================
+// API TYPES
+// ===========================================
+
+export interface ApiResponse<T> {
+  data: T;
+  message?: string;
+  success: boolean;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ApiError {
+  message: string;
+  code: string;
+  status: number;
+  details?: Record<string, string[]>;
+}
