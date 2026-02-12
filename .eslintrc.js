@@ -51,4 +51,13 @@ module.exports = {
     '*.config.js',
     '*.config.ts',
   ],
+  overrides: [
+    {
+      // Disable unbound-method rule for test files (Jest expects cause false positives)
+      files: ['**/__tests__/**/*', '**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx'],
+      rules: {
+        '@typescript-eslint/unbound-method': 'off',
+      },
+    },
+  ],
 };

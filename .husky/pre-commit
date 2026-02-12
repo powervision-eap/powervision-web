@@ -1,1 +1,9 @@
 npx lint-staged
+
+# TypeScript type checking (warning only - does not block commit)
+echo "Running TypeScript type check..."
+npm run typecheck || echo "⚠️  TypeScript check failed - please fix type errors"
+
+# Run unit tests (skip for large test suites - uncomment if needed)
+# echo "Running unit tests..."
+# npm run test -- --bail --findRelatedTests

@@ -104,6 +104,55 @@ npm run test:e2e
 npm test -- --coverage
 ```
 
+## Git Hooks
+
+This project uses [Husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/okonet/lint-staged) to enforce code quality standards.
+
+### Pre-commit
+
+Runs automatically before each commit:
+
+- ✓ ESLint with auto-fix (`.ts`, `.tsx` files)
+- ✓ Prettier formatting (`.ts`, `.tsx`, `.css`, `.json`, `.md` files)
+- ⚠️ TypeScript type check (warning only, does not block commit)
+
+### Commit Message Validation
+
+Enforces conventional commit format:
+
+```
+<type>(<scope>): <description>
+
+Types: feat | fix | docs | style | refactor | test | chore | ci | perf | build | revert
+Scope: optional, e.g. (auth), (cases), (ui)
+
+Examples:
+  feat(auth): add OTP verification flow
+  fix(cases): resolve pagination offset bug
+  chore: update dependencies
+```
+
+### Pre-push
+
+Runs automatically before pushing to remote:
+
+- ✅ Full unit test suite (817 tests)
+- Blocks push if tests fail
+
+### Bypassing Hooks
+
+In rare cases where you need to bypass hooks:
+
+```bash
+# Skip pre-commit (not recommended)
+git commit --no-verify
+
+# Skip pre-push (not recommended)
+git push --no-verify
+```
+
+**Note**: CI/CD will still run all checks, so bypassing hooks locally may cause pipeline failures.
+
 ## Docker
 
 ```bash
@@ -117,6 +166,7 @@ docker run -p 3001:3000 powervision-web:latest
 ## Deployment
 
 The application is deployed to Azure Kubernetes Service (AKS) with:
+
 - Horizontal Pod Autoscaler (2-10 replicas)
 - Azure Application Gateway (ingress)
 - Azure Monitor (logging and metrics)
@@ -126,6 +176,7 @@ See [Deployment Guide](docs/GUIDES/deployment.md) for details.
 ## Compliance
 
 This application is designed to comply with:
+
 - **SOC 2 Type II** - Security, Availability, Confidentiality
 - **ISO 27001** - Information Security Management
 - **HIPAA** - Health Information Privacy (EAP data is PHI)

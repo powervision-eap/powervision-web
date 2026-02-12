@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+
+echo "Running unit tests before push..."
+npm run test -- --passWithNoTests
+
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "❌ Tests failed. Please fix failing tests before pushing."
+  echo "   Run 'npm test' to see detailed output."
+  exit 1
+fi
+
+echo "✅ All tests passed!"
