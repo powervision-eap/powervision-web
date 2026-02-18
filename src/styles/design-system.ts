@@ -44,8 +44,8 @@ export const colors = {
     200: '#C4DCC0',
     300: '#A0C7A2',
     400: '#71AA7C',
-    500: '#229944',   // Forest (brand kit page 7)
-    600: '#12722E',   // Green (brand kit page 6)
+    500: '#229944', // Forest (brand kit page 7)
+    600: '#12722E', // Green (brand kit page 6)
     700: '#125C24',
     800: '#134A1B',
     900: '#133B14',
@@ -60,7 +60,7 @@ export const colors = {
     200: '#F4E1C3',
     300: '#EBC99E',
     400: '#E0AA71',
-    500: '#D3863A',   // Bronze (brand kit page 7)
+    500: '#D3863A', // Bronze (brand kit page 7)
     600: '#A36F2E',
     700: '#7D5C25',
     800: '#564A1B',
@@ -70,7 +70,7 @@ export const colors = {
   // Neutral Palette — tints of Ranger #13290B toward Ivory #FFFFF0
   // Warm olive-tinted neutrals derived from brand colors
   neutral: {
-    0: '#FFFFF0',     // Ivory (brand kit page 6)
+    0: '#FFFFF0', // Ivory (brand kit page 6)
     50: '#F8F9E9',
     100: '#F1F2E2',
     200: '#E0E3D2',
@@ -81,46 +81,46 @@ export const colors = {
     700: '#47583D',
     800: '#2F4326',
     900: '#1F3416',
-    950: '#13290B',   // Ranger (brand kit page 7)
+    950: '#13290B', // Ranger (brand kit page 7)
   },
 
   // Semantic Colors — all derived from brand kit colors
   semantic: {
-    success: '#229944',      // Forest (brand kit page 7)
+    success: '#229944', // Forest (brand kit page 7)
     successLight: '#F4FAE7',
-    warning: '#D3863A',      // Bronze (brand kit page 7)
+    warning: '#D3863A', // Bronze (brand kit page 7)
     warningLight: '#FDF9E7',
-    danger: '#AB2133',       // Auburn (brand kit page 8)
+    danger: '#AB2133', // Auburn (brand kit page 8)
     dangerLight: '#FBF4E7',
-    info: '#5C9EAD',         // Moonstone (brand kit page 8)
+    info: '#5C9EAD', // Moonstone (brand kit page 8)
     infoLight: '#F7FAED',
   },
 
   // Surface Colors — derived from Ivory #FFFFF0 shaded toward Ranger
   surface: {
-    page: '#FFFFF0',         // Ivory (brand kit page 6)
-    card: '#FFFFF0',         // Ivory
-    elevated: '#FFFFF0',     // Ivory
+    page: '#FFFFF0', // Ivory (brand kit page 6)
+    card: '#FFFFF0', // Ivory
+    elevated: '#FFFFF0', // Ivory
     overlay: 'rgba(19, 41, 11, 0.5)', // Ranger @ 50%
   },
 
   // Text Colors — derived from brand Ranger + other brand colors
   text: {
-    primary: '#13290B',      // Ranger (brand kit page 7)
-    secondary: '#5F6D54',    // Neutral-600 (from Ranger)
-    tertiary: '#7D8972',     // Neutral-500 (from Ranger)
-    disabled: '#A1A994',     // Neutral-400 (from Ranger)
-    inverse: '#FFFFF0',      // Ivory (brand kit page 6)
-    link: '#12722E',         // Green (brand kit page 6)
-    linkHover: '#125C24',    // Primary-700 (from Green)
+    primary: '#13290B', // Ranger (brand kit page 7)
+    secondary: '#5F6D54', // Neutral-600 (from Ranger)
+    tertiary: '#7D8972', // Neutral-500 (from Ranger)
+    disabled: '#A1A994', // Neutral-400 (from Ranger)
+    inverse: '#FFFFF0', // Ivory (brand kit page 6)
+    link: '#12722E', // Green (brand kit page 6)
+    linkHover: '#125C24', // Primary-700 (from Green)
   },
 
   // Border Colors — Ranger tinted toward Ivory
   border: {
-    default: '#DCDFCE',      // From Ranger→Ivory 85%
-    secondary: '#C6CCB9',    // From Ranger→Ivory 76%
-    focus: '#12722E',        // Green (brand kit page 6)
-    error: '#AB2133',        // Auburn (brand kit page 8)
+    default: '#DCDFCE', // From Ranger→Ivory 85%
+    secondary: '#C6CCB9', // From Ranger→Ivory 76%
+    focus: '#12722E', // Green (brand kit page 6)
+    error: '#AB2133', // Auburn (brand kit page 8)
   },
 } as const;
 
@@ -140,15 +140,15 @@ export const typography = {
 
   // Font Sizes (rem)
   fontSize: {
-    xs: '0.75rem',     // 12px
-    sm: '0.875rem',    // 14px
-    base: '1rem',      // 16px
-    lg: '1.125rem',    // 18px
-    xl: '1.25rem',     // 20px
-    '2xl': '1.5rem',   // 24px
+    xs: '0.75rem', // 12px
+    sm: '0.875rem', // 14px
+    base: '1rem', // 16px
+    lg: '1.125rem', // 18px
+    xl: '1.25rem', // 20px
+    '2xl': '1.5rem', // 24px
     '3xl': '1.875rem', // 30px
-    '4xl': '2.25rem',  // 36px
-    '5xl': '3rem',     // 48px
+    '4xl': '2.25rem', // 36px
+    '5xl': '3rem', // 48px
   },
 
   // Line Heights
@@ -163,11 +163,11 @@ export const typography = {
 
   // Font Weights
   fontWeight: {
-    light: '300',      // Roboto Light — footnotes, captions
-    normal: '400',     // Roboto Regular / Philosopher Regular
-    medium: '500',     // Roboto Medium — subheads, labels, nav
-    semibold: '600',   // kept for backward compat
-    bold: '700',       // Roboto Bold / Philosopher Bold — headlines
+    light: '300', // Roboto Light — footnotes, captions
+    normal: '400', // Roboto Regular / Philosopher Regular
+    medium: '500', // Roboto Medium — subheads, labels, nav
+    semibold: '600', // kept for backward compat
+    bold: '700', // Roboto Bold / Philosopher Bold — headlines
   },
 
   // Letter Spacing
@@ -237,25 +237,25 @@ export const headings = {
 export const spacing = {
   0: '0',
   px: '1px',
-  0.5: '0.125rem',  // 2px
-  1: '0.25rem',     // 4px
-  1.5: '0.375rem',  // 6px
-  2: '0.5rem',      // 8px
-  2.5: '0.625rem',  // 10px
-  3: '0.75rem',     // 12px
-  3.5: '0.875rem',  // 14px
-  4: '1rem',        // 16px
-  5: '1.25rem',     // 20px
-  6: '1.5rem',      // 24px
-  7: '1.75rem',     // 28px
-  8: '2rem',        // 32px
-  9: '2.25rem',     // 36px
-  10: '2.5rem',     // 40px
-  12: '3rem',       // 48px
-  14: '3.5rem',     // 56px
-  16: '4rem',       // 64px
-  20: '5rem',       // 80px
-  24: '6rem',       // 96px
+  0.5: '0.125rem', // 2px
+  1: '0.25rem', // 4px
+  1.5: '0.375rem', // 6px
+  2: '0.5rem', // 8px
+  2.5: '0.625rem', // 10px
+  3: '0.75rem', // 12px
+  3.5: '0.875rem', // 14px
+  4: '1rem', // 16px
+  5: '1.25rem', // 20px
+  6: '1.5rem', // 24px
+  7: '1.75rem', // 28px
+  8: '2rem', // 32px
+  9: '2.25rem', // 36px
+  10: '2.5rem', // 40px
+  12: '3rem', // 48px
+  14: '3.5rem', // 56px
+  16: '4rem', // 64px
+  20: '5rem', // 80px
+  24: '6rem', // 96px
 } as const;
 
 // ==========================================
@@ -264,13 +264,13 @@ export const spacing = {
 
 export const borderRadius = {
   none: '0',
-  xs: '0.125rem',   // 2px
-  sm: '0.25rem',    // 4px
+  xs: '0.125rem', // 2px
+  sm: '0.25rem', // 4px
   DEFAULT: '0.375rem', // 6px
-  md: '0.5rem',     // 8px
-  lg: '0.75rem',    // 12px
-  xl: '1rem',       // 16px
-  '2xl': '1.5rem',  // 24px
+  md: '0.5rem', // 8px
+  lg: '0.75rem', // 12px
+  xl: '1rem', // 16px
+  '2xl': '1.5rem', // 24px
   full: '9999px',
 } as const;
 
@@ -357,17 +357,17 @@ export const components = {
     transition: `all ${transitions.duration.normal} ${transitions.easing.easeInOut}`,
     sizes: {
       sm: {
-        height: '2rem',      // 32px
+        height: '2rem', // 32px
         paddingX: spacing[3],
         fontSize: typography.fontSize.sm,
       },
       md: {
-        height: '2.5rem',    // 40px
+        height: '2.5rem', // 40px
         paddingX: spacing[4],
         fontSize: typography.fontSize.sm,
       },
       lg: {
-        height: '3rem',      // 48px
+        height: '3rem', // 48px
         paddingX: spacing[6],
         fontSize: typography.fontSize.base,
       },
@@ -378,7 +378,7 @@ export const components = {
   input: {
     borderRadius: borderRadius.xl,
     borderWidth: '2px',
-    height: '2.5rem',        // 40px
+    height: '2.5rem', // 40px
     paddingX: spacing[3],
     fontSize: typography.fontSize.sm,
     transition: `all ${transitions.duration.normal} ${transitions.easing.easeInOut}`,
@@ -397,11 +397,11 @@ export const components = {
   avatar: {
     borderRadius: borderRadius.full,
     sizes: {
-      xs: '1.5rem',   // 24px
-      sm: '2rem',     // 32px
-      md: '2.5rem',   // 40px
-      lg: '3rem',     // 48px
-      xl: '4rem',     // 64px
+      xs: '1.5rem', // 24px
+      sm: '2rem', // 32px
+      md: '2.5rem', // 40px
+      lg: '3rem', // 48px
+      xl: '4rem', // 64px
     },
   },
 
@@ -420,17 +420,17 @@ export const components = {
     borderRadius: borderRadius['2xl'],
     shadow: shadows.modal,
     sizes: {
-      sm: '24rem',    // 384px
-      md: '28rem',    // 448px
-      lg: '32rem',    // 512px
-      xl: '36rem',    // 576px
+      sm: '24rem', // 384px
+      md: '28rem', // 448px
+      lg: '32rem', // 512px
+      xl: '36rem', // 576px
       full: '100%',
     },
   },
 
   // Sidebar
   sidebar: {
-    width: '16rem',          // 256px
+    width: '16rem', // 256px
     collapsedWidth: '4.5rem', // 72px
   },
 } as const;
@@ -448,9 +448,9 @@ export const a11y = {
 
   // Minimum contrast ratios
   contrast: {
-    aa: 4.5,      // Normal text
-    aaLarge: 3,   // Large text (18px+ or 14px+ bold)
-    aaa: 7,       // Enhanced
+    aa: 4.5, // Normal text
+    aaLarge: 3, // Large text (18px+ or 14px+ bold)
+    aaa: 7, // Enhanced
   },
 } as const;
 

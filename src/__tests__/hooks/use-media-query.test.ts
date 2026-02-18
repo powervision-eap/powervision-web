@@ -123,9 +123,7 @@ describe('useIsTablet', () => {
 
     const { result } = renderHook(() => useIsTablet());
 
-    expect(window.matchMedia).toHaveBeenCalledWith(
-      '(min-width: 640px) and (max-width: 1023px)'
-    );
+    expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 640px) and (max-width: 1023px)');
     expect(result.current).toBe(true);
   });
 });

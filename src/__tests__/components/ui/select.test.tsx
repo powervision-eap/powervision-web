@@ -18,7 +18,7 @@ describe('SelectField', () => {
             <span>Select a country</span>
           </SelectTrigger>
         </Select>
-      </SelectField>
+      </SelectField>,
     );
     expect(screen.getByText('Country')).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe('SelectField', () => {
             <span>Select a country</span>
           </SelectTrigger>
         </Select>
-      </SelectField>
+      </SelectField>,
     );
     expect(screen.getByText('Country is required')).toBeInTheDocument();
   });
@@ -44,7 +44,7 @@ describe('SelectField', () => {
             <span>Select a country</span>
           </SelectTrigger>
         </Select>
-      </SelectField>
+      </SelectField>,
     );
     expect(screen.getByText('Choose your country of residence')).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe('SelectField', () => {
     render(
       <SelectField label="Country">
         <div data-testid="select-child">Child content</div>
-      </SelectField>
+      </SelectField>,
     );
     expect(screen.getByTestId('select-child')).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe('SelectTrigger', () => {
         <SelectTrigger className="custom-class" data-testid="trigger">
           <span>Choose</span>
         </SelectTrigger>
-      </Select>
+      </Select>,
     );
     const trigger = screen.getByTestId('trigger');
     expect(trigger).toHaveClass('custom-class');

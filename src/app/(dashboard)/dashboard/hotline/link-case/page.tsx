@@ -66,29 +66,26 @@ export default function LinkCasePage() {
   if (isLoadingCases) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Link to Existing Case"
         description="Connect this call to an existing case"
-        breadcrumbs={[
-          { label: 'Hotline', href: '/dashboard/hotline' },
-          { label: 'Link Case' },
-        ]}
+        breadcrumbs={[{ label: 'Hotline', href: '/dashboard/hotline' }, { label: 'Link Case' }]}
       />
 
       {/* Caller Info */}
       <Card className="bg-secondary-50">
         <CardContent>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 font-bold text-primary-600">
               --
             </div>
             <div>
@@ -100,7 +97,7 @@ export default function LinkCasePage() {
       </Card>
 
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -111,9 +108,7 @@ export default function LinkCasePage() {
           <CardTitle>Search Cases</CardTitle>
         </CardHeader>
         <CardContent>
-          <Input
-            placeholder="Search by case ID, type, or provider..."
-          />
+          <Input placeholder="Search by case ID, type, or provider..." />
         </CardContent>
       </Card>
 
@@ -124,37 +119,54 @@ export default function LinkCasePage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {cases.map(caseItem => (
+            {cases.map((caseItem) => (
               <button
                 key={caseItem.id}
                 onClick={() => setSelectedCase(caseItem.id)}
                 className={cn(
                   'w-full p-6 text-left transition-all duration-200',
                   selectedCase === caseItem.id
-                    ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                    : 'hover:bg-secondary-50/50'
+                    ? 'border-l-4 border-l-primary-500 bg-primary-50'
+                    : 'hover:bg-secondary-50/50',
                 )}
               >
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-medium text-secondary-900">{caseItem.caseNumber}</span>
-                      <Badge variant={caseItem.status === 'open' || caseItem.status === 'in_progress' ? 'success' : 'secondary'}>
+                      <span className="font-mono font-medium text-secondary-900">
+                        {caseItem.caseNumber}
+                      </span>
+                      <Badge
+                        variant={
+                          caseItem.status === 'open' || caseItem.status === 'in_progress'
+                            ? 'success'
+                            : 'secondary'
+                        }
+                      >
                         {caseItem.status.replace('_', ' ')}
                       </Badge>
                     </div>
-                    <p className="text-secondary-700 mt-1">{caseItem.summary}</p>
-                    <p className="text-sm text-secondary-500 mt-1">Category: {caseItem.categoryCode || 'Uncategorized'}</p>
+                    <p className="mt-1 text-secondary-700">{caseItem.summary}</p>
+                    <p className="mt-1 text-sm text-secondary-500">
+                      Category: {caseItem.categoryCode || 'Uncategorized'}
+                    </p>
                   </div>
                   <div className="text-right text-sm">
-                    <p className="text-secondary-500">Created: {new Date(caseItem.createdAt).toLocaleDateString()}</p>
-                    <p className="text-secondary-600 mt-1">{caseItem.sessionsUsed} sessions used</p>
+                    <p className="text-secondary-500">
+                      Created: {new Date(caseItem.createdAt).toLocaleDateString()}
+                    </p>
+                    <p className="mt-1 text-secondary-600">{caseItem.sessionsUsed} sessions used</p>
                   </div>
                 </div>
                 {selectedCase === caseItem.id && (
-                  <div className="mt-4 pt-4 border-t border-primary-200 flex items-center gap-2 text-primary-600">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  <div className="mt-4 flex items-center gap-2 border-t border-primary-200 pt-4 text-primary-600">
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M5 13l4 4L19 7"
+                      />
                     </svg>
                     <span className="font-medium">Selected for linking</span>
                   </div>
@@ -173,8 +185,10 @@ export default function LinkCasePage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Reason for Linking</label>
-              <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 mb-4">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Reason for Linking
+              </label>
+              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                 <option value="">Select reason</option>
                 <option value="followup">Follow-up call</option>
                 <option value="scheduling">Scheduling inquiry</option>
@@ -182,9 +196,9 @@ export default function LinkCasePage() {
                 <option value="crisis">Crisis related to case</option>
                 <option value="other">Other</option>
               </select>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Notes</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Notes</label>
               <textarea
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={3}
                 placeholder="Additional notes about this call..."
               />

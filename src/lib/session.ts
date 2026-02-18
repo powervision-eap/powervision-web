@@ -16,7 +16,7 @@ export function initSessionManagement(): void {
   // Track user activity
   const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
 
-  activityEvents.forEach(event => {
+  activityEvents.forEach((event) => {
     window.addEventListener(event, recordActivity, { passive: true });
   });
 
@@ -32,7 +32,7 @@ export function cleanupSessionManagement(): void {
 
   const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
 
-  activityEvents.forEach(event => {
+  activityEvents.forEach((event) => {
     window.removeEventListener(event, recordActivity);
   });
 

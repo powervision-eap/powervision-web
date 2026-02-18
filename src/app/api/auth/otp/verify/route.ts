@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       return NextResponse.json(
         { message: data.message || 'OTP verification failed' },
-        { status: response.status }
+        { status: response.status },
       );
     }
 
@@ -75,9 +75,6 @@ export async function POST(request: NextRequest) {
     return res;
   } catch (error) {
     console.error('OTP verify proxy error:', error);
-    return NextResponse.json(
-      { message: 'OTP service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }

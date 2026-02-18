@@ -85,9 +85,19 @@ export default function ChangePasswordPage() {
         <CardContent>
           {/* Success message */}
           {isSuccess && (
-            <div className="mb-6 p-4 text-sm text-success-700 bg-success-50 border-2 border-success-200 rounded-xl flex items-center gap-2">
-              <svg className="w-5 h-5 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            <div className="border-success-200 mb-6 flex items-center gap-2 rounded-xl border-2 bg-success-50 p-4 text-sm text-success-700">
+              <svg
+                className="h-5 w-5 text-success-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
               </svg>
               Password changed successfully!
             </div>
@@ -95,7 +105,7 @@ export default function ChangePasswordPage() {
 
           {/* Error message */}
           {error && (
-            <div className="mb-6 p-4 text-sm text-danger-700 bg-danger-50 border-2 border-danger-200 rounded-xl">
+            <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4 text-sm text-danger-700">
               {error}
             </div>
           )}
@@ -126,38 +136,86 @@ export default function ChangePasswordPage() {
             />
 
             {/* Password requirements */}
-            <div className="p-4 bg-secondary-50 border-2 border-secondary-100 rounded-xl">
-              <p className="text-sm font-medium text-secondary-700 mb-2">
-                Password Requirements:
-              </p>
-              <ul className="text-sm text-secondary-500 space-y-1">
+            <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 p-4">
+              <p className="mb-2 text-sm font-medium text-secondary-700">Password Requirements:</p>
+              <ul className="space-y-1 text-sm text-secondary-500">
                 <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                  <svg
+                    className="h-4 w-4 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4"
+                    />
                   </svg>
                   At least 8 characters
                 </li>
                 <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                  <svg
+                    className="h-4 w-4 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4"
+                    />
                   </svg>
                   One uppercase letter (A-Z)
                 </li>
                 <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                  <svg
+                    className="h-4 w-4 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4"
+                    />
                   </svg>
                   One lowercase letter (a-z)
                 </li>
                 <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                  <svg
+                    className="h-4 w-4 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4"
+                    />
                   </svg>
                   One number (0-9)
                 </li>
                 <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                  <svg
+                    className="h-4 w-4 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4"
+                    />
                   </svg>
                   One special character (!@#$%^&*)
                 </li>
@@ -177,16 +235,26 @@ export default function ChangePasswordPage() {
       </Card>
 
       {/* Security note */}
-      <div className="mt-6 p-4 bg-info-50 border-2 border-info-200 rounded-xl">
+      <div className="border-info-200 mt-6 rounded-xl border-2 bg-info-50 p-4">
         <div className="flex gap-3">
-          <svg className="w-5 h-5 text-info-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-info-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <div>
-            <p className="text-sm font-medium text-info-900">Security Note</p>
-            <p className="text-sm text-info-700 mt-1">
-              For your security, you will be logged out of all other sessions after changing your password.
-              You will need to sign in again on other devices.
+            <p className="text-info-900 text-sm font-medium">Security Note</p>
+            <p className="mt-1 text-sm text-info-700">
+              For your security, you will be logged out of all other sessions after changing your
+              password. You will need to sign in again on other devices.
             </p>
           </div>
         </div>

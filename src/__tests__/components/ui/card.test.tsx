@@ -78,9 +78,7 @@ describe('CardHeader', () => {
   });
 
   it('merges custom className', () => {
-    const { container } = render(
-      <CardHeader className="custom-header">Header</CardHeader>
-    );
+    const { container } = render(<CardHeader className="custom-header">Header</CardHeader>);
     expect(container.firstChild).toHaveClass('custom-header');
   });
 });
@@ -92,9 +90,7 @@ describe('CardTitle', () => {
   });
 
   it('merges custom className', () => {
-    const { container } = render(
-      <CardTitle className="custom-title">Title</CardTitle>
-    );
+    const { container } = render(<CardTitle className="custom-title">Title</CardTitle>);
     expect(container.firstChild).toHaveClass('custom-title');
   });
 });
@@ -106,9 +102,7 @@ describe('CardDescription', () => {
   });
 
   it('merges custom className', () => {
-    const { container } = render(
-      <CardDescription className="custom-desc">Desc</CardDescription>
-    );
+    const { container } = render(<CardDescription className="custom-desc">Desc</CardDescription>);
     expect(container.firstChild).toHaveClass('custom-desc');
   });
 });
@@ -120,9 +114,7 @@ describe('CardContent', () => {
   });
 
   it('merges custom className', () => {
-    const { container } = render(
-      <CardContent className="custom-content">Content</CardContent>
-    );
+    const { container } = render(<CardContent className="custom-content">Content</CardContent>);
     expect(container.firstChild).toHaveClass('custom-content');
   });
 });
@@ -134,9 +126,7 @@ describe('CardFooter', () => {
   });
 
   it('merges custom className', () => {
-    const { container } = render(
-      <CardFooter className="custom-footer">Footer</CardFooter>
-    );
+    const { container } = render(<CardFooter className="custom-footer">Footer</CardFooter>);
     expect(container.firstChild).toHaveClass('custom-footer');
   });
 });

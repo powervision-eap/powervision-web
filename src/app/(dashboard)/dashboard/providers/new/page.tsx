@@ -53,20 +53,20 @@ export default function NewProviderPage() {
   const { addToast } = useToast();
 
   const toggleSpecialty = (id: string) => {
-    setSelectedSpecialties(prev =>
-      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    setSelectedSpecialties((prev) =>
+      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
     );
   };
 
   const toggleLanguage = (id: string) => {
-    setSelectedLanguages(prev =>
-      prev.includes(id) ? prev.filter(l => l !== id) : [...prev, id]
+    setSelectedLanguages((prev) =>
+      prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id],
     );
   };
 
   const toggleSessionMode = (mode: string) => {
-    setSessionModes(prev =>
-      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
+    setSessionModes((prev) =>
+      prev.includes(mode) ? prev.filter((m) => m !== mode) : [...prev, mode],
     );
   };
 
@@ -110,7 +110,7 @@ export default function NewProviderPage() {
       />
 
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+        <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
@@ -122,10 +122,10 @@ export default function NewProviderPage() {
             <CardTitle>Personal Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Title</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">Title</label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select title</option>
                   <option value="dr">Dr.</option>
                   <option value="mr">Mr.</option>
@@ -148,7 +148,7 @@ export default function NewProviderPage() {
             <CardTitle>Professional Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="License Number"
                 placeholder="LIC-123456"
@@ -158,8 +158,10 @@ export default function NewProviderPage() {
                 onChange={(e) => setLicenseNumber(e.target.value)}
               />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">License Type <span className="text-danger-500">*</span></label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  License Type <span className="text-danger-500">*</span>
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select license type</option>
                   <option value="lcsw">LCSW - Licensed Clinical Social Worker</option>
                   <option value="lpc">LPC - Licensed Professional Counselor</option>
@@ -171,7 +173,11 @@ export default function NewProviderPage() {
               </div>
               <Input label="License State" placeholder="e.g., NY, CA, TX" />
               <Input label="License Expiration" type="date" />
-              <Input label="NPI Number" placeholder="1234567890" hint="National Provider Identifier" />
+              <Input
+                label="NPI Number"
+                placeholder="1234567890"
+                hint="National Provider Identifier"
+              />
               <Input label="Years of Experience" type="number" placeholder="e.g., 10" />
               <Input
                 label="Max Caseload"
@@ -191,18 +197,18 @@ export default function NewProviderPage() {
             <CardTitle>Specialties</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-secondary-500 mb-4">Select all areas of specialization</p>
+            <p className="mb-4 text-sm text-secondary-500">Select all areas of specialization</p>
             <div className="flex flex-wrap gap-2">
-              {specialties.map(specialty => (
+              {specialties.map((specialty) => (
                 <button
                   key={specialty.id}
                   type="button"
                   onClick={() => toggleSpecialty(specialty.id)}
                   className={cn(
-                    'px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all duration-200',
+                    'rounded-xl border-2 px-4 py-2 text-sm font-medium transition-all duration-200',
                     selectedSpecialties.includes(specialty.id)
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
-                      : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                      : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                   )}
                 >
                   {specialty.label}
@@ -218,18 +224,20 @@ export default function NewProviderPage() {
             <CardTitle>Languages</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-secondary-500 mb-4">Select all languages the provider can conduct sessions in</p>
+            <p className="mb-4 text-sm text-secondary-500">
+              Select all languages the provider can conduct sessions in
+            </p>
             <div className="flex flex-wrap gap-2">
-              {languages.map(language => (
+              {languages.map((language) => (
                 <button
                   key={language.id}
                   type="button"
                   onClick={() => toggleLanguage(language.id)}
                   className={cn(
-                    'px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all duration-200',
+                    'rounded-xl border-2 px-4 py-2 text-sm font-medium transition-all duration-200',
                     selectedLanguages.includes(language.id)
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
-                      : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                      : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                   )}
                 >
                   {language.label}
@@ -245,7 +253,7 @@ export default function NewProviderPage() {
             <CardTitle>Location & Availability</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Office Address"
                 placeholder="123 Main Street"
@@ -256,32 +264,34 @@ export default function NewProviderPage() {
               <Input label="State" placeholder="NY" />
               <Input label="ZIP Code" placeholder="10001" />
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Types Offered</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Types Offered
+                </label>
                 <div className="flex gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={sessionModes.includes('video')}
                       onChange={() => toggleSessionMode('video')}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-secondary-700">Video</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={sessionModes.includes('phone')}
                       onChange={() => toggleSessionMode('phone')}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-secondary-700">Phone</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={sessionModes.includes('face_to_face')}
                       onChange={() => toggleSessionMode('face_to_face')}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-secondary-700">In-Person</span>
                   </label>
@@ -297,11 +307,18 @@ export default function NewProviderPage() {
             <CardTitle>Rates & Billing</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Hourly Rate" type="number" placeholder="150" hint="Standard session rate in USD" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="Hourly Rate"
+                type="number"
+                placeholder="150"
+                hint="Standard session rate in USD"
+              />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Payment Terms</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Payment Terms
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select payment terms</option>
                   <option value="net15">Net 15</option>
                   <option value="net30">Net 30</option>
@@ -322,7 +339,7 @@ export default function NewProviderPage() {
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={4}
               placeholder="Brief bio or professional summary..."
             />

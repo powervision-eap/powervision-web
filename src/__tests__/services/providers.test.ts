@@ -19,7 +19,9 @@ describe('providersService', () => {
   it('list calls GET /api/v1/providers with params', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await providersService.list({ page: 1, limit: 10 });
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers', { params: { page: 1, limit: 10 } });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers', {
+      params: { page: 1, limit: 10 },
+    });
   });
 
   it('create calls POST /api/v1/providers', async () => {
@@ -38,7 +40,9 @@ describe('providersService', () => {
   it('getActive calls GET /api/v1/providers/active', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await providersService.getActive({ page: 1, limit: 10 });
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/active', { params: { page: 1, limit: 10 } });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/active', {
+      params: { page: 1, limit: 10 },
+    });
   });
 
   it('update calls PATCH /api/v1/providers/:id', async () => {

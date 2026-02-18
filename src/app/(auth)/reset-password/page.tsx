@@ -76,8 +76,8 @@ export default function ResetPasswordPage() {
       hasError
         ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
         : focusedField === fieldName
-        ? 'border-primary-500 ring-4 ring-primary-500/10'
-        : 'border-secondary-200 hover:border-secondary-300'
+          ? 'border-primary-500 ring-4 ring-primary-500/10'
+          : 'border-secondary-200 hover:border-secondary-300',
     );
 
   // Password strength checks
@@ -97,21 +97,26 @@ export default function ResetPasswordPage() {
     return (
       <div className="w-full text-center">
         {/* Success Icon */}
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 mb-6 shadow-lg shadow-primary-500/25">
-          <svg className="w-10 h-10 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+          <svg
+            className="h-10 w-10 text-ivory"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-semibold mb-2">Password Reset!</h1>
-        <p className="text-secondary-600 mb-8">
+        <h1 className="mb-2 text-2xl font-semibold">Password Reset!</h1>
+        <p className="mb-8 text-secondary-600">
           Your password has been successfully reset. You can now sign in with your new password.
         </p>
 
         <TextLink
           href="/login"
           variant="arrow"
-          className="w-full py-4 px-6 bg-primary-600 text-ivory font-semibold rounded-xl hover:bg-primary-700 hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98] justify-center hover:no-underline"
+          className="w-full justify-center rounded-xl bg-primary-600 px-6 py-4 font-semibold text-ivory hover:bg-primary-700 hover:no-underline hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]"
         >
           Sign In
         </TextLink>
@@ -122,8 +127,8 @@ export default function ResetPasswordPage() {
   return (
     <div className="w-full">
       {/* Logo & Header */}
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center justify-center mb-6">
+      <div className="mb-10 text-center">
+        <div className="mb-6 inline-flex items-center justify-center">
           <Image
             src="/images/logo.png"
             alt="PowerVision EAP"
@@ -135,24 +140,31 @@ export default function ResetPasswordPage() {
         </div>
 
         {/* Icon */}
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 mb-6 shadow-lg shadow-primary-500/25">
-          <svg className="w-8 h-8 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+          <svg className="h-8 w-8 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
+            />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-semibold mb-2">Set New Password</h1>
-        <p className="text-secondary-500">
-          Create a strong password for your account
-        </p>
+        <h1 className="mb-2 text-2xl font-semibold">Set New Password</h1>
+        <p className="text-secondary-500">Create a strong password for your account</p>
       </div>
 
       {/* Error message */}
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
-          <div className="w-5 h-5 rounded-full bg-danger-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+        <div className="border-danger-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-danger-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
+            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
             </svg>
           </div>
           <p className="text-sm text-danger-700">{error}</p>
@@ -163,9 +175,7 @@ export default function ResetPasswordPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* New Password */}
         <div>
-          <label className="block text-sm font-medium text-secondary-700 mb-2">
-            New Password
-          </label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">New Password</label>
           <div className="relative">
             <input
               type="password"
@@ -177,15 +187,24 @@ export default function ResetPasswordPage() {
               })}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                />
               </svg>
             </div>
           </div>
           {errors.password && (
-            <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
+              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
               {errors.password.message}
             </p>
@@ -194,7 +213,7 @@ export default function ResetPasswordPage() {
 
         {/* Confirm Password */}
         <div>
-          <label className="block text-sm font-medium text-secondary-700 mb-2">
+          <label className="mb-2 block text-sm font-medium text-secondary-700">
             Confirm Password
           </label>
           <div className="relative">
@@ -208,15 +227,24 @@ export default function ResetPasswordPage() {
               })}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                />
               </svg>
             </div>
           </div>
           {errors.confirmPassword && (
-            <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
+              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
               {errors.confirmPassword.message}
             </p>
@@ -224,25 +252,35 @@ export default function ResetPasswordPage() {
         </div>
 
         {/* Password requirements */}
-        <div className="p-4 bg-secondary-50 rounded-xl">
-          <p className="text-sm font-medium text-secondary-700 mb-3">Password requirements:</p>
+        <div className="rounded-xl bg-secondary-50 p-4">
+          <p className="mb-3 text-sm font-medium text-secondary-700">Password requirements:</p>
           <div className="space-y-2">
             {checks.map((check, i) => (
               <div key={i} className="flex items-center gap-2">
-                <div className={cn(
-                  'w-4 h-4 rounded-full flex items-center justify-center transition-colors',
-                  check.valid ? 'bg-primary-500' : 'bg-secondary-200'
-                )}>
+                <div
+                  className={cn(
+                    'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
+                    check.valid ? 'bg-primary-500' : 'bg-secondary-200',
+                  )}
+                >
                   {check.valid && (
-                    <svg className="w-2.5 h-2.5 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
+                    <svg
+                      className="h-2.5 w-2.5 text-ivory"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      strokeWidth={3}
+                    >
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   )}
                 </div>
-                <span className={cn(
-                  'text-sm transition-colors',
-                  check.valid ? 'text-primary-700' : 'text-secondary-500'
-                )}>
+                <span
+                  className={cn(
+                    'text-sm transition-colors',
+                    check.valid ? 'text-primary-700' : 'text-secondary-500',
+                  )}
+                >
                   {check.label}
                 </span>
               </div>
@@ -250,20 +288,19 @@ export default function ResetPasswordPage() {
           </div>
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          fullWidth
-          isLoading={isLoading}
-          loadingText="Resetting..."
-        >
+        <Button type="submit" size="lg" fullWidth isLoading={isLoading} loadingText="Resetting...">
           Reset Password
         </Button>
 
         <Button variant="ghost" size="lg" fullWidth asChild>
           <Link href="/login" className="inline-flex items-center justify-center">
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
             </svg>
             Back to Sign In
           </Link>

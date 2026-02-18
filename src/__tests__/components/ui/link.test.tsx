@@ -23,7 +23,7 @@ describe('TextLink', () => {
     render(
       <TextLink href="/test" className="extra-class">
         Link
-      </TextLink>
+      </TextLink>,
     );
     const link = screen.getByRole('link');
     expect(link).toHaveClass('extra-class');
@@ -34,7 +34,7 @@ describe('TextLink', () => {
       render(
         <TextLink href="/test" variant="primary">
           Primary
-        </TextLink>
+        </TextLink>,
       );
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -43,7 +43,7 @@ describe('TextLink', () => {
       render(
         <TextLink href="/test" variant="secondary">
           Secondary
-        </TextLink>
+        </TextLink>,
       );
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -52,7 +52,7 @@ describe('TextLink', () => {
       render(
         <TextLink href="/test" variant="muted">
           Muted
-        </TextLink>
+        </TextLink>,
       );
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -61,7 +61,7 @@ describe('TextLink', () => {
       const { container } = render(
         <TextLink href="/test" variant="arrow">
           View all
-        </TextLink>
+        </TextLink>,
       );
       expect(container.innerHTML).toMatch(/→|arrow|ArrowRight/);
     });
@@ -75,7 +75,7 @@ describe('TextLink', () => {
         render(
           <TextLink href="/test" size={size}>
             Link
-          </TextLink>
+          </TextLink>,
         );
         expect(screen.getByRole('link')).toBeInTheDocument();
       });
@@ -87,7 +87,7 @@ describe('TextLink', () => {
       const { container } = render(
         <TextLink href="/test" variant="arrow">
           Next
-        </TextLink>
+        </TextLink>,
       );
       expect(container.innerHTML).toMatch(/→|right|ArrowRight/i);
     });
@@ -96,7 +96,7 @@ describe('TextLink', () => {
       const { container } = render(
         <TextLink href="/test" variant="arrow" direction="left">
           Back
-        </TextLink>
+        </TextLink>,
       );
       expect(container.innerHTML).toMatch(/←|left|ArrowLeft/i);
     });
@@ -120,7 +120,7 @@ describe('CardLink', () => {
     render(
       <CardLink href="/test" className="custom-card">
         Card
-      </CardLink>
+      </CardLink>,
     );
     const link = screen.getByRole('link');
     expect(link).toHaveClass('custom-card');
@@ -131,7 +131,7 @@ describe('CardLink', () => {
       render(
         <CardLink href="/test" variant="default">
           Default Card
-        </CardLink>
+        </CardLink>,
       );
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -140,7 +140,7 @@ describe('CardLink', () => {
       render(
         <CardLink href="/test" variant="outline">
           Outline Card
-        </CardLink>
+        </CardLink>,
       );
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -154,7 +154,7 @@ describe('CardLink', () => {
         render(
           <CardLink href="/test" padding={padding}>
             Card
-          </CardLink>
+          </CardLink>,
         );
         expect(screen.getByRole('link')).toBeInTheDocument();
       });

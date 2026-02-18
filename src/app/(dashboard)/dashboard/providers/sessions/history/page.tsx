@@ -14,7 +14,10 @@ import {
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 
-const statusConfig: Record<string, { label: string; variant: 'success' | 'danger' | 'secondary' | 'warning' | 'info' }> = {
+const statusConfig: Record<
+  string,
+  { label: string; variant: 'success' | 'danger' | 'secondary' | 'warning' | 'info' }
+> = {
   completed: { label: 'Completed', variant: 'success' },
   no_show: { label: 'No Show', variant: 'danger' },
   cancelled: { label: 'Cancelled', variant: 'secondary' },
@@ -53,22 +56,23 @@ export default function SessionHistoryPage() {
     fetchSessions();
   }, [page]);
 
-  const completedCount = sessions.filter(s => s.status === 'completed').length;
-  const noShowCount = sessions.filter(s => s.status === 'no_show').length;
-  const totalHours = sessions
-    .filter(s => s.status === 'completed' && s.duration)
-    .reduce((acc, s) => acc + (s.duration ?? 0), 0) / 60;
+  const completedCount = sessions.filter((s) => s.status === 'completed').length;
+  const noShowCount = sessions.filter((s) => s.status === 'no_show').length;
+  const totalHours =
+    sessions
+      .filter((s) => s.status === 'completed' && s.duration)
+      .reduce((acc, s) => acc + (s.duration ?? 0), 0) / 60;
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -76,8 +80,10 @@ export default function SessionHistoryPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -94,8 +100,13 @@ export default function SessionHistoryPage() {
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
               </svg>
               Export
             </Button>
@@ -107,7 +118,7 @@ export default function SessionHistoryPage() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Sessions</p>
           <p className="text-2xl font-bold text-secondary-900">{meta?.total ?? sessions.length}</p>
@@ -131,11 +142,13 @@ export default function SessionHistoryPage() {
         <CardContent>
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Date Range</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Date Range
+              </label>
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               >
                 <option value="week">This Week</option>
                 <option value="month">This Month</option>
@@ -144,8 +157,8 @@ export default function SessionHistoryPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Status</label>
-              <select className="px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Status</label>
+              <select className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                 <option value="">All Statuses</option>
                 <option value="completed">Completed</option>
                 <option value="no_show">No Show</option>
@@ -153,8 +166,10 @@ export default function SessionHistoryPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
-              <select className="px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Session Type
+              </label>
+              <select className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                 <option value="">All Types</option>
                 <option value="video">Video</option>
                 <option value="phone">Phone</option>
@@ -174,47 +189,77 @@ export default function SessionHistoryPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b-2 border-secondary-100">
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Date/Time</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Session #</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Case</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Type</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Mode</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Status</th>
-                <th className="text-left px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Duration</th>
-                <th className="text-right px-6 py-3 text-xs font-medium text-secondary-500 uppercase">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Date/Time
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Session #
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Case
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Type
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Mode
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Status
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Duration
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium uppercase text-secondary-500">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {sessions.length > 0 ? sessions.map(session => {
-                const status = statusConfig[session.status] ?? statusConfig.scheduled;
-                return (
-                  <tr key={session.id} className="hover:bg-secondary-50/50 transition-all duration-200">
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-secondary-900">
-                        {session.scheduledDate ? new Date(session.scheduledDate).toLocaleDateString() : 'Not scheduled'}
-                      </p>
-                      <p className="text-sm text-secondary-500">{session.scheduledTime ?? '-'}</p>
-                    </td>
-                    <td className="px-6 py-4 text-secondary-900">#{session.sessionNumber}</td>
-                    <td className="px-6 py-4">
-                      <TextLink href={`/dashboard/providers/cases/${session.caseId}`} className="font-mono text-sm">
-                        {session.caseId}
-                      </TextLink>
-                    </td>
-                    <td className="px-6 py-4 text-secondary-600">{session.type}</td>
-                    <td className="px-6 py-4 text-secondary-600">{modeLabels[session.mode] ?? session.mode}</td>
-                    <td className="px-6 py-4">
-                      <Badge variant={status?.variant}>{status?.label}</Badge>
-                    </td>
-                    <td className="px-6 py-4 text-secondary-600">
-                      {session.duration ? `${session.duration} min` : '-'}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <Button variant="ghost" size="sm">View</Button>
-                    </td>
-                  </tr>
-                );
-              }) : (
+              {sessions.length > 0 ? (
+                sessions.map((session) => {
+                  const status = statusConfig[session.status] ?? statusConfig.scheduled;
+                  return (
+                    <tr
+                      key={session.id}
+                      className="transition-all duration-200 hover:bg-secondary-50/50"
+                    >
+                      <td className="px-6 py-4">
+                        <p className="font-medium text-secondary-900">
+                          {session.scheduledDate
+                            ? new Date(session.scheduledDate).toLocaleDateString()
+                            : 'Not scheduled'}
+                        </p>
+                        <p className="text-sm text-secondary-500">{session.scheduledTime ?? '-'}</p>
+                      </td>
+                      <td className="px-6 py-4 text-secondary-900">#{session.sessionNumber}</td>
+                      <td className="px-6 py-4">
+                        <TextLink
+                          href={`/dashboard/providers/cases/${session.caseId}`}
+                          className="font-mono text-sm"
+                        >
+                          {session.caseId}
+                        </TextLink>
+                      </td>
+                      <td className="px-6 py-4 text-secondary-600">{session.type}</td>
+                      <td className="px-6 py-4 text-secondary-600">
+                        {modeLabels[session.mode] ?? session.mode}
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge variant={status?.variant}>{status?.label}</Badge>
+                      </td>
+                      <td className="px-6 py-4 text-secondary-600">
+                        {session.duration ? `${session.duration} min` : '-'}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Button variant="ghost" size="sm">
+                          View
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
                 <tr>
                   <td colSpan={8} className="px-6 py-8 text-center text-secondary-500">
                     No sessions found
@@ -233,10 +278,20 @@ export default function SessionHistoryPage() {
             Showing {sessions.length} of {meta.total} sessions
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasPrev}
+              onClick={() => setPage((p) => p - 1)}
+            >
               Previous
             </Button>
-            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasNext}
+              onClick={() => setPage((p) => p + 1)}
+            >
               Next
             </Button>
           </div>

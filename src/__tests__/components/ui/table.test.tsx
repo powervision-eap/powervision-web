@@ -27,7 +27,7 @@ describe('Table', () => {
             <TableCell>john@example.com</TableCell>
           </TableRow>
         </TableBody>
-      </Table>
+      </Table>,
     );
 
     expect(screen.getByRole('table')).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('Table', () => {
             <TableCell>Cell</TableCell>
           </TableRow>
         </TableBody>
-      </Table>
+      </Table>,
     );
     expect(container.querySelector('table')).toHaveClass('my-table');
   });
@@ -60,7 +60,7 @@ describe('TableHeader', () => {
             <TableHead>Header</TableHead>
           </TableRow>
         </TableHeader>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Header')).toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe('TableBody', () => {
             <TableCell>Cell</TableCell>
           </TableRow>
         </TableBody>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Cell')).toBeInTheDocument();
   });
@@ -90,7 +90,7 @@ describe('TableRow', () => {
             <TableCell>Row content</TableCell>
           </TableRow>
         </tbody>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Row content')).toBeInTheDocument();
   });
@@ -103,7 +103,7 @@ describe('TableRow', () => {
             <TableCell>Clickable row</TableCell>
           </TableRow>
         </tbody>
-      </table>
+      </table>,
     );
     const row = screen.getByText('Clickable row').closest('tr');
     expect(row?.className).toMatch(/cursor-pointer|hover/);
@@ -117,7 +117,7 @@ describe('TableRow', () => {
             <TableCell>Selected row</TableCell>
           </TableRow>
         </tbody>
-      </table>
+      </table>,
     );
     const row = screen.getByText('Selected row').closest('tr');
     expect(row?.className).toMatch(/primary|selected|bg-/);
@@ -132,7 +132,7 @@ describe('TableRow', () => {
             <TableCell>Click me</TableCell>
           </TableRow>
         </tbody>
-      </table>
+      </table>,
     );
     await userEvent.click(screen.getByText('Click me').closest('tr')!);
     expect(handleClick).toHaveBeenCalledTimes(1);
@@ -148,7 +148,7 @@ describe('TableHead', () => {
             <TableHead>Column</TableHead>
           </tr>
         </thead>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Column')).toBeInTheDocument();
     expect(screen.getByText('Column').tagName.toLowerCase()).toBe('th');
@@ -164,7 +164,7 @@ describe('TableCell', () => {
             <TableCell>Data</TableCell>
           </tr>
         </tbody>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Data')).toBeInTheDocument();
     expect(screen.getByText('Data').tagName.toLowerCase()).toBe('td');
@@ -178,7 +178,7 @@ describe('TableEmpty', () => {
         <tbody>
           <TableEmpty message="No records found" />
         </tbody>
-      </table>
+      </table>,
     );
     expect(screen.getByText('No records found')).toBeInTheDocument();
   });
@@ -189,7 +189,7 @@ describe('TableEmpty', () => {
         <tbody>
           <TableEmpty />
         </tbody>
-      </table>
+      </table>,
     );
     const cell = document.querySelector('td');
     expect(cell).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('TableEmpty', () => {
         <tbody>
           <TableEmpty message="Empty" />
         </tbody>
-      </table>
+      </table>,
     );
     const cell = screen.getByText('Empty').closest('td');
     expect(cell).toHaveAttribute('colSpan', '100');
@@ -217,7 +217,7 @@ describe('TableFooter', () => {
             <TableCell>Footer content</TableCell>
           </TableRow>
         </TableFooter>
-      </table>
+      </table>,
     );
     expect(screen.getByText('Footer content')).toBeInTheDocument();
   });

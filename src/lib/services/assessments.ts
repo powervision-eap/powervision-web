@@ -41,14 +41,17 @@ export interface AssessmentConfig {
 }
 
 export const assessmentsService = {
-  getTemplates: () =>
-    api.get<{ data: AssessmentTemplate[] }>('/api/v1/assessments/templates'),
+  getTemplates: () => api.get<{ data: AssessmentTemplate[] }>('/api/v1/assessments/templates'),
 
   getTemplate: (id: string) =>
     api.get<{ data: AssessmentTemplate }>(`/api/v1/assessments/templates/${id}`),
 
-  submit: (data: { templateId: string; employeeId: string; caseId?: string; answers: { questionId: string; answer: string | number }[] }) =>
-    api.post<{ data: AssessmentResult }>('/api/v1/assessments/submit', data),
+  submit: (data: {
+    templateId: string;
+    employeeId: string;
+    caseId?: string;
+    answers: { questionId: string; answer: string | number }[];
+  }) => api.post<{ data: AssessmentResult }>('/api/v1/assessments/submit', data),
 
   getResultsByEmployee: (employeeId: string) =>
     api.get<{ data: AssessmentResult[] }>(`/api/v1/assessments/results/${employeeId}`),

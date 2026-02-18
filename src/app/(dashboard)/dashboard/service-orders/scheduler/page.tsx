@@ -22,8 +22,18 @@ const serviceOrder = {
 };
 
 const availableTrainers = [
-  { id: 'trainer-1', name: 'Dr. Sarah Smith', specialty: 'Stress Management', availability: 'available' },
-  { id: 'trainer-2', name: 'Mike Johnson', specialty: 'Leadership Wellness', availability: 'available' },
+  {
+    id: 'trainer-1',
+    name: 'Dr. Sarah Smith',
+    specialty: 'Stress Management',
+    availability: 'available',
+  },
+  {
+    id: 'trainer-2',
+    name: 'Mike Johnson',
+    specialty: 'Leadership Wellness',
+    availability: 'available',
+  },
   { id: 'trainer-3', name: 'Emily Williams', specialty: 'Work-Life Balance', availability: 'busy' },
 ];
 
@@ -49,7 +59,7 @@ export default function ServiceOrderSchedulerPage() {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitting(false);
   };
 
@@ -74,7 +84,7 @@ export default function ServiceOrderSchedulerPage() {
                 <span className="font-mono font-medium text-secondary-900">{serviceOrder.id}</span>
                 <Badge variant="info">{serviceOrder.service}</Badge>
               </div>
-              <p className="text-sm text-secondary-500 mt-1">{serviceOrder.account}</p>
+              <p className="mt-1 text-sm text-secondary-500">{serviceOrder.account}</p>
             </div>
             <div className="text-right">
               <p className="text-sm text-secondary-500">Sessions Required</p>
@@ -84,7 +94,7 @@ export default function ServiceOrderSchedulerPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Trainer Selection */}
         <Card>
           <CardHeader>
@@ -92,17 +102,17 @@ export default function ServiceOrderSchedulerPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {availableTrainers.map(trainer => (
+              {availableTrainers.map((trainer) => (
                 <button
                   key={trainer.id}
                   onClick={() => setSelectedTrainer(trainer.id)}
                   disabled={trainer.availability === 'busy'}
                   className={cn(
                     'w-full p-4 text-left transition-all duration-200',
-                    trainer.availability === 'busy' && 'opacity-50 cursor-not-allowed',
+                    trainer.availability === 'busy' && 'cursor-not-allowed opacity-50',
                     selectedTrainer === trainer.id
-                      ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                      : 'hover:bg-secondary-50'
+                      ? 'border-l-4 border-l-primary-500 bg-primary-50'
+                      : 'hover:bg-secondary-50',
                   )}
                 >
                   <p className="font-medium text-secondary-900">{trainer.name}</p>
@@ -127,27 +137,27 @@ export default function ServiceOrderSchedulerPage() {
           </CardHeader>
           <CardContent>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Date</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Date</label>
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Time</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Time</label>
               <div className="grid grid-cols-2 gap-2">
-                {timeSlots.map(time => (
+                {timeSlots.map((time) => (
                   <button
                     key={time}
                     type="button"
                     onClick={() => setSelectedTime(time)}
                     className={cn(
-                      'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
+                      'rounded-xl border-2 px-3 py-2 text-sm transition-all duration-200',
                       selectedTime === time
                         ? 'border-primary-500 bg-primary-50 text-primary-700'
-                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                     )}
                   >
                     {time}
@@ -158,7 +168,7 @@ export default function ServiceOrderSchedulerPage() {
             <Button
               onClick={addSession}
               disabled={!selectedDate || !selectedTime || sessions.length >= serviceOrder.quantity}
-              className="w-full mt-4"
+              className="mt-4 w-full"
               variant="outline"
             >
               Add Session
@@ -169,21 +179,25 @@ export default function ServiceOrderSchedulerPage() {
         {/* Scheduled Sessions */}
         <Card>
           <CardHeader>
-            <CardTitle>3. Scheduled Sessions ({sessions.length}/{serviceOrder.quantity})</CardTitle>
+            <CardTitle>
+              3. Scheduled Sessions ({sessions.length}/{serviceOrder.quantity})
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {sessions.length === 0 ? (
-              <p className="text-secondary-500 text-center py-4">No sessions scheduled yet</p>
+              <p className="py-4 text-center text-secondary-500">No sessions scheduled yet</p>
             ) : (
               <div className="space-y-2">
                 {sessions.map((session, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-3 bg-secondary-50 rounded-xl"
+                    className="flex items-center justify-between rounded-xl bg-secondary-50 p-3"
                   >
                     <div>
                       <p className="font-medium text-secondary-900">Session {index + 1}</p>
-                      <p className="text-sm text-secondary-500">{session.date} at {session.time}</p>
+                      <p className="text-sm text-secondary-500">
+                        {session.date} at {session.time}
+                      </p>
                     </div>
                     <Button
                       variant="ghost"
@@ -191,8 +205,18 @@ export default function ServiceOrderSchedulerPage() {
                       onClick={() => removeSession(index)}
                       className="text-danger-500"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
                       </svg>
                     </Button>
                   </div>
@@ -200,8 +224,8 @@ export default function ServiceOrderSchedulerPage() {
               </div>
             )}
             {sessions.length === serviceOrder.quantity && (
-              <div className="mt-4 p-3 bg-success-50 rounded-xl">
-                <p className="text-sm text-success-700 font-medium">All sessions scheduled!</p>
+              <div className="mt-4 rounded-xl bg-success-50 p-3">
+                <p className="text-sm font-medium text-success-700">All sessions scheduled!</p>
               </div>
             )}
           </CardContent>
@@ -217,7 +241,7 @@ export default function ServiceOrderSchedulerPage() {
             </p>
             <p className="text-sm text-secondary-500">
               {selectedTrainer
-                ? `Trainer: ${availableTrainers.find(t => t.id === selectedTrainer)?.name}`
+                ? `Trainer: ${availableTrainers.find((t) => t.id === selectedTrainer)?.name}`
                 : 'No trainer selected'}
             </p>
           </div>

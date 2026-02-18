@@ -15,10 +15,7 @@ export async function POST(request: NextRequest) {
     const authToken = request.cookies.get('auth-token')?.value;
 
     if (!authToken) {
-      return NextResponse.json(
-        { message: 'Not authenticated' },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
     }
 
     const body = (await request.json()) as Record<string, unknown>;
@@ -38,9 +35,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
     console.error('Password change proxy error:', error);
-    return NextResponse.json(
-      { message: 'Password change service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'Password change service unavailable' }, { status: 503 });
   }
 }

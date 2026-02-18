@@ -16,7 +16,7 @@ describe('SimpleTooltip', () => {
         <SimpleTooltip content="Tooltip text">
           <button>Hover me</button>
         </SimpleTooltip>
-      </TooltipProvider>
+      </TooltipProvider>,
     );
     expect(screen.getByText('Hover me')).toBeInTheDocument();
   });
@@ -27,7 +27,7 @@ describe('SimpleTooltip', () => {
         <SimpleTooltip content="Top tooltip" side="top">
           <button>Top</button>
         </SimpleTooltip>
-      </TooltipProvider>
+      </TooltipProvider>,
     );
     expect(screen.getByText('Top')).toBeInTheDocument();
   });
@@ -38,7 +38,7 @@ describe('SimpleTooltip', () => {
         <SimpleTooltip content="Delayed" delayDuration={500}>
           <button>Delayed trigger</button>
         </SimpleTooltip>
-      </TooltipProvider>
+      </TooltipProvider>,
     );
     expect(screen.getByText('Delayed trigger')).toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('TooltipProvider', () => {
     render(
       <TooltipProvider>
         <div data-testid="provider-child">Child</div>
-      </TooltipProvider>
+      </TooltipProvider>,
     );
     expect(screen.getByTestId('provider-child')).toBeInTheDocument();
   });

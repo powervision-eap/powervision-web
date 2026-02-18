@@ -71,23 +71,25 @@ const statusConfig = {
 export default function ServiceOrdersPage() {
   const [filter, setFilter] = useState('all');
 
-  const filteredOrders = filter === 'all'
-    ? serviceOrders
-    : serviceOrders.filter(o => o.status === filter);
+  const filteredOrders =
+    filter === 'all' ? serviceOrders : serviceOrders.filter((o) => o.status === filter);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Service Orders"
         description="Manage special service requests from accounts"
-        breadcrumbs={[
-          { label: 'Service Orders' },
-        ]}
+        breadcrumbs={[{ label: 'Service Orders' }]}
         actions={
           <Button size="sm" asChild>
             <Link href="/dashboard/service-orders/create">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
               New Service Order
             </Link>
@@ -96,32 +98,38 @@ export default function ServiceOrdersPage() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Orders</p>
           <p className="text-2xl font-bold text-secondary-900">{serviceOrders.length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Pending</p>
-          <p className="text-2xl font-bold text-warning-600">{serviceOrders.filter(o => o.status === 'pending').length}</p>
+          <p className="text-2xl font-bold text-warning-600">
+            {serviceOrders.filter((o) => o.status === 'pending').length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">In Progress</p>
-          <p className="text-2xl font-bold text-info-600">{serviceOrders.filter(o => ['processing', 'scheduled'].includes(o.status)).length}</p>
+          <p className="text-2xl font-bold text-info-600">
+            {serviceOrders.filter((o) => ['processing', 'scheduled'].includes(o.status)).length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Completed</p>
-          <p className="text-2xl font-bold text-success-600">{serviceOrders.filter(o => o.status === 'completed').length}</p>
+          <p className="text-2xl font-bold text-success-600">
+            {serviceOrders.filter((o) => o.status === 'completed').length}
+          </p>
         </Card>
       </div>
 
       {/* Filters */}
       <div className="flex gap-2">
-        {['all', 'pending', 'processing', 'scheduled', 'completed'].map(f => (
+        {['all', 'pending', 'processing', 'scheduled', 'completed'].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+            className={`rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
               filter === f
                 ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -139,47 +147,58 @@ export default function ServiceOrdersPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {filteredOrders.map(order => {
+            {filteredOrders.map((order) => {
               const status = statusConfig[order.status as keyof typeof statusConfig];
               return (
-                <div key={order.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+                <div
+                  key={order.id}
+                  className="p-6 transition-all duration-200 hover:bg-secondary-50/50"
+                >
                   <div className="flex items-start justify-between">
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="mb-1 flex items-center gap-2">
                         <span className="font-mono font-medium text-secondary-900">{order.id}</span>
                         <Badge variant={status.variant}>{status.label}</Badge>
                       </div>
                       <p className="font-medium text-secondary-900">{order.service}</p>
                       <p className="text-sm text-secondary-500">{order.account}</p>
-                      <p className="text-sm text-secondary-600 mt-2">{order.notes}</p>
+                      <p className="mt-2 text-sm text-secondary-600">{order.notes}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-secondary-500">Quantity: {order.quantity}</p>
                       {order.scheduledDate && (
-                        <p className="text-sm text-primary-600 font-medium mt-1">
+                        <p className="mt-1 text-sm font-medium text-primary-600">
                           Scheduled: {order.scheduledDate}
                         </p>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-secondary-100">
+                  <div className="mt-4 flex items-center justify-between border-t border-secondary-100 pt-4">
                     <div className="text-sm text-secondary-500">
-                      <span>Requested: {order.requestedAt} by {order.requestedBy}</span>
+                      <span>
+                        Requested: {order.requestedAt} by {order.requestedBy}
+                      </span>
                     </div>
                     <div className="flex gap-2">
                       {order.status === 'pending' && (
                         <>
                           <Button variant="outline" size="sm" asChild>
-                            <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>Process</Link>
+                            <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>
+                              Process
+                            </Link>
                           </Button>
                           <Button size="sm" asChild>
-                            <Link href={`/dashboard/service-orders/scheduler?id=${order.id}`}>Schedule</Link>
+                            <Link href={`/dashboard/service-orders/scheduler?id=${order.id}`}>
+                              Schedule
+                            </Link>
                           </Button>
                         </>
                       )}
                       {order.status !== 'pending' && (
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>View Details</Link>
+                          <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>
+                            View Details
+                          </Link>
                         </Button>
                       )}
                     </div>

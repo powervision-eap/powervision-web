@@ -35,8 +35,7 @@ export const casesService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Case>>('/api/v1/cases', { params }),
 
-  create: (data: Partial<Case>) =>
-    api.post<{ data: Case }>('/api/v1/cases', data),
+  create: (data: Partial<Case>) => api.post<{ data: Case }>('/api/v1/cases', data),
 
   getByAccount: (accountId: string, params?: PaginationParams) =>
     api.get<PaginatedResponse<Case>>(`/api/v1/cases/account/${accountId}`, { params }),
@@ -44,17 +43,14 @@ export const casesService = {
   getByEmployee: (employeeId: string, params?: PaginationParams) =>
     api.get<PaginatedResponse<Case>>(`/api/v1/cases/employee/${employeeId}`, { params }),
 
-  getById: (id: string) =>
-    api.get<{ data: Case }>(`/api/v1/cases/${id}`),
+  getById: (id: string) => api.get<{ data: Case }>(`/api/v1/cases/${id}`),
 
   update: (id: string, data: Partial<Case>) =>
     api.patch<{ data: Case }>(`/api/v1/cases/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/cases/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/cases/${id}`),
 
-  getNotes: (caseId: string) =>
-    api.get<{ data: CaseNote[] }>(`/api/v1/cases/${caseId}/notes`),
+  getNotes: (caseId: string) => api.get<{ data: CaseNote[] }>(`/api/v1/cases/${caseId}/notes`),
 
   createNote: (caseId: string, data: Partial<CaseNote>) =>
     api.post<{ data: CaseNote }>(`/api/v1/cases/${caseId}/notes`, data),

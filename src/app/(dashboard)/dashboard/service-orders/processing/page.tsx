@@ -23,7 +23,8 @@ const serviceOrder = {
   requestedBy: 'Jane Smith (HR)',
   preferredDate: 'Feb 15, 2024',
   priority: 'normal',
-  notes: 'Quarterly manager wellness training for department heads. Topics should include stress management, work-life balance, and recognizing signs of employee burnout.',
+  notes:
+    'Quarterly manager wellness training for department heads. Topics should include stress management, work-life balance, and recognizing signs of employee burnout.',
   contact: {
     name: 'Jane Smith',
     email: 'jane.smith@acme.com',
@@ -37,12 +38,12 @@ export default function ProcessServiceOrderPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitting(false);
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Process Service Order"
         description={`Processing ${serviceOrder.id}`}
@@ -58,13 +59,13 @@ export default function ProcessServiceOrderPage() {
         <CardContent>
           <div className="flex items-start justify-between">
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="mb-2 flex items-center gap-2">
                 <span className="font-mono font-medium text-secondary-900">{serviceOrder.id}</span>
                 <Badge variant="warning">Pending</Badge>
               </div>
               <p className="font-medium text-secondary-900">{serviceOrder.service}</p>
               <p className="text-sm text-secondary-500">{serviceOrder.account}</p>
-              <p className="text-sm text-secondary-600 mt-2">{serviceOrder.notes}</p>
+              <p className="mt-2 text-sm text-secondary-600">{serviceOrder.notes}</p>
             </div>
             <div className="text-right text-sm">
               <p className="text-secondary-500">Quantity: {serviceOrder.quantity} sessions</p>
@@ -82,10 +83,12 @@ export default function ProcessServiceOrderPage() {
             <CardTitle>Assignment</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Assign To</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Assign To
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select staff member</option>
                   <option value="sarah">Dr. Sarah Smith - Training Specialist</option>
                   <option value="mike">Mike Johnson - Training Coordinator</option>
@@ -93,8 +96,10 @@ export default function ProcessServiceOrderPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Department</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Department
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="training">Training & Development</option>
                   <option value="clinical">Clinical Services</option>
                   <option value="operations">Operations</option>
@@ -110,12 +115,14 @@ export default function ProcessServiceOrderPage() {
             <CardTitle>Scheduling</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="Scheduled Date" type="date" />
               <Input label="Scheduled Time" type="time" />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Location Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Location Type
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="virtual">Virtual / Online</option>
                   <option value="onsite">Onsite at Client</option>
                   <option value="office">Our Office</option>
@@ -132,18 +139,22 @@ export default function ProcessServiceOrderPage() {
             <CardTitle>Cost Estimation</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Input label="Rate per Session ($)" type="number" defaultValue="500" />
               <Input label="Sessions" type="number" value={serviceOrder.quantity} readOnly />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Total Estimated</label>
-                <p className="text-2xl font-bold text-secondary-900 mt-1">$2,000.00</p>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Total Estimated
+                </label>
+                <p className="mt-1 text-2xl font-bold text-secondary-900">$2,000.00</p>
               </div>
             </div>
             <div className="mt-4">
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="w-4 h-4 text-primary-600 rounded" />
-                <span className="text-sm text-secondary-700">Included in contract (no additional charge)</span>
+                <input type="checkbox" className="h-4 w-4 rounded text-primary-600" />
+                <span className="text-sm text-secondary-700">
+                  Included in contract (no additional charge)
+                </span>
               </label>
             </div>
           </CardContent>
@@ -156,7 +167,7 @@ export default function ProcessServiceOrderPage() {
           </CardHeader>
           <CardContent>
             <textarea
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={3}
               placeholder="Add any notes about this service order..."
             />
@@ -165,7 +176,10 @@ export default function ProcessServiceOrderPage() {
 
         {/* Actions */}
         <div className="flex justify-between">
-          <Button variant="outline" className="text-danger-600 border-danger-200 hover:bg-danger-50">
+          <Button
+            variant="outline"
+            className="border-danger-200 text-danger-600 hover:bg-danger-50"
+          >
             Reject Order
           </Button>
           <div className="flex gap-3">

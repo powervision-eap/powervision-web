@@ -25,23 +25,42 @@ interface ActiveSession {
 }
 
 function getDeviceIcon(device: string) {
-  if (device.toLowerCase().includes('iphone') || device.toLowerCase().includes('android') || device.toLowerCase().includes('mobile')) {
+  if (
+    device.toLowerCase().includes('iphone') ||
+    device.toLowerCase().includes('android') ||
+    device.toLowerCase().includes('mobile')
+  ) {
     return (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+        />
       </svg>
     );
   }
   if (device.toLowerCase().includes('ipad') || device.toLowerCase().includes('tablet')) {
     return (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        />
       </svg>
     );
   }
   return (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+      />
     </svg>
   );
 }
@@ -70,8 +89,12 @@ export default function ActiveSessionsPage() {
   const handleSignOut = async (sessionId: string) => {
     try {
       await api.delete(`/api/v1/auth/sessions/${sessionId}`);
-      setSessions(prev => prev.filter(s => s.id !== sessionId));
-      addToast({ type: 'success', title: 'Session ended', message: 'The device has been signed out.' });
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      addToast({
+        type: 'success',
+        title: 'Session ended',
+        message: 'The device has been signed out.',
+      });
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to sign out', message: getErrorMessage(err) });
     }
@@ -80,8 +103,12 @@ export default function ActiveSessionsPage() {
   const handleSignOutAll = async () => {
     try {
       await api.delete('/api/v1/auth/sessions');
-      setSessions(prev => prev.filter(s => s.isCurrent));
-      addToast({ type: 'success', title: 'All devices signed out', message: 'All other sessions have been terminated.' });
+      setSessions((prev) => prev.filter((s) => s.isCurrent));
+      addToast({
+        type: 'success',
+        title: 'All devices signed out',
+        message: 'All other sessions have been terminated.',
+      });
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to sign out all', message: getErrorMessage(err) });
     }
@@ -90,8 +117,8 @@ export default function ActiveSessionsPage() {
   if (isLoading) {
     return (
       <div className="max-w-3xl space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -99,8 +126,10 @@ export default function ActiveSessionsPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -116,7 +145,9 @@ export default function ActiveSessionsPage() {
           { label: 'Sessions' },
         ]}
         actions={
-          <Button variant="danger" size="sm" onClick={handleSignOutAll}>Sign Out All Devices</Button>
+          <Button variant="danger" size="sm" onClick={handleSignOutAll}>
+            Sign Out All Devices
+          </Button>
         }
       />
 
@@ -130,22 +161,28 @@ export default function ActiveSessionsPage() {
               <div
                 key={session.id}
                 className={cn(
-                  'px-6 py-4 flex items-center justify-between',
-                  session.isCurrent && 'bg-primary-50/30'
+                  'flex items-center justify-between px-6 py-4',
+                  session.isCurrent && 'bg-primary-50/30',
                 )}
               >
                 <div className="flex items-center gap-4">
-                  <div className={cn(
-                    'w-10 h-10 rounded-xl flex items-center justify-center',
-                    session.isCurrent ? 'bg-primary-100 text-primary-600' : 'bg-secondary-100 text-secondary-500'
-                  )}>
+                  <div
+                    className={cn(
+                      'flex h-10 w-10 items-center justify-center rounded-xl',
+                      session.isCurrent
+                        ? 'bg-primary-100 text-primary-600'
+                        : 'bg-secondary-100 text-secondary-500',
+                    )}
+                  >
                     {getDeviceIcon(session.device)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-secondary-900">{session.device}</p>
                       {session.isCurrent && (
-                        <Badge variant="success" size="sm">Current</Badge>
+                        <Badge variant="success" size="sm">
+                          Current
+                        </Badge>
                       )}
                     </div>
                     <p className="text-sm text-secondary-500">
@@ -157,7 +194,9 @@ export default function ActiveSessionsPage() {
                   </div>
                 </div>
                 {!session.isCurrent && (
-                  <Button variant="outline" size="sm" onClick={() => handleSignOut(session.id)}>Sign Out</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleSignOut(session.id)}>
+                    Sign Out
+                  </Button>
                 )}
               </div>
             ))}
@@ -166,15 +205,26 @@ export default function ActiveSessionsPage() {
       </Card>
 
       {/* Security Tip */}
-      <div className="mt-6 p-4 bg-warning-50 border-2 border-warning-200 rounded-xl">
+      <div className="border-warning-200 mt-6 rounded-xl border-2 bg-warning-50 p-4">
         <div className="flex gap-3">
-          <svg className="w-5 h-5 text-warning-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          <svg
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
           </svg>
           <div>
-            <p className="text-sm font-medium text-warning-900">Don&apos;t recognize a device?</p>
-            <p className="text-sm text-warning-700 mt-1">
-              If you see a device you don&apos;t recognize, sign it out immediately and change your password.
+            <p className="text-warning-900 text-sm font-medium">Don&apos;t recognize a device?</p>
+            <p className="mt-1 text-sm text-warning-700">
+              If you see a device you don&apos;t recognize, sign it out immediately and change your
+              password.
             </p>
           </div>
         </div>

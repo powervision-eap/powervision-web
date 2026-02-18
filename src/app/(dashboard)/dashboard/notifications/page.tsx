@@ -93,22 +93,21 @@ export default function NotificationsPage() {
   const [filter, setFilter] = useState('all');
   const [notificationList, setNotificationList] = useState(notifications);
 
-  const unreadCount = notificationList.filter(n => !n.read).length;
+  const unreadCount = notificationList.filter((n) => !n.read).length;
 
-  const filteredNotifications = filter === 'all'
-    ? notificationList
-    : filter === 'unread'
-    ? notificationList.filter(n => !n.read)
-    : notificationList.filter(n => n.type === filter);
+  const filteredNotifications =
+    filter === 'all'
+      ? notificationList
+      : filter === 'unread'
+        ? notificationList.filter((n) => !n.read)
+        : notificationList.filter((n) => n.type === filter);
 
   const markAsRead = (id: string) => {
-    setNotificationList(notificationList.map(n =>
-      n.id === id ? { ...n, read: true } : n
-    ));
+    setNotificationList(notificationList.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const markAllAsRead = () => {
-    setNotificationList(notificationList.map(n => ({ ...n, read: true })));
+    setNotificationList(notificationList.map((n) => ({ ...n, read: true })));
   };
 
   return (
@@ -116,9 +115,7 @@ export default function NotificationsPage() {
       <PageHeader
         title="Notifications"
         description={`${unreadCount} unread notifications`}
-        breadcrumbs={[
-          { label: 'Notifications' },
-        ]}
+        breadcrumbs={[{ label: 'Notifications' }]}
         actions={
           <Button variant="outline" onClick={markAllAsRead} disabled={unreadCount === 0}>
             Mark All as Read
@@ -127,12 +124,12 @@ export default function NotificationsPage() {
       />
 
       {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        {['all', 'unread', 'critical', 'case', 'schedule', 'system'].map(f => (
+      <div className="flex flex-wrap gap-2">
+        {['all', 'unread', 'critical', 'case', 'schedule', 'system'].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+            className={`rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
               filter === f
                 ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -140,7 +137,7 @@ export default function NotificationsPage() {
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
             {f === 'unread' && unreadCount > 0 && (
-              <span className="ml-2 px-1.5 py-0.5 bg-danger-500 text-ivory text-xs rounded-full">
+              <span className="ml-2 rounded-full bg-danger-500 px-1.5 py-0.5 text-xs text-ivory">
                 {unreadCount}
               </span>
             )}
@@ -155,39 +152,43 @@ export default function NotificationsPage() {
         </CardHeader>
         <CardContent className="p-0">
           {filteredNotifications.length === 0 ? (
-            <div className="p-8 text-center text-secondary-500">
-              No notifications to display
-            </div>
+            <div className="p-8 text-center text-secondary-500">No notifications to display</div>
           ) : (
             <div className="divide-y divide-secondary-100">
-              {filteredNotifications.map(notification => {
+              {filteredNotifications.map((notification) => {
                 const type = typeConfig[notification.type as keyof typeof typeConfig];
                 return (
                   <div
                     key={notification.id}
                     className={cn(
-                      'p-4 sm:p-6 transition-all duration-200',
-                      !notification.read && 'bg-primary-50/50'
+                      'p-4 transition-all duration-200 sm:p-6',
+                      !notification.read && 'bg-primary-50/50',
                     )}
                   >
                     <div className="flex items-start gap-4">
                       <div className="text-2xl">{type.icon}</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className={cn(
-                            'font-medium',
-                            notification.read ? 'text-secondary-700' : 'text-secondary-900'
-                          )}>
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-center gap-2">
+                          <p
+                            className={cn(
+                              'font-medium',
+                              notification.read ? 'text-secondary-700' : 'text-secondary-900',
+                            )}
+                          >
                             {notification.title}
                           </p>
                           {!notification.read && (
-                            <span className="w-2 h-2 bg-primary-500 rounded-full" />
+                            <span className="h-2 w-2 rounded-full bg-primary-500" />
                           )}
                         </div>
-                        <p className="text-sm text-secondary-500 mb-2">{notification.message}</p>
+                        <p className="mb-2 text-sm text-secondary-500">{notification.message}</p>
                         <div className="flex items-center gap-3">
-                          <Badge variant={type.variant} size="sm">{type.label}</Badge>
-                          <span className="text-xs text-secondary-400">{notification.timestamp}</span>
+                          <Badge variant={type.variant} size="sm">
+                            {type.label}
+                          </Badge>
+                          <span className="text-xs text-secondary-400">
+                            {notification.timestamp}
+                          </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">

@@ -14,7 +14,10 @@ import {
 import { emailTemplatesService, EmailTemplate } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
-const categoryConfig: Record<string, { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }> = {
+const categoryConfig: Record<
+  string,
+  { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }
+> = {
   Onboarding: { variant: 'default' },
   Scheduling: { variant: 'info' },
   Care: { variant: 'success' },
@@ -47,13 +50,13 @@ export default function EmailTemplatesPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -61,17 +64,18 @@ export default function EmailTemplatesPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  const categories = ['all', ...new Set(emailTemplates.map(t => t.type))];
+  const categories = ['all', ...new Set(emailTemplates.map((t) => t.type))];
 
-  const filteredTemplates = filter === 'all'
-    ? emailTemplates
-    : emailTemplates.filter(t => t.type === filter);
+  const filteredTemplates =
+    filter === 'all' ? emailTemplates : emailTemplates.filter((t) => t.type === filter);
 
   return (
     <div className="space-y-6">
@@ -84,8 +88,13 @@ export default function EmailTemplatesPage() {
         ]}
         actions={
           <Button>
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
             </svg>
             Create Template
           </Button>
@@ -93,32 +102,38 @@ export default function EmailTemplatesPage() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Templates</p>
           <p className="text-2xl font-bold text-secondary-900">{emailTemplates.length}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">{emailTemplates.filter(t => t.isActive).length}</p>
+          <p className="text-2xl font-bold text-success-600">
+            {emailTemplates.filter((t) => t.isActive).length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Inactive</p>
-          <p className="text-2xl font-bold text-warning-600">{emailTemplates.filter(t => !t.isActive).length}</p>
+          <p className="text-2xl font-bold text-warning-600">
+            {emailTemplates.filter((t) => !t.isActive).length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Types</p>
-          <p className="text-2xl font-bold text-secondary-900">{new Set(emailTemplates.map(t => t.type)).size}</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {new Set(emailTemplates.map((t) => t.type)).size}
+          </p>
         </Card>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        {categories.map(cat => (
+      <div className="flex flex-wrap gap-2">
+        {categories.map((cat) => (
           <button
             key={cat}
             onClick={() => setFilter(cat)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+            className={`rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
               filter === cat
                 ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -136,33 +151,35 @@ export default function EmailTemplatesPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {filteredTemplates.map(template => {
+            {filteredTemplates.map((template) => {
               const category = categoryConfig[template.type] || { variant: 'secondary' as const };
               return (
                 <div
                   key={template.id}
-                  className={`p-6 hover:bg-secondary-50/50 transition-all duration-200 cursor-pointer ${
+                  className={`cursor-pointer p-6 transition-all duration-200 hover:bg-secondary-50/50 ${
                     selectedTemplate === template.id ? 'bg-primary-50' : ''
                   }`}
                   onClick={() => setSelectedTemplate(template.id)}
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="mb-1 flex items-center gap-2">
                         <Badge variant={category.variant}>{template.type}</Badge>
-                        {!template.isActive && (
-                          <Badge variant="warning">Inactive</Badge>
-                        )}
+                        {!template.isActive && <Badge variant="warning">Inactive</Badge>}
                       </div>
                       <p className="font-medium text-secondary-900">{template.name}</p>
-                      <p className="text-sm text-secondary-500 mt-1">Subject: {template.subject}</p>
-                      <p className="text-xs text-secondary-400 mt-2">
+                      <p className="mt-1 text-sm text-secondary-500">Subject: {template.subject}</p>
+                      <p className="mt-2 text-xs text-secondary-400">
                         Last edited: {new Date(template.updatedAt).toLocaleDateString()}
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm">Preview</Button>
-                      <Button variant="ghost" size="sm">Edit</Button>
+                      <Button variant="outline" size="sm">
+                        Preview
+                      </Button>
+                      <Button variant="ghost" size="sm">
+                        Edit
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -178,34 +195,37 @@ export default function EmailTemplatesPage() {
           <CardTitle>Available Variables</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-secondary-500 mb-4">Use these variables in your templates. They will be replaced with actual values when emails are sent.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {Array.from(new Set(emailTemplates.flatMap(t => t.variables))).length > 0
-              ? Array.from(new Set(emailTemplates.flatMap(t => t.variables))).map(variable => (
-              <code
-                key={variable}
-                className="px-3 py-2 bg-secondary-100 rounded-lg text-sm text-secondary-700 font-mono"
-              >
-                {`{{${variable}}}`}
-              </code>
-            ))
+          <p className="mb-4 text-sm text-secondary-500">
+            Use these variables in your templates. They will be replaced with actual values when
+            emails are sent.
+          </p>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {Array.from(new Set(emailTemplates.flatMap((t) => t.variables))).length > 0
+              ? Array.from(new Set(emailTemplates.flatMap((t) => t.variables))).map((variable) => (
+                  <code
+                    key={variable}
+                    className="rounded-lg bg-secondary-100 px-3 py-2 font-mono text-sm text-secondary-700"
+                  >
+                    {`{{${variable}}}`}
+                  </code>
+                ))
               : [
-              '{{user.firstName}}',
-              '{{user.lastName}}',
-              '{{user.email}}',
-              '{{account.name}}',
-              '{{appointment.date}}',
-              '{{appointment.time}}',
-              '{{provider.name}}',
-              '{{portal.url}}',
-            ].map(variable => (
-              <code
-                key={variable}
-                className="px-3 py-2 bg-secondary-100 rounded-lg text-sm text-secondary-700 font-mono"
-              >
-                {variable}
-              </code>
-            ))}
+                  '{{user.firstName}}',
+                  '{{user.lastName}}',
+                  '{{user.email}}',
+                  '{{account.name}}',
+                  '{{appointment.date}}',
+                  '{{appointment.time}}',
+                  '{{provider.name}}',
+                  '{{portal.url}}',
+                ].map((variable) => (
+                  <code
+                    key={variable}
+                    className="rounded-lg bg-secondary-100 px-3 py-2 font-mono text-sm text-secondary-700"
+                  >
+                    {variable}
+                  </code>
+                ))}
           </div>
         </CardContent>
       </Card>

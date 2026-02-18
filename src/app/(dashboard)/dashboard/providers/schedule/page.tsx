@@ -1,14 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  PageHeader,
-} from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { sessionsService, Session } from '@/lib/services';
@@ -59,7 +52,7 @@ export default function ProviderSchedulePage() {
 
   // Build a schedule map from sessions
   const scheduleMap: Record<string, { employee: string; type: string; status: string }> = {};
-  sessions.forEach(session => {
+  sessions.forEach((session) => {
     if (session.scheduledDate && session.scheduledTime) {
       const date = new Date(session.scheduledDate);
       const dayIndex = date.getDay();
@@ -71,14 +64,19 @@ export default function ProviderSchedulePage() {
         scheduleMap[`${day}-${timeKey}`] = {
           employee: session.caseId,
           type: session.type,
-          status: session.status === 'scheduled' ? 'confirmed' : session.status === 'cancelled' ? 'cancelled' : 'pending',
+          status:
+            session.status === 'scheduled'
+              ? 'confirmed'
+              : session.status === 'cancelled'
+                ? 'cancelled'
+                : 'pending',
         };
       }
     }
   });
 
-  const confirmedCount = sessions.filter(s => s.status === 'scheduled').length;
-  const pendingCount = sessions.filter(s => s.status === 'unscheduled').length;
+  const confirmedCount = sessions.filter((s) => s.status === 'scheduled').length;
+  const pendingCount = sessions.filter((s) => s.status === 'unscheduled').length;
 
   const handleBlockTime = () => {
     addToast({
@@ -97,7 +95,7 @@ export default function ProviderSchedulePage() {
   };
 
   const handlePreviousWeek = () => {
-    setCurrentWeekStart(prev => {
+    setCurrentWeekStart((prev) => {
       const d = new Date(prev);
       d.setDate(d.getDate() - 7);
       return d;
@@ -105,7 +103,7 @@ export default function ProviderSchedulePage() {
   };
 
   const handleNextWeek = () => {
-    setCurrentWeekStart(prev => {
+    setCurrentWeekStart((prev) => {
       const d = new Date(prev);
       d.setDate(d.getDate() + 7);
       return d;
@@ -131,13 +129,13 @@ export default function ProviderSchedulePage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -145,8 +143,10 @@ export default function ProviderSchedulePage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -156,21 +156,28 @@ export default function ProviderSchedulePage() {
       <PageHeader
         title="My Schedule"
         description="View and manage your appointments"
-        breadcrumbs={[
-          { label: 'Providers', href: '/dashboard/providers' },
-          { label: 'Schedule' },
-        ]}
+        breadcrumbs={[{ label: 'Providers', href: '/dashboard/providers' }, { label: 'Schedule' }]}
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm" onClick={handleBlockTime}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                />
               </svg>
               Block Time
             </Button>
             <Button size="sm" onClick={handleSyncCalendar}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
               </svg>
               Sync Calendar
             </Button>
@@ -182,15 +189,20 @@ export default function ProviderSchedulePage() {
       <Card>
         <CardContent className="flex items-center justify-between">
           <Button variant="ghost" size="sm" onClick={handlePreviousWeek}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
             Previous Week
           </Button>
           <p className="font-medium text-secondary-900">{formatWeekRange(currentWeekStart)}</p>
           <Button variant="ghost" size="sm" onClick={handleNextWeek}>
             Next Week
-            <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="ml-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </Button>
@@ -198,7 +210,7 @@ export default function ProviderSchedulePage() {
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">This Week</p>
           <p className="text-2xl font-bold text-secondary-900">{sessions.length} sessions</p>
@@ -213,7 +225,9 @@ export default function ProviderSchedulePage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Available Slots</p>
-          <p className="text-2xl font-bold text-primary-600">{(weekDays.length * timeSlots.length) - Object.keys(scheduleMap).length}</p>
+          <p className="text-2xl font-bold text-primary-600">
+            {weekDays.length * timeSlots.length - Object.keys(scheduleMap).length}
+          </p>
         </Card>
       </div>
 
@@ -222,23 +236,28 @@ export default function ProviderSchedulePage() {
         <CardHeader>
           <CardTitle>Weekly Schedule</CardTitle>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[600px]">
             <thead>
               <tr className="border-b-2 border-secondary-100">
-                <th className="w-20 px-4 py-3 text-left text-xs font-medium text-secondary-500 uppercase">Time</th>
-                {weekDays.map(day => (
-                  <th key={day} className="px-4 py-3 text-center text-xs font-medium text-secondary-500 uppercase">
+                <th className="w-20 px-4 py-3 text-left text-xs font-medium uppercase text-secondary-500">
+                  Time
+                </th>
+                {weekDays.map((day) => (
+                  <th
+                    key={day}
+                    className="px-4 py-3 text-center text-xs font-medium uppercase text-secondary-500"
+                  >
                     {day}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {timeSlots.map(time => (
+              {timeSlots.map((time) => (
                 <tr key={time} className="border-b border-secondary-100">
                   <td className="px-4 py-2 text-sm font-medium text-secondary-600">{time}</td>
-                  {weekDays.map(day => {
+                  {weekDays.map((day) => {
                     const slot = scheduleMap[`${day}-${time}`];
                     return (
                       <td key={`${day}-${time}`} className="px-2 py-2">
@@ -246,17 +265,18 @@ export default function ProviderSchedulePage() {
                           <button
                             onClick={() => handleSlotClick(day, time, true)}
                             className={cn(
-                              'w-full p-2 rounded-xl border-2 text-left text-xs transition-all duration-200 hover:shadow-md',
-                              statusConfig[slot.status as keyof typeof statusConfig]?.color ?? statusConfig.pending.color
+                              'w-full rounded-xl border-2 p-2 text-left text-xs transition-all duration-200 hover:shadow-md',
+                              statusConfig[slot.status as keyof typeof statusConfig]?.color ??
+                                statusConfig.pending.color,
                             )}
                           >
-                            <p className="font-medium truncate">{slot.employee}</p>
+                            <p className="truncate font-medium">{slot.employee}</p>
                             <p className="text-xs opacity-75">{slot.type}</p>
                           </button>
                         ) : (
                           <button
                             onClick={() => handleSlotClick(day, time, false)}
-                            className="w-full p-2 rounded-xl border-2 border-dashed border-secondary-200 text-secondary-400 text-xs hover:border-primary-300 hover:text-primary-500 transition-all duration-200"
+                            className="w-full rounded-xl border-2 border-dashed border-secondary-200 p-2 text-xs text-secondary-400 transition-all duration-200 hover:border-primary-300 hover:text-primary-500"
                           >
                             Available
                           </button>
@@ -274,19 +294,19 @@ export default function ProviderSchedulePage() {
       {/* Legend */}
       <div className="flex items-center gap-6 text-sm">
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-success-100 border-2 border-success-300" />
+          <div className="border-success-300 h-4 w-4 rounded border-2 bg-success-100" />
           <span className="text-secondary-600">Confirmed</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-warning-100 border-2 border-warning-300" />
+          <div className="border-warning-300 h-4 w-4 rounded border-2 bg-warning-100" />
           <span className="text-secondary-600">Pending</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-danger-100 border-2 border-danger-300" />
+          <div className="border-danger-300 h-4 w-4 rounded border-2 bg-danger-100" />
           <span className="text-secondary-600">Cancelled</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded border-2 border-dashed border-secondary-200" />
+          <div className="h-4 w-4 rounded border-2 border-dashed border-secondary-200" />
           <span className="text-secondary-600">Available</span>
         </div>
       </div>

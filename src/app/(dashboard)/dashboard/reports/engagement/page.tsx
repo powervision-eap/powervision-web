@@ -2,14 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  PageHeader,
-} from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, EngagementReport } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -40,13 +33,13 @@ export default function EngagementReportPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -54,15 +47,18 @@ export default function EngagementReportPage() {
   if (error || !engagementData) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error || 'No data available'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error || 'No data available'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  const maxMonthSessions = engagementData.byMonth.length > 0
-    ? Math.max(...engagementData.byMonth.map(d => d.sessions))
-    : 1;
+  const maxMonthSessions =
+    engagementData.byMonth.length > 0
+      ? Math.max(...engagementData.byMonth.map((d) => d.sessions))
+      : 1;
 
   const handleExport = async () => {
     try {
@@ -100,16 +96,13 @@ export default function EngagementReportPage() {
       <PageHeader
         title="Engagement Report"
         description="User engagement and interaction analytics"
-        breadcrumbs={[
-          { label: 'Reports', href: '/dashboard/reports' },
-          { label: 'Engagement' },
-        ]}
+        breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'Engagement' }]}
         actions={
           <div className="flex gap-3">
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="week">Last 7 Days</option>
               <option value="month">Last 30 Days</option>
@@ -117,8 +110,13 @@ export default function EngagementReportPage() {
               <option value="year">Last Year</option>
             </select>
             <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
               </svg>
               {isExporting ? 'Exporting...' : 'Export'}
             </Button>
@@ -127,14 +125,18 @@ export default function EngagementReportPage() {
       />
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Calls</p>
-          <p className="text-2xl font-bold text-secondary-900">{engagementData.totalCalls.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {engagementData.totalCalls.toLocaleString()}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Sessions</p>
-          <p className="text-2xl font-bold text-primary-600">{engagementData.totalSessions.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-primary-600">
+            {engagementData.totalSessions.toLocaleString()}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Avg Sessions/Case</p>
@@ -152,14 +154,14 @@ export default function EngagementReportPage() {
           <CardTitle>Monthly Activity Pattern</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-end justify-between h-48 gap-2">
-            {engagementData.byMonth.map(month => (
-              <div key={month.month} className="flex-1 flex flex-col items-center">
+          <div className="flex h-48 items-end justify-between gap-2">
+            {engagementData.byMonth.map((month) => (
+              <div key={month.month} className="flex flex-1 flex-col items-center">
                 <div
-                  className="w-full bg-primary-500 rounded-t-lg transition-all duration-300 hover:bg-primary-600"
+                  className="w-full rounded-t-lg bg-primary-500 transition-all duration-300 hover:bg-primary-600"
                   style={{ height: `${(month.sessions / maxMonthSessions) * 100}%` }}
                 />
-                <span className="text-xs text-secondary-500 mt-2">{month.month}</span>
+                <span className="mt-2 text-xs text-secondary-500">{month.month}</span>
                 <span className="text-xs font-medium text-secondary-700">{month.sessions}</span>
               </div>
             ))}
@@ -176,17 +178,27 @@ export default function EngagementReportPage() {
           <table className="w-full">
             <thead className="bg-secondary-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Month</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Calls</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Sessions</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  Month
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-secondary-600">
+                  Calls
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-secondary-600">
+                  Sessions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
               {engagementData.byMonth.map((month) => (
                 <tr key={month.month} className="hover:bg-secondary-50/50">
                   <td className="px-6 py-4 font-medium text-secondary-900">{month.month}</td>
-                  <td className="px-6 py-4 text-right text-secondary-600">{month.calls.toLocaleString()}</td>
-                  <td className="px-6 py-4 text-right text-secondary-600">{month.sessions.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-secondary-600">
+                    {month.calls.toLocaleString()}
+                  </td>
+                  <td className="px-6 py-4 text-right text-secondary-600">
+                    {month.sessions.toLocaleString()}
+                  </td>
                 </tr>
               ))}
             </tbody>

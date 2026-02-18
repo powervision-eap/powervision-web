@@ -51,7 +51,7 @@ describe('NavLink', () => {
     render(
       <NavLink href="/dashboard" activeOnExact>
         Dashboard
-      </NavLink>
+      </NavLink>,
     );
     const link = screen.getByRole('link', { name: /dashboard/i });
     expect(link).toHaveAttribute('data-active', 'false');
@@ -62,7 +62,7 @@ describe('NavLink', () => {
     render(
       <NavLink href="/dashboard" activeOnExact>
         Dashboard
-      </NavLink>
+      </NavLink>,
     );
     const link = screen.getByRole('link', { name: /dashboard/i });
     expect(link).toHaveAttribute('data-active', 'true');
@@ -73,7 +73,7 @@ describe('NavLink', () => {
     render(
       <NavLink href="/dashboard" icon={icon}>
         Dashboard
-      </NavLink>
+      </NavLink>,
     );
     expect(screen.getByTestId('nav-icon')).toBeInTheDocument();
   });
@@ -88,7 +88,7 @@ describe('NavLink', () => {
     render(
       <NavLink href="/settings" variant="tab">
         Settings
-      </NavLink>
+      </NavLink>,
     );
     expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
   });
@@ -97,7 +97,7 @@ describe('NavLink', () => {
     render(
       <NavLink href="/profile" variant="pill">
         Profile
-      </NavLink>
+      </NavLink>,
     );
     expect(screen.getByRole('link', { name: /profile/i })).toBeInTheDocument();
   });
@@ -109,7 +109,7 @@ describe('NavGroup', () => {
       <NavGroup>
         <NavLink href="/a">Link A</NavLink>
         <NavLink href="/b">Link B</NavLink>
-      </NavGroup>
+      </NavGroup>,
     );
     expect(screen.getByText('Link A')).toBeInTheDocument();
     expect(screen.getByText('Link B')).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe('NavGroup', () => {
     render(
       <NavGroup label="Main Menu">
         <NavLink href="/a">Link A</NavLink>
-      </NavGroup>
+      </NavGroup>,
     );
     expect(screen.getByText('Main Menu')).toBeInTheDocument();
   });
@@ -128,7 +128,7 @@ describe('NavGroup', () => {
     render(
       <NavGroup>
         <NavLink href="/a">Link A</NavLink>
-      </NavGroup>
+      </NavGroup>,
     );
     expect(screen.getByText('Link A')).toBeInTheDocument();
   });
@@ -160,10 +160,7 @@ describe('Breadcrumbs', () => {
   });
 
   it('renders with custom separator', () => {
-    const items = [
-      { label: 'Home', href: '/' },
-      { label: 'Settings' },
-    ];
+    const items = [{ label: 'Home', href: '/' }, { label: 'Settings' }];
     render(<Breadcrumbs items={items} separator=">" />);
     expect(screen.getByText('Home')).toBeInTheDocument();
     expect(screen.getByText('Settings')).toBeInTheDocument();
@@ -175,7 +172,7 @@ describe('MobileNav', () => {
     render(
       <MobileNav>
         <NavLink href="/dashboard">Dashboard</NavLink>
-      </MobileNav>
+      </MobileNav>,
     );
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });

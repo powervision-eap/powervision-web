@@ -91,11 +91,11 @@ export default function ApproveEmployeePage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-24 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-24 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
       </div>
@@ -105,8 +105,10 @@ export default function ApproveEmployeePage() {
   if (error || !employee) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error || 'Employee not found'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error || 'Employee not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -124,14 +126,24 @@ export default function ApproveEmployeePage() {
       />
 
       {/* Status Banner */}
-      <Card className="bg-warning-50 border-warning-200">
+      <Card className="border-warning-200 bg-warning-50">
         <CardContent className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-warning-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="h-6 w-6 text-warning-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <div>
-              <p className="font-medium text-warning-900">Pending Review</p>
+              <p className="text-warning-900 font-medium">Pending Review</p>
               <p className="text-sm text-warning-700">
                 Submitted on {new Date(employee.createdAt).toLocaleDateString()}
               </p>
@@ -141,7 +153,7 @@ export default function ApproveEmployeePage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Personal Information */}
         <Card>
           <CardHeader>
@@ -151,7 +163,9 @@ export default function ApproveEmployeePage() {
             <div className="space-y-3">
               <div>
                 <p className="text-sm text-secondary-500">Full Name</p>
-                <p className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</p>
+                <p className="font-medium text-secondary-900">
+                  {employee.firstName} {employee.lastName}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Email</p>
@@ -163,7 +177,11 @@ export default function ApproveEmployeePage() {
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Date of Birth</p>
-                <p className="text-secondary-900">{employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : 'N/A'}</p>
+                <p className="text-secondary-900">
+                  {employee.dateOfBirth
+                    ? new Date(employee.dateOfBirth).toLocaleDateString()
+                    : 'N/A'}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Gender</p>
@@ -223,7 +241,9 @@ export default function ApproveEmployeePage() {
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Created</p>
-                <p className="text-secondary-900">{new Date(employee.createdAt).toLocaleString()}</p>
+                <p className="text-secondary-900">
+                  {new Date(employee.createdAt).toLocaleString()}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Civil Status</p>
@@ -244,13 +264,19 @@ export default function ApproveEmployeePage() {
             <textarea
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/20"
               rows={3}
               placeholder="Please provide a reason for rejection..."
             />
-            <div className="flex justify-end gap-3 mt-4">
-              <Button variant="outline" onClick={() => setShowRejectForm(false)}>Cancel</Button>
-              <Button variant="danger" onClick={handleReject} disabled={!rejectionReason || isRejecting}>
+            <div className="mt-4 flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setShowRejectForm(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleReject}
+                disabled={!rejectionReason || isRejecting}
+              >
                 {isRejecting ? 'Rejecting...' : 'Confirm Rejection'}
               </Button>
             </div>
@@ -268,7 +294,7 @@ export default function ApproveEmployeePage() {
             <div className="flex gap-3">
               <Button
                 variant="outline"
-                className="text-danger-600 border-danger-200 hover:bg-danger-50"
+                className="border-danger-200 text-danger-600 hover:bg-danger-50"
                 onClick={() => setShowRejectForm(true)}
               >
                 Reject

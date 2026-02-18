@@ -16,12 +16,7 @@ describe('Switch', () => {
   });
 
   it('renders description when provided', () => {
-    render(
-      <Switch
-        label="Dark mode"
-        description="Toggle dark mode for the application"
-      />
-    );
+    render(<Switch label="Dark mode" description="Toggle dark mode for the application" />);
     expect(screen.getByText('Dark mode')).toBeInTheDocument();
     expect(screen.getByText('Toggle dark mode for the application')).toBeInTheDocument();
   });

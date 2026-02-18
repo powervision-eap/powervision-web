@@ -74,8 +74,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
   },
 
-  removeToast: (id) =>
-    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+  removeToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 
   clearToasts: () => set({ toasts: [] }),
 
@@ -96,13 +95,9 @@ export const useToast = () => {
     removeToast,
     clearToasts,
     // Convenience methods
-    success: (title: string, message?: string) =>
-      addToast({ type: 'success', title, message }),
-    error: (title: string, message?: string) =>
-      addToast({ type: 'error', title, message }),
-    warning: (title: string, message?: string) =>
-      addToast({ type: 'warning', title, message }),
-    info: (title: string, message?: string) =>
-      addToast({ type: 'info', title, message }),
+    success: (title: string, message?: string) => addToast({ type: 'success', title, message }),
+    error: (title: string, message?: string) => addToast({ type: 'error', title, message }),
+    warning: (title: string, message?: string) => addToast({ type: 'warning', title, message }),
+    info: (title: string, message?: string) => addToast({ type: 'info', title, message }),
   };
 };

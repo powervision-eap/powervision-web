@@ -48,27 +48,35 @@ export default function ForgotPasswordPage() {
       hasError
         ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
         : focusedField === fieldName
-        ? 'border-primary-500 ring-4 ring-primary-500/10'
-        : 'border-secondary-200 hover:border-secondary-300'
+          ? 'border-primary-500 ring-4 ring-primary-500/10'
+          : 'border-secondary-200 hover:border-secondary-300',
     );
 
   if (isSubmitted) {
     return (
       <div className="w-full text-center">
         {/* Success Icon */}
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 mb-6 shadow-lg shadow-primary-500/25">
-          <svg className="w-10 h-10 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+          <svg
+            className="h-10 w-10 text-ivory"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+            />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-semibold mb-2">Check Your Email</h1>
-        <p className="text-secondary-600 mb-2">
-          We sent a password reset link to
-        </p>
-        <p className="font-medium text-secondary-900 mb-6">{submittedEmail}</p>
+        <h1 className="mb-2 text-2xl font-semibold">Check Your Email</h1>
+        <p className="mb-2 text-secondary-600">We sent a password reset link to</p>
+        <p className="mb-6 font-medium text-secondary-900">{submittedEmail}</p>
 
-        <div className="p-4 bg-secondary-50 rounded-xl mb-8">
+        <div className="mb-8 rounded-xl bg-secondary-50 p-4">
           <p className="text-sm text-secondary-600">
             Didn&apos;t receive the email? Check your spam folder or try again.
           </p>
@@ -89,8 +97,13 @@ export default function ForgotPasswordPage() {
           </Button>
           <Button variant="ghost" size="lg" fullWidth asChild>
             <Link href="/login" className="inline-flex items-center justify-center">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
               </svg>
               Back to Sign In
             </Link>
@@ -103,8 +116,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="w-full">
       {/* Logo & Header */}
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center justify-center mb-6">
+      <div className="mb-10 text-center">
+        <div className="mb-6 inline-flex items-center justify-center">
           <Image
             src="/images/logo.png"
             alt="PowerVision EAP"
@@ -116,24 +129,31 @@ export default function ForgotPasswordPage() {
         </div>
 
         {/* Icon */}
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 mb-6 shadow-lg shadow-primary-500/25">
-          <svg className="w-8 h-8 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+          <svg className="h-8 w-8 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
+            />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-semibold mb-2">Forgot Password?</h1>
-        <p className="text-secondary-500">
-          No worries, we&apos;ll send you reset instructions
-        </p>
+        <h1 className="mb-2 text-2xl font-semibold">Forgot Password?</h1>
+        <p className="text-secondary-500">No worries, we&apos;ll send you reset instructions</p>
       </div>
 
       {/* Error message */}
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
-          <div className="w-5 h-5 rounded-full bg-danger-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+        <div className="border-danger-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-danger-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
+            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
             </svg>
           </div>
           <p className="text-sm text-danger-700">{error}</p>
@@ -143,9 +163,7 @@ export default function ForgotPasswordPage() {
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div>
-          <label className="block text-sm font-medium text-secondary-700 mb-2">
-            Email Address
-          </label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">Email Address</label>
           <div className="relative">
             <input
               type="email"
@@ -158,35 +176,43 @@ export default function ForgotPasswordPage() {
               })}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                />
               </svg>
             </div>
           </div>
           {errors.email && (
-            <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
+              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
               {errors.email.message}
             </p>
           )}
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          fullWidth
-          isLoading={isLoading}
-          loadingText="Sending..."
-        >
+        <Button type="submit" size="lg" fullWidth isLoading={isLoading} loadingText="Sending...">
           Send Reset Link
         </Button>
 
         <Button variant="ghost" size="lg" fullWidth asChild>
           <Link href="/login" className="inline-flex items-center justify-center">
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
             </svg>
             Back to Sign In
           </Link>
@@ -194,15 +220,20 @@ export default function ForgotPasswordPage() {
       </form>
 
       {/* Help text */}
-      <div className="mt-8 p-4 bg-secondary-50 rounded-xl">
+      <div className="mt-8 rounded-xl bg-secondary-50 p-4">
         <div className="flex items-start gap-3">
-          <div className="w-5 h-5 rounded-full bg-secondary-200 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-secondary-600" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-secondary-200">
+            <svg className="h-3 w-3 text-secondary-600" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                clipRule="evenodd"
+              />
             </svg>
           </div>
           <p className="text-xs text-secondary-600">
-            For security reasons, if the email exists in our system, you will receive a password reset link within 5 minutes. The link expires in 1 hour.
+            For security reasons, if the email exists in our system, you will receive a password
+            reset link within 5 minutes. The link expires in 1 hour.
           </p>
         </div>
       </div>

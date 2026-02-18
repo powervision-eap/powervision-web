@@ -100,7 +100,7 @@ describe('auth-store', () => {
       authApi.login.mockReturnValue(
         new Promise((resolve) => {
           resolveLogin = resolve;
-        })
+        }),
       );
 
       const loginPromise = useAuthStore.getState().login('user@example.com', 'pass');

@@ -44,16 +44,16 @@ function getInitials(name: string): string {
 // Using brand colors for high-contrast avatar initials
 function getColorFromName(name: string): string {
   const colors = [
-    'bg-primary-600 text-ivory',           // Green bg, ivory text
-    'bg-accent-500 text-ivory',            // Bronze bg, ivory text
-    'bg-danger-600 text-ivory',            // Auburn bg, ivory text
-    'bg-info-700 text-ivory',              // Lapis bg, ivory text
-    'bg-primary-500 text-ivory',           // Forest bg, ivory text
-    'bg-moonstone text-ivory',             // Moonstone bg, ivory text
-    'bg-plum text-ivory',                  // Plum bg, ivory text
-    'bg-eggplant text-ivory',              // Eggplant bg, ivory text
-    'bg-secondary-700 text-ivory',         // Dark olive bg, ivory text
-    'bg-accent-700 text-ivory',            // Dark bronze bg, ivory text
+    'bg-primary-600 text-ivory', // Green bg, ivory text
+    'bg-accent-500 text-ivory', // Bronze bg, ivory text
+    'bg-danger-600 text-ivory', // Auburn bg, ivory text
+    'bg-info-700 text-ivory', // Lapis bg, ivory text
+    'bg-primary-500 text-ivory', // Forest bg, ivory text
+    'bg-moonstone text-ivory', // Moonstone bg, ivory text
+    'bg-plum text-ivory', // Plum bg, ivory text
+    'bg-eggplant text-ivory', // Eggplant bg, ivory text
+    'bg-secondary-700 text-ivory', // Dark olive bg, ivory text
+    'bg-accent-700 text-ivory', // Dark bronze bg, ivory text
   ];
 
   let hash = 0;
@@ -79,26 +79,22 @@ export function Avatar({
   const avatarContent = src ? (
     <div
       className={cn(
-        'relative rounded-xl overflow-hidden flex-shrink-0 ring-2 ring-ivory',
+        'relative flex-shrink-0 overflow-hidden rounded-xl ring-2 ring-ivory',
         sizes[size],
-        className
+        className,
       )}
       {...props}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt || name || 'Avatar'}
-        className="w-full h-full object-cover"
-      />
+      <img src={src} alt={alt || name || 'Avatar'} className="h-full w-full object-cover" />
     </div>
   ) : (
     <div
       className={cn(
-        'rounded-xl flex items-center justify-center font-semibold flex-shrink-0 ring-2 ring-ivory shadow-sm',
+        'flex flex-shrink-0 items-center justify-center rounded-xl font-semibold shadow-sm ring-2 ring-ivory',
         sizes[size],
         colorClass,
-        className
+        className,
       )}
       {...props}
     >
@@ -114,7 +110,7 @@ export function Avatar({
           className={cn(
             'absolute bottom-0 right-0 rounded-full border-ivory',
             statusSizes[size],
-            statusColors[status]
+            statusColors[status],
           )}
         />
       </div>
@@ -143,15 +139,17 @@ export function AvatarGroup({
   return (
     <div className={cn('flex -space-x-3', className)}>
       {visibleChildren.map((child, index) => (
-        <div key={index} className="relative hover:z-10 transition-transform hover:scale-105">
+        <div key={index} className="relative transition-transform hover:z-10 hover:scale-105">
           {child}
         </div>
       ))}
       {remainingCount > 0 && (
-        <div className={cn(
-          'rounded-xl bg-secondary-100 text-secondary-600 flex items-center justify-center font-semibold ring-2 ring-ivory shadow-sm',
-          sizes[size]
-        )}>
+        <div
+          className={cn(
+            'flex items-center justify-center rounded-xl bg-secondary-100 font-semibold text-secondary-600 shadow-sm ring-2 ring-ivory',
+            sizes[size],
+          )}
+        >
           +{remainingCount}
         </div>
       )}

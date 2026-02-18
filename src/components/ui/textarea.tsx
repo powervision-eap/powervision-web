@@ -8,9 +8,12 @@ const textareaVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
-        error: 'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10',
-        success: 'border-success-400 focus-visible:border-success-500 focus-visible:ring-4 focus-visible:ring-success-500/10',
+        default:
+          'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
+        error:
+          'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10',
+        success:
+          'border-success-400 focus-visible:border-success-500 focus-visible:ring-4 focus-visible:ring-success-500/10',
       },
       textareaSize: {
         sm: 'text-sm rounded-xl min-h-[80px]',
@@ -22,12 +25,11 @@ const textareaVariants = cva(
       variant: 'default',
       textareaSize: 'md',
     },
-  }
+  },
 );
 
 export interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement>,
-    VariantProps<typeof textareaVariants> {
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement>, VariantProps<typeof textareaVariants> {
   label?: string;
   error?: string;
   hint?: string;
@@ -36,7 +38,22 @@ export interface TextareaProps
 }
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, label, error, hint, variant, textareaSize, id, charCount, maxLength, value, ...props }, ref) => {
+  (
+    {
+      className,
+      label,
+      error,
+      hint,
+      variant,
+      textareaSize,
+      id,
+      charCount,
+      maxLength,
+      value,
+      ...props
+    },
+    ref,
+  ) => {
     const textareaId = id || props.name;
     const computedVariant = error ? 'error' : variant;
     const currentLength = typeof value === 'string' ? value.length : 0;
@@ -46,7 +63,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <Label htmlFor={textareaId}>
             {label}
-            {props.required && <span className="text-danger-500 ml-1">*</span>}
+            {props.required && <span className="ml-1 text-danger-500">*</span>}
           </Label>
         )}
         <textarea
@@ -57,12 +74,16 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           maxLength={maxLength}
           {...props}
         />
-        <div className="flex justify-between items-start mt-2">
+        <div className="mt-2 flex items-start justify-between">
           <div className="flex-1">
             {error && (
-              <p className="text-sm text-danger-600 flex items-center gap-1.5">
-                <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              <p className="flex items-center gap-1.5 text-sm text-danger-600">
+                <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                    clipRule="evenodd"
+                  />
                 </svg>
                 {error}
               </p>
@@ -70,17 +91,19 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             {hint && !error && <p className="text-sm text-secondary-500">{hint}</p>}
           </div>
           {charCount && maxLength && (
-            <span className={cn(
-              'text-xs font-medium ml-2',
-              currentLength >= maxLength ? 'text-danger-500' : 'text-secondary-400'
-            )}>
+            <span
+              className={cn(
+                'ml-2 text-xs font-medium',
+                currentLength >= maxLength ? 'text-danger-500' : 'text-secondary-400',
+              )}
+            >
               {currentLength}/{maxLength}
             </span>
           )}
         </div>
       </div>
     );
-  }
+  },
 );
 Textarea.displayName = 'Textarea';
 

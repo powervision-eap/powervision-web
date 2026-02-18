@@ -17,7 +17,7 @@ api.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 // Response interceptor — handle 401 with token refresh
@@ -41,7 +41,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 // API Error type
@@ -66,13 +66,15 @@ export function getErrorMessage(error: unknown): string {
 // Auth API endpoints (through BFF auth routes)
 export const authApi = {
   login: (email: string, password: string) =>
-    api.post<{ data?: { user: User }; requiresOtp?: boolean }>('/api/auth/login', { email, password }),
+    api.post<{ data?: { user: User }; requiresOtp?: boolean }>('/api/auth/login', {
+      email,
+      password,
+    }),
 
   verifyOtp: (email: string, otp: string) =>
     api.post<{ data: { user: User } }>('/api/auth/otp/verify', { email, otp }),
 
-  resendOtp: (email: string) =>
-    api.post<{ message: string }>('/api/auth/otp/resend', { email }),
+  resendOtp: (email: string) => api.post<{ message: string }>('/api/auth/otp/resend', { email }),
 
   forgotPassword: (email: string) =>
     api.post<{ message: string }>('/api/auth/password/forgot', { email }),
@@ -83,14 +85,11 @@ export const authApi = {
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/password/change', { currentPassword, newPassword }),
 
-  logout: () =>
-    api.post<{ message: string }>('/api/auth/logout'),
+  logout: () => api.post<{ message: string }>('/api/auth/logout'),
 
-  getMe: () =>
-    api.get<{ data: User }>('/api/auth/me'),
+  getMe: () => api.get<{ data: User }>('/api/auth/me'),
 
-  refreshToken: () =>
-    api.post<{ message: string }>('/api/auth/refresh'),
+  refreshToken: () => api.post<{ message: string }>('/api/auth/refresh'),
 };
 
 // User type
@@ -99,7 +98,16 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'super_admin' | 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc' | 'account_manager' | 'scheduler';
+  role:
+    | 'super_admin'
+    | 'admin'
+    | 'manager'
+    | 'coordinator'
+    | 'provider'
+    | 'hotline'
+    | 'hr_poc'
+    | 'account_manager'
+    | 'scheduler';
   roleId?: string;
   accountId?: string;
   avatarUrl?: string;

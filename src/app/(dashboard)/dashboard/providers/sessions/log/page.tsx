@@ -32,9 +32,15 @@ export default function SessionLogPage() {
   const [sessionDate, setSessionDate] = useState('');
   const [sessionTime, setSessionTime] = useState('');
   const [duration, setDuration] = useState('60');
-  const [sessionMode, setSessionMode] = useState<'video' | 'phone' | 'face_to_face' | 'chat'>('video');
-  const [sessionType, setSessionType] = useState<'individual' | 'couple' | 'family' | 'group'>('individual');
-  const [sessionStatus, setSessionStatus] = useState<'completed' | 'no_show' | 'cancelled'>('completed');
+  const [sessionMode, setSessionMode] = useState<'video' | 'phone' | 'face_to_face' | 'chat'>(
+    'video',
+  );
+  const [sessionType, setSessionType] = useState<'individual' | 'couple' | 'family' | 'group'>(
+    'individual',
+  );
+  const [sessionStatus, setSessionStatus] = useState<'completed' | 'no_show' | 'cancelled'>(
+    'completed',
+  );
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -73,7 +79,12 @@ export default function SessionLogPage() {
         caseId: caseIdParam,
         type: sessionType,
         mode: sessionMode,
-        status: sessionStatus === 'completed' ? 'completed' : sessionStatus === 'no_show' ? 'no_show' : 'cancelled',
+        status:
+          sessionStatus === 'completed'
+            ? 'completed'
+            : sessionStatus === 'no_show'
+              ? 'no_show'
+              : 'cancelled',
         scheduledDate: sessionDate || null,
         scheduledTime: sessionTime || null,
         duration: parseInt(duration, 10),
@@ -107,16 +118,16 @@ export default function SessionLogPage() {
 
   if (isLoadingCase) {
     return (
-      <div className="space-y-6 max-w-3xl">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Log Session"
         description="Record session details and notes"
@@ -128,7 +139,7 @@ export default function SessionLogPage() {
       />
 
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+        <div className="border-danger-200 rounded-xl border-2 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
@@ -138,12 +149,14 @@ export default function SessionLogPage() {
         <CardContent>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 font-bold text-primary-600">
                 {caseData?.caseNumber?.slice(0, 2) ?? 'CA'}
               </div>
               <div>
                 <p className="font-medium text-secondary-900">{caseData?.summary ?? 'Case'}</p>
-                <p className="text-sm text-secondary-500">{caseData?.caseNumber ?? caseIdParam ?? 'No case selected'}</p>
+                <p className="text-sm text-secondary-500">
+                  {caseData?.caseNumber ?? caseIdParam ?? 'No case selected'}
+                </p>
                 <p className="text-sm text-secondary-500">
                   {caseData ? `${caseData.categoryCode ?? 'No category'}` : ''}
                 </p>
@@ -153,7 +166,9 @@ export default function SessionLogPage() {
               {caseData && (
                 <>
                   <Badge variant="info">Session #{(caseData.sessionsUsed ?? 0) + 1}</Badge>
-                  <p className="text-sm text-secondary-500 mt-1">{caseData.sessionsUsed} of {caseData.sessionLimit} sessions</p>
+                  <p className="mt-1 text-sm text-secondary-500">
+                    {caseData.sessionsUsed} of {caseData.sessionLimit} sessions
+                  </p>
                 </>
               )}
             </div>
@@ -168,7 +183,7 @@ export default function SessionLogPage() {
             <CardTitle>Session Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Session Date"
                 type="date"
@@ -184,11 +199,13 @@ export default function SessionLogPage() {
                 onChange={(e) => setSessionTime(e.target.value)}
               />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Duration</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Duration
+                </label>
                 <select
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="30">30 minutes</option>
                   <option value="45">45 minutes</option>
@@ -197,11 +214,13 @@ export default function SessionLogPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Type
+                </label>
                 <select
                   value={sessionMode}
                   onChange={(e) => setSessionMode(e.target.value as typeof sessionMode)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="video">Video Call</option>
                   <option value="phone">Phone Call</option>
@@ -210,11 +229,13 @@ export default function SessionLogPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Status</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Status
+                </label>
                 <select
                   value={sessionStatus}
                   onChange={(e) => setSessionStatus(e.target.value as typeof sessionStatus)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="completed">Completed</option>
                   <option value="no_show">No Show</option>
@@ -222,11 +243,13 @@ export default function SessionLogPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Category</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Category
+                </label>
                 <select
                   value={sessionType}
                   onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="individual">Individual</option>
                   <option value="couple">Couple</option>
@@ -246,35 +269,43 @@ export default function SessionLogPage() {
           <CardContent>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Presenting Issue / Focus of Session</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Presenting Issue / Focus of Session
+                </label>
                 <textarea
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   rows={3}
                   placeholder="What was the primary focus of this session?"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Summary</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Summary
+                </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   rows={5}
                   placeholder="Summarize the session content and client response..."
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Interventions Used</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Interventions Used
+                </label>
                 <textarea
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   rows={2}
                   placeholder="List therapeutic interventions or techniques used..."
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Plan / Next Steps</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Plan / Next Steps
+                </label>
                 <textarea
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   rows={2}
                   placeholder="Treatment plan and goals for next session..."
                 />
@@ -289,10 +320,12 @@ export default function SessionLogPage() {
             <CardTitle>Risk Assessment</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Current Risk Level</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Current Risk Level
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="none">No Risk Identified</option>
                   <option value="low">Low Risk</option>
                   <option value="medium">Medium Risk</option>
@@ -301,8 +334,10 @@ export default function SessionLogPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Client Progress</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Client Progress
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="improving">Improving</option>
                   <option value="stable">Stable</option>
                   <option value="declining">Declining</option>
@@ -310,9 +345,10 @@ export default function SessionLogPage() {
                 </select>
               </div>
             </div>
-            <div className="mt-4 p-4 bg-warning-50 rounded-xl">
+            <div className="mt-4 rounded-xl bg-warning-50 p-4">
               <p className="text-sm text-warning-700">
-                <strong>Note:</strong> If client presents with high or imminent risk, please complete a Critical Case Report after submitting this session log.
+                <strong>Note:</strong> If client presents with high or imminent risk, please
+                complete a Critical Case Report after submitting this session log.
               </p>
             </div>
           </CardContent>

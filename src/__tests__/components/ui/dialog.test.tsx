@@ -25,7 +25,7 @@ describe('Dialog', () => {
             <button>Confirm</button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     expect(screen.getByText('Confirm Action')).toBeInTheDocument();
     expect(screen.getByText('Are you sure you want to proceed?')).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('Dialog', () => {
         <DialogContent>
           <DialogTitle>My Title</DialogTitle>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     expect(screen.getByText('My Title')).toBeInTheDocument();
   });
@@ -48,7 +48,7 @@ describe('Dialog', () => {
         <DialogContent>
           <DialogDescription>Some description text</DialogDescription>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     expect(screen.getByText('Some description text')).toBeInTheDocument();
   });
@@ -59,7 +59,7 @@ describe('Dialog', () => {
         <DialogContent>
           <DialogTitle>Title</DialogTitle>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     // Radix Dialog renders a close button; look for the accessible close element
     const closeButton = screen.getByRole('button', { name: /close/i });
@@ -72,7 +72,7 @@ describe('Dialog', () => {
         <DialogContent showCloseButton={false}>
           <DialogTitle>Title</DialogTitle>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     const closeButton = screen.queryByRole('button', { name: /close/i });
     expect(closeButton).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('Dialog', () => {
             <span data-testid="header-child">Header content</span>
           </DialogHeader>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     expect(screen.getByTestId('header-child')).toBeInTheDocument();
   });
@@ -99,7 +99,7 @@ describe('Dialog', () => {
             <button data-testid="footer-btn">OK</button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>,
     );
     expect(screen.getByTestId('footer-btn')).toBeInTheDocument();
   });

@@ -39,8 +39,7 @@ export const employeesService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Employee>>('/api/v1/employees', { params }),
 
-  create: (data: Partial<Employee>) =>
-    api.post<{ data: Employee }>('/api/v1/employees', data),
+  create: (data: Partial<Employee>) => api.post<{ data: Employee }>('/api/v1/employees', data),
 
   getPending: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Employee>>('/api/v1/employees/pending', { params }),
@@ -48,17 +47,14 @@ export const employeesService = {
   getByAccount: (accountId: string, params?: PaginationParams) =>
     api.get<PaginatedResponse<Employee>>(`/api/v1/employees/account/${accountId}`, { params }),
 
-  getById: (id: string) =>
-    api.get<{ data: Employee }>(`/api/v1/employees/${id}`),
+  getById: (id: string) => api.get<{ data: Employee }>(`/api/v1/employees/${id}`),
 
   update: (id: string, data: Partial<Employee>) =>
     api.patch<{ data: Employee }>(`/api/v1/employees/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/employees/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/employees/${id}`),
 
-  approve: (id: string) =>
-    api.patch<{ data: Employee }>(`/api/v1/employees/${id}/approve`),
+  approve: (id: string) => api.patch<{ data: Employee }>(`/api/v1/employees/${id}/approve`),
 
   importEmployees: (file: File, accountId: string) => {
     const formData = new FormData();
@@ -72,8 +68,7 @@ export const employeesService = {
   getImportJobs: (params?: PaginationParams) =>
     api.get<PaginatedResponse<ImportJob>>('/api/v1/import/jobs', { params }),
 
-  getImportJob: (id: string) =>
-    api.get<{ data: ImportJob }>(`/api/v1/import/jobs/${id}`),
+  getImportJob: (id: string) => api.get<{ data: ImportJob }>(`/api/v1/import/jobs/${id}`),
 
   exportEmployees: (params?: { accountId?: string; format?: 'csv' | 'xlsx' }) =>
     api.get('/api/v1/export/employees', { params, responseType: 'blob' }),

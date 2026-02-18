@@ -13,7 +13,7 @@ describe('Tabs', () => {
         </TabsList>
         <TabsContent value="tab1">Content for tab 1</TabsContent>
         <TabsContent value="tab2">Content for tab 2</TabsContent>
-      </Tabs>
+      </Tabs>,
     );
     expect(screen.getByText('Tab 1')).toBeInTheDocument();
     expect(screen.getByText('Tab 2')).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('Tabs', () => {
         <TabsContent value="first">First content</TabsContent>
         <TabsContent value="second">Second content</TabsContent>
         <TabsContent value="third">Third content</TabsContent>
-      </Tabs>
+      </Tabs>,
     );
     expect(screen.getByText('First')).toBeInTheDocument();
     expect(screen.getByText('Second')).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('Tabs', () => {
           <TabsTrigger value="a">A</TabsTrigger>
         </TabsList>
         <TabsContent value="a">Content A</TabsContent>
-      </Tabs>
+      </Tabs>,
     );
     expect(screen.getByTestId('tabs-list')).toBeInTheDocument();
   });

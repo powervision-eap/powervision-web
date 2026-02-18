@@ -22,10 +22,22 @@ import { providersService, Provider } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
-  primary: { bg: 'bg-primary-50', text: 'text-primary-600', icon: 'bg-primary-100 text-primary-600' },
+  primary: {
+    bg: 'bg-primary-50',
+    text: 'text-primary-600',
+    icon: 'bg-primary-100 text-primary-600',
+  },
   info: { bg: 'bg-info-50', text: 'text-info-600', icon: 'bg-info-100 text-info-600' },
-  success: { bg: 'bg-success-50', text: 'text-success-600', icon: 'bg-success-100 text-success-600' },
-  warning: { bg: 'bg-warning-50', text: 'text-warning-600', icon: 'bg-warning-100 text-warning-600' },
+  success: {
+    bg: 'bg-success-50',
+    text: 'text-success-600',
+    icon: 'bg-success-100 text-success-600',
+  },
+  warning: {
+    bg: 'bg-warning-50',
+    text: 'text-warning-600',
+    icon: 'bg-warning-100 text-warning-600',
+  },
 };
 
 const stats = [
@@ -33,8 +45,13 @@ const stats = [
     label: 'Total Providers',
     valueKey: 'total' as const,
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+        />
       </svg>
     ),
     color: 'primary',
@@ -43,8 +60,13 @@ const stats = [
     label: 'Active Providers',
     valueKey: 'active' as const,
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+        />
       </svg>
     ),
     color: 'success',
@@ -53,8 +75,13 @@ const stats = [
     label: 'On Page',
     valueKey: 'onPage' as const,
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+        />
       </svg>
     ),
     color: 'info',
@@ -63,8 +90,13 @@ const stats = [
     label: 'Total Pages',
     valueKey: 'totalPages' as const,
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
+        />
       </svg>
     ),
     color: 'warning',
@@ -87,7 +119,11 @@ export default function ProvidersPage() {
     const fetchProviders = async () => {
       try {
         setIsLoading(true);
-        const response = await providersService.list({ page, limit: 12, search: search || undefined });
+        const response = await providersService.list({
+          page,
+          limit: 12,
+          search: search || undefined,
+        });
         setProviders(response.data.data);
         setMeta(response.data.meta);
       } catch (err) {
@@ -110,24 +146,29 @@ export default function ProvidersPage() {
   const getStatValue = (key: string) => {
     if (!meta) return '-';
     switch (key) {
-      case 'total': return meta.total;
-      case 'active': return providers.filter(p => p.isActive).length;
-      case 'onPage': return providers.length;
-      case 'totalPages': return meta.totalPages;
-      default: return '-';
+      case 'total':
+        return meta.total;
+      case 'active':
+        return providers.filter((p) => p.isActive).length;
+      case 'onPage':
+        return providers.length;
+      case 'totalPages':
+        return meta.totalPages;
+      default:
+        return '-';
     }
   };
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -135,8 +176,10 @@ export default function ProvidersPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -144,22 +187,32 @@ export default function ProvidersPage() {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Providers</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Providers</h1>
           <p className="mt-1 text-secondary-500">Provider and counselor directory</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" size="md" onClick={handleExport}>
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
             </svg>
             Export
           </Button>
           <Button size="md" asChild>
             <Link href="/dashboard/providers/new">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
               Add Provider
             </Link>
@@ -168,17 +221,26 @@ export default function ProvidersPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
         {stats.map((stat) => {
           const colors = colorStyles[stat.color] ?? colorStyles.primary;
           return (
             <CardLink key={stat.label} href="/dashboard/providers" padding="md">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-medium text-secondary-500 group-hover:text-secondary-700 transition-colors">{stat.label}</p>
-                  <p className="mt-2 text-3xl font-bold text-secondary-900">{getStatValue(stat.valueKey)}</p>
+                  <p className="text-sm font-medium text-secondary-500 transition-colors group-hover:text-secondary-700">
+                    {stat.label}
+                  </p>
+                  <p className="mt-2 text-3xl font-bold text-secondary-900">
+                    {getStatValue(stat.valueKey)}
+                  </p>
                 </div>
-                <div className={cn('p-3 rounded-xl transition-transform duration-200 group-hover:scale-110', colors?.icon)}>
+                <div
+                  className={cn(
+                    'rounded-xl p-3 transition-transform duration-200 group-hover:scale-110',
+                    colors?.icon,
+                  )}
+                >
                   {stat.icon}
                 </div>
               </div>
@@ -190,7 +252,7 @@ export default function ProvidersPage() {
       {/* Filters */}
       <Card>
         <CardContent className="py-4">
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
               <Input
                 placeholder="Search providers..."
@@ -200,8 +262,13 @@ export default function ProvidersPage() {
                   setPage(1);
                 }}
                 icon={
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
                   </svg>
                 }
               />
@@ -237,37 +304,56 @@ export default function ProvidersPage() {
       </Card>
 
       {/* Provider Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {providers.map((provider) => {
           const isActive = provider.isActive;
           return (
             <Card key={provider.id} hover className="overflow-hidden">
               <CardContent className="p-6">
                 <div className="flex flex-col items-center text-center">
-                  <Avatar name={provider.licenseNumber} size="xl" status={isActive ? 'online' : 'offline'} />
-                  <h3 className="mt-4 font-semibold text-secondary-900">{provider.licenseNumber}</h3>
+                  <Avatar
+                    name={provider.licenseNumber}
+                    size="xl"
+                    status={isActive ? 'online' : 'offline'}
+                  />
+                  <h3 className="mt-4 font-semibold text-secondary-900">
+                    {provider.licenseNumber}
+                  </h3>
                   <p className="text-sm text-secondary-500">{provider.location ?? 'No location'}</p>
-                  <p className="text-sm text-primary-600 font-medium mt-1">{provider.specializations.join(', ') || 'No specializations'}</p>
+                  <p className="mt-1 text-sm font-medium text-primary-600">
+                    {provider.specializations.join(', ') || 'No specializations'}
+                  </p>
 
-                  <Badge variant={isActive ? 'success' : 'secondary'} size="sm" className="mt-3" dot>
+                  <Badge
+                    variant={isActive ? 'success' : 'secondary'}
+                    size="sm"
+                    className="mt-3"
+                    dot
+                  >
                     {isActive ? 'Active' : 'Inactive'}
                   </Badge>
 
-                  <div className="flex items-center gap-1 mt-4">
+                  <div className="mt-4 flex items-center gap-1">
                     <span className="text-sm text-secondary-500">Caseload:</span>
-                    <span className="font-semibold text-secondary-900">{provider.activeCaseload}</span>
-                    <span className="text-secondary-400 text-sm">/ {provider.maxCaseload}</span>
+                    <span className="font-semibold text-secondary-900">
+                      {provider.activeCaseload}
+                    </span>
+                    <span className="text-sm text-secondary-400">/ {provider.maxCaseload}</span>
                   </div>
 
-                  <p className="text-xs text-secondary-500 mt-2">Languages: {provider.languages.join(', ') || 'N/A'}</p>
+                  <p className="mt-2 text-xs text-secondary-500">
+                    Languages: {provider.languages.join(', ') || 'N/A'}
+                  </p>
 
-                  <div className="flex gap-2 mt-4 w-full">
+                  <div className="mt-4 flex w-full gap-2">
                     <Button variant="outline" size="sm" fullWidth asChild>
                       <Link href={`/dashboard/providers/${provider.id}`}>View Profile</Link>
                     </Button>
                     <Button size="sm" fullWidth disabled={!isActive} asChild={isActive}>
                       {isActive ? (
-                        <Link href={`/dashboard/scheduling/new?provider=${provider.id}`}>Schedule</Link>
+                        <Link href={`/dashboard/scheduling/new?provider=${provider.id}`}>
+                          Schedule
+                        </Link>
                       ) : (
                         'Schedule'
                       )}
@@ -291,7 +377,7 @@ export default function ProvidersPage() {
               variant="outline"
               size="sm"
               disabled={!meta.hasPrev}
-              onClick={() => setPage(p => p - 1)}
+              onClick={() => setPage((p) => p - 1)}
             >
               Previous
             </Button>
@@ -299,7 +385,7 @@ export default function ProvidersPage() {
               variant="outline"
               size="sm"
               disabled={!meta.hasNext}
-              onClick={() => setPage(p => p + 1)}
+              onClick={() => setPage((p) => p + 1)}
             >
               Next
             </Button>

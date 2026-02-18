@@ -17,8 +17,7 @@ const containerVariants = cva('mx-auto w-full px-4 sm:px-6 lg:px-8', {
 });
 
 export interface ContainerProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof containerVariants> {}
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof containerVariants> {}
 
 function Container({ className, size, ...props }: ContainerProps) {
   return <div className={cn(containerVariants({ size }), className)} {...props} />;
@@ -41,8 +40,7 @@ const sectionVariants = cva('', {
 });
 
 export interface SectionProps
-  extends React.HTMLAttributes<HTMLElement>,
-    VariantProps<typeof sectionVariants> {
+  extends React.HTMLAttributes<HTMLElement>, VariantProps<typeof sectionVariants> {
   as?: 'section' | 'div' | 'article' | 'main';
 }
 
@@ -68,8 +66,7 @@ const gridVariants = cva('grid gap-4 sm:gap-6', {
 });
 
 export interface GridProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof gridVariants> {}
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof gridVariants> {}
 
 function Grid({ className, cols, ...props }: GridProps) {
   return <div className={cn(gridVariants({ cols }), className)} {...props} />;
@@ -100,8 +97,7 @@ const stackVariants = cva('flex flex-col', {
 });
 
 export interface StackProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof stackVariants> {}
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof stackVariants> {}
 
 function Stack({ className, gap, align, ...props }: StackProps) {
   return <div className={cn(stackVariants({ gap, align }), className)} {...props} />;
@@ -147,8 +143,7 @@ const flexVariants = cva('flex', {
 });
 
 export interface FlexProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof flexVariants> {}
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof flexVariants> {}
 
 function Flex({ className, gap, align, justify, wrap, ...props }: FlexProps) {
   return <div className={cn(flexVariants({ gap, align, justify, wrap }), className)} {...props} />;
@@ -156,7 +151,7 @@ function Flex({ className, gap, align, justify, wrap, ...props }: FlexProps) {
 
 // Divider/Separator
 function Divider({ className, ...props }: React.HTMLAttributes<HTMLHRElement>) {
-  return <hr className={cn('border-t-2 border-secondary-100 my-4', className)} {...props} />;
+  return <hr className={cn('my-4 border-t-2 border-secondary-100', className)} {...props} />;
 }
 
 // Spacer for adding space

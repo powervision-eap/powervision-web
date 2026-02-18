@@ -33,8 +33,7 @@ export const hotlineService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline', { params }),
 
-  create: (data: Partial<HotlineLog>) =>
-    api.post<{ data: HotlineLog }>('/api/v1/hotline', data),
+  create: (data: Partial<HotlineLog>) => api.post<{ data: HotlineLog }>('/api/v1/hotline', data),
 
   lookupEmployee: (params: { search: string; accountId?: string }) =>
     api.get<{ data: EmployeeLookupResult[] }>('/api/v1/hotline/lookup-employee', { params }),
@@ -43,26 +42,30 @@ export const hotlineService = {
     api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline/late-logs', { params }),
 
   getCallHistory: (employeeId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/call-history/${employeeId}`, { params }),
+    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/call-history/${employeeId}`, {
+      params,
+    }),
 
   getByAccount: (accountId: string, params?: PaginationParams) =>
     api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/account/${accountId}`, { params }),
 
-  getById: (id: string) =>
-    api.get<{ data: HotlineLog }>(`/api/v1/hotline/${id}`),
+  getById: (id: string) => api.get<{ data: HotlineLog }>(`/api/v1/hotline/${id}`),
 
   update: (id: string, data: Partial<HotlineLog>) =>
     api.patch<{ data: HotlineLog }>(`/api/v1/hotline/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/hotline/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/hotline/${id}`),
 
-  quickRegister: (id: string, data: { firstName: string; lastName: string; email: string; accountId: string }) =>
-    api.post<{ data: { employeeId: string } }>(`/api/v1/hotline/${id}/quick-register`, data),
+  quickRegister: (
+    id: string,
+    data: { firstName: string; lastName: string; email: string; accountId: string },
+  ) => api.post<{ data: { employeeId: string } }>(`/api/v1/hotline/${id}/quick-register`, data),
 
   linkCase: (id: string, data: { caseId: string }) =>
     api.post<{ data: HotlineLog }>(`/api/v1/hotline/${id}/link-case`, data),
 
-  bookSession: (id: string, data: { providerId: string; scheduledDate: string; scheduledTime: string; mode: string }) =>
-    api.post<{ data: { sessionId: string } }>(`/api/v1/hotline/${id}/book-session`, data),
+  bookSession: (
+    id: string,
+    data: { providerId: string; scheduledDate: string; scheduledTime: string; mode: string },
+  ) => api.post<{ data: { sessionId: string } }>(`/api/v1/hotline/${id}/book-session`, data),
 };

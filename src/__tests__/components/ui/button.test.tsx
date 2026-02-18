@@ -91,7 +91,7 @@ describe('Button', () => {
       render(
         <Button asChild>
           <a href="/test">Link Button</a>
-        </Button>
+        </Button>,
       );
       const link = screen.getByRole('link', { name: 'Link Button' });
       expect(link).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('Button', () => {
       render(
         <Button asChild>
           <a href="/test">Link Button</a>
-        </Button>
+        </Button>,
       );
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
@@ -125,7 +125,7 @@ describe('Button', () => {
       render(
         <Button isLoading loadingText="Saving...">
           Save
-        </Button>
+        </Button>,
       );
       expect(screen.getByText('Saving...')).toBeInTheDocument();
     });
@@ -134,7 +134,7 @@ describe('Button', () => {
       render(
         <Button isLoading loadingText="Saving...">
           Save
-        </Button>
+        </Button>,
       );
       expect(screen.queryByText('Save')).not.toBeInTheDocument();
     });

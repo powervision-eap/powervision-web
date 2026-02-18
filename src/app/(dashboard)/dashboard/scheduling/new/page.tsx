@@ -18,10 +18,28 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
 const timeSlots = [
-  '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
-  '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM',
-  '3:00 PM', '3:30 PM', '4:00 PM', '4:30 PM', '5:00 PM', '5:30 PM',
-  '6:00 PM', '6:30 PM', '7:00 PM', '7:30 PM',
+  '9:00 AM',
+  '9:30 AM',
+  '10:00 AM',
+  '10:30 AM',
+  '11:00 AM',
+  '11:30 AM',
+  '12:00 PM',
+  '12:30 PM',
+  '1:00 PM',
+  '1:30 PM',
+  '2:00 PM',
+  '2:30 PM',
+  '3:00 PM',
+  '3:30 PM',
+  '4:00 PM',
+  '4:30 PM',
+  '5:00 PM',
+  '5:30 PM',
+  '6:00 PM',
+  '6:30 PM',
+  '7:00 PM',
+  '7:30 PM',
 ];
 
 export default function NewAppointmentPage() {
@@ -65,7 +83,7 @@ export default function NewAppointmentPage() {
     fetchData();
   }, []);
 
-  const selectedCase = cases.find(c => c.id === selectedCaseId);
+  const selectedCase = cases.find((c) => c.id === selectedCaseId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,10 +126,10 @@ export default function NewAppointmentPage() {
   if (isLoading) {
     return (
       <div className="max-w-3xl space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -128,7 +146,7 @@ export default function NewAppointmentPage() {
       />
 
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl">
+        <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
@@ -140,26 +158,30 @@ export default function NewAppointmentPage() {
             <CardTitle>Case Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Select Case</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Select Case
+                </label>
                 <select
                   value={selectedCaseId}
                   onChange={(e) => setSelectedCaseId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="">Select an active case</option>
-                  {cases.filter(c => c.status === 'open' || c.status === 'in_progress').map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.caseNumber} - {c.summary} ({c.status})
-                    </option>
-                  ))}
+                  {cases
+                    .filter((c) => c.status === 'open' || c.status === 'in_progress')
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.caseNumber} - {c.summary} ({c.status})
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>
             {selectedCase && (
-              <div className="mt-4 p-4 bg-secondary-50 rounded-xl">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div className="mt-4 rounded-xl bg-secondary-50 p-4">
+                <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                   <div>
                     <p className="text-secondary-500">Case Number</p>
                     <p className="font-medium text-secondary-900">{selectedCase.caseNumber}</p>
@@ -170,11 +192,15 @@ export default function NewAppointmentPage() {
                   </div>
                   <div>
                     <p className="text-secondary-500">Category</p>
-                    <p className="font-medium text-secondary-900">{selectedCase.categoryCode ?? 'N/A'}</p>
+                    <p className="font-medium text-secondary-900">
+                      {selectedCase.categoryCode ?? 'N/A'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-secondary-500">Sessions Used</p>
-                    <p className="font-medium text-secondary-900">{selectedCase.sessionsUsed} of {selectedCase.sessionLimit}</p>
+                    <p className="font-medium text-secondary-900">
+                      {selectedCase.sessionsUsed} of {selectedCase.sessionLimit}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -189,16 +215,19 @@ export default function NewAppointmentPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Select Provider</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Select Provider
+              </label>
               <select
                 value={selectedProviderId}
                 onChange={(e) => setSelectedProviderId(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               >
                 <option value="">Choose a provider</option>
-                {providers.map(p => (
+                {providers.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.licenseNumber} - {p.specializations.join(', ') || 'General'} ({p.activeCaseload}/{p.maxCaseload} cases)
+                    {p.licenseNumber} - {p.specializations.join(', ') || 'General'} (
+                    {p.activeCaseload}/{p.maxCaseload} cases)
                   </option>
                 ))}
               </select>
@@ -213,7 +242,7 @@ export default function NewAppointmentPage() {
             <CardTitle>Date & Time</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Date"
                 type="date"
@@ -222,11 +251,13 @@ export default function NewAppointmentPage() {
                 onChange={(e) => setSessionDate(e.target.value)}
               />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Duration</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Duration
+                </label>
                 <select
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="">Select duration</option>
                   <option value="30">30 minutes</option>
@@ -237,18 +268,20 @@ export default function NewAppointmentPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-3">Available Time Slots</label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {timeSlots.map(time => (
+              <label className="mb-3 block text-sm font-medium text-secondary-700">
+                Available Time Slots
+              </label>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                {timeSlots.map((time) => (
                   <button
                     key={time}
                     type="button"
                     onClick={() => setSelectedTime(time)}
                     className={cn(
-                      'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
+                      'rounded-xl border-2 px-3 py-2 text-sm transition-all duration-200',
                       selectedTime === time
                         ? 'border-primary-500 bg-primary-50 text-primary-700'
-                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                     )}
                   >
                     {time}
@@ -265,13 +298,15 @@ export default function NewAppointmentPage() {
             <CardTitle>Session Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Mode</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Mode
+                </label>
                 <select
                   value={sessionMode}
                   onChange={(e) => setSessionMode(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="">Select session mode</option>
                   <option value="video">Video Call</option>
@@ -281,11 +316,13 @@ export default function NewAppointmentPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Type
+                </label>
                 <select
                   value={sessionType}
                   onChange={(e) => setSessionType(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 >
                   <option value="">Select type</option>
                   <option value="individual">Individual</option>
@@ -296,11 +333,13 @@ export default function NewAppointmentPage() {
               </div>
             </div>
             <div className="mt-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Session Notes / Preparation</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Session Notes / Preparation
+              </label>
               <textarea
                 value={sessionNotes}
                 onChange={(e) => setSessionNotes(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={3}
                 placeholder="Any notes for the session..."
               />
@@ -315,21 +354,45 @@ export default function NewAppointmentPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Send confirmation email to employee</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Send confirmation email to employee
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Send notification to provider</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Send notification to provider
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Add to my calendar</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Add to my calendar
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" defaultChecked className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Send reminder 24 hours before</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Send reminder 24 hours before
+                </span>
               </label>
             </div>
           </CardContent>

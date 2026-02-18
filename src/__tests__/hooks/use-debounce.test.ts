@@ -17,10 +17,9 @@ describe('useDebounce', () => {
   });
 
   it('should update value after default delay (300ms)', () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useDebounce(value),
-      { initialProps: { value: 'initial' } }
-    );
+    const { result, rerender } = renderHook(({ value }) => useDebounce(value), {
+      initialProps: { value: 'initial' },
+    });
 
     expect(result.current).toBe('initial');
 
@@ -37,10 +36,9 @@ describe('useDebounce', () => {
   });
 
   it('should use custom delay', () => {
-    const { result, rerender } = renderHook(
-      ({ value, delay }) => useDebounce(value, delay),
-      { initialProps: { value: 'initial', delay: 500 } }
-    );
+    const { result, rerender } = renderHook(({ value, delay }) => useDebounce(value, delay), {
+      initialProps: { value: 'initial', delay: 500 },
+    });
 
     rerender({ value: 'updated', delay: 500 });
 
@@ -56,10 +54,9 @@ describe('useDebounce', () => {
   });
 
   it('should reset timer on rapid value changes', () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useDebounce(value, 300),
-      { initialProps: { value: 'first' } }
-    );
+    const { result, rerender } = renderHook(({ value }) => useDebounce(value, 300), {
+      initialProps: { value: 'first' },
+    });
 
     rerender({ value: 'second' });
 
@@ -83,10 +80,9 @@ describe('useDebounce', () => {
   });
 
   it('should clean up on unmount (no update after unmount)', () => {
-    const { result, rerender, unmount } = renderHook(
-      ({ value }) => useDebounce(value, 300),
-      { initialProps: { value: 'initial' } }
-    );
+    const { result, rerender, unmount } = renderHook(({ value }) => useDebounce(value, 300), {
+      initialProps: { value: 'initial' },
+    });
 
     rerender({ value: 'updated' });
 
@@ -102,10 +98,9 @@ describe('useDebounce', () => {
   });
 
   it('should work with non-string types', () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useDebounce(value, 300),
-      { initialProps: { value: 42 } }
-    );
+    const { result, rerender } = renderHook(({ value }) => useDebounce(value, 300), {
+      initialProps: { value: 42 },
+    });
 
     expect(result.current).toBe(42);
 
@@ -122,10 +117,9 @@ describe('useDebounce', () => {
     const initial = { name: 'Alice' };
     const updated = { name: 'Bob' };
 
-    const { result, rerender } = renderHook(
-      ({ value }) => useDebounce(value, 300),
-      { initialProps: { value: initial } }
-    );
+    const { result, rerender } = renderHook(({ value }) => useDebounce(value, 300), {
+      initialProps: { value: initial },
+    });
 
     expect(result.current).toEqual(initial);
 

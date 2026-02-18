@@ -59,8 +59,7 @@ export interface EngagementReport {
 }
 
 export const reportsService = {
-  getDashboard: () =>
-    api.get<{ data: DashboardReport }>('/api/v1/reports/dashboard'),
+  getDashboard: () => api.get<{ data: DashboardReport }>('/api/v1/reports/dashboard'),
 
   getUtilization: (params?: { accountId?: string; period?: string }) =>
     api.get<{ data: UtilizationReport[] }>('/api/v1/reports/utilization', { params }),
@@ -80,6 +79,9 @@ export const reportsService = {
   getEngagement: (params?: { period?: string; accountId?: string }) =>
     api.get<{ data: EngagementReport }>('/api/v1/reports/engagement', { params }),
 
-  exportReport: (data: { type: string; format: 'csv' | 'xlsx' | 'pdf'; filters?: Record<string, string> }) =>
-    api.post('/api/v1/reports/export', data, { responseType: 'blob' }),
+  exportReport: (data: {
+    type: string;
+    format: 'csv' | 'xlsx' | 'pdf';
+    filters?: Record<string, string>;
+  }) => api.post('/api/v1/reports/export', data, { responseType: 'blob' }),
 };

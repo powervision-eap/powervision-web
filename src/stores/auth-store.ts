@@ -244,11 +244,12 @@ export const useAuthStore = create<AuthState>()(
       },
 
       // Set user (for SSR/initial load)
-      setUser: (user: User | null) => set({
-        user,
-        isAuthenticated: !!user,
-        lastActivity: Date.now(),
-      }),
+      setUser: (user: User | null) =>
+        set({
+          user,
+          isAuthenticated: !!user,
+          lastActivity: Date.now(),
+        }),
     }),
     {
       name: 'powervision-auth',
@@ -256,6 +257,6 @@ export const useAuthStore = create<AuthState>()(
         // Only persist these fields
         lastActivity: state.lastActivity,
       }),
-    }
-  )
+    },
+  ),
 );

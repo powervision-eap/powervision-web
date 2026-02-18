@@ -17,8 +17,8 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-secondary-950/90 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-      className
+      'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-secondary-950/90 backdrop-blur-[2px]',
+      className,
     )}
     {...props}
   />
@@ -41,11 +41,12 @@ const dialogContentVariants = cva(
     defaultVariants: {
       size: 'md',
     },
-  }
+  },
 );
 
 export interface DialogContentProps
-  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
+  extends
+    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
     VariantProps<typeof dialogContentVariants> {
   showCloseButton?: boolean;
 }
@@ -63,9 +64,14 @@ const DialogContent = React.forwardRef<
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close className="absolute right-4 top-4 w-9 h-9 rounded-xl flex items-center justify-center text-secondary-400 transition-all duration-200 hover:bg-secondary-100 hover:text-secondary-700 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:pointer-events-none">
+        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl text-secondary-400 transition-all duration-200 hover:scale-105 hover:bg-secondary-100 hover:text-secondary-700 focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:pointer-events-none">
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -76,13 +82,19 @@ const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('flex flex-col space-y-2 text-center sm:text-left mb-6', className)} {...props} />
+  <div
+    className={cn('mb-6 flex flex-col space-y-2 text-center sm:text-left', className)}
+    {...props}
+  />
 );
 DialogHeader.displayName = 'DialogHeader';
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-8 pt-6 border-t-2 border-secondary-100', className)}
+    className={cn(
+      'mt-8 flex flex-col-reverse gap-3 border-t-2 border-secondary-100 pt-6 sm:flex-row sm:justify-end',
+      className,
+    )}
     {...props}
   />
 );
@@ -94,7 +106,10 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-xl font-semibold leading-none tracking-tight text-secondary-900', className)}
+    className={cn(
+      'text-xl font-semibold leading-none tracking-tight text-secondary-900',
+      className,
+    )}
     {...props}
   />
 ));

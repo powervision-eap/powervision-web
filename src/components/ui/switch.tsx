@@ -27,7 +27,7 @@ const switchVariants = cva(
       variant: 'default',
       size: 'md',
     },
-  }
+  },
 );
 
 const switchThumbVariants = cva(
@@ -43,51 +43,49 @@ const switchThumbVariants = cva(
     defaultVariants: {
       size: 'md',
     },
-  }
+  },
 );
 
 export interface SwitchProps
-  extends React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>,
+  extends
+    React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>,
     VariantProps<typeof switchVariants> {
   label?: string;
   description?: string;
 }
 
-const Switch = React.forwardRef<
-  React.ElementRef<typeof SwitchPrimitive.Root>,
-  SwitchProps
->(({ className, variant, size, label, description, ...props }, ref) => {
-  const switchEl = (
-    <SwitchPrimitive.Root
-      className={cn(switchVariants({ variant, size }), className)}
-      {...props}
-      ref={ref}
-    >
-      <SwitchPrimitive.Thumb className={cn(switchThumbVariants({ size }))} />
-    </SwitchPrimitive.Root>
-  );
-
-  if (label) {
-    return (
-      <div className="flex items-center justify-between gap-4 group">
-        <div className="grid gap-1">
-          <label
-            htmlFor={props.id}
-            className="text-sm font-medium text-secondary-700 cursor-pointer group-hover:text-secondary-900 transition-colors"
-          >
-            {label}
-          </label>
-          {description && (
-            <p className="text-sm text-secondary-500">{description}</p>
-          )}
-        </div>
-        {switchEl}
-      </div>
+const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitive.Root>, SwitchProps>(
+  ({ className, variant, size, label, description, ...props }, ref) => {
+    const switchEl = (
+      <SwitchPrimitive.Root
+        className={cn(switchVariants({ variant, size }), className)}
+        {...props}
+        ref={ref}
+      >
+        <SwitchPrimitive.Thumb className={cn(switchThumbVariants({ size }))} />
+      </SwitchPrimitive.Root>
     );
-  }
 
-  return switchEl;
-});
+    if (label) {
+      return (
+        <div className="group flex items-center justify-between gap-4">
+          <div className="grid gap-1">
+            <label
+              htmlFor={props.id}
+              className="cursor-pointer text-sm font-medium text-secondary-700 transition-colors group-hover:text-secondary-900"
+            >
+              {label}
+            </label>
+            {description && <p className="text-sm text-secondary-500">{description}</p>}
+          </div>
+          {switchEl}
+        </div>
+      );
+    }
+
+    return switchEl;
+  },
+);
 Switch.displayName = SwitchPrimitive.Root.displayName;
 
 export { Switch };

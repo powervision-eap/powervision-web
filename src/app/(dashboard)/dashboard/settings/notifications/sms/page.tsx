@@ -15,9 +15,24 @@ import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 
 const initialSmsSettings = [
-  { id: 'urgent_cases', label: 'Urgent case alerts', description: 'Critical cases requiring immediate attention', enabled: true },
-  { id: 'appointment_reminder', label: 'Appointment reminders', description: '30 minutes before appointments', enabled: true },
-  { id: 'security_alerts', label: 'Security alerts', description: 'Login attempts and password changes', enabled: true },
+  {
+    id: 'urgent_cases',
+    label: 'Urgent case alerts',
+    description: 'Critical cases requiring immediate attention',
+    enabled: true,
+  },
+  {
+    id: 'appointment_reminder',
+    label: 'Appointment reminders',
+    description: '30 minutes before appointments',
+    enabled: true,
+  },
+  {
+    id: 'security_alerts',
+    label: 'Security alerts',
+    description: 'Login attempts and password changes',
+    enabled: true,
+  },
 ];
 
 export default function SMSNotificationsPage() {
@@ -27,9 +42,7 @@ export default function SMSNotificationsPage() {
   const { addToast } = useToast();
 
   const toggleSetting = (settingId: string) => {
-    setSettings(settings.map(s =>
-      s.id === settingId ? { ...s, enabled: !s.enabled } : s
-    ));
+    setSettings(settings.map((s) => (s.id === settingId ? { ...s, enabled: !s.enabled } : s)));
   };
 
   const handleSave = () => {
@@ -51,7 +64,9 @@ export default function SMSNotificationsPage() {
           { label: 'SMS' },
         ]}
         actions={
-          <Button size="sm" onClick={handleSave}>Save Changes</Button>
+          <Button size="sm" onClick={handleSave}>
+            Save Changes
+          </Button>
         }
       />
 
@@ -72,9 +87,13 @@ export default function SMSNotificationsPage() {
             </div>
             <div className="flex items-center gap-2 pb-1">
               {phoneVerified ? (
-                <Badge variant="success" size="md" dot>Verified</Badge>
+                <Badge variant="success" size="md" dot>
+                  Verified
+                </Badge>
               ) : (
-                <Button variant="outline" size="sm">Verify</Button>
+                <Button variant="outline" size="sm">
+                  Verify
+                </Button>
               )}
             </div>
           </div>
@@ -86,12 +105,21 @@ export default function SMSNotificationsPage() {
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className={cn(
-                'w-12 h-12 rounded-xl flex items-center justify-center',
-                smsEnabled ? 'bg-primary-100 text-primary-600' : 'bg-secondary-100 text-secondary-500'
-              )}>
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              <div
+                className={cn(
+                  'flex h-12 w-12 items-center justify-center rounded-xl',
+                  smsEnabled
+                    ? 'bg-primary-100 text-primary-600'
+                    : 'bg-secondary-100 text-secondary-500',
+                )}
+              >
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
+                  />
                 </svg>
               </div>
               <div>
@@ -110,13 +138,13 @@ export default function SMSNotificationsPage() {
               onClick={() => setSmsEnabled(!smsEnabled)}
               className={cn(
                 'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-4 focus:ring-primary-500/20',
-                smsEnabled ? 'bg-primary-600' : 'bg-secondary-200'
+                smsEnabled ? 'bg-primary-600' : 'bg-secondary-200',
               )}
             >
               <span
                 className={cn(
                   'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-ivory shadow ring-0 transition duration-200 ease-in-out',
-                  smsEnabled ? 'translate-x-5' : 'translate-x-0'
+                  smsEnabled ? 'translate-x-5' : 'translate-x-0',
                 )}
               />
             </button>
@@ -135,8 +163,8 @@ export default function SMSNotificationsPage() {
               <div
                 key={setting.id}
                 className={cn(
-                  'px-6 py-4 flex items-center justify-between transition-all duration-200',
-                  smsEnabled ? 'hover:bg-secondary-50/50' : 'opacity-50'
+                  'flex items-center justify-between px-6 py-4 transition-all duration-200',
+                  smsEnabled ? 'hover:bg-secondary-50/50' : 'opacity-50',
                 )}
               >
                 <div>
@@ -148,13 +176,13 @@ export default function SMSNotificationsPage() {
                   onClick={() => toggleSetting(setting.id)}
                   className={cn(
                     'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:cursor-not-allowed',
-                    setting.enabled && smsEnabled ? 'bg-primary-600' : 'bg-secondary-200'
+                    setting.enabled && smsEnabled ? 'bg-primary-600' : 'bg-secondary-200',
                   )}
                 >
                   <span
                     className={cn(
                       'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-ivory shadow ring-0 transition duration-200 ease-in-out',
-                      setting.enabled && smsEnabled ? 'translate-x-5' : 'translate-x-0'
+                      setting.enabled && smsEnabled ? 'translate-x-5' : 'translate-x-0',
                     )}
                   />
                 </button>
@@ -164,9 +192,10 @@ export default function SMSNotificationsPage() {
         </CardContent>
 
         {/* Info Note */}
-        <div className="px-6 py-4 border-t-2 border-secondary-100 bg-secondary-50/30">
+        <div className="border-t-2 border-secondary-100 bg-secondary-50/30 px-6 py-4">
           <p className="text-sm text-secondary-600">
-            <span className="font-medium">Note:</span> Standard messaging rates may apply. SMS alerts are limited to critical notifications only.
+            <span className="font-medium">Note:</span> Standard messaging rates may apply. SMS
+            alerts are limited to critical notifications only.
           </p>
         </div>
       </Card>

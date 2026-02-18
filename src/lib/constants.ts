@@ -50,12 +50,7 @@ export const ALLOWED_UPLOAD_TYPES = [
 ] as const;
 
 /** Allowed image types */
-export const ALLOWED_IMAGE_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-] as const;
+export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const;
 
 // ===========================================
 // CASE MANAGEMENT

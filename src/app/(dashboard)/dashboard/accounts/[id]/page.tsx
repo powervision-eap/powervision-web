@@ -26,7 +26,10 @@ const statusConfig = {
   expired: { label: 'Expired', variant: 'secondary' as const },
 };
 
-const caseStatusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+const caseStatusConfig: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }
+> = {
   open: { label: 'Open', variant: 'success' },
   in_progress: { label: 'In Progress', variant: 'info' },
   closed: { label: 'Closed', variant: 'secondary' },
@@ -90,13 +93,13 @@ export default function AccountDetailPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -104,15 +107,15 @@ export default function AccountDetailPage() {
   if (error || !account) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error || 'Account not found'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error || 'Account not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  const status = account.isActive
-    ? statusConfig.active
-    : statusConfig.expired;
+  const status = account.isActive ? statusConfig.active : statusConfig.expired;
 
   const activeContract = contracts.length > 0 ? contracts[0] : null;
   const primaryPoc = pocs.length > 0 ? pocs[0] : null;
@@ -130,22 +133,29 @@ export default function AccountDetailPage() {
       <PageHeader
         title={account.name}
         description={`${account.industry || 'N/A'} - ${account.headcount} employees`}
-        breadcrumbs={[
-          { label: 'Accounts', href: '/dashboard/accounts' },
-          { label: account.name },
-        ]}
+        breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: account.name }]}
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm" onClick={handleEditAccount}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
               </svg>
               Edit Account
             </Button>
             <Button size="sm" asChild>
               <Link href="/dashboard/employees/new">
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Employee
               </Link>
@@ -159,20 +169,23 @@ export default function AccountDetailPage() {
         <Badge variant={status.variant}>{status.label}</Badge>
         {activeContract && (
           <span className="text-sm text-secondary-500">
-            Contract: {new Date(activeContract.startDate).toLocaleDateString()} - {new Date(activeContract.endDate).toLocaleDateString()}
+            Contract: {new Date(activeContract.startDate).toLocaleDateString()} -{' '}
+            {new Date(activeContract.endDate).toLocaleDateString()}
           </span>
         )}
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Employees</p>
           <p className="text-2xl font-bold text-secondary-900">{account.headcount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active Cases</p>
-          <p className="text-2xl font-bold text-primary-600">{cases.filter(c => c.status === 'open' || c.status === 'in_progress').length}</p>
+          <p className="text-2xl font-bold text-primary-600">
+            {cases.filter((c) => c.status === 'open' || c.status === 'in_progress').length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Contracts</p>
@@ -187,15 +200,15 @@ export default function AccountDetailPage() {
       {/* Tabs */}
       <div className="border-b-2 border-secondary-100">
         <nav className="flex gap-6">
-          {tabs.map(tab => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'pb-3 text-sm font-medium transition-all duration-200 border-b-2 -mb-0.5',
+                '-mb-0.5 border-b-2 pb-3 text-sm font-medium transition-all duration-200',
                 activeTab === tab.id
                   ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-secondary-500 hover:text-secondary-700'
+                  : 'border-transparent text-secondary-500 hover:text-secondary-700',
               )}
             >
               {tab.label}
@@ -206,7 +219,7 @@ export default function AccountDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Company Information */}
           <Card>
             <CardHeader>
@@ -224,7 +237,7 @@ export default function AccountDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Company Code</p>
-                  <p className="text-secondary-900 font-mono">{account.companyCode}</p>
+                  <p className="font-mono text-secondary-900">{account.companyCode}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Tax ID</p>
@@ -244,7 +257,9 @@ export default function AccountDetailPage() {
                 <div className="space-y-3">
                   <div>
                     <p className="text-sm text-secondary-500">Name</p>
-                    <p className="font-medium text-secondary-900">{primaryPoc.firstName} {primaryPoc.lastName}</p>
+                    <p className="font-medium text-secondary-900">
+                      {primaryPoc.firstName} {primaryPoc.lastName}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Designation</p>
@@ -256,11 +271,11 @@ export default function AccountDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Code</p>
-                    <p className="text-secondary-900 font-mono">{primaryPoc.code}</p>
+                    <p className="font-mono text-secondary-900">{primaryPoc.code}</p>
                   </div>
                 </div>
               ) : (
-                <p className="text-secondary-500 text-center py-4">No POC assigned</p>
+                <p className="py-4 text-center text-secondary-500">No POC assigned</p>
               )}
             </CardContent>
           </Card>
@@ -274,11 +289,15 @@ export default function AccountDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Created</p>
-                  <p className="text-secondary-900">{new Date(account.createdAt).toLocaleDateString()}</p>
+                  <p className="text-secondary-900">
+                    {new Date(account.createdAt).toLocaleDateString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Last Updated</p>
-                  <p className="text-secondary-900">{new Date(account.updatedAt).toLocaleDateString()}</p>
+                  <p className="text-secondary-900">
+                    {new Date(account.updatedAt).toLocaleDateString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">VAT Status</p>
@@ -299,10 +318,12 @@ export default function AccountDetailPage() {
                 <CardTitle className="text-base">Active Contract</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
                   <div>
                     <p className="text-sm text-secondary-500">Contract Number</p>
-                    <p className="font-medium text-secondary-900 font-mono">{activeContract.contractNumber}</p>
+                    <p className="font-mono font-medium text-secondary-900">
+                      {activeContract.contractNumber}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Program Type</p>
@@ -319,7 +340,8 @@ export default function AccountDetailPage() {
                   <div>
                     <p className="text-sm text-secondary-500">Period</p>
                     <p className="font-medium text-secondary-900">
-                      {new Date(activeContract.startDate).toLocaleDateString()} - {new Date(activeContract.endDate).toLocaleDateString()}
+                      {new Date(activeContract.startDate).toLocaleDateString()} -{' '}
+                      {new Date(activeContract.endDate).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
@@ -334,10 +356,34 @@ export default function AccountDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <TextLink href={`/dashboard/accounts/${accountId}/contracts`} variant="arrow" className="block">Contracts</TextLink>
-                <TextLink href={`/dashboard/accounts/${accountId}/pocs`} variant="arrow" className="block">Points of Contact</TextLink>
-                <TextLink href={`/dashboard/accounts/${accountId}/headcount`} variant="arrow" className="block">Headcount History</TextLink>
-                <TextLink href={`/dashboard/accounts/${accountId}/program-scope`} variant="arrow" className="block">Program Scope</TextLink>
+                <TextLink
+                  href={`/dashboard/accounts/${accountId}/contracts`}
+                  variant="arrow"
+                  className="block"
+                >
+                  Contracts
+                </TextLink>
+                <TextLink
+                  href={`/dashboard/accounts/${accountId}/pocs`}
+                  variant="arrow"
+                  className="block"
+                >
+                  Points of Contact
+                </TextLink>
+                <TextLink
+                  href={`/dashboard/accounts/${accountId}/headcount`}
+                  variant="arrow"
+                  className="block"
+                >
+                  Headcount History
+                </TextLink>
+                <TextLink
+                  href={`/dashboard/accounts/${accountId}/program-scope`}
+                  variant="arrow"
+                  className="block"
+                >
+                  Program Scope
+                </TextLink>
               </div>
             </CardContent>
           </Card>
@@ -346,32 +392,49 @@ export default function AccountDetailPage() {
           <Card className="lg:col-span-3">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Recent Cases</CardTitle>
-              <TextLink href={`/dashboard/cases?account=${accountId}`} variant="arrow">View all</TextLink>
+              <TextLink href={`/dashboard/cases?account=${accountId}`} variant="arrow">
+                View all
+              </TextLink>
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-secondary-100">
-                {cases.length > 0 ? cases.map(caseItem => {
-                  const caseStatus = caseStatusConfig[caseItem.status] ?? { label: caseItem.status, variant: 'secondary' as const };
-                  return (
-                    <div key={caseItem.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div>
-                            <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-medium">
-                              {caseItem.caseNumber}
-                            </TextLink>
-                            <p className="text-sm text-secondary-500">{caseItem.summary}</p>
+                {cases.length > 0 ? (
+                  cases.map((caseItem) => {
+                    const caseStatus = caseStatusConfig[caseItem.status] ?? {
+                      label: caseItem.status,
+                      variant: 'secondary' as const,
+                    };
+                    return (
+                      <div
+                        key={caseItem.id}
+                        className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div>
+                              <TextLink
+                                href={`/dashboard/cases/${caseItem.id}`}
+                                className="font-medium"
+                              >
+                                {caseItem.caseNumber}
+                              </TextLink>
+                              <p className="text-sm text-secondary-500">{caseItem.summary}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
+                            <p className="mt-1 text-xs text-secondary-400">
+                              {new Date(caseItem.createdAt).toLocaleDateString()}
+                            </p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
-                          <p className="text-xs text-secondary-400 mt-1">{new Date(caseItem.createdAt).toLocaleDateString()}</p>
-                        </div>
                       </div>
-                    </div>
-                  );
-                }) : (
-                  <p className="px-6 py-8 text-secondary-500 text-center">No cases found for this account.</p>
+                    );
+                  })
+                ) : (
+                  <p className="px-6 py-8 text-center text-secondary-500">
+                    No cases found for this account.
+                  </p>
                 )}
               </div>
             </CardContent>
@@ -384,14 +447,16 @@ export default function AccountDetailPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Employees ({account.headcount})</CardTitle>
             <div className="flex gap-3">
-              <Button variant="outline" size="sm" onClick={handleExport}>Export</Button>
+              <Button variant="outline" size="sm" onClick={handleExport}>
+                Export
+              </Button>
               <Button size="sm" asChild>
                 <Link href="/dashboard/employees/new">Add Employee</Link>
               </Button>
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-secondary-500 text-center py-8">
+            <p className="py-8 text-center text-secondary-500">
               Employee list would be displayed here with search and filtering capabilities.
             </p>
           </CardContent>
@@ -407,15 +472,16 @@ export default function AccountDetailPage() {
             </Button>
           </CardHeader>
           <CardContent>
-            <p className="text-secondary-500 text-center py-8">
-              Full case history would be displayed here with filtering by status, type, and date range.
+            <p className="py-8 text-center text-secondary-500">
+              Full case history would be displayed here with filtering by status, type, and date
+              range.
             </p>
           </CardContent>
         </Card>
       )}
 
       {activeTab === 'billing' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Billing Information</CardTitle>
@@ -442,7 +508,7 @@ export default function AccountDetailPage() {
               <CardTitle className="text-base">Invoices</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-secondary-500 text-center py-8">
+              <p className="py-8 text-center text-secondary-500">
                 Invoice history would be displayed here.
               </p>
             </CardContent>
@@ -456,7 +522,7 @@ export default function AccountDetailPage() {
             <CardTitle className="text-base">Utilization Reports</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-secondary-500 text-center py-8">
+            <p className="py-8 text-center text-secondary-500">
               Utilization reports and analytics would be displayed here.
             </p>
           </CardContent>

@@ -7,12 +7,10 @@ export const usersService = {
   create: (data: Partial<User> & { password: string }) =>
     api.post<{ data: User }>('/api/v1/users', data),
 
-  getById: (id: string) =>
-    api.get<{ data: User }>(`/api/v1/users/${id}`),
+  getById: (id: string) => api.get<{ data: User }>(`/api/v1/users/${id}`),
 
   update: (id: string, data: Partial<User>) =>
     api.patch<{ data: User }>(`/api/v1/users/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/users/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/users/${id}`),
 };

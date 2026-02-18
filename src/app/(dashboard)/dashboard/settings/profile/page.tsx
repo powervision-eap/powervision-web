@@ -68,12 +68,14 @@ export default function ProfilePage() {
             <Avatar name={fullName} size="xl" />
             <div>
               <div className="flex gap-3">
-                <Button variant="outline" size="sm" onClick={handleUploadPhoto}>Upload Photo</Button>
-                <Button variant="ghost" size="sm" onClick={handleRemovePhoto}>Remove</Button>
+                <Button variant="outline" size="sm" onClick={handleUploadPhoto}>
+                  Upload Photo
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handleRemovePhoto}>
+                  Remove
+                </Button>
               </div>
-              <p className="text-sm text-secondary-500 mt-2">
-                JPG, PNG or GIF. Max size 2MB.
-              </p>
+              <p className="mt-2 text-sm text-secondary-500">JPG, PNG or GIF. Max size 2MB.</p>
             </div>
           </div>
         </CardContent>
@@ -91,17 +93,13 @@ export default function ProfilePage() {
         </CardHeader>
         <CardContent>
           <form className="space-y-6" onSubmit={handleSave}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Input
                 label="First Name"
                 defaultValue={user?.firstName ?? ''}
                 disabled={!isEditing}
               />
-              <Input
-                label="Last Name"
-                defaultValue={user?.lastName ?? ''}
-                disabled={!isEditing}
-              />
+              <Input label="Last Name" defaultValue={user?.lastName ?? ''} disabled={!isEditing} />
             </div>
 
             <Input
@@ -111,26 +109,16 @@ export default function ProfilePage() {
               disabled={!isEditing}
             />
 
-            <Input
-              label="Role"
-              defaultValue={user?.role ?? ''}
-              disabled
-            />
+            <Input label="Role" defaultValue={user?.role ?? ''} disabled />
 
-            <Input
-              label="Account ID"
-              defaultValue={user?.accountId ?? 'N/A'}
-              disabled
-            />
+            <Input label="Account ID" defaultValue={user?.accountId ?? 'N/A'} disabled />
 
             {isEditing && (
-              <div className="flex justify-end gap-3 pt-4 border-t-2 border-secondary-100">
+              <div className="flex justify-end gap-3 border-t-2 border-secondary-100 pt-4">
                 <Button variant="outline" onClick={() => setIsEditing(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">
-                  Save Changes
-                </Button>
+                <Button type="submit">Save Changes</Button>
               </div>
             )}
           </form>

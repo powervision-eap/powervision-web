@@ -16,14 +16,7 @@ import { useToast } from '@/stores/ui-store';
 import { usersService, rolesService, Role } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
-const departments = [
-  'Clinical',
-  'Operations',
-  'Support',
-  'IT',
-  'HR',
-  'Finance',
-];
+const departments = ['Clinical', 'Operations', 'Support', 'IT', 'HR', 'Finance'];
 
 const fallbackRoles = [
   { id: 'admin', name: 'Admin', description: 'Full system access and user management' },
@@ -39,7 +32,8 @@ export default function InviteUserPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [roles, setRoles] = useState<{ id: string; name: string; description: string | null }[]>(fallbackRoles);
+  const [roles, setRoles] =
+    useState<{ id: string; name: string; description: string | null }[]>(fallbackRoles);
   const { addToast } = useToast();
   const router = useRouter();
 
@@ -48,7 +42,13 @@ export default function InviteUserPage() {
       try {
         const response = await rolesService.list();
         if (response.data.data.length > 0) {
-          setRoles(response.data.data.map((r: Role) => ({ id: r.id, name: r.name, description: r.description })));
+          setRoles(
+            response.data.data.map((r: Role) => ({
+              id: r.id,
+              name: r.name,
+              description: r.description,
+            })),
+          );
         }
       } catch {
         // Use fallback roles
@@ -86,7 +86,7 @@ export default function InviteUserPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Invite User"
         description="Send an invitation to a new team member"
@@ -104,11 +104,30 @@ export default function InviteUserPage() {
             <CardTitle>User Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="First Name" placeholder="John" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-              <Input label="Last Name" placeholder="Doe" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="First Name"
+                placeholder="John"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+              <Input
+                label="Last Name"
+                placeholder="Doe"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
               <div className="md:col-span-2">
-                <Input label="Email Address" type="email" placeholder="john.doe@powervision.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  label="Email Address"
+                  type="email"
+                  placeholder="john.doe@powervision.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
             </div>
           </CardContent>
@@ -121,10 +140,10 @@ export default function InviteUserPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {roles.map(role => (
+              {roles.map((role) => (
                 <label
                   key={role.id}
-                  className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-all duration-200 ${
                     selectedRole === role.id
                       ? 'border-primary-500 bg-primary-50'
                       : 'border-secondary-200 hover:border-primary-200'
@@ -155,10 +174,15 @@ export default function InviteUserPage() {
             <CardTitle>Department</CardTitle>
           </CardHeader>
           <CardContent>
-            <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200" required>
+            <select
+              className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              required
+            >
               <option value="">Select department</option>
-              {departments.map(dept => (
-                <option key={dept} value={dept.toLowerCase()}>{dept}</option>
+              {departments.map((dept) => (
+                <option key={dept} value={dept.toLowerCase()}>
+                  {dept}
+                </option>
               ))}
             </select>
           </CardContent>
@@ -171,7 +195,7 @@ export default function InviteUserPage() {
           </CardHeader>
           <CardContent>
             <textarea
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={3}
               placeholder="Add a personal welcome message to the invitation email..."
             />

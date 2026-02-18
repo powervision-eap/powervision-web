@@ -52,23 +52,22 @@ export const criticalCasesService = {
   create: (data: Partial<CriticalCase>) =>
     api.post<{ data: CriticalCase }>('/api/v1/critical-cases', data),
 
-  getDashboard: () =>
-    api.get<{ data: CriticalCaseDashboard }>('/api/v1/critical-cases/dashboard'),
+  getDashboard: () => api.get<{ data: CriticalCaseDashboard }>('/api/v1/critical-cases/dashboard'),
 
   getByRiskLevel: (riskLevel: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<CriticalCase>>(`/api/v1/critical-cases/risk/${riskLevel}`, { params }),
+    api.get<PaginatedResponse<CriticalCase>>(`/api/v1/critical-cases/risk/${riskLevel}`, {
+      params,
+    }),
 
   getByCase: (caseId: string) =>
     api.get<{ data: CriticalCase }>(`/api/v1/critical-cases/case/${caseId}`),
 
-  getById: (id: string) =>
-    api.get<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}`),
+  getById: (id: string) => api.get<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}`),
 
   update: (id: string, data: Partial<CriticalCase>) =>
     api.patch<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/critical-cases/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/critical-cases/${id}`),
 
   getRiskFactors: (id: string) =>
     api.get<{ data: RiskFactor[] }>(`/api/v1/critical-cases/${id}/risk-factors`),

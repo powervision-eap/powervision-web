@@ -50,10 +50,13 @@ export function usePagination({
   const hasNextPage = page < totalPages;
   const hasPrevPage = page > 1;
 
-  const setPage = useCallback((newPage: number) => {
-    const validPage = Math.max(1, Math.min(newPage, totalPages || 1));
-    setPageState(validPage);
-  }, [totalPages]);
+  const setPage = useCallback(
+    (newPage: number) => {
+      const validPage = Math.max(1, Math.min(newPage, totalPages || 1));
+      setPageState(validPage);
+    },
+    [totalPages],
+  );
 
   const setPageSize = useCallback((newSize: number) => {
     setPageSizeState(newSize);
@@ -63,13 +66,13 @@ export function usePagination({
 
   const nextPage = useCallback(() => {
     if (hasNextPage) {
-      setPageState(p => p + 1);
+      setPageState((p) => p + 1);
     }
   }, [hasNextPage]);
 
   const prevPage = useCallback(() => {
     if (hasPrevPage) {
-      setPageState(p => p - 1);
+      setPageState((p) => p - 1);
     }
   }, [hasPrevPage]);
 

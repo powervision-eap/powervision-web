@@ -18,9 +18,23 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
 const timeSlots = [
-  '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
-  '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM',
-  '3:00 PM', '3:30 PM', '4:00 PM', '4:30 PM', '5:00 PM',
+  '9:00 AM',
+  '9:30 AM',
+  '10:00 AM',
+  '10:30 AM',
+  '11:00 AM',
+  '11:30 AM',
+  '12:00 PM',
+  '12:30 PM',
+  '1:00 PM',
+  '1:30 PM',
+  '2:00 PM',
+  '2:30 PM',
+  '3:00 PM',
+  '3:30 PM',
+  '4:00 PM',
+  '4:30 PM',
+  '5:00 PM',
 ];
 
 export default function QuickBookingPage() {
@@ -79,8 +93,8 @@ export default function QuickBookingPage() {
   if (isLoadingProviders) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -90,10 +104,7 @@ export default function QuickBookingPage() {
       <PageHeader
         title="Quick Booking"
         description="Schedule a session for the caller"
-        breadcrumbs={[
-          { label: 'Hotline', href: '/dashboard/hotline' },
-          { label: 'Quick Booking' },
-        ]}
+        breadcrumbs={[{ label: 'Hotline', href: '/dashboard/hotline' }, { label: 'Quick Booking' }]}
       />
 
       {/* Caller Info */}
@@ -101,12 +112,14 @@ export default function QuickBookingPage() {
         <CardContent>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 font-bold text-primary-600">
                 --
               </div>
               <div>
                 <p className="font-medium text-secondary-900">Select employee from search</p>
-                <p className="text-sm text-secondary-500">Use Employee Search to find and link a caller</p>
+                <p className="text-sm text-secondary-500">
+                  Use Employee Search to find and link a caller
+                </p>
               </div>
             </div>
           </div>
@@ -114,12 +127,12 @@ export default function QuickBookingPage() {
       </Card>
 
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Provider Selection */}
         <Card className="lg:col-span-1">
           <CardHeader>
@@ -132,26 +145,23 @@ export default function QuickBookingPage() {
               </div>
             ) : (
               <div className="divide-y divide-secondary-100">
-                {providers.map(provider => (
+                {providers.map((provider) => (
                   <button
                     key={provider.id}
                     onClick={() => setSelectedProvider(provider.id)}
                     className={cn(
                       'w-full p-4 text-left transition-all duration-200',
                       selectedProvider === provider.id
-                        ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                        : 'hover:bg-secondary-50'
+                        ? 'border-l-4 border-l-primary-500 bg-primary-50'
+                        : 'hover:bg-secondary-50',
                     )}
                   >
                     <p className="font-medium text-secondary-900">{provider.userId}</p>
                     {provider.specializations.length > 0 && (
                       <p className="text-sm text-secondary-500">{provider.specializations[0]}</p>
                     )}
-                    <div className="flex items-center gap-2 mt-2">
-                      <Badge
-                        variant={provider.isActive ? 'success' : 'secondary'}
-                        size="sm"
-                      >
+                    <div className="mt-2 flex items-center gap-2">
+                      <Badge variant={provider.isActive ? 'success' : 'secondary'} size="sm">
                         {provider.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                       <span className="text-xs text-secondary-400">
@@ -173,28 +183,30 @@ export default function QuickBookingPage() {
           <CardContent>
             {/* Date Picker */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Date</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Date</label>
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               />
             </div>
 
             {/* Time Slots */}
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-3">Available Times</label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {timeSlots.map(time => (
+              <label className="mb-3 block text-sm font-medium text-secondary-700">
+                Available Times
+              </label>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                {timeSlots.map((time) => (
                   <button
                     key={time}
                     onClick={() => setSelectedTime(time)}
                     className={cn(
-                      'px-3 py-2 text-sm rounded-xl border-2 transition-all duration-200',
+                      'rounded-xl border-2 px-3 py-2 text-sm transition-all duration-200',
                       selectedTime === time
                         ? 'border-primary-500 bg-primary-50 text-primary-700'
-                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                        : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                     )}
                   >
                     {time}
@@ -205,9 +217,11 @@ export default function QuickBookingPage() {
 
             {/* Session Type */}
             <div className="mt-6">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Session Type
+              </label>
               <div className="flex gap-3">
-                <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
                   <input
                     type="radio"
                     name="sessionType"
@@ -218,7 +232,7 @@ export default function QuickBookingPage() {
                   />
                   <span className="text-sm text-secondary-700">Video Call</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
                   <input
                     type="radio"
                     name="sessionType"
@@ -229,7 +243,7 @@ export default function QuickBookingPage() {
                   />
                   <span className="text-sm text-secondary-700">Phone Call</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl border-2 border-secondary-200 hover:border-primary-200 transition-all duration-200">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
                   <input
                     type="radio"
                     name="sessionType"
@@ -248,11 +262,11 @@ export default function QuickBookingPage() {
 
       {/* Booking Summary */}
       {selectedProvider && selectedTime && selectedDate && (
-        <Card className="bg-success-50 border-success-200">
+        <Card className="border-success-200 bg-success-50">
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-success-900">Booking Summary</p>
+                <p className="text-success-900 font-medium">Booking Summary</p>
                 <p className="text-success-700">
                   {selectedDate} at {selectedTime}
                 </p>

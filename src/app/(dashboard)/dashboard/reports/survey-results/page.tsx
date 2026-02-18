@@ -2,14 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  PageHeader,
-} from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { surveysService, SurveyResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -26,7 +19,9 @@ export default function SurveyResultsPage() {
     async function fetchData() {
       try {
         setIsLoading(true);
-        const response = await surveysService.getResults({ period: dateRange !== 'all' ? dateRange : undefined });
+        const response = await surveysService.getResults({
+          period: dateRange !== 'all' ? dateRange : undefined,
+        });
         setResults(response.data.data);
       } catch (err) {
         setError(getErrorMessage(err));
@@ -40,13 +35,13 @@ export default function SurveyResultsPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -54,8 +49,10 @@ export default function SurveyResultsPage() {
   if (error || !results) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error || 'No data available'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error || 'No data available'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -88,7 +85,7 @@ export default function SurveyResultsPage() {
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="all">All Time</option>
               <option value="week">Last 7 Days</option>
@@ -96,8 +93,13 @@ export default function SurveyResultsPage() {
               <option value="quarter">Last Quarter</option>
             </select>
             <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
               </svg>
               {isExporting ? 'Exporting...' : 'Export'}
             </Button>
@@ -106,31 +108,40 @@ export default function SurveyResultsPage() {
       />
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Surveys</p>
-          <p className="text-2xl font-bold text-secondary-900">{results.totalSurveys.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {results.totalSurveys.toLocaleString()}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Average Rating</p>
           <div className="flex items-center gap-2">
-            <p className="text-2xl font-bold text-success-600">{results.averageRating.toFixed(1)}</p>
+            <p className="text-2xl font-bold text-success-600">
+              {results.averageRating.toFixed(1)}
+            </p>
             <span className="text-secondary-500">/5</span>
           </div>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Completed</p>
-          <p className="text-2xl font-bold text-primary-600">{results.completedSurveys.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-primary-600">
+            {results.completedSurveys.toLocaleString()}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Completion Rate</p>
           <p className="text-2xl font-bold text-success-600">
-            {results.totalSurveys > 0 ? ((results.completedSurveys / results.totalSurveys) * 100).toFixed(0) : 0}%
+            {results.totalSurveys > 0
+              ? ((results.completedSurveys / results.totalSurveys) * 100).toFixed(0)
+              : 0}
+            %
           </p>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Rating Distribution */}
         <Card>
           <CardHeader>
@@ -138,21 +149,32 @@ export default function SurveyResultsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {results.ratingDistribution.map(item => {
-                const percentage = results.completedSurveys > 0 ? ((item.count / results.completedSurveys) * 100).toFixed(0) : 0;
+              {results.ratingDistribution.map((item) => {
+                const percentage =
+                  results.completedSurveys > 0
+                    ? ((item.count / results.completedSurveys) * 100).toFixed(0)
+                    : 0;
                 return (
                   <div key={item.rating} className="flex items-center gap-3">
-                    <span className="w-8 text-sm font-medium text-secondary-700">{item.rating}★</span>
-                    <div className="flex-1 h-6 bg-secondary-100 rounded-lg overflow-hidden">
+                    <span className="w-8 text-sm font-medium text-secondary-700">
+                      {item.rating}★
+                    </span>
+                    <div className="h-6 flex-1 overflow-hidden rounded-lg bg-secondary-100">
                       <div
                         className={`h-full rounded-lg ${
-                          item.rating >= 4 ? 'bg-success-500' : item.rating === 3 ? 'bg-warning-500' : 'bg-danger-500'
+                          item.rating >= 4
+                            ? 'bg-success-500'
+                            : item.rating === 3
+                              ? 'bg-warning-500'
+                              : 'bg-danger-500'
                         }`}
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
                     <span className="w-16 text-right text-sm text-secondary-600">{item.count}</span>
-                    <span className="w-12 text-right text-sm font-medium text-secondary-700">{percentage}%</span>
+                    <span className="w-12 text-right text-sm font-medium text-secondary-700">
+                      {percentage}%
+                    </span>
                   </div>
                 );
               })}
@@ -167,18 +189,25 @@ export default function SurveyResultsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {results.byProvider.map(provider => (
-                <div key={provider.providerId} className="pb-4 border-b border-secondary-100 last:border-0 last:pb-0">
-                  <p className="text-sm font-medium text-secondary-900 mb-2">{provider.providerName}</p>
+              {results.byProvider.map((provider) => (
+                <div
+                  key={provider.providerId}
+                  className="border-b border-secondary-100 pb-4 last:border-0 last:pb-0"
+                >
+                  <p className="mb-2 text-sm font-medium text-secondary-900">
+                    {provider.providerName}
+                  </p>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xl font-bold text-secondary-900">{provider.avgRating.toFixed(1)}</span>
+                      <span className="text-xl font-bold text-secondary-900">
+                        {provider.avgRating.toFixed(1)}
+                      </span>
                       <span className="text-secondary-500">/5</span>
                       <div className="flex">
-                        {[1, 2, 3, 4, 5].map(star => (
+                        {[1, 2, 3, 4, 5].map((star) => (
                           <svg
                             key={star}
-                            className={`w-4 h-4 ${star <= Math.round(provider.avgRating) ? 'text-warning-500' : 'text-secondary-200'}`}
+                            className={`h-4 w-4 ${star <= Math.round(provider.avgRating) ? 'text-warning-500' : 'text-secondary-200'}`}
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >

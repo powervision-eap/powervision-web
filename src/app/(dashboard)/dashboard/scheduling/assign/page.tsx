@@ -66,7 +66,7 @@ export default function SchedulingAssignPage() {
       });
 
       // Remove assigned session from list
-      setUnscheduledSessions(prev => prev.filter(s => s.id !== selectedSession));
+      setUnscheduledSessions((prev) => prev.filter((s) => s.id !== selectedSession));
       setSelectedSession(null);
       setSelectedProvider(null);
       setSelectedDate('');
@@ -82,19 +82,19 @@ export default function SchedulingAssignPage() {
     }
   };
 
-  const selectedSessionData = unscheduledSessions.find(s => s.id === selectedSession);
-  const selectedProviderData = providers.find(p => p.id === selectedProvider);
+  const selectedSessionData = unscheduledSessions.find((s) => s.id === selectedSession);
+  const selectedProviderData = providers.find((p) => p.id === selectedProvider);
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -102,8 +102,10 @@ export default function SchedulingAssignPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -113,14 +115,11 @@ export default function SchedulingAssignPage() {
       <PageHeader
         title="Assign Cases"
         description="Match unassigned sessions with available providers"
-        breadcrumbs={[
-          { label: 'Scheduling', href: '/dashboard/scheduling' },
-          { label: 'Assign' },
-        ]}
+        breadcrumbs={[{ label: 'Scheduling', href: '/dashboard/scheduling' }, { label: 'Assign' }]}
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Unassigned Sessions</p>
           <p className="text-2xl font-bold text-warning-600">{unscheduledSessions.length}</p>
@@ -138,12 +137,18 @@ export default function SchedulingAssignPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Avg Load</p>
           <p className="text-2xl font-bold text-secondary-900">
-            {providers.length > 0 ? Math.round(providers.reduce((acc, p) => acc + (p.activeCaseload / p.maxCaseload) * 100, 0) / providers.length) : 0}%
+            {providers.length > 0
+              ? Math.round(
+                  providers.reduce((acc, p) => acc + (p.activeCaseload / p.maxCaseload) * 100, 0) /
+                    providers.length,
+                )
+              : 0}
+            %
           </p>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Unassigned Sessions */}
         <Card>
           <CardHeader>
@@ -152,7 +157,7 @@ export default function SchedulingAssignPage() {
           <CardContent className="p-0">
             {unscheduledSessions.length > 0 ? (
               <div className="divide-y divide-secondary-100">
-                {unscheduledSessions.map(session => (
+                {unscheduledSessions.map((session) => (
                   <button
                     key={session.id}
                     onClick={() => {
@@ -164,26 +169,28 @@ export default function SchedulingAssignPage() {
                     className={cn(
                       'w-full p-4 text-left transition-all duration-200',
                       selectedSession === session.id
-                        ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                        : 'hover:bg-secondary-50'
+                        ? 'border-l-4 border-l-primary-500 bg-primary-50'
+                        : 'hover:bg-secondary-50',
                     )}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-mono text-sm text-secondary-500">#{session.sessionNumber}</span>
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="font-mono text-sm text-secondary-500">
+                        #{session.sessionNumber}
+                      </span>
                       <Badge variant="warning">Unscheduled</Badge>
                     </div>
                     <p className="font-medium text-secondary-900">Case: {session.caseId}</p>
-                    <p className="text-sm text-secondary-500">{session.type} - {session.mode}</p>
-                    <p className="text-xs text-secondary-400 mt-2">
+                    <p className="text-sm text-secondary-500">
+                      {session.type} - {session.mode}
+                    </p>
+                    <p className="mt-2 text-xs text-secondary-400">
                       Created: {new Date(session.createdAt).toLocaleDateString()}
                     </p>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="p-6 text-center text-secondary-500">
-                No unassigned sessions
-              </div>
+              <div className="p-6 text-center text-secondary-500">No unassigned sessions</div>
             )}
           </CardContent>
         </Card>
@@ -195,12 +202,10 @@ export default function SchedulingAssignPage() {
           </CardHeader>
           <CardContent className="p-0">
             {!selectedSession ? (
-              <div className="p-6 text-center text-secondary-500">
-                Select a session first
-              </div>
+              <div className="p-6 text-center text-secondary-500">Select a session first</div>
             ) : (
               <div className="divide-y divide-secondary-100">
-                {providers.map(provider => {
+                {providers.map((provider) => {
                   const loadPercentage = (provider.activeCaseload / provider.maxCaseload) * 100;
                   return (
                     <button
@@ -213,23 +218,33 @@ export default function SchedulingAssignPage() {
                       className={cn(
                         'w-full p-4 text-left transition-all duration-200',
                         selectedProvider === provider.id
-                          ? 'bg-primary-50 border-l-4 border-l-primary-500'
-                          : 'hover:bg-secondary-50'
+                          ? 'border-l-4 border-l-primary-500 bg-primary-50'
+                          : 'hover:bg-secondary-50',
                       )}
                     >
                       <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
-                      <p className="text-sm text-secondary-500">{provider.specializations.join(', ') || 'General'}</p>
-                      <p className="text-xs text-secondary-400 mt-1">{provider.location ?? 'No location'}</p>
+                      <p className="text-sm text-secondary-500">
+                        {provider.specializations.join(', ') || 'General'}
+                      </p>
+                      <p className="mt-1 text-xs text-secondary-400">
+                        {provider.location ?? 'No location'}
+                      </p>
                       <div className="mt-2">
-                        <div className="flex justify-between text-xs text-secondary-500 mb-1">
+                        <div className="mb-1 flex justify-between text-xs text-secondary-500">
                           <span>Case Load</span>
-                          <span>{provider.activeCaseload}/{provider.maxCaseload}</span>
+                          <span>
+                            {provider.activeCaseload}/{provider.maxCaseload}
+                          </span>
                         </div>
-                        <div className="h-1.5 bg-secondary-100 rounded-full overflow-hidden">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary-100">
                           <div
                             className={cn(
                               'h-full rounded-full',
-                              loadPercentage >= 90 ? 'bg-danger-500' : loadPercentage >= 70 ? 'bg-warning-500' : 'bg-success-500'
+                              loadPercentage >= 90
+                                ? 'bg-danger-500'
+                                : loadPercentage >= 70
+                                  ? 'bg-warning-500'
+                                  : 'bg-success-500',
                             )}
                             style={{ width: `${loadPercentage}%` }}
                           />
@@ -250,34 +265,36 @@ export default function SchedulingAssignPage() {
           </CardHeader>
           <CardContent>
             {!selectedProvider ? (
-              <div className="text-center text-secondary-500 py-6">
-                Select a provider first
-              </div>
+              <div className="py-6 text-center text-secondary-500">Select a provider first</div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">Date</label>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">Date</label>
                   <input
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">Time</label>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">Time</label>
                   <input
                     type="time"
                     value={selectedTime}
                     onChange={(e) => setSelectedTime(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   />
                 </div>
                 {selectedProviderData && (
-                  <div className="p-4 bg-secondary-50 rounded-xl">
-                    <p className="text-sm font-medium text-secondary-700 mb-2">Provider Info</p>
-                    <p className="text-sm text-secondary-600">Languages: {selectedProviderData.languages.join(', ') || 'N/A'}</p>
-                    <p className="text-sm text-secondary-600">Modes: {selectedProviderData.sessionModes.join(', ') || 'N/A'}</p>
+                  <div className="rounded-xl bg-secondary-50 p-4">
+                    <p className="mb-2 text-sm font-medium text-secondary-700">Provider Info</p>
+                    <p className="text-sm text-secondary-600">
+                      Languages: {selectedProviderData.languages.join(', ') || 'N/A'}
+                    </p>
+                    <p className="text-sm text-secondary-600">
+                      Modes: {selectedProviderData.sessionModes.join(', ') || 'N/A'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -288,13 +305,14 @@ export default function SchedulingAssignPage() {
 
       {/* Assignment Summary */}
       {selectedSession && selectedProvider && selectedDate && selectedTime && (
-        <Card className="bg-success-50 border-success-200">
+        <Card className="border-success-200 bg-success-50">
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium text-secondary-900">Ready to Assign</p>
                 <p className="text-sm text-secondary-600">
-                  Session #{selectedSessionData?.sessionNumber} (Case: {selectedSessionData?.caseId}) {' -> '}
+                  Session #{selectedSessionData?.sessionNumber} (Case: {selectedSessionData?.caseId}
+                  ) {' -> '}
                   {selectedProviderData?.licenseNumber} on {selectedDate} at {selectedTime}
                 </p>
               </div>

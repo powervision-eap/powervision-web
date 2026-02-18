@@ -7,10 +7,7 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 export function Table({ className, children, ...props }: TableProps) {
   return (
     <div className="overflow-x-auto rounded-xl border-2 border-secondary-100">
-      <table
-        className={cn('w-full text-sm text-left', className)}
-        {...props}
-      >
+      <table className={cn('w-full text-left text-sm', className)} {...props}>
         {children}
       </table>
     </div>
@@ -23,22 +20,17 @@ export function TableHeader({
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={cn('bg-secondary-50/80 text-secondary-600 border-b-2 border-secondary-100', className)}
+      className={cn(
+        'border-b-2 border-secondary-100 bg-secondary-50/80 text-secondary-600',
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export function TableBody({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return (
-    <tbody
-      className={cn('divide-y divide-secondary-100 bg-ivory', className)}
-      {...props}
-    />
-  );
+export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
+  return <tbody className={cn('divide-y divide-secondary-100 bg-ivory', className)} {...props} />;
 }
 
 export function TableRow({
@@ -56,38 +48,27 @@ export function TableRow({
         'transition-all duration-150',
         isClickable && 'cursor-pointer hover:bg-primary-50/50',
         isSelected && 'bg-primary-50 hover:bg-primary-100/50',
-        className
+        className,
       )}
       {...props}
     />
   );
 }
 
-export function TableHead({
-  className,
-  ...props
-}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
       className={cn(
-        'px-5 py-4 font-semibold text-xs uppercase tracking-wider text-secondary-500',
-        className
+        'px-5 py-4 text-xs font-semibold uppercase tracking-wider text-secondary-500',
+        className,
       )}
       {...props}
     />
   );
 }
 
-export function TableCell({
-  className,
-  ...props
-}: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <td
-      className={cn('px-5 py-4 text-secondary-700', className)}
-      {...props}
-    />
-  );
+export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
+  return <td className={cn('px-5 py-4 text-secondary-700', className)} {...props} />;
 }
 
 // Empty state for tables
@@ -107,7 +88,7 @@ export function TableEmpty({
       <td colSpan={100} className="px-5 py-16 text-center">
         <div className="flex flex-col items-center">
           {icon || (
-            <div className="w-16 h-16 rounded-2xl bg-secondary-100 flex items-center justify-center mb-4">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary-100">
               <svg
                 className="h-8 w-8 text-secondary-400"
                 fill="none"
@@ -124,9 +105,7 @@ export function TableEmpty({
             </div>
           )}
           <p className="font-semibold text-secondary-900">{message}</p>
-          {description && (
-            <p className="mt-1 text-sm text-secondary-500 max-w-sm">{description}</p>
-          )}
+          {description && <p className="mt-1 max-w-sm text-sm text-secondary-500">{description}</p>}
           {action && <div className="mt-4">{action}</div>}
         </div>
       </td>
@@ -141,7 +120,7 @@ export function TableFooter({
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <tfoot
-      className={cn('bg-secondary-50/50 border-t-2 border-secondary-100', className)}
+      className={cn('border-t-2 border-secondary-100 bg-secondary-50/50', className)}
       {...props}
     />
   );

@@ -25,7 +25,8 @@ const navLinkVariants = cva(
         mobile:
           'flex-col items-center gap-1 px-3 py-2 text-xs text-secondary-500 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
         // Breadcrumb link
-        breadcrumb: 'text-sm text-secondary-500 hover:text-secondary-900 data-[active=true]:text-secondary-900 data-[active=true]:font-semibold',
+        breadcrumb:
+          'text-sm text-secondary-500 hover:text-secondary-900 data-[active=true]:text-secondary-900 data-[active=true]:font-semibold',
       },
       size: {
         sm: 'text-xs',
@@ -37,11 +38,12 @@ const navLinkVariants = cva(
       variant: 'sidebar',
       size: 'md',
     },
-  }
+  },
 );
 
 export interface NavLinkProps
-  extends Omit<React.ComponentProps<typeof Link>, 'className'>,
+  extends
+    Omit<React.ComponentProps<typeof Link>, 'className'>,
     VariantProps<typeof navLinkVariants> {
   className?: string;
   icon?: React.ReactNode;
@@ -73,10 +75,12 @@ function NavLink({
       {...props}
     >
       {icon && (
-        <span className={cn(
-          'flex-shrink-0 w-5 h-5 transition-colors duration-200',
-          isActive ? 'text-primary-600' : 'text-secondary-400 group-hover:text-primary-600'
-        )}>
+        <span
+          className={cn(
+            'h-5 w-5 flex-shrink-0 transition-colors duration-200',
+            isActive ? 'text-primary-600' : 'text-secondary-400 group-hover:text-primary-600',
+          )}
+        >
           {icon}
         </span>
       )}
@@ -96,7 +100,7 @@ function NavGroup({ label, children, className }: NavGroupProps) {
   return (
     <div className={cn('space-y-1', className)}>
       {label && (
-        <h3 className="px-3 text-xs font-semibold text-secondary-400 uppercase tracking-wider mb-2">
+        <h3 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-secondary-400">
           {label}
         </h3>
       )}
@@ -119,7 +123,12 @@ interface BreadcrumbsProps {
 
 function Breadcrumbs({ items, className, separator }: BreadcrumbsProps) {
   const defaultSeparator = (
-    <svg className="w-4 h-4 text-secondary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg
+      className="h-4 w-4 text-secondary-300"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
     </svg>
   );
@@ -156,8 +165,8 @@ function MobileNav({ children, className }: MobileNavProps) {
   return (
     <nav
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-ivory/95 backdrop-blur-sm border-t-2 border-secondary-100 pb-safe lg:hidden shadow-lg shadow-secondary-900/5',
-        className
+        'pb-safe fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t-2 border-secondary-100 bg-ivory/95 shadow-lg shadow-secondary-900/5 backdrop-blur-sm lg:hidden',
+        className,
       )}
     >
       {children}

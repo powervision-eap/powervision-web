@@ -98,7 +98,7 @@ describe('AvatarGroup', () => {
         {users.map((user) => (
           <Avatar key={user.name} name={user.name} />
         ))}
-      </AvatarGroup>
+      </AvatarGroup>,
     );
     // Default max is 4, so 4 visible + +1 remainder
     expect(screen.getByText('AJ')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('AvatarGroup', () => {
         {users.map((user) => (
           <Avatar key={user.name} name={user.name} />
         ))}
-      </AvatarGroup>
+      </AvatarGroup>,
     );
     expect(screen.getByText('AJ')).toBeInTheDocument();
     expect(screen.getByText('BS')).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('AvatarGroup', () => {
         {users.map((user) => (
           <Avatar key={user.name} name={user.name} />
         ))}
-      </AvatarGroup>
+      </AvatarGroup>,
     );
     expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
   });

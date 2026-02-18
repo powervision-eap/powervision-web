@@ -3,14 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  PageHeader,
-} from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
@@ -26,8 +19,12 @@ export default function CallLogPage() {
   // Form state
   const [callerName, setCallerName] = useState('');
   const [callerPhone, setCallerPhone] = useState('');
-  const [callType, setCallType] = useState<'inquiry' | 'crisis' | 'follow_up' | 'referral' | 'complaint'>('inquiry');
-  const [riskLevel, setRiskLevel] = useState<'none' | 'low' | 'medium' | 'high' | 'critical'>('none');
+  const [callType, setCallType] = useState<
+    'inquiry' | 'crisis' | 'follow_up' | 'referral' | 'complaint'
+  >('inquiry');
+  const [riskLevel, setRiskLevel] = useState<'none' | 'low' | 'medium' | 'high' | 'critical'>(
+    'none',
+  );
   const [summary, setSummary] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -35,7 +32,7 @@ export default function CallLogPage() {
     let interval: NodeJS.Timeout;
     if (isTimerRunning) {
       interval = setInterval(() => {
-        setCallDuration(prev => prev + 1);
+        setCallDuration((prev) => prev + 1);
       }, 1000);
     }
     return () => clearInterval(interval);
@@ -76,28 +73,37 @@ export default function CallLogPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Log Call"
         description="Record details of the current hotline call"
-        breadcrumbs={[
-          { label: 'Hotline', href: '/dashboard/hotline' },
-          { label: 'Log Call' },
-        ]}
+        breadcrumbs={[{ label: 'Hotline', href: '/dashboard/hotline' }, { label: 'Log Call' }]}
       />
 
       {/* Call Timer */}
-      <Card className="bg-primary-50 border-primary-200">
+      <Card className="border-primary-200 bg-primary-50">
         <CardContent className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center">
-              <svg className="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100">
+              <svg
+                className="h-6 w-6 text-primary-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                />
               </svg>
             </div>
             <div>
               <p className="text-sm text-primary-600">Call Duration</p>
-              <p className="text-3xl font-bold text-primary-700 font-mono">{formatDuration(callDuration)}</p>
+              <p className="font-mono text-3xl font-bold text-primary-700">
+                {formatDuration(callDuration)}
+              </p>
             </div>
           </div>
           <Button
@@ -110,7 +116,7 @@ export default function CallLogPage() {
       </Card>
 
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -122,12 +128,14 @@ export default function CallLogPage() {
             <CardTitle>Caller Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Caller Name <span className="text-danger-500">*</span></label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Caller Name <span className="text-danger-500">*</span>
+                </label>
                 <input
                   type="text"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   placeholder="Caller's name"
                   value={callerName}
                   onChange={(e) => setCallerName(e.target.value)}
@@ -135,10 +143,12 @@ export default function CallLogPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Phone <span className="text-danger-500">*</span></label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Phone <span className="text-danger-500">*</span>
+                </label>
                 <input
                   type="tel"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   placeholder="(555) 123-4567"
                   value={callerPhone}
                   onChange={(e) => setCallerPhone(e.target.value)}
@@ -155,11 +165,13 @@ export default function CallLogPage() {
             <CardTitle>Call Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Call Type <span className="text-danger-500">*</span></label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Call Type <span className="text-danger-500">*</span>
+                </label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={callType}
                   onChange={(e) => setCallType(e.target.value as typeof callType)}
                   required
@@ -172,9 +184,11 @@ export default function CallLogPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Risk Level</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Risk Level
+                </label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={riskLevel}
                   onChange={(e) => setRiskLevel(e.target.value as typeof riskLevel)}
                 >
@@ -187,10 +201,12 @@ export default function CallLogPage() {
               </div>
             </div>
             <div className="mt-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Summary <span className="text-danger-500">*</span></label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Summary <span className="text-danger-500">*</span>
+              </label>
               <input
                 type="text"
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 placeholder="Brief summary of the call"
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
@@ -207,14 +223,15 @@ export default function CallLogPage() {
           </CardHeader>
           <CardContent>
             <textarea
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={5}
               placeholder="Enter detailed notes about the call..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-            <p className="text-xs text-secondary-400 mt-2">
-              Include presenting issue, caller&apos;s emotional state, actions taken, and any follow-up required.
+            <p className="mt-2 text-xs text-secondary-400">
+              Include presenting issue, caller&apos;s emotional state, actions taken, and any
+              follow-up required.
             </p>
           </CardContent>
         </Card>
@@ -226,21 +243,41 @@ export default function CallLogPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Create new case</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Create new case
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Schedule session</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Schedule session
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Flag for follow-up call</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Flag for follow-up call
+                </span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-secondary-50 transition-all duration-200">
-                <input type="checkbox" className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500" />
-                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">Send resources via email</span>
+              <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
+                  Send resources via email
+                </span>
               </label>
             </div>
           </CardContent>

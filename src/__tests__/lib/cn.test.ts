@@ -27,15 +27,11 @@ describe('cn utility', () => {
   });
 
   it('handles conditional class objects', () => {
-    expect(cn('base', { 'text-bold': true, 'text-italic': false })).toBe(
-      'base text-bold'
-    );
+    expect(cn('base', { 'text-bold': true, 'text-italic': false })).toBe('base text-bold');
   });
 
   it('handles array inputs', () => {
-    expect(cn(['text-red-500', 'bg-blue-500'])).toBe(
-      'text-red-500 bg-blue-500'
-    );
+    expect(cn(['text-red-500', 'bg-blue-500'])).toBe('text-red-500 bg-blue-500');
     expect(cn(['p-4', 'p-6'])).toBe('p-6');
   });
 
@@ -46,7 +42,7 @@ describe('cn utility', () => {
       { 'object-class': true, 'skipped-class': false },
       null,
       undefined,
-      'final-class'
+      'final-class',
     );
     expect(result).toBe('base-class array-class object-class final-class');
   });
@@ -55,8 +51,6 @@ describe('cn utility', () => {
     // Conflicting margin/padding
     expect(cn('mx-4 my-2', 'mx-8')).toBe('my-2 mx-8');
     // Conflicting text colors
-    expect(cn('text-primary-600', 'text-secondary-900')).toBe(
-      'text-secondary-900'
-    );
+    expect(cn('text-primary-600', 'text-secondary-900')).toBe('text-secondary-900');
   });
 });

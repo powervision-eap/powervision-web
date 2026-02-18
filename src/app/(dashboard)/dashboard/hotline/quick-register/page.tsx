@@ -56,7 +56,7 @@ export default function QuickRegisterPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Quick Register"
         description="Quickly register a caller who is not in the system"
@@ -67,7 +67,7 @@ export default function QuickRegisterPage() {
       />
 
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -79,7 +79,7 @@ export default function QuickRegisterPage() {
             <CardTitle>Caller Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="First Name"
                 placeholder="John"
@@ -112,11 +112,13 @@ export default function QuickRegisterPage() {
             <CardTitle>Employment Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Account <span className="text-danger-500">*</span></label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Account <span className="text-danger-500">*</span>
+                </label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
                   required
@@ -143,8 +145,10 @@ export default function QuickRegisterPage() {
           <CardContent>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Verification Method</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Verification Method
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select verification method</option>
                   <option value="dob">Date of Birth</option>
                   <option value="ssn">Last 4 SSN</option>
@@ -154,10 +158,10 @@ export default function QuickRegisterPage() {
                 </select>
               </div>
               <Input label="Verification Data" placeholder="Enter verification data" />
-              <div className="p-4 bg-warning-50 rounded-xl">
+              <div className="rounded-xl bg-warning-50 p-4">
                 <p className="text-sm text-warning-700">
-                  <strong>Note:</strong> Quick registrations require HR verification within 24 hours.
-                  The employee will have limited access until verified.
+                  <strong>Note:</strong> Quick registrations require HR verification within 24
+                  hours. The employee will have limited access until verified.
                 </p>
               </div>
             </div>
@@ -171,8 +175,10 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Reason for Call</label>
-              <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 mb-4">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Reason for Call
+              </label>
+              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                 <option value="">Select reason</option>
                 <option value="counseling">Counseling Request</option>
                 <option value="crisis">Crisis Support</option>
@@ -181,9 +187,11 @@ export default function QuickRegisterPage() {
                 <option value="legal">Legal Consultation</option>
                 <option value="financial">Financial Consultation</option>
               </select>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Additional Notes</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Additional Notes
+              </label>
               <textarea
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={3}
                 placeholder="Notes about the call..."
               />

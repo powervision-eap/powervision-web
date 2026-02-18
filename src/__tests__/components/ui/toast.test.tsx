@@ -43,27 +43,21 @@ describe('ToastContainer', () => {
   });
 
   it('renders toast with warning type', () => {
-    mockToasts = [
-      { id: '3', type: 'warning', title: 'Warning', message: 'Please review.' },
-    ];
+    mockToasts = [{ id: '3', type: 'warning', title: 'Warning', message: 'Please review.' }];
     render(<ToastContainer />);
     expect(screen.getByText('Warning')).toBeInTheDocument();
     expect(screen.getByText('Please review.')).toBeInTheDocument();
   });
 
   it('renders toast with info type', () => {
-    mockToasts = [
-      { id: '4', type: 'info', title: 'Info', message: 'For your information.' },
-    ];
+    mockToasts = [{ id: '4', type: 'info', title: 'Info', message: 'For your information.' }];
     render(<ToastContainer />);
     expect(screen.getByText('Info')).toBeInTheDocument();
     expect(screen.getByText('For your information.')).toBeInTheDocument();
   });
 
   it('calls removeToast when close button is clicked', () => {
-    mockToasts = [
-      { id: '1', type: 'success', title: 'Done', message: 'All good.' },
-    ];
+    mockToasts = [{ id: '1', type: 'success', title: 'Done', message: 'All good.' }];
     render(<ToastContainer />);
     const closeButton = screen.getByRole('button', { name: /close/i });
     fireEvent.click(closeButton);
@@ -71,9 +65,7 @@ describe('ToastContainer', () => {
   });
 
   it('renders title and message for each toast', () => {
-    mockToasts = [
-      { id: '1', type: 'error', title: 'Oops', message: 'Something broke.' },
-    ];
+    mockToasts = [{ id: '1', type: 'error', title: 'Oops', message: 'Something broke.' }];
     render(<ToastContainer />);
     expect(screen.getByText('Oops')).toBeInTheDocument();
     expect(screen.getByText('Something broke.')).toBeInTheDocument();

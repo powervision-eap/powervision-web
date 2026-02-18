@@ -59,7 +59,7 @@ export default function HotlineSearchPage() {
       <Card>
         <CardContent>
           <form onSubmit={handleSearch}>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div className="md:col-span-2">
                 <Input
                   label="Search by Name, Email, or Employee ID"
@@ -69,15 +69,25 @@ export default function HotlineSearchPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Account</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">All Accounts</option>
                 </select>
               </div>
               <div className="flex items-end">
                 <Button type="submit" className="w-full" disabled={isSearching}>
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <svg
+                    className="mr-2 h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
                   </svg>
                   {isSearching ? 'Searching...' : 'Search'}
                 </Button>
@@ -89,7 +99,7 @@ export default function HotlineSearchPage() {
 
       {/* Error */}
       {error && (
-        <div className="p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -102,19 +112,25 @@ export default function HotlineSearchPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {searchResults.map(employee => (
-                <div key={employee.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+              {searchResults.map((employee) => (
+                <div
+                  key={employee.id}
+                  className="p-6 transition-all duration-200 hover:bg-secondary-50/50"
+                >
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                        {employee.firstName[0]}{employee.lastName[0]}
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 font-bold text-primary-600">
+                        {employee.firstName[0]}
+                        {employee.lastName[0]}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</span>
+                          <span className="font-medium text-secondary-900">
+                            {employee.firstName} {employee.lastName}
+                          </span>
                         </div>
-                        <p className="text-sm text-secondary-500 mt-1">{employee.email}</p>
-                        <div className="flex items-center gap-4 mt-2 text-sm text-secondary-600">
+                        <p className="mt-1 text-sm text-secondary-500">{employee.email}</p>
+                        <div className="mt-2 flex items-center gap-4 text-sm text-secondary-600">
                           <span>{employee.accountName}</span>
                           <span className="font-mono">{employee.employeeCode}</span>
                         </div>
@@ -143,11 +159,23 @@ export default function HotlineSearchPage() {
       {/* No Results */}
       {hasSearched && searchResults.length === 0 && !error && (
         <Card>
-          <CardContent className="text-center py-12">
-            <svg className="w-12 h-12 mx-auto text-secondary-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <CardContent className="py-12 text-center">
+            <svg
+              className="mx-auto mb-4 h-12 w-12 text-secondary-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
-            <p className="text-secondary-500 mb-4">No employees found matching your search criteria</p>
+            <p className="mb-4 text-secondary-500">
+              No employees found matching your search criteria
+            </p>
             <Button variant="outline" asChild>
               <Link href="/dashboard/hotline/quick-register">Quick Register New Employee</Link>
             </Button>

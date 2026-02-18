@@ -1,10 +1,4 @@
-import {
-  useAuth,
-  useDebounce,
-  useLocalStorage,
-  useMediaQuery,
-  usePagination,
-} from '@/hooks';
+import { useAuth, useDebounce, useLocalStorage, useMediaQuery, usePagination } from '@/hooks';
 
 describe('hooks barrel exports', () => {
   it('exports useAuth hook', () => {

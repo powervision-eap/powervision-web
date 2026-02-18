@@ -21,17 +21,14 @@ export const rolesService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Role>>('/api/v1/roles', { params }),
 
-  create: (data: Partial<Role>) =>
-    api.post<{ data: Role }>('/api/v1/roles', data),
+  create: (data: Partial<Role>) => api.post<{ data: Role }>('/api/v1/roles', data),
 
-  getById: (id: string) =>
-    api.get<{ data: Role }>(`/api/v1/roles/${id}`),
+  getById: (id: string) => api.get<{ data: Role }>(`/api/v1/roles/${id}`),
 
   update: (id: string, data: Partial<Role>) =>
     api.patch<{ data: Role }>(`/api/v1/roles/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/roles/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/roles/${id}`),
 
   getPermissions: (roleId: string) =>
     api.get<{ data: Permission[] }>(`/api/v1/roles/${roleId}/permissions`),

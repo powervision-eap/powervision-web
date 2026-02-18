@@ -13,13 +13,7 @@ import {
   Spinner,
   Skeleton,
 } from '@/components/ui';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui';
 
 export default function DesignSystemPage() {
   return (
@@ -42,52 +36,53 @@ export default function DesignSystemPage() {
           <CardContent className="pt-6">
             <div className="grid grid-cols-11 gap-3">
               <div className="text-center">
-                <div className="h-16 rounded-xl bg-primary-50 border-2 border-secondary-100" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">50</span>
+                <div className="h-16 rounded-xl border-2 border-secondary-100 bg-primary-50" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">50</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-100" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">100</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">100</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-200" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">200</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">200</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-300" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">300</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">300</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-400" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">400</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">400</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-500" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">500</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">500</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-600 ring-4 ring-primary-600/25" />
-                <span className="text-xs font-bold text-primary-600 mt-2 block">600 ✓</span>
+                <span className="mt-2 block text-xs font-bold text-primary-600">600 ✓</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-700" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">700</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">700</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-800" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">800</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">800</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-900" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">900</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">900</span>
               </div>
               <div className="text-center">
                 <div className="h-16 rounded-xl bg-primary-950" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">950</span>
+                <span className="mt-2 block text-xs font-medium text-secondary-500">950</span>
               </div>
             </div>
-            <p className="text-sm text-secondary-500 mt-6 p-4 bg-secondary-50 rounded-xl border-2 border-secondary-100">
-              <strong className="text-secondary-700">Primary-600 (#12722E)</strong> is the brand color from the PowerVision EAP Brand Kit.
+            <p className="mt-6 rounded-xl border-2 border-secondary-100 bg-secondary-50 p-4 text-sm text-secondary-500">
+              <strong className="text-secondary-700">Primary-600 (#12722E)</strong> is the brand
+              color from the PowerVision EAP Brand Kit.
             </p>
           </CardContent>
         </Card>
@@ -98,11 +93,11 @@ export default function DesignSystemPage() {
             <CardTitle>Semantic Colors</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
               <div className="space-y-3">
                 <p className="text-sm font-semibold text-secondary-700">Success</p>
                 <div className="space-y-2">
-                  <div className="h-12 rounded-xl bg-success-50 border-2 border-success-100" />
+                  <div className="h-12 rounded-xl border-2 border-success-100 bg-success-50" />
                   <div className="h-12 rounded-xl bg-success-500" />
                   <div className="h-12 rounded-xl bg-success-700" />
                 </div>
@@ -110,7 +105,7 @@ export default function DesignSystemPage() {
               <div className="space-y-3">
                 <p className="text-sm font-semibold text-secondary-700">Warning</p>
                 <div className="space-y-2">
-                  <div className="h-12 rounded-xl bg-warning-50 border-2 border-warning-100" />
+                  <div className="h-12 rounded-xl border-2 border-warning-100 bg-warning-50" />
                   <div className="h-12 rounded-xl bg-warning-500" />
                   <div className="h-12 rounded-xl bg-warning-700" />
                 </div>
@@ -118,7 +113,7 @@ export default function DesignSystemPage() {
               <div className="space-y-3">
                 <p className="text-sm font-semibold text-secondary-700">Danger</p>
                 <div className="space-y-2">
-                  <div className="h-12 rounded-xl bg-danger-50 border-2 border-danger-100" />
+                  <div className="h-12 rounded-xl border-2 border-danger-100 bg-danger-50" />
                   <div className="h-12 rounded-xl bg-danger-500" />
                   <div className="h-12 rounded-xl bg-danger-700" />
                 </div>
@@ -126,7 +121,7 @@ export default function DesignSystemPage() {
               <div className="space-y-3">
                 <p className="text-sm font-semibold text-secondary-700">Info</p>
                 <div className="space-y-2">
-                  <div className="h-12 rounded-xl bg-info-50 border-2 border-info-100" />
+                  <div className="h-12 rounded-xl border-2 border-info-100 bg-info-50" />
                   <div className="h-12 rounded-xl bg-info-500" />
                   <div className="h-12 rounded-xl bg-info-700" />
                 </div>
@@ -144,8 +139,10 @@ export default function DesignSystemPage() {
             <div className="grid grid-cols-11 gap-3">
               {[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((shade) => (
                 <div key={shade} className="text-center">
-                  <div className={`h-16 rounded-xl bg-secondary-${shade} ${shade <= 100 ? 'border-2 border-secondary-200' : ''}`} />
-                  <span className="text-xs font-medium text-secondary-500 mt-2 block">{shade}</span>
+                  <div
+                    className={`h-16 rounded-xl bg-secondary-${shade} ${shade <= 100 ? 'border-2 border-secondary-200' : ''}`}
+                  />
+                  <span className="mt-2 block text-xs font-medium text-secondary-500">{shade}</span>
                 </div>
               ))}
             </div>
@@ -159,33 +156,41 @@ export default function DesignSystemPage() {
         <Card>
           <CardContent className="space-y-6 pt-6">
             <div className="space-y-6">
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">Display</span>
-                <h1 className="text-4xl font-bold tracking-tight text-secondary-900">The quick brown fox</h1>
+                <h1 className="text-4xl font-bold tracking-tight text-secondary-900">
+                  The quick brown fox
+                </h1>
               </div>
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">H1</span>
                 <h1 className="text-3xl font-bold">The quick brown fox</h1>
               </div>
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">H2</span>
                 <h2 className="text-2xl font-bold text-secondary-900">The quick brown fox</h2>
               </div>
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">H3</span>
                 <h3 className="text-xl font-semibold text-secondary-900">The quick brown fox</h3>
               </div>
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">Body</span>
-                <p className="text-base text-secondary-700">The quick brown fox jumps over the lazy dog.</p>
+                <p className="text-base text-secondary-700">
+                  The quick brown fox jumps over the lazy dog.
+                </p>
               </div>
-              <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
+              <div className="flex items-baseline gap-6 border-b-2 border-secondary-100 pb-4">
                 <span className="w-24 text-sm font-semibold text-secondary-500">Small</span>
-                <p className="text-sm text-secondary-600">The quick brown fox jumps over the lazy dog.</p>
+                <p className="text-sm text-secondary-600">
+                  The quick brown fox jumps over the lazy dog.
+                </p>
               </div>
               <div className="flex items-baseline gap-6">
                 <span className="w-24 text-sm font-semibold text-secondary-500">Caption</span>
-                <p className="text-xs text-secondary-500">The quick brown fox jumps over the lazy dog.</p>
+                <p className="text-xs text-secondary-500">
+                  The quick brown fox jumps over the lazy dog.
+                </p>
               </div>
             </div>
           </CardContent>
@@ -249,13 +254,26 @@ export default function DesignSystemPage() {
             <CardTitle>Text Inputs</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid gap-6 md:grid-cols-2">
               <Input label="Default Input" placeholder="Enter text..." />
-              <Input label="With Hint" placeholder="Enter email..." hint="We'll never share your email." />
-              <Input label="With Error" placeholder="Enter password..." error="Password is required" />
+              <Input
+                label="With Hint"
+                placeholder="Enter email..."
+                hint="We'll never share your email."
+              />
+              <Input
+                label="With Error"
+                placeholder="Enter password..."
+                error="Password is required"
+              />
               <Input label="Disabled" placeholder="Disabled input" disabled />
               <Input label="Required Field" placeholder="Required..." required />
-              <Input label="Success State" placeholder="Valid input" variant="success" defaultValue="john@example.com" />
+              <Input
+                label="Success State"
+                placeholder="Valid input"
+                variant="success"
+                defaultValue="john@example.com"
+              />
             </div>
           </CardContent>
         </Card>
@@ -265,7 +283,7 @@ export default function DesignSystemPage() {
             <CardTitle>Input Sizes</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="space-y-4 max-w-md">
+            <div className="max-w-md space-y-4">
               <Input inputSize="sm" placeholder="Small input" />
               <Input inputSize="md" placeholder="Medium input (default)" />
               <Input inputSize="lg" placeholder="Large input" />
@@ -300,7 +318,11 @@ export default function DesignSystemPage() {
           <CardContent className="pt-6">
             <div className="space-y-4">
               <Checkbox id="check1" label="Default checkbox" />
-              <Checkbox id="check2" label="With description" description="This is a helpful description" />
+              <Checkbox
+                id="check2"
+                label="With description"
+                description="This is a helpful description"
+              />
               <Checkbox id="check3" label="Checked by default" defaultChecked />
               <Checkbox id="check4" label="Disabled" disabled />
             </div>
@@ -335,10 +357,18 @@ export default function DesignSystemPage() {
           </CardHeader>
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-3">
-              <Badge variant="success" dot>Active</Badge>
-              <Badge variant="warning" dot>Pending</Badge>
-              <Badge variant="danger" dot>Urgent</Badge>
-              <Badge variant="info" dot>In Progress</Badge>
+              <Badge variant="success" dot>
+                Active
+              </Badge>
+              <Badge variant="warning" dot>
+                Pending
+              </Badge>
+              <Badge variant="danger" dot>
+                Urgent
+              </Badge>
+              <Badge variant="info" dot>
+                In Progress
+              </Badge>
             </div>
           </CardContent>
         </Card>
@@ -413,11 +443,11 @@ export default function DesignSystemPage() {
             <CardTitle>Skeleton Loaders</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="space-y-4 max-w-md">
+            <div className="max-w-md space-y-4">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-1/2" />
-              <div className="flex items-center gap-4 mt-6">
+              <div className="mt-6 flex items-center gap-4">
                 <Skeleton className="h-12 w-12 rounded-xl" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-4 w-1/3" />
@@ -432,7 +462,7 @@ export default function DesignSystemPage() {
       {/* Cards */}
       <section className="space-y-6">
         <h2 className="text-xl font-bold">Cards</h2>
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid gap-6 md:grid-cols-3">
           <Card>
             <CardHeader>
               <CardTitle>Default Card</CardTitle>
@@ -467,40 +497,42 @@ export default function DesignSystemPage() {
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-6">
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-none" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">none</span>
+                <div className="h-16 w-16 rounded-none bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">none</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-sm" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">sm</span>
+                <div className="h-16 w-16 rounded-sm bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">sm</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">default</span>
+                <div className="h-16 w-16 rounded bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">default</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-md" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">md</span>
+                <div className="h-16 w-16 rounded-md bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">md</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-lg" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">lg</span>
+                <div className="h-16 w-16 rounded-lg bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">lg</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-xl ring-4 ring-primary-600/25" />
-                <span className="text-xs font-bold text-primary-600 mt-2 block">xl ✓</span>
+                <div className="h-16 w-16 rounded-xl bg-primary-600 ring-4 ring-primary-600/25" />
+                <span className="mt-2 block text-xs font-bold text-primary-600">xl ✓</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-2xl ring-4 ring-primary-600/25" />
-                <span className="text-xs font-bold text-primary-600 mt-2 block">2xl ✓</span>
+                <div className="h-16 w-16 rounded-2xl bg-primary-600 ring-4 ring-primary-600/25" />
+                <span className="mt-2 block text-xs font-bold text-primary-600">2xl ✓</span>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 bg-primary-600 rounded-full" />
-                <span className="text-xs font-medium text-secondary-500 mt-2 block">full</span>
+                <div className="h-16 w-16 rounded-full bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">full</span>
               </div>
             </div>
-            <p className="text-sm text-secondary-500 mt-6 p-4 bg-secondary-50 rounded-xl border-2 border-secondary-100">
-              <strong className="text-secondary-700">rounded-xl</strong> and <strong className="text-secondary-700">rounded-2xl</strong> are the primary border radius values used throughout the design system.
+            <p className="mt-6 rounded-xl border-2 border-secondary-100 bg-secondary-50 p-4 text-sm text-secondary-500">
+              <strong className="text-secondary-700">rounded-xl</strong> and{' '}
+              <strong className="text-secondary-700">rounded-2xl</strong> are the primary border
+              radius values used throughout the design system.
             </p>
           </CardContent>
         </Card>
@@ -511,20 +543,20 @@ export default function DesignSystemPage() {
         <h2 className="text-xl font-bold">Shadows</h2>
         <Card>
           <CardContent className="pt-6">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-              <div className="p-6 bg-ivory rounded-2xl shadow-sm border-2 border-secondary-100 text-center">
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6 text-center shadow-sm">
                 <span className="text-sm font-medium text-secondary-600">sm</span>
               </div>
-              <div className="p-6 bg-ivory rounded-2xl shadow border-2 border-secondary-100 text-center">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6 text-center shadow">
                 <span className="text-sm font-medium text-secondary-600">default</span>
               </div>
-              <div className="p-6 bg-ivory rounded-2xl shadow-md border-2 border-secondary-100 text-center">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6 text-center shadow-md">
                 <span className="text-sm font-medium text-secondary-600">md</span>
               </div>
-              <div className="p-6 bg-ivory rounded-2xl shadow-lg border-2 border-secondary-100 text-center">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6 text-center shadow-lg">
                 <span className="text-sm font-medium text-secondary-600">lg</span>
               </div>
-              <div className="p-6 bg-ivory rounded-2xl shadow-xl border-2 border-secondary-100 text-center">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6 text-center shadow-xl">
                 <span className="text-sm font-medium text-secondary-600">xl</span>
               </div>
             </div>
@@ -542,7 +574,7 @@ export default function DesignSystemPage() {
                 <div key={space} className="flex items-center gap-6">
                   <span className="w-16 text-sm font-medium text-secondary-500">{space * 4}px</span>
                   <div
-                    className="h-6 bg-gradient-to-r from-primary-500 to-primary-600 rounded-lg"
+                    className="h-6 rounded-lg bg-gradient-to-r from-primary-500 to-primary-600"
                     style={{ width: `${space * 16}px` }}
                   />
                   <span className="text-sm text-secondary-400">space-{space}</span>

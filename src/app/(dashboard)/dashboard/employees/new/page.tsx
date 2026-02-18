@@ -70,7 +70,7 @@ export default function NewEmployeePage() {
       />
 
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 mb-6 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
@@ -82,15 +82,24 @@ export default function NewEmployeePage() {
             <CardTitle>Personal Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="First Name" name="firstName" placeholder="John" required />
               <Input label="Last Name" name="lastName" placeholder="Doe" required />
-              <Input label="Email" name="email" type="email" placeholder="john.doe@company.com" required />
+              <Input
+                label="Email"
+                name="email"
+                type="email"
+                placeholder="john.doe@company.com"
+                required
+              />
               <Input label="Phone" name="phone" type="tel" placeholder="(555) 123-4567" />
               <Input label="Date of Birth" name="dob" type="date" />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Gender</label>
-                <select name="gender" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">Gender</label>
+                <select
+                  name="gender"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                >
                   <option value="">Select gender</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -108,11 +117,23 @@ export default function NewEmployeePage() {
             <CardTitle>Employment Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Employee ID" name="employeeId" placeholder="EMP-001234" required hint="Unique employee identifier" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="Employee ID"
+                name="employeeId"
+                placeholder="EMP-001234"
+                required
+                hint="Unique employee identifier"
+              />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Account <span className="text-danger-500">*</span></label>
-                <select name="accountId" required className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Account <span className="text-danger-500">*</span>
+                </label>
+                <select
+                  name="accountId"
+                  required
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                >
                   <option value="">Select company account</option>
                   <option value="acme">Acme Corporation</option>
                   <option value="globex">Globex Industries</option>
@@ -120,10 +141,22 @@ export default function NewEmployeePage() {
                   <option value="umbrella">Umbrella Corp</option>
                 </select>
               </div>
-              <Input label="Department" name="department" placeholder="e.g., Engineering, HR, Sales" />
-              <Input label="Job Title" name="jobTitle" placeholder="e.g., Software Engineer, Manager" />
+              <Input
+                label="Department"
+                name="department"
+                placeholder="e.g., Engineering, HR, Sales"
+              />
+              <Input
+                label="Job Title"
+                name="jobTitle"
+                placeholder="e.g., Software Engineer, Manager"
+              />
               <Input label="Hire Date" name="hireDate" type="date" />
-              <Input label="Work Location" name="workLocation" placeholder="e.g., New York, Remote" />
+              <Input
+                label="Work Location"
+                name="workLocation"
+                placeholder="e.g., New York, Remote"
+              />
             </div>
           </CardContent>
         </Card>
@@ -134,10 +167,15 @@ export default function NewEmployeePage() {
             <CardTitle>EAP Eligibility</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Eligibility Status</label>
-                <select name="eligibilityStatus" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Eligibility Status
+                </label>
+                <select
+                  name="eligibilityStatus"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                >
                   <option value="">Select status</option>
                   <option value="eligible">Eligible</option>
                   <option value="pending">Pending Verification</option>
@@ -145,10 +183,21 @@ export default function NewEmployeePage() {
                 </select>
               </div>
               <Input label="Coverage Start Date" name="coverageStart" type="date" />
-              <Input label="Sessions Available" name="sessions" type="number" placeholder="e.g., 6" hint="Number of EAP sessions available" />
+              <Input
+                label="Sessions Available"
+                name="sessions"
+                type="number"
+                placeholder="e.g., 6"
+                hint="Number of EAP sessions available"
+              />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Plan Type</label>
-                <select name="planType" className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Plan Type
+                </label>
+                <select
+                  name="planType"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                >
                   <option value="">Select plan type</option>
                   <option value="standard">Standard - 6 Sessions</option>
                   <option value="enhanced">Enhanced - 12 Sessions</option>
@@ -165,11 +214,20 @@ export default function NewEmployeePage() {
             <CardTitle>Emergency Contact (Optional)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="Contact Name" name="emergencyName" placeholder="Jane Doe" />
-              <Input label="Relationship" name="emergencyRelation" placeholder="e.g., Spouse, Parent" />
+              <Input
+                label="Relationship"
+                name="emergencyRelation"
+                placeholder="e.g., Spouse, Parent"
+              />
               <Input label="Phone" name="emergencyPhone" type="tel" placeholder="(555) 987-6543" />
-              <Input label="Email" name="emergencyEmail" type="email" placeholder="jane.doe@email.com" />
+              <Input
+                label="Email"
+                name="emergencyEmail"
+                type="email"
+                placeholder="jane.doe@email.com"
+              />
             </div>
           </CardContent>
         </Card>

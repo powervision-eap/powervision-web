@@ -137,7 +137,7 @@ describe('validators', () => {
 
     it('fails when passwords do not match', () => {
       expect(
-        changePasswordSchema.safeParse({ ...valid, confirmPassword: 'Mismatch1!' }).success
+        changePasswordSchema.safeParse({ ...valid, confirmPassword: 'Mismatch1!' }).success,
       ).toBe(false);
     });
 
@@ -147,7 +147,7 @@ describe('validators', () => {
           ...valid,
           newPassword: 'newpassword1!',
           confirmPassword: 'newpassword1!',
-        }).success
+        }).success,
       ).toBe(false);
     });
   });
@@ -351,9 +351,9 @@ describe('validators', () => {
   // ─── caseNoteSchema ───────────────────────────────────
   describe('caseNoteSchema', () => {
     it('passes with content >= 10 chars', () => {
-      expect(caseNoteSchema.safeParse({ content: 'This is valid case note content.' }).success).toBe(
-        true
-      );
+      expect(
+        caseNoteSchema.safeParse({ content: 'This is valid case note content.' }).success,
+      ).toBe(true);
     });
 
     it('fails with content shorter than 10 chars', () => {
@@ -502,7 +502,7 @@ describe('validators', () => {
 
     it('fails with description shorter than 20 chars', () => {
       expect(criticalCaseSchema.safeParse({ ...valid, description: 'Short desc.' }).success).toBe(
-        false
+        false,
       );
     });
 
@@ -523,14 +523,14 @@ describe('validators', () => {
     });
 
     it('passes with riskLevel = resolved', () => {
-      expect(
-        riskAssessmentSchema.safeParse({ ...valid, riskLevel: 'resolved' }).success
-      ).toBe(true);
+      expect(riskAssessmentSchema.safeParse({ ...valid, riskLevel: 'resolved' }).success).toBe(
+        true,
+      );
     });
 
     it('fails with invalid riskLevel', () => {
       expect(riskAssessmentSchema.safeParse({ ...valid, riskLevel: 'invalid' }).success).toBe(
-        false
+        false,
       );
     });
 

@@ -6,17 +6,16 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 
 const labelVariants = cva(
-  'text-sm font-medium leading-tight peer-disabled:cursor-not-allowed peer-disabled:opacity-70'
+  'text-sm font-medium leading-tight peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
 );
 
 const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root> &
-    VariantProps<typeof labelVariants>
+  React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root> & VariantProps<typeof labelVariants>
 >(({ className, ...props }, ref) => (
   <LabelPrimitive.Root
     ref={ref}
-    className={cn(labelVariants(), 'text-secondary-700 mb-2 block', className)}
+    className={cn(labelVariants(), 'mb-2 block text-secondary-700', className)}
     {...props}
   />
 ));
@@ -27,9 +26,12 @@ const inputVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
-        error: 'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10',
-        success: 'border-success-400 focus-visible:border-success-500 focus-visible:ring-4 focus-visible:ring-success-500/10',
+        default:
+          'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
+        error:
+          'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10',
+        success:
+          'border-success-400 focus-visible:border-success-500 focus-visible:ring-4 focus-visible:ring-success-500/10',
       },
       inputSize: {
         sm: 'h-10 text-sm rounded-xl',
@@ -41,11 +43,12 @@ const inputVariants = cva(
       variant: 'default',
       inputSize: 'md',
     },
-  }
+  },
 );
 
 export interface InputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
+  extends
+    Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
     VariantProps<typeof inputVariants> {
   label?: string;
   error?: string;
@@ -63,7 +66,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <Label htmlFor={inputId}>
             {label}
-            {props.required && <span className="text-danger-500 ml-1">*</span>}
+            {props.required && <span className="ml-1 text-danger-500">*</span>}
           </Label>
         )}
         <div className="relative">
@@ -72,21 +75,25 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             className={cn(
               inputVariants({ variant: computedVariant, inputSize, className }),
-              icon && 'pr-12'
+              icon && 'pr-12',
             )}
             ref={ref}
             {...props}
           />
           {icon && (
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none">
+            <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
               {icon}
             </div>
           )}
         </div>
         {error && (
-          <p className="mt-2 text-sm text-danger-600 flex items-center gap-1.5">
-            <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
+            <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                clipRule="evenodd"
+              />
             </svg>
             {error}
           </p>
@@ -94,7 +101,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {hint && !error && <p className="mt-2 text-sm text-secondary-500">{hint}</p>}
       </div>
     );
-  }
+  },
 );
 Input.displayName = 'Input';
 

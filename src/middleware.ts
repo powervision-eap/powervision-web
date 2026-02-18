@@ -8,13 +8,7 @@ import type { NextRequest } from 'next/server';
 const DEV_MODE = true;
 
 // Routes that don't require authentication
-const publicRoutes = [
-  '/login',
-  '/otp',
-  '/forgot-password',
-  '/reset-password',
-  '/ui-kit',
-];
+const publicRoutes = ['/login', '/otp', '/forgot-password', '/reset-password', '/ui-kit'];
 
 // Routes that require authentication
 const protectedRoutes = [
@@ -59,12 +53,12 @@ export function middleware(request: NextRequest) {
 
   // Check if path is public
   const isPublicRoute = publicRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + '/')
+    (route) => pathname === route || pathname.startsWith(route + '/'),
   );
 
   // Check if path is protected
   const isProtectedRoute = protectedRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + '/')
+    (route) => pathname === route || pathname.startsWith(route + '/'),
   );
 
   // Get auth token from cookie
@@ -88,7 +82,7 @@ export function middleware(request: NextRequest) {
   // Check admin-only routes (role check happens client-side via RoleGuard)
   // This is a placeholder - in production, decode JWT to check role server-side
   const isAdminRoute = adminOnlyRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + '/')
+    (route) => pathname === route || pathname.startsWith(route + '/'),
   );
 
   if (isAdminRoute && hasSession) {

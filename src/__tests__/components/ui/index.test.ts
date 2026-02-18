@@ -11,11 +11,24 @@
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@/components/ui/select';
 import { Badge, StatusBadge, PriorityBadge, badgeVariants } from '@/components/ui/badge';
 
 // Layout
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card';
 import { Container, Section, Grid, Stack, Flex, Divider, Spacer } from '@/components/ui/container';
 import { PageHeader, PageSection, EmptyState, StatCard } from '@/components/ui/page-header';
 
@@ -25,12 +38,39 @@ import { TextLink, CardLink } from '@/components/ui/link';
 
 // Feedback
 import { Avatar, AvatarGroup } from '@/components/ui/avatar';
-import { Spinner, LoadingPage, LoadingOverlay, Skeleton, SkeletonText, SkeletonCard, SkeletonTableRow } from '@/components/ui/loading';
+import {
+  Spinner,
+  LoadingPage,
+  LoadingOverlay,
+  Skeleton,
+  SkeletonText,
+  SkeletonCard,
+  SkeletonTableRow,
+} from '@/components/ui/loading';
 
 // Overlay
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, SimpleTooltip } from '@/components/ui/tooltip';
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+  SimpleTooltip,
+} from '@/components/ui/tooltip';
 
 // Form
 import { Checkbox, CheckboxGroup } from '@/components/ui/checkbox';
@@ -40,7 +80,15 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 // Data display
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableEmpty } from '@/components/ui/table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmpty,
+} from '@/components/ui/table';
 
 // Toast
 import { ToastContainer, toastVariants } from '@/components/ui/toast';

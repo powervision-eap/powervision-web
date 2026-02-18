@@ -27,68 +27,73 @@ const checkboxVariants = cva(
       variant: 'default',
       size: 'md',
     },
-  }
+  },
 );
 
 export interface CheckboxProps
-  extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
+  extends
+    React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
     VariantProps<typeof checkboxVariants> {
   label?: string;
   description?: string;
 }
 
-const Checkbox = React.forwardRef<
-  React.ElementRef<typeof CheckboxPrimitive.Root>,
-  CheckboxProps
->(({ className, variant, size, label, description, id, ...props }, ref) => {
-  // Generate a unique ID if not provided
-  const generatedId = React.useId();
-  const checkboxId = id || generatedId;
+const Checkbox = React.forwardRef<React.ElementRef<typeof CheckboxPrimitive.Root>, CheckboxProps>(
+  ({ className, variant, size, label, description, id, ...props }, ref) => {
+    // Generate a unique ID if not provided
+    const generatedId = React.useId();
+    const checkboxId = id || generatedId;
 
-  const checkbox = (
-    <CheckboxPrimitive.Root
-      ref={ref}
-      id={checkboxId}
-      className={cn(checkboxVariants({ variant, size }), className)}
-      {...props}
-    >
-      <CheckboxPrimitive.Indicator className="flex items-center justify-center">
-        <svg
-          className={cn(
-            'transition-transform duration-150',
-            size === 'sm' ? 'h-2.5 w-2.5' : size === 'lg' ? 'h-3.5 w-3.5' : 'h-3 w-3'
-          )}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" />
-        </svg>
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
-  );
-
-  if (label) {
-    return (
-      <label
-        htmlFor={checkboxId}
-        className="flex items-start gap-3 cursor-pointer group px-2 py-1.5 -mx-2 rounded-xl hover:bg-secondary-50 transition-all duration-200"
+    const checkbox = (
+      <CheckboxPrimitive.Root
+        ref={ref}
+        id={checkboxId}
+        className={cn(checkboxVariants({ variant, size }), className)}
+        {...props}
       >
-        {checkbox}
-        <div className="grid gap-1 leading-none pt-0.5">
-          <span className="text-sm font-medium text-secondary-700 group-hover:text-secondary-900 transition-colors select-none">
-            {label}
-          </span>
-          {description && (
-            <span className="text-sm text-secondary-500 select-none">{description}</span>
-          )}
-        </div>
-      </label>
+        <CheckboxPrimitive.Indicator className="flex items-center justify-center">
+          <svg
+            className={cn(
+              'transition-transform duration-150',
+              size === 'sm' ? 'h-2.5 w-2.5' : size === 'lg' ? 'h-3.5 w-3.5' : 'h-3 w-3',
+            )}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={3.5}
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        </CheckboxPrimitive.Indicator>
+      </CheckboxPrimitive.Root>
     );
-  }
 
-  return checkbox;
-});
+    if (label) {
+      return (
+        <label
+          htmlFor={checkboxId}
+          className="group -mx-2 flex cursor-pointer items-start gap-3 rounded-xl px-2 py-1.5 transition-all duration-200 hover:bg-secondary-50"
+        >
+          {checkbox}
+          <div className="grid gap-1 pt-0.5 leading-none">
+            <span className="select-none text-sm font-medium text-secondary-700 transition-colors group-hover:text-secondary-900">
+              {label}
+            </span>
+            {description && (
+              <span className="select-none text-sm text-secondary-500">{description}</span>
+            )}
+          </div>
+        </label>
+      );
+    }
+
+    return checkbox;
+  },
+);
 Checkbox.displayName = CheckboxPrimitive.Root.displayName;
 
 // CheckboxGroup for multiple checkboxes
@@ -101,12 +106,8 @@ interface CheckboxGroupProps {
 const CheckboxGroup = ({ children, label, className }: CheckboxGroupProps) => {
   return (
     <div className={cn('space-y-1', className)}>
-      {label && (
-        <p className="text-sm font-medium text-secondary-700 mb-3">{label}</p>
-      )}
-      <div className="space-y-1">
-        {children}
-      </div>
+      {label && <p className="mb-3 text-sm font-medium text-secondary-700">{label}</p>}
+      <div className="space-y-1">{children}</div>
     </div>
   );
 };

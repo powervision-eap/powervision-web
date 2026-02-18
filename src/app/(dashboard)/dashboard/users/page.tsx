@@ -16,7 +16,10 @@ import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { User, getErrorMessage } from '@/lib/api';
 
-const roleConfig: Record<string, { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }> = {
+const roleConfig: Record<
+  string,
+  { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }
+> = {
   admin: { variant: 'danger' },
   super_admin: { variant: 'danger' },
   provider: { variant: 'success' },
@@ -47,7 +50,11 @@ export default function UsersPage() {
     async function fetchData() {
       try {
         setIsLoading(true);
-        const response = await usersService.list({ page, limit: 50, search: searchTerm || undefined });
+        const response = await usersService.list({
+          page,
+          limit: 50,
+          search: searchTerm || undefined,
+        });
         setUsers(response.data.data);
         setTotalUsers(response.data.meta.total);
       } catch (err) {
@@ -73,7 +80,7 @@ export default function UsersPage() {
     const fullName = `${user.firstName} ${user.lastName}`;
     try {
       await usersService.update(user.id, { isActive: newStatus } as Partial<User>);
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: newStatus } : u));
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, isActive: newStatus } : u)));
       addToast({
         type: 'success',
         title: `User ${action}`,
@@ -91,13 +98,13 @@ export default function UsersPage() {
   if (isLoading && users.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-24 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -105,13 +112,15 @@ export default function UsersPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  const filteredUsers = users.filter(user => {
+  const filteredUsers = users.filter((user) => {
     const userStatus = user.isActive !== false ? 'active' : 'inactive';
     const matchesFilter = filter === 'all' || userStatus === filter;
     return matchesFilter;
@@ -122,15 +131,17 @@ export default function UsersPage() {
       <PageHeader
         title="User Management"
         description="Manage staff accounts and permissions"
-        breadcrumbs={[
-          { label: 'Settings', href: '/dashboard/settings' },
-          { label: 'Users' },
-        ]}
+        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Users' }]}
         actions={
           <Button asChild>
             <Link href="/dashboard/users/invite">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                />
               </svg>
               Invite User
             </Link>
@@ -139,22 +150,28 @@ export default function UsersPage() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Users</p>
           <p className="text-2xl font-bold text-secondary-900">{totalUsers}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">{users.filter(u => u.isActive !== false).length}</p>
+          <p className="text-2xl font-bold text-success-600">
+            {users.filter((u) => u.isActive !== false).length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Providers</p>
-          <p className="text-2xl font-bold text-primary-600">{users.filter(u => u.role === 'provider').length}</p>
+          <p className="text-2xl font-bold text-primary-600">
+            {users.filter((u) => u.role === 'provider').length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
-          <p className="text-2xl font-bold text-danger-600">{users.filter(u => u.role === 'admin' || u.role === 'super_admin').length}</p>
+          <p className="text-2xl font-bold text-danger-600">
+            {users.filter((u) => u.role === 'admin' || u.role === 'super_admin').length}
+          </p>
         </Card>
       </div>
 
@@ -162,21 +179,21 @@ export default function UsersPage() {
       <Card>
         <CardContent>
           <div className="flex flex-wrap gap-4">
-            <div className="flex-1 min-w-[200px]">
+            <div className="min-w-[200px] flex-1">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search by name or email..."
-                className="w-full px-4 py-2 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               />
             </div>
             <div className="flex gap-2">
-              {['all', 'active', 'inactive'].map(f => (
+              {['all', 'active', 'inactive'].map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  className={`rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
                     filter === f
                       ? 'bg-primary-600 text-ivory'
                       : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -195,25 +212,39 @@ export default function UsersPage() {
         <CardHeader>
           <CardTitle>Users ({filteredUsers.length})</CardTitle>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[800px]">
             <thead className="bg-secondary-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Account</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-600 uppercase">Last Login</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-600 uppercase">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  User
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  Role
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  Account
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  Status
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
+                  Last Login
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-secondary-600">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {filteredUsers.map(user => {
+              {filteredUsers.map((user) => {
                 const role = roleConfig[user.role] || { variant: 'secondary' as const };
                 const userStatus = user.isActive !== false ? 'active' : 'inactive';
                 const status = statusConfig[userStatus];
                 const fullName = `${user.firstName} ${user.lastName}`;
-                const roleLabel = user.role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                const roleLabel = user.role
+                  .replace(/_/g, ' ')
+                  .replace(/\b\w/g, (c) => c.toUpperCase());
                 return (
                   <tr key={user.id} className="hover:bg-secondary-50/50">
                     <td className="px-6 py-4">
@@ -232,14 +263,20 @@ export default function UsersPage() {
                     <td className="px-6 py-4">
                       <Badge variant={status.variant}>{status.label}</Badge>
                     </td>
-                    <td className="px-6 py-4 text-sm text-secondary-500">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</td>
+                    <td className="px-6 py-4 text-sm text-secondary-500">
+                      {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
+                    </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(fullName)}>Edit</Button>
+                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(fullName)}>
+                          Edit
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className={userStatus === 'active' ? 'text-danger-600' : 'text-success-600'}
+                          className={
+                            userStatus === 'active' ? 'text-danger-600' : 'text-success-600'
+                          }
                           onClick={() => handleToggleStatus(user)}
                         >
                           {userStatus === 'active' ? 'Deactivate' : 'Activate'}

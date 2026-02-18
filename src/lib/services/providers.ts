@@ -20,21 +20,17 @@ export const providersService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Provider>>('/api/v1/providers', { params }),
 
-  create: (data: Partial<Provider>) =>
-    api.post<{ data: Provider }>('/api/v1/providers', data),
+  create: (data: Partial<Provider>) => api.post<{ data: Provider }>('/api/v1/providers', data),
 
   getActive: (params?: PaginationParams) =>
     api.get<PaginatedResponse<Provider>>('/api/v1/providers/active', { params }),
 
-  getByUser: (userId: string) =>
-    api.get<{ data: Provider }>(`/api/v1/providers/user/${userId}`),
+  getByUser: (userId: string) => api.get<{ data: Provider }>(`/api/v1/providers/user/${userId}`),
 
-  getById: (id: string) =>
-    api.get<{ data: Provider }>(`/api/v1/providers/${id}`),
+  getById: (id: string) => api.get<{ data: Provider }>(`/api/v1/providers/${id}`),
 
   update: (id: string, data: Partial<Provider>) =>
     api.patch<{ data: Provider }>(`/api/v1/providers/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/providers/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/providers/${id}`),
 };

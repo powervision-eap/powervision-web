@@ -66,9 +66,7 @@ describe('useAuth', () => {
         body: JSON.stringify({ email: 'test@test.com', password: 'password123' }),
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: true })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: true }));
     });
 
     it('should return requiresOtp when OTP is required', async () => {
@@ -84,9 +82,7 @@ describe('useAuth', () => {
         response = await result.current.login('test@test.com', 'password123');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: true, requiresOtp: true })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: true, requiresOtp: true }));
     });
 
     it('should store session and redirect on successful login without OTP', async () => {
@@ -117,9 +113,7 @@ describe('useAuth', () => {
         response = await result.current.login('test@test.com', 'wrong');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: false })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: false }));
     });
 
     it('should return error on network failure', async () => {
@@ -132,9 +126,7 @@ describe('useAuth', () => {
         response = await result.current.login('test@test.com', 'password');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: false })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: false }));
     });
   });
 
@@ -239,9 +231,7 @@ describe('useAuth', () => {
         response = await result.current.forgotPassword('user@example.com');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: true })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: true }));
     });
 
     it('should return error on failure', async () => {
@@ -257,9 +247,7 @@ describe('useAuth', () => {
         response = await result.current.forgotPassword('unknown@example.com');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: false })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: false }));
     });
   });
 
@@ -296,9 +284,7 @@ describe('useAuth', () => {
         response = await result.current.resetPassword('token', 'pass');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: true })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: true }));
     });
 
     it('should return error for expired token', async () => {
@@ -314,9 +300,7 @@ describe('useAuth', () => {
         response = await result.current.resetPassword('expired', 'pass');
       });
 
-      expect(response).toEqual(
-        expect.objectContaining({ success: false })
-      );
+      expect(response).toEqual(expect.objectContaining({ success: false }));
     });
   });
 });

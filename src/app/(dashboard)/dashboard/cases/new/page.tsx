@@ -64,14 +64,11 @@ export default function NewCasePage() {
       <PageHeader
         title="Create New Case"
         description="Open a new case for an employee"
-        breadcrumbs={[
-          { label: 'Cases', href: '/dashboard/cases' },
-          { label: 'New Case' },
-        ]}
+        breadcrumbs={[{ label: 'Cases', href: '/dashboard/cases' }, { label: 'New Case' }]}
       />
 
       {error && (
-        <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-2xl">
+        <div className="border-danger-200 mb-6 rounded-2xl border-2 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -83,7 +80,7 @@ export default function NewCasePage() {
             <CardTitle>Employee Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Employee ID"
                 placeholder="Search by employee ID"
@@ -93,9 +90,9 @@ export default function NewCasePage() {
                 required
               />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Account</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
                 >
@@ -116,11 +113,13 @@ export default function NewCasePage() {
             <CardTitle>Case Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Case Type</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Case Type
+                </label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={categoryCode}
                   onChange={(e) => setCategoryCode(e.target.value)}
                 >
@@ -135,11 +134,15 @@ export default function NewCasePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Priority</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Priority
+                </label>
                 <select
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high' | 'critical')}
+                  onChange={(e) =>
+                    setPriority(e.target.value as 'low' | 'medium' | 'high' | 'critical')
+                  }
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -148,8 +151,10 @@ export default function NewCasePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Referral Source</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Referral Source
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">How was this case referred?</option>
                   <option value="hotline">Hotline Call</option>
                   <option value="self">Self-Referral</option>
@@ -177,11 +182,11 @@ export default function NewCasePage() {
               />
             </div>
             <div className="mt-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
                 Presenting Issue
               </label>
               <textarea
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={4}
                 placeholder="Describe the employee's presenting issue..."
                 value={description}
@@ -197,21 +202,27 @@ export default function NewCasePage() {
             <CardTitle>Provider Assignment</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Assigned Provider</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Assigned Provider
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select a provider</option>
                   <option value="dr-smith">Dr. Sarah Smith - Counseling</option>
                   <option value="dr-johnson">Dr. Michael Johnson - Substance Abuse</option>
                   <option value="dr-williams">Dr. Emily Williams - Family Therapy</option>
                   <option value="unassigned">Unassigned - Match Later</option>
                 </select>
-                <p className="mt-2 text-sm text-secondary-500">Leave unassigned to match based on availability</p>
+                <p className="mt-2 text-sm text-secondary-500">
+                  Leave unassigned to match based on availability
+                </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Preferred Language</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Preferred Language
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select language</option>
                   <option value="en">English</option>
                   <option value="es">Spanish</option>
@@ -222,11 +233,11 @@ export default function NewCasePage() {
               </div>
             </div>
             <div className="mt-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
                 Special Requirements
               </label>
               <textarea
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={3}
                 placeholder="Any special requirements or accommodations needed..."
               />
@@ -240,14 +251,13 @@ export default function NewCasePage() {
             <CardTitle>Initial Appointment (Optional)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Preferred Date"
-                type="date"
-              />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input label="Preferred Date" type="date" />
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Preferred Time</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Preferred Time
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select preferred time</option>
                   <option value="morning">Morning (9am - 12pm)</option>
                   <option value="afternoon">Afternoon (12pm - 5pm)</option>
@@ -256,8 +266,10 @@ export default function NewCasePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Session Type</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Session Type
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="">Select session type</option>
                   <option value="video">Video Call</option>
                   <option value="phone">Phone Call</option>

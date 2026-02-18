@@ -18,14 +18,20 @@ import { useToast } from '@/stores/ui-store';
 import { casesService, type Case, type CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
-const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+const statusConfig: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }
+> = {
   open: { label: 'Open', variant: 'success' },
   in_progress: { label: 'In Progress', variant: 'info' },
   closed: { label: 'Closed', variant: 'secondary' },
   cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
-const priorityConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }> = {
+const priorityConfig: Record<
+  string,
+  { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }
+> = {
   critical: { label: 'Critical', variant: 'danger' },
   high: { label: 'High', variant: 'danger' },
   medium: { label: 'Medium', variant: 'warning' },
@@ -83,7 +89,7 @@ export default function CaseDetailPage() {
         content: newNote,
         isConfidential: false,
       });
-      setNotes(prev => [response.data.data, ...prev]);
+      setNotes((prev) => [response.data.data, ...prev]);
       setNewNote('');
       addToast({
         type: 'success',
@@ -112,13 +118,13 @@ export default function CaseDetailPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -126,16 +132,24 @@ export default function CaseDetailPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
   if (!caseData) return null;
 
-  const status = statusConfig[caseData.status] ?? { label: caseData.status, variant: 'secondary' as const };
-  const priority = priorityConfig[caseData.priority] ?? { label: caseData.priority, variant: 'secondary' as const };
+  const status = statusConfig[caseData.status] ?? {
+    label: caseData.status,
+    variant: 'secondary' as const,
+  };
+  const priority = priorityConfig[caseData.priority] ?? {
+    label: caseData.priority,
+    variant: 'secondary' as const,
+  };
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -148,22 +162,29 @@ export default function CaseDetailPage() {
       <PageHeader
         title={`Case ${caseData.caseNumber}`}
         description={`${caseData.categoryCode || 'Uncategorized'} - ${caseData.summary}`}
-        breadcrumbs={[
-          { label: 'Cases', href: '/dashboard/cases' },
-          { label: caseData.caseNumber },
-        ]}
+        breadcrumbs={[{ label: 'Cases', href: '/dashboard/cases' }, { label: caseData.caseNumber }]}
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm" onClick={handleEditCase}>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
               </svg>
               Edit Case
             </Button>
             <Button size="sm" asChild>
               <Link href="/dashboard/scheduling/new">
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
                 </svg>
                 Schedule Session
               </Link>
@@ -176,22 +197,26 @@ export default function CaseDetailPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={status.variant}>{status.label}</Badge>
         <Badge variant={priority.variant}>Priority: {priority.label}</Badge>
-        <span className="text-sm text-secondary-500">Created: {new Date(caseData.createdAt).toLocaleDateString()}</span>
-        <span className="text-sm text-secondary-500">Updated: {new Date(caseData.updatedAt).toLocaleDateString()}</span>
+        <span className="text-sm text-secondary-500">
+          Created: {new Date(caseData.createdAt).toLocaleDateString()}
+        </span>
+        <span className="text-sm text-secondary-500">
+          Updated: {new Date(caseData.updatedAt).toLocaleDateString()}
+        </span>
       </div>
 
       {/* Tabs */}
       <div className="border-b-2 border-secondary-100">
         <nav className="flex gap-6">
-          {tabs.map(tab => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'pb-3 text-sm font-medium transition-all duration-200 border-b-2 -mb-0.5',
+                '-mb-0.5 border-b-2 pb-3 text-sm font-medium transition-all duration-200',
                 activeTab === tab.id
                   ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-secondary-500 hover:text-secondary-700'
+                  : 'border-transparent text-secondary-500 hover:text-secondary-700',
               )}
             >
               {tab.label}
@@ -202,7 +227,7 @@ export default function CaseDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Case Info */}
           <Card>
             <CardHeader>
@@ -224,7 +249,10 @@ export default function CaseDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Employee</p>
-                  <TextLink href={`/dashboard/employees/${caseData.employeeId}`} className="font-medium">
+                  <TextLink
+                    href={`/dashboard/employees/${caseData.employeeId}`}
+                    className="font-medium"
+                  >
                     {caseData.employeeId}
                   </TextLink>
                 </div>
@@ -241,7 +269,10 @@ export default function CaseDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Account ID</p>
-                  <TextLink href={`/dashboard/accounts/${caseData.accountId}`} className="font-medium">
+                  <TextLink
+                    href={`/dashboard/accounts/${caseData.accountId}`}
+                    className="font-medium"
+                  >
                     {caseData.accountId}
                   </TextLink>
                 </div>
@@ -259,11 +290,14 @@ export default function CaseDetailPage() {
                 <div>
                   <p className="text-sm text-secondary-500">Assigned Provider</p>
                   {caseData.assignedProviderId ? (
-                    <TextLink href={`/dashboard/providers/${caseData.assignedProviderId}`} className="font-medium">
+                    <TextLink
+                      href={`/dashboard/providers/${caseData.assignedProviderId}`}
+                      className="font-medium"
+                    >
                       {caseData.assignedProviderId}
                     </TextLink>
                   ) : (
-                    <p className="text-secondary-400 italic">Unassigned</p>
+                    <p className="italic text-secondary-400">Unassigned</p>
                   )}
                 </div>
               </div>
@@ -276,7 +310,7 @@ export default function CaseDetailPage() {
               <CardTitle className="text-base">Case Details</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
                 <div>
                   <p className="text-sm text-secondary-500">Status</p>
                   <Badge variant={status.variant}>{status.label}</Badge>
@@ -293,13 +327,15 @@ export default function CaseDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Opened</p>
-                  <p className="font-medium text-secondary-900">{new Date(caseData.openedAt).toLocaleDateString()}</p>
+                  <p className="font-medium text-secondary-900">
+                    {new Date(caseData.openedAt).toLocaleDateString()}
+                  </p>
                 </div>
               </div>
               {caseData.description && (
                 <div className="mt-6">
-                  <p className="text-sm text-secondary-500 mb-2">Description</p>
-                  <p className="text-secondary-700 bg-secondary-50 rounded-xl p-4">
+                  <p className="mb-2 text-sm text-secondary-500">Description</p>
+                  <p className="rounded-xl bg-secondary-50 p-4 text-secondary-700">
                     {caseData.description}
                   </p>
                 </div>
@@ -318,14 +354,18 @@ export default function CaseDetailPage() {
             {/* Add Note Form */}
             <div className="mb-6">
               <textarea
-                className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 rows={3}
                 placeholder="Add a note..."
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
               />
-              <div className="flex justify-end mt-2">
-                <Button size="sm" onClick={handleAddNote} disabled={isAddingNote || !newNote.trim()}>
+              <div className="mt-2 flex justify-end">
+                <Button
+                  size="sm"
+                  onClick={handleAddNote}
+                  disabled={isAddingNote || !newNote.trim()}
+                >
                   {isAddingNote ? 'Adding...' : 'Add Note'}
                 </Button>
               </div>
@@ -334,15 +374,19 @@ export default function CaseDetailPage() {
             {/* Notes List */}
             <div className="divide-y divide-secondary-100">
               {notes.length === 0 ? (
-                <p className="text-secondary-500 text-center py-8">No notes yet</p>
+                <p className="py-8 text-center text-secondary-500">No notes yet</p>
               ) : (
-                notes.map(note => (
+                notes.map((note) => (
                   <div key={note.id} className="py-4">
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="mb-2 flex items-center gap-2">
                       <span className="font-medium text-secondary-900">{note.authorId}</span>
-                      <span className="text-sm text-secondary-400">{new Date(note.createdAt).toLocaleDateString()}</span>
+                      <span className="text-sm text-secondary-400">
+                        {new Date(note.createdAt).toLocaleDateString()}
+                      </span>
                       {note.isConfidential && (
-                        <Badge variant="warning" size="sm">Confidential</Badge>
+                        <Badge variant="warning" size="sm">
+                          Confidential
+                        </Badge>
                       )}
                     </div>
                     <p className="text-secondary-700">{note.content}</p>
@@ -358,15 +402,29 @@ export default function CaseDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Documents</CardTitle>
-            <Button size="sm" onClick={handleUploadDocument}>Upload Document</Button>
+            <Button size="sm" onClick={handleUploadDocument}>
+              Upload Document
+            </Button>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-12">
-              <svg className="w-12 h-12 mx-auto text-secondary-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <div className="py-12 text-center">
+              <svg
+                className="mx-auto mb-4 h-12 w-12 text-secondary-300"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
               </svg>
               <p className="text-secondary-500">No documents uploaded yet</p>
-              <Button variant="outline" size="sm" className="mt-4" onClick={handleUploadDocument}>Upload First Document</Button>
+              <Button variant="outline" size="sm" className="mt-4" onClick={handleUploadDocument}>
+                Upload First Document
+              </Button>
             </div>
           </CardContent>
         </Card>

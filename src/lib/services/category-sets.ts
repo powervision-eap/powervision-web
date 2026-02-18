@@ -23,12 +23,10 @@ export const categorySetsService = {
   create: (data: Partial<CategorySet>) =>
     api.post<{ data: CategorySet }>('/api/v1/category-sets', data),
 
-  getById: (id: string) =>
-    api.get<{ data: CategorySet }>(`/api/v1/category-sets/${id}`),
+  getById: (id: string) => api.get<{ data: CategorySet }>(`/api/v1/category-sets/${id}`),
 
   update: (id: string, data: Partial<CategorySet>) =>
     api.patch<{ data: CategorySet }>(`/api/v1/category-sets/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/category-sets/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/category-sets/${id}`),
 };

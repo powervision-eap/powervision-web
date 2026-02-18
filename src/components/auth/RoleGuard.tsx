@@ -80,7 +80,12 @@ interface PermissionGuardProps {
  *   <EditCaseButton />
  * </PermissionGuard>
  */
-export function PermissionGuard({ resource, action, children, fallback = null }: PermissionGuardProps) {
+export function PermissionGuard({
+  resource,
+  action,
+  children,
+  fallback = null,
+}: PermissionGuardProps) {
   const { user, isAuthenticated } = useAuthStore();
 
   if (!isAuthenticated || !user) {

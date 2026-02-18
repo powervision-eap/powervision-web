@@ -59,7 +59,7 @@ export default function CaseNotesPage() {
         content: newNote,
         isConfidential,
       });
-      setNotes(prev => [response.data.data, ...prev]);
+      setNotes((prev) => [response.data.data, ...prev]);
       setNewNote('');
       setIsConfidential(false);
       addToast({
@@ -81,10 +81,10 @@ export default function CaseNotesPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-48 bg-secondary-100 rounded-2xl animate-pulse" />
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -92,8 +92,10 @@ export default function CaseNotesPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -116,13 +118,18 @@ export default function CaseNotesPage() {
         <CardContent>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 font-bold text-primary-600">
                 {caseData?.caseNumber?.slice(0, 2) ?? 'CA'}
               </div>
               <div>
                 <p className="font-medium text-secondary-900">{caseData?.summary ?? 'Case'}</p>
-                <p className="text-sm text-secondary-500">{caseData?.caseNumber ?? caseId} {caseData?.categoryCode ? `- ${caseData.categoryCode}` : ''}</p>
-                <p className="text-sm text-secondary-500">Sessions: {caseData?.sessionsUsed ?? 0} / {caseData?.sessionLimit ?? 0}</p>
+                <p className="text-sm text-secondary-500">
+                  {caseData?.caseNumber ?? caseId}{' '}
+                  {caseData?.categoryCode ? `- ${caseData.categoryCode}` : ''}
+                </p>
+                <p className="text-sm text-secondary-500">
+                  Sessions: {caseData?.sessionsUsed ?? 0} / {caseData?.sessionLimit ?? 0}
+                </p>
               </div>
             </div>
             <div className="flex gap-2">
@@ -145,11 +152,11 @@ export default function CaseNotesPage() {
         <CardContent>
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Note Type</label>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Note Type</label>
               <select
                 value={noteType}
                 onChange={(e) => setNoteType(e.target.value)}
-                className="w-full md:w-64 px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20 md:w-64"
               >
                 <option value="general">General Note</option>
                 <option value="clinical">Clinical Observation</option>
@@ -160,17 +167,17 @@ export default function CaseNotesPage() {
             <textarea
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={4}
               placeholder="Enter your note here..."
             />
-            <div className="flex items-center justify-between mt-4">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="mt-4 flex items-center justify-between">
+              <label className="flex cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   checked={isConfidential}
                   onChange={(e) => setIsConfidential(e.target.checked)}
-                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
                 <span className="text-sm text-secondary-700">Mark as confidential</span>
               </label>
@@ -189,27 +196,29 @@ export default function CaseNotesPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
-            {notes.length > 0 ? notes.map(note => (
-              <div key={note.id} className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-2 h-2 rounded-full bg-primary-500 mt-2 flex-shrink-0" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Badge variant={note.isConfidential ? 'warning' : 'default'}>
-                          {note.isConfidential ? 'Confidential' : 'Note'}
-                        </Badge>
+            {notes.length > 0 ? (
+              notes.map((note) => (
+                <div key={note.id} className="p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="mt-2 h-2 w-2 flex-shrink-0 rounded-full bg-primary-500" />
+                    <div className="flex-1">
+                      <div className="mb-2 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge variant={note.isConfidential ? 'warning' : 'default'}>
+                            {note.isConfidential ? 'Confidential' : 'Note'}
+                          </Badge>
+                        </div>
+                        <span className="text-sm text-secondary-400">
+                          {new Date(note.createdAt).toLocaleDateString()}
+                        </span>
                       </div>
-                      <span className="text-sm text-secondary-400">
-                        {new Date(note.createdAt).toLocaleDateString()}
-                      </span>
+                      <p className="whitespace-pre-wrap text-secondary-700">{note.content}</p>
+                      <p className="mt-2 text-sm text-secondary-400">Author: {note.authorId}</p>
                     </div>
-                    <p className="text-secondary-700 whitespace-pre-wrap">{note.content}</p>
-                    <p className="text-sm text-secondary-400 mt-2">Author: {note.authorId}</p>
                   </div>
                 </div>
-              </div>
-            )) : (
+              ))
+            ) : (
               <div className="p-8 text-center text-secondary-500">
                 No notes yet. Add the first note above.
               </div>

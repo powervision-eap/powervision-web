@@ -19,12 +19,10 @@ export const emailTemplatesService = {
   create: (data: Partial<EmailTemplate>) =>
     api.post<{ data: EmailTemplate }>('/api/v1/email-templates', data),
 
-  getById: (id: string) =>
-    api.get<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`),
+  getById: (id: string) => api.get<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`),
 
   update: (id: string, data: Partial<EmailTemplate>) =>
     api.patch<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`, data),
 
-  archive: (id: string) =>
-    api.delete(`/api/v1/email-templates/${id}`),
+  archive: (id: string) => api.delete(`/api/v1/email-templates/${id}`),
 };

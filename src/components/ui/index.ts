@@ -54,7 +54,14 @@ export {
   stackVariants,
   flexVariants,
 } from './container';
-export type { ContainerProps, SectionProps, GridProps, StackProps, FlexProps, SpacerProps } from './container';
+export type {
+  ContainerProps,
+  SectionProps,
+  GridProps,
+  StackProps,
+  FlexProps,
+  SpacerProps,
+} from './container';
 
 // Page Header & Sections
 export { PageHeader, PageSection, EmptyState, StatCard, pageHeaderVariants } from './page-header';
@@ -69,12 +76,7 @@ export { NavLink, NavGroup, Breadcrumbs, MobileNav, navLinkVariants } from './na
 export type { NavLinkProps } from './nav-link';
 
 // Link Components (Styled links with hover effects)
-export {
-  TextLink,
-  CardLink,
-  textLinkVariants,
-  cardLinkVariants,
-} from './link';
+export { TextLink, CardLink, textLinkVariants, cardLinkVariants } from './link';
 export type { TextLinkProps, CardLinkProps } from './link';
 
 // ===========================================

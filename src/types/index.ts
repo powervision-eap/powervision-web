@@ -255,7 +255,14 @@ export interface UtilizationReport {
 // NOTIFICATION TYPES
 // ===========================================
 
-export type NotificationType = 'critical' | 'case' | 'schedule' | 'service' | 'system' | 'employee' | 'report';
+export type NotificationType =
+  | 'critical'
+  | 'case'
+  | 'schedule'
+  | 'service'
+  | 'system'
+  | 'employee'
+  | 'report';
 
 export interface Notification {
   id: string;

@@ -45,20 +45,29 @@ const textLinkVariants = cva(
       variant: 'primary',
       size: 'md',
     },
-  }
+  },
 );
 
 export interface TextLinkProps
-  extends Omit<React.ComponentProps<typeof NextLink>, 'className'>,
+  extends
+    Omit<React.ComponentProps<typeof NextLink>, 'className'>,
     VariantProps<typeof textLinkVariants> {
   className?: string;
   direction?: 'right' | 'left';
 }
 
-function TextLink({ className, variant, size, direction = 'right', children, ...props }: TextLinkProps) {
+function TextLink({
+  className,
+  variant,
+  size,
+  direction = 'right',
+  children,
+  ...props
+}: TextLinkProps) {
   const isArrow = variant === 'arrow';
   const arrow = direction === 'right' ? '→' : '←';
-  const translateClass = direction === 'right' ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1';
+  const translateClass =
+    direction === 'right' ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1';
 
   return (
     <NextLink className={cn(textLinkVariants({ variant, size }), className)} {...props}>
@@ -93,8 +102,10 @@ const cardLinkVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-secondary-100 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10',
-        outline: 'border-secondary-200 hover:border-primary-300 hover:shadow-md hover:shadow-primary-500/5',
+        default:
+          'border-secondary-100 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10',
+        outline:
+          'border-secondary-200 hover:border-primary-300 hover:shadow-md hover:shadow-primary-500/5',
       },
       padding: {
         none: '',
@@ -107,35 +118,22 @@ const cardLinkVariants = cva(
       variant: 'default',
       padding: 'md',
     },
-  }
+  },
 );
 
 export interface CardLinkProps
-  extends Omit<React.ComponentProps<typeof NextLink>, 'className'>,
+  extends
+    Omit<React.ComponentProps<typeof NextLink>, 'className'>,
     VariantProps<typeof cardLinkVariants> {
   className?: string;
 }
 
-function CardLink({
-  className,
-  variant,
-  padding,
-  children,
-  ...props
-}: CardLinkProps) {
+function CardLink({ className, variant, padding, children, ...props }: CardLinkProps) {
   return (
-    <NextLink
-      className={cn(cardLinkVariants({ variant, padding }), className)}
-      {...props}
-    >
+    <NextLink className={cn(cardLinkVariants({ variant, padding }), className)} {...props}>
       {children}
     </NextLink>
   );
 }
 
-export {
-  TextLink,
-  CardLink,
-  textLinkVariants,
-  cardLinkVariants,
-};
+export { TextLink, CardLink, textLinkVariants, cardLinkVariants };

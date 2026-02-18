@@ -32,9 +32,7 @@ beforeEach(() => {
 
 describe('useLocalStorage', () => {
   it('should return initial value when localStorage is empty', () => {
-    const { result } = renderHook(() =>
-      useLocalStorage('testKey', 'default')
-    );
+    const { result } = renderHook(() => useLocalStorage('testKey', 'default'));
 
     expect(result.current[0]).toBe('default');
   });
@@ -42,34 +40,25 @@ describe('useLocalStorage', () => {
   it('should read existing value from localStorage on mount', () => {
     mockLocalStorage.setItem('testKey', JSON.stringify('stored-value'));
 
-    const { result } = renderHook(() =>
-      useLocalStorage('testKey', 'default')
-    );
+    const { result } = renderHook(() => useLocalStorage('testKey', 'default'));
 
     // After useEffect runs, should pick up localStorage value
     expect(result.current[0]).toBe('stored-value');
   });
 
   it('should write to localStorage when value is set', () => {
-    const { result } = renderHook(() =>
-      useLocalStorage('testKey', 'initial')
-    );
+    const { result } = renderHook(() => useLocalStorage('testKey', 'initial'));
 
     act(() => {
       result.current[1]('new-value');
     });
 
     expect(result.current[0]).toBe('new-value');
-    expect(mockLocalStorage.setItem).toHaveBeenCalledWith(
-      'testKey',
-      JSON.stringify('new-value')
-    );
+    expect(mockLocalStorage.setItem).toHaveBeenCalledWith('testKey', JSON.stringify('new-value'));
   });
 
   it('should support function updater', () => {
-    const { result } = renderHook(() =>
-      useLocalStorage<number>('counter', 0)
-    );
+    const { result } = renderHook(() => useLocalStorage<number>('counter', 0));
 
     act(() => {
       result.current[1]((prev: number) => prev + 1);
@@ -86,9 +75,7 @@ describe('useLocalStorage', () => {
 
   it('should handle complex objects', () => {
     const initialValue = { name: 'John', age: 30 };
-    const { result } = renderHook(() =>
-      useLocalStorage('user', initialValue)
-    );
+    const { result } = renderHook(() => useLocalStorage('user', initialValue));
 
     expect(result.current[0]).toEqual(initialValue);
 
@@ -98,19 +85,14 @@ describe('useLocalStorage', () => {
     });
 
     expect(result.current[0]).toEqual(updated);
-    expect(mockLocalStorage.setItem).toHaveBeenCalledWith(
-      'user',
-      JSON.stringify(updated)
-    );
+    expect(mockLocalStorage.setItem).toHaveBeenCalledWith('user', JSON.stringify(updated));
   });
 
   it('should handle parse errors gracefully', () => {
     const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
     mockLocalStorage.getItem.mockReturnValueOnce('invalid-json{{{');
 
-    const { result } = renderHook(() =>
-      useLocalStorage('badKey', 'fallback')
-    );
+    const { result } = renderHook(() => useLocalStorage('badKey', 'fallback'));
 
     // Should fall back to initial value on parse error
     // The exact behavior depends on implementation, but it should not throw
@@ -120,9 +102,7 @@ describe('useLocalStorage', () => {
   });
 
   it('should handle arrays', () => {
-    const { result } = renderHook(() =>
-      useLocalStorage<string[]>('tags', [])
-    );
+    const { result } = renderHook(() => useLocalStorage<string[]>('tags', []));
 
     act(() => {
       result.current[1](['react', 'typescript']);
@@ -132,19 +112,14 @@ describe('useLocalStorage', () => {
   });
 
   it('should handle boolean values', () => {
-    const { result } = renderHook(() =>
-      useLocalStorage('darkMode', false)
-    );
+    const { result } = renderHook(() => useLocalStorage('darkMode', false));
 
     act(() => {
       result.current[1](true);
     });
 
     expect(result.current[0]).toBe(true);
-    expect(mockLocalStorage.setItem).toHaveBeenCalledWith(
-      'darkMode',
-      JSON.stringify(true)
-    );
+    expect(mockLocalStorage.setItem).toHaveBeenCalledWith('darkMode', JSON.stringify(true));
   });
 
   it('should handle SSR safely when window is undefined', () => {

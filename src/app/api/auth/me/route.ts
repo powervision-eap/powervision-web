@@ -22,10 +22,7 @@ export async function GET(request: NextRequest) {
     const authToken = request.cookies.get('auth-token')?.value;
 
     if (!authToken) {
-      return NextResponse.json(
-        { message: 'Not authenticated' },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
     }
 
     const response = await fetch(`${BACKEND_URL}/auth/profile`, {
@@ -42,7 +39,7 @@ export async function GET(request: NextRequest) {
     if (!response.ok) {
       return NextResponse.json(
         { message: data.message || 'Failed to get user' },
-        { status: response.status }
+        { status: response.status },
       );
     }
 
@@ -50,9 +47,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data);
   } catch (error) {
     console.error('Get user proxy error:', error);
-    return NextResponse.json(
-      { message: 'User service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'User service unavailable' }, { status: 503 });
   }
 }

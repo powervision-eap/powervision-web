@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${philosopher.variable} ${roboto.variable}`}>
-      <body className="font-sans bg-ivory text-ranger antialiased">
+      <body className="bg-ivory font-sans text-ranger antialiased">
         <ErrorBoundary>
           <QueryProvider>
             <AppInsightsInitializer />

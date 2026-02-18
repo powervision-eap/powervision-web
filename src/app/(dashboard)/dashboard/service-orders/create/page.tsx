@@ -13,12 +13,42 @@ import {
 } from '@/components/ui';
 
 const serviceTypes = [
-  { id: 'training', name: 'Manager Training', description: 'Wellness training sessions for managers and supervisors', unit: 'session' },
-  { id: 'webinar', name: 'Employee Webinar', description: 'Educational webinars on various wellness topics', unit: 'webinar' },
-  { id: 'onsite', name: 'Onsite Support', description: 'On-location counseling or crisis support', unit: 'day' },
-  { id: 'report', name: 'Custom Report', description: 'Customized utilization or analytics report', unit: 'report' },
-  { id: 'assessment', name: 'Organizational Assessment', description: 'Workplace wellness assessment and recommendations', unit: 'assessment' },
-  { id: 'orientation', name: 'EAP Orientation', description: 'New employee EAP orientation sessions', unit: 'session' },
+  {
+    id: 'training',
+    name: 'Manager Training',
+    description: 'Wellness training sessions for managers and supervisors',
+    unit: 'session',
+  },
+  {
+    id: 'webinar',
+    name: 'Employee Webinar',
+    description: 'Educational webinars on various wellness topics',
+    unit: 'webinar',
+  },
+  {
+    id: 'onsite',
+    name: 'Onsite Support',
+    description: 'On-location counseling or crisis support',
+    unit: 'day',
+  },
+  {
+    id: 'report',
+    name: 'Custom Report',
+    description: 'Customized utilization or analytics report',
+    unit: 'report',
+  },
+  {
+    id: 'assessment',
+    name: 'Organizational Assessment',
+    description: 'Workplace wellness assessment and recommendations',
+    unit: 'assessment',
+  },
+  {
+    id: 'orientation',
+    name: 'EAP Orientation',
+    description: 'New employee EAP orientation sessions',
+    unit: 'session',
+  },
 ];
 
 export default function CreateServiceOrderPage() {
@@ -28,14 +58,14 @@ export default function CreateServiceOrderPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitting(false);
   };
 
-  const selectedServiceInfo = serviceTypes.find(s => s.id === selectedService);
+  const selectedServiceInfo = serviceTypes.find((s) => s.id === selectedService);
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Create Service Order"
         description="Request a special service for an account"
@@ -53,8 +83,13 @@ export default function CreateServiceOrderPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Select Account <span className="text-danger-500">*</span></label>
-              <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200" required>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Select Account <span className="text-danger-500">*</span>
+              </label>
+              <select
+                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                required
+              >
                 <option value="">Choose an account</option>
                 <option value="acme">Acme Corporation</option>
                 <option value="globex">Globex Industries</option>
@@ -72,10 +107,10 @@ export default function CreateServiceOrderPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {serviceTypes.map(service => (
+              {serviceTypes.map((service) => (
                 <label
                   key={service.id}
-                  className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-all duration-200 ${
                     selectedService === service.id
                       ? 'border-primary-500 bg-primary-50'
                       : 'border-secondary-200 hover:border-primary-200'
@@ -93,7 +128,7 @@ export default function CreateServiceOrderPage() {
                   <div>
                     <p className="font-medium text-secondary-900">{service.name}</p>
                     <p className="text-sm text-secondary-500">{service.description}</p>
-                    <p className="text-xs text-secondary-400 mt-1">Billed per {service.unit}</p>
+                    <p className="mt-1 text-xs text-secondary-400">Billed per {service.unit}</p>
                   </div>
                 </label>
               ))}
@@ -107,7 +142,7 @@ export default function CreateServiceOrderPage() {
             <CardTitle>Service Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label={`Quantity (${selectedServiceInfo?.unit || 'units'})`}
                 type="number"
@@ -115,13 +150,12 @@ export default function CreateServiceOrderPage() {
                 defaultValue="1"
                 required
               />
-              <Input
-                label="Preferred Date"
-                type="date"
-              />
+              <Input label="Preferred Date" type="date" />
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Priority</label>
-                <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Priority
+                </label>
+                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                   <option value="normal">Normal</option>
                   <option value="high">High - Expedited Processing</option>
                   <option value="urgent">Urgent - ASAP</option>
@@ -139,16 +173,20 @@ export default function CreateServiceOrderPage() {
           <CardContent>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Description / Requirements</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Description / Requirements
+                </label>
                 <textarea
-                  className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200 resize-none"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   rows={4}
                   placeholder="Describe the service requirements, target audience, specific topics to cover, etc."
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Contact for This Order</label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Contact for This Order
+                </label>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Input placeholder="Contact name" />
                   <Input type="email" placeholder="Contact email" />
                 </div>

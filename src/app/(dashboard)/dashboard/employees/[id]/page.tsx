@@ -18,13 +18,19 @@ import { employeesService, Employee } from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
-const statusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'secondary' }> = {
+const statusConfig: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'danger' | 'secondary' }
+> = {
   active: { label: 'Active', variant: 'success' },
   pending: { label: 'Pending', variant: 'warning' },
   inactive: { label: 'Inactive', variant: 'secondary' },
 };
 
-const caseStatusConfig: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }> = {
+const caseStatusConfig: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'secondary' | 'info' | 'danger' }
+> = {
   open: { label: 'Open', variant: 'success' },
   in_progress: { label: 'In Progress', variant: 'info' },
   closed: { label: 'Closed', variant: 'secondary' },
@@ -65,13 +71,13 @@ export default function EmployeeDetailPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -79,8 +85,10 @@ export default function EmployeeDetailPage() {
   if (error || !employee) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error || 'Employee not found'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error || 'Employee not found'}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -106,15 +114,25 @@ export default function EmployeeDetailPage() {
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
               </svg>
               Edit Employee
             </Button>
             <Button size="sm" asChild>
               <Link href="/dashboard/cases/new">
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Create Case
               </Link>
@@ -126,25 +144,35 @@ export default function EmployeeDetailPage() {
       {/* Status Bar */}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={eligibility?.variant}>Status: {eligibility?.label}</Badge>
-        <Badge variant={employee.approvalStatus === 'approved' ? 'success' : employee.approvalStatus === 'pending' ? 'warning' : 'danger'}>
+        <Badge
+          variant={
+            employee.approvalStatus === 'approved'
+              ? 'success'
+              : employee.approvalStatus === 'pending'
+                ? 'warning'
+                : 'danger'
+          }
+        >
           Approval: {employee.approvalStatus}
         </Badge>
         <span className="text-sm text-secondary-500">Code: {employee.employeeCode}</span>
-        <span className="text-sm text-secondary-500">Created: {new Date(employee.createdAt).toLocaleDateString()}</span>
+        <span className="text-sm text-secondary-500">
+          Created: {new Date(employee.createdAt).toLocaleDateString()}
+        </span>
       </div>
 
       {/* Tabs */}
       <div className="border-b-2 border-secondary-100">
         <nav className="flex gap-6">
-          {tabs.map(tab => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'pb-3 text-sm font-medium transition-all duration-200 border-b-2 -mb-0.5',
+                '-mb-0.5 border-b-2 pb-3 text-sm font-medium transition-all duration-200',
                 activeTab === tab.id
                   ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-secondary-500 hover:text-secondary-700'
+                  : 'border-transparent text-secondary-500 hover:text-secondary-700',
               )}
             >
               {tab.label}
@@ -155,7 +183,7 @@ export default function EmployeeDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Personal Information */}
           <Card>
             <CardHeader>
@@ -165,7 +193,9 @@ export default function EmployeeDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Full Name</p>
-                  <p className="font-medium text-secondary-900">{employee.firstName} {employee.lastName}</p>
+                  <p className="font-medium text-secondary-900">
+                    {employee.firstName} {employee.lastName}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Email</p>
@@ -177,7 +207,11 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Date of Birth</p>
-                  <p className="text-secondary-900">{employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : 'N/A'}</p>
+                  <p className="text-secondary-900">
+                    {employee.dateOfBirth
+                      ? new Date(employee.dateOfBirth).toLocaleDateString()
+                      : 'N/A'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Gender</p>
@@ -196,7 +230,10 @@ export default function EmployeeDetailPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Account</p>
-                  <TextLink href={`/dashboard/accounts/${employee.accountId}`} className="font-medium">
+                  <TextLink
+                    href={`/dashboard/accounts/${employee.accountId}`}
+                    className="font-medium"
+                  >
                     Account: {employee.accountId}
                   </TextLink>
                 </div>
@@ -210,7 +247,7 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Employee Code</p>
-                  <p className="text-secondary-900 font-mono">{employee.employeeCode}</p>
+                  <p className="font-mono text-secondary-900">{employee.employeeCode}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Location</p>
@@ -233,7 +270,15 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Approval Status</p>
-                  <Badge variant={employee.approvalStatus === 'approved' ? 'success' : employee.approvalStatus === 'pending' ? 'warning' : 'danger'}>
+                  <Badge
+                    variant={
+                      employee.approvalStatus === 'approved'
+                        ? 'success'
+                        : employee.approvalStatus === 'pending'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
                     {employee.approvalStatus}
                   </Badge>
                 </div>
@@ -243,7 +288,9 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Active Cases</p>
-                  <p className="text-secondary-900">{cases.filter(c => c.status === 'open' || c.status === 'in_progress').length}</p>
+                  <p className="text-secondary-900">
+                    {cases.filter((c) => c.status === 'open' || c.status === 'in_progress').length}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -261,33 +308,58 @@ export default function EmployeeDetailPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">
-              {cases.length > 0 ? cases.map(caseItem => {
-                const caseStatus = caseStatusConfig[caseItem.status] ?? { label: caseItem.status, variant: 'secondary' as const };
-                return (
-                  <div key={caseItem.id} className="px-6 py-4 hover:bg-secondary-50/50 transition-all duration-200">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center">
-                          <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
+              {cases.length > 0 ? (
+                cases.map((caseItem) => {
+                  const caseStatus = caseStatusConfig[caseItem.status] ?? {
+                    label: caseItem.status,
+                    variant: 'secondary' as const,
+                  };
+                  return (
+                    <div
+                      key={caseItem.id}
+                      className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50">
+                            <svg
+                              className="h-5 w-5 text-primary-600"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                              />
+                            </svg>
+                          </div>
+                          <div>
+                            <TextLink
+                              href={`/dashboard/cases/${caseItem.id}`}
+                              className="font-medium"
+                            >
+                              {caseItem.caseNumber}
+                            </TextLink>
+                            <p className="text-sm text-secondary-500">{caseItem.summary}</p>
+                          </div>
                         </div>
-                        <div>
-                          <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-medium">
-                            {caseItem.caseNumber}
-                          </TextLink>
-                          <p className="text-sm text-secondary-500">{caseItem.summary}</p>
+                        <div className="text-right">
+                          <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
+                          <p className="mt-1 text-xs text-secondary-400">
+                            {new Date(caseItem.createdAt).toLocaleDateString()}
+                          </p>
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <Badge variant={caseStatus.variant}>{caseStatus.label}</Badge>
-                        <p className="text-xs text-secondary-400 mt-1">{new Date(caseItem.createdAt).toLocaleDateString()}</p>
                       </div>
                     </div>
-                  </div>
-                );
-              }) : (
-                <p className="px-6 py-8 text-secondary-500 text-center">No cases found for this employee.</p>
+                  );
+                })
+              ) : (
+                <p className="px-6 py-8 text-center text-secondary-500">
+                  No cases found for this employee.
+                </p>
               )}
             </div>
           </CardContent>
@@ -300,7 +372,7 @@ export default function EmployeeDetailPage() {
             <CardTitle className="text-base">Session History</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-secondary-500 text-center py-8">
+            <p className="py-8 text-center text-secondary-500">
               Session history data will be loaded from the scheduling module.
             </p>
           </CardContent>
@@ -313,7 +385,7 @@ export default function EmployeeDetailPage() {
             <CardTitle className="text-base">Activity Log</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-secondary-500 text-center py-8">
+            <p className="py-8 text-center text-secondary-500">
               Activity log data will be loaded from the audit module.
             </p>
           </CardContent>

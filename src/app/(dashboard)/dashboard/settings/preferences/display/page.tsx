@@ -46,7 +46,9 @@ export default function DisplaySettingsPage() {
           { label: 'Display' },
         ]}
         actions={
-          <Button size="sm" onClick={handleSave}>Save Changes</Button>
+          <Button size="sm" onClick={handleSave}>
+            Save Changes
+          </Button>
         }
       />
 
@@ -56,36 +58,46 @@ export default function DisplaySettingsPage() {
           <CardTitle>Theme</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {themes.map((theme) => (
               <button
                 key={theme.id}
                 onClick={() => setSelectedTheme(theme.id)}
                 className={cn(
-                  'p-4 rounded-xl border-2 text-left transition-all duration-200',
+                  'rounded-xl border-2 p-4 text-left transition-all duration-200',
                   selectedTheme === theme.id
                     ? 'border-primary-500 bg-primary-50 ring-4 ring-primary-500/20'
-                    : 'border-secondary-200 hover:border-secondary-300'
+                    : 'border-secondary-200 hover:border-secondary-300',
                 )}
               >
-                <div className={cn(
-                  'w-full h-16 rounded-lg mb-3 border-2',
-                  theme.id === 'dark' ? 'bg-secondary-800 border-secondary-700' : 'bg-ivory border-secondary-200'
-                )}>
+                <div
+                  className={cn(
+                    'mb-3 h-16 w-full rounded-lg border-2',
+                    theme.id === 'dark'
+                      ? 'border-secondary-700 bg-secondary-800'
+                      : 'border-secondary-200 bg-ivory',
+                  )}
+                >
                   <div className="flex h-full">
-                    <div className={cn(
-                      'w-1/4 h-full rounded-l-md',
-                      theme.id === 'dark' ? 'bg-secondary-900' : 'bg-secondary-100'
-                    )} />
+                    <div
+                      className={cn(
+                        'h-full w-1/4 rounded-l-md',
+                        theme.id === 'dark' ? 'bg-secondary-900' : 'bg-secondary-100',
+                      )}
+                    />
                     <div className="flex-1 p-2">
-                      <div className={cn(
-                        'w-full h-2 rounded mb-1',
-                        theme.id === 'dark' ? 'bg-secondary-700' : 'bg-secondary-200'
-                      )} />
-                      <div className={cn(
-                        'w-2/3 h-2 rounded',
-                        theme.id === 'dark' ? 'bg-secondary-700' : 'bg-secondary-200'
-                      )} />
+                      <div
+                        className={cn(
+                          'mb-1 h-2 w-full rounded',
+                          theme.id === 'dark' ? 'bg-secondary-700' : 'bg-secondary-200',
+                        )}
+                      />
+                      <div
+                        className={cn(
+                          'h-2 w-2/3 rounded',
+                          theme.id === 'dark' ? 'bg-secondary-700' : 'bg-secondary-200',
+                        )}
+                      />
                     </div>
                   </div>
                 </div>
@@ -104,7 +116,7 @@ export default function DisplaySettingsPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-secondary-700 mb-2">Language</label>
+            <label className="mb-2 block text-sm font-medium text-secondary-700">Language</label>
             <Select defaultValue="en">
               <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="Select language" />
@@ -120,7 +132,7 @@ export default function DisplaySettingsPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary-700 mb-2">Timezone</label>
+            <label className="mb-2 block text-sm font-medium text-secondary-700">Timezone</label>
             <Select defaultValue="america-new_york">
               <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="Select timezone" />
@@ -136,7 +148,7 @@ export default function DisplaySettingsPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary-700 mb-2">Date Format</label>
+            <label className="mb-2 block text-sm font-medium text-secondary-700">Date Format</label>
             <Select defaultValue="mdy">
               <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="Select format" />
@@ -157,7 +169,7 @@ export default function DisplaySettingsPage() {
           <CardTitle>Display Density</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-secondary-500 mb-4">
+          <p className="mb-4 text-sm text-secondary-500">
             Choose how compact you want the interface to appear
           </p>
           <div className="flex gap-4">
@@ -165,10 +177,10 @@ export default function DisplaySettingsPage() {
               <button
                 key={density}
                 className={cn(
-                  'px-6 py-3 rounded-xl border-2 font-medium transition-all duration-200',
+                  'rounded-xl border-2 px-6 py-3 font-medium transition-all duration-200',
                   density === 'Comfortable'
                     ? 'border-primary-500 bg-primary-50 text-primary-700'
-                    : 'border-secondary-200 text-secondary-700 hover:border-secondary-300'
+                    : 'border-secondary-200 text-secondary-700 hover:border-secondary-300',
                 )}
               >
                 {density}

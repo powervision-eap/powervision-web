@@ -28,9 +28,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
     console.error('OTP resend proxy error:', error);
-    return NextResponse.json(
-      { message: 'OTP service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }

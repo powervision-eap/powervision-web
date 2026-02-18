@@ -10,7 +10,7 @@ const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 async function proxyRequest(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
-  method: string
+  method: string,
 ) {
   try {
     const { path } = await params;
@@ -59,8 +59,7 @@ async function proxyRequest(
         status: response.status,
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition':
-            response.headers.get('content-disposition') || 'attachment',
+          'Content-Disposition': response.headers.get('content-disposition') || 'attachment',
         },
       });
     }
@@ -70,44 +69,32 @@ async function proxyRequest(
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
     console.error(`BFF proxy error [${method}]:`, error);
-    return NextResponse.json(
-      { message: 'Service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
   }
 }
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
+export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   return proxyRequest(request, context, 'GET');
 }
 
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
+export async function POST(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   return proxyRequest(request, context, 'POST');
 }
 
 export async function PATCH(
   request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
+  context: { params: Promise<{ path: string[] }> },
 ) {
   return proxyRequest(request, context, 'PATCH');
 }
 
-export async function PUT(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
+export async function PUT(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   return proxyRequest(request, context, 'PUT');
 }
 
 export async function DELETE(
   request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
+  context: { params: Promise<{ path: string[] }> },
 ) {
   return proxyRequest(request, context, 'DELETE');
 }

@@ -5,24 +5,24 @@
 @layer base {
   :root {
     /* Brand Kit (Sept 2024) — Primary Colors */
-    --color-green: #12722E;
-    --color-ivory: #FFFFF0;
-    --color-bronze: #D3863A;
-    --color-ranger: #13290B;
+    --color-green: #12722e;
+    --color-ivory: #fffff0;
+    --color-bronze: #d3863a;
+    --color-ranger: #13290b;
     --color-forest: #229944;
 
     /* Brand Kit — Secondary Colors */
-    --color-moonstone: #5C9EAD;
-    --color-lapis: #033F63;
+    --color-moonstone: #5c9ead;
+    --color-lapis: #033f63;
     --color-eggplant: #420217;
-    --color-plum: #8D3B72;
-    --color-auburn: #AB2133;
+    --color-plum: #8d3b72;
+    --color-auburn: #ab2133;
   }
 
   /* Brand Kit page 7: "Use Ivory as white when possible" */
   /* Brand Kit page 7: "Use Ranger as black when possible" */
   body {
-    @apply font-sans bg-ivory text-ranger antialiased;
+    @apply bg-ivory font-sans text-ranger antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
@@ -31,7 +31,9 @@
    * Light background: Green headline, Bronze subhead, Ranger body, Forest footnote
    * "Use Philosopher family for headlines" (page 9)
    */
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     @apply font-display;
   }
   h1 {
@@ -55,15 +57,19 @@
   }
 
   /* Brand Kit page 10: "Forest footnote" on light backgrounds */
-  .caption, .footnote, .helper-text {
+  .caption,
+  .footnote,
+  .helper-text {
     @apply text-xs font-light text-forest;
   }
 
   /* All buttons get pointer cursor by default (except disabled) */
-  button, [role="button"] {
+  button,
+  [role='button'] {
     cursor: pointer;
   }
-  button:disabled, [role="button"][aria-disabled="true"] {
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
     cursor: not-allowed;
   }
 
@@ -81,7 +87,7 @@
 @layer components {
   /* Button utilities */
   .btn {
-    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-4 focus:ring-primary-600/20 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-150 focus:outline-none focus:ring-4 focus:ring-primary-600/20 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {
@@ -97,7 +103,7 @@
   }
 
   .btn-outline {
-    @apply btn bg-ivory text-secondary-700 border-2 border-secondary-200 hover:bg-secondary-50 hover:border-secondary-300;
+    @apply btn border-2 border-secondary-200 bg-ivory text-secondary-700 hover:border-secondary-300 hover:bg-secondary-50;
   }
 
   .btn-ghost {
@@ -106,16 +112,16 @@
 
   /* Input utilities */
   .input {
-    @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm font-sans text-ranger placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500 transition-colors duration-150;
+    @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 font-sans text-sm text-ranger transition-colors duration-150 placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500;
   }
 
   .label {
-    @apply block text-sm font-medium text-secondary-700 mb-1.5;
+    @apply mb-1.5 block text-sm font-medium text-secondary-700;
   }
 
   /* Card utilities */
   .card {
-    @apply bg-ivory rounded-2xl border-2 border-secondary-100 shadow-card;
+    @apply rounded-2xl border-2 border-secondary-100 bg-ivory shadow-card;
   }
 
   .card-hover {
@@ -124,7 +130,7 @@
 
   /* Link utilities */
   .link {
-    @apply text-primary-600 hover:text-primary-700 cursor-pointer transition-colors duration-150;
+    @apply cursor-pointer text-primary-600 transition-colors duration-150 hover:text-primary-700;
   }
 
   .link-underline {

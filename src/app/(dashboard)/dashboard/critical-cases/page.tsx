@@ -13,18 +13,28 @@ import {
   TextLink,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { criticalCasesService, type CriticalCase, type CriticalCaseDashboard } from '@/lib/services';
+import {
+  criticalCasesService,
+  type CriticalCase,
+  type CriticalCaseDashboard,
+} from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
-const riskConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'info' | 'secondary'; color: string }> = {
+const riskConfig: Record<
+  string,
+  { label: string; variant: 'danger' | 'warning' | 'info' | 'secondary'; color: string }
+> = {
   critical: { label: 'Critical', variant: 'danger', color: 'bg-danger-500' },
   high: { label: 'High', variant: 'danger', color: 'bg-danger-400' },
   medium: { label: 'Medium', variant: 'warning', color: 'bg-warning-500' },
   low: { label: 'Low', variant: 'info', color: 'bg-info-500' },
 };
 
-const statusConfig: Record<string, { label: string; variant: 'danger' | 'warning' | 'success' | 'info' }> = {
+const statusConfig: Record<
+  string,
+  { label: string; variant: 'danger' | 'warning' | 'success' | 'info' }
+> = {
   open: { label: 'Open', variant: 'danger' },
   under_review: { label: 'Under Review', variant: 'warning' },
   resolved: { label: 'Resolved', variant: 'success' },
@@ -70,20 +80,19 @@ export default function CriticalCasesPage() {
     });
   };
 
-  const filteredCases = filter === 'all'
-    ? criticalCases
-    : criticalCases.filter(c => c.riskLevel === filter);
+  const filteredCases =
+    filter === 'all' ? criticalCases : criticalCases.filter((c) => c.riskLevel === filter);
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
-        <div className="h-96 bg-secondary-100 rounded-2xl animate-pulse" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
       </div>
     );
   }
@@ -91,8 +100,10 @@ export default function CriticalCasesPage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -102,14 +113,17 @@ export default function CriticalCasesPage() {
       <PageHeader
         title="Critical Cases"
         description="Monitor and manage high-risk cases"
-        breadcrumbs={[
-          { label: 'Critical Cases' },
-        ]}
+        breadcrumbs={[{ label: 'Critical Cases' }]}
         actions={
           <Button size="sm" asChild>
             <Link href="/dashboard/critical-cases/create">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                />
               </svg>
               Report Critical Case
             </Link>
@@ -118,16 +132,31 @@ export default function CriticalCasesPage() {
       />
 
       {/* Alert Banner */}
-      {criticalCases.some(c => c.riskLevel === 'critical') && (
-        <div className="bg-danger-50 border-2 border-danger-200 rounded-2xl p-4">
+      {criticalCases.some((c) => c.riskLevel === 'critical') && (
+        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
           <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-danger-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            <svg
+              className="h-6 w-6 text-danger-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
             </svg>
             <div>
-              <p className="font-medium text-danger-900">Critical Risk Case Requires Attention</p>
+              <p className="text-danger-900 font-medium">Critical Risk Case Requires Attention</p>
               <p className="text-sm text-danger-700">
-                There {criticalCases.filter(c => c.riskLevel === 'critical').length === 1 ? 'is' : 'are'} {criticalCases.filter(c => c.riskLevel === 'critical').length} case(s) with critical risk level that require immediate action.
+                There{' '}
+                {criticalCases.filter((c) => c.riskLevel === 'critical').length === 1
+                  ? 'is'
+                  : 'are'}{' '}
+                {criticalCases.filter((c) => c.riskLevel === 'critical').length} case(s) with
+                critical risk level that require immediate action.
               </p>
             </div>
           </div>
@@ -135,7 +164,7 @@ export default function CriticalCasesPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md" className="border-l-4 border-l-danger-500">
           <p className="text-sm text-secondary-500">Open</p>
           <p className="text-2xl font-bold text-danger-600">{dashboard?.totalOpen ?? 0}</p>
@@ -150,17 +179,19 @@ export default function CriticalCasesPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Active</p>
-          <p className="text-2xl font-bold text-secondary-900">{meta?.total ?? criticalCases.length}</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {meta?.total ?? criticalCases.length}
+          </p>
         </Card>
       </div>
 
       {/* Filters */}
       <div className="flex gap-2">
-        {['all', 'critical', 'high', 'medium', 'low'].map(f => (
+        {['all', 'critical', 'high', 'medium', 'low'].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+            className={`rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
               filter === f
                 ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -183,18 +214,26 @@ export default function CriticalCasesPage() {
                 No critical cases found for this filter.
               </div>
             ) : (
-              filteredCases.map(critCase => {
+              filteredCases.map((critCase) => {
                 const risk = riskConfig[critCase.riskLevel] ?? riskConfig.low;
-                const status = statusConfig[critCase.status] ?? { label: critCase.status, variant: 'info' as const };
+                const status = statusConfig[critCase.status] ?? {
+                  label: critCase.status,
+                  variant: 'info' as const,
+                };
                 return (
-                  <div key={critCase.id} className="p-6 hover:bg-secondary-50/50 transition-all duration-200">
+                  <div
+                    key={critCase.id}
+                    className="p-6 transition-all duration-200 hover:bg-secondary-50/50"
+                  >
                     <div className="flex items-start gap-4">
-                      <div className={`w-3 h-3 rounded-full ${risk?.color} mt-1.5 flex-shrink-0`} />
+                      <div className={`h-3 w-3 rounded-full ${risk?.color} mt-1.5 flex-shrink-0`} />
                       <div className="flex-1">
                         <div className="flex items-start justify-between">
                           <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-mono text-sm text-secondary-500">{critCase.id.slice(0, 8)}</span>
+                            <div className="mb-1 flex items-center gap-2">
+                              <span className="font-mono text-sm text-secondary-500">
+                                {critCase.id.slice(0, 8)}
+                              </span>
                               <Badge variant={risk?.variant}>Risk: {risk?.label}</Badge>
                               <Badge variant={status.variant}>{status.label}</Badge>
                             </div>
@@ -202,25 +241,36 @@ export default function CriticalCasesPage() {
                             <p className="text-sm text-secondary-500">
                               {critCase.description || 'No description provided'}
                             </p>
-                            <TextLink href={`/dashboard/cases/${critCase.caseId}`} className="text-sm mt-1">
+                            <TextLink
+                              href={`/dashboard/cases/${critCase.caseId}`}
+                              className="mt-1 text-sm"
+                            >
                               View Case: {critCase.caseId.slice(0, 8)}
                             </TextLink>
                           </div>
                           <div className="flex gap-2">
                             <Button variant="outline" size="sm" asChild>
-                              <Link href={`/dashboard/critical-cases/${critCase.id}/assess`}>Assess</Link>
+                              <Link href={`/dashboard/critical-cases/${critCase.id}/assess`}>
+                                Assess
+                              </Link>
                             </Button>
                             {critCase.riskLevel === 'critical' && (
-                              <Button size="sm" variant="danger" onClick={() => handleTakeAction(critCase.id)}>
+                              <Button
+                                size="sm"
+                                variant="danger"
+                                onClick={() => handleTakeAction(critCase.id)}
+                              >
                                 Take Action
                               </Button>
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-6 mt-4 pt-4 border-t border-secondary-100 text-sm">
+                        <div className="mt-4 flex items-center gap-6 border-t border-secondary-100 pt-4 text-sm">
                           <div>
                             <span className="text-secondary-500">Reported: </span>
-                            <span className="text-secondary-700">{new Date(critCase.createdAt).toLocaleString()}</span>
+                            <span className="text-secondary-700">
+                              {new Date(critCase.createdAt).toLocaleString()}
+                            </span>
                           </div>
                           <div>
                             <span className="text-secondary-500">By: </span>
@@ -244,10 +294,20 @@ export default function CriticalCasesPage() {
             Page {meta.page} of {meta.totalPages}
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={!meta.hasPrev} onClick={() => setPage(p => p - 1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasPrev}
+              onClick={() => setPage((p) => p - 1)}
+            >
               Previous
             </Button>
-            <Button variant="outline" size="sm" disabled={!meta.hasNext} onClick={() => setPage(p => p + 1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasNext}
+              onClick={() => setPage((p) => p + 1)}
+            >
               Next
             </Button>
           </div>

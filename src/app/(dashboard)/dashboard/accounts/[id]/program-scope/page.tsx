@@ -55,10 +55,10 @@ export default function ProgramScopePage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 bg-secondary-200 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-64 bg-secondary-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
       </div>
@@ -68,8 +68,10 @@ export default function ProgramScopePage() {
   if (error) {
     return (
       <div className="p-8 text-center">
-        <p className="text-danger-600 mb-4">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+        <p className="mb-4 text-danger-600">{error}</p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
       </div>
     );
   }
@@ -88,13 +90,17 @@ export default function ProgramScopePage() {
           { label: 'Program Scope' },
         ]}
         actions={
-          <Button size="sm" variant={isEditing ? 'primary' : 'outline'} onClick={() => setIsEditing(!isEditing)}>
+          <Button
+            size="sm"
+            variant={isEditing ? 'primary' : 'outline'}
+            onClick={() => setIsEditing(!isEditing)}
+          >
             {isEditing ? 'Save Changes' : 'Edit Scope'}
           </Button>
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Program Scopes from API */}
         <Card>
           <CardHeader>
@@ -102,30 +108,26 @@ export default function ProgramScopePage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {scopes.length > 0 ? scopes.map(scope => (
-                <div
-                  key={scope.id}
-                  className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100 bg-ivory transition-all duration-200"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-success-500" />
-                    <span className="font-medium text-secondary-900">
-                      {scope.mode}
-                    </span>
+              {scopes.length > 0 ? (
+                scopes.map((scope) => (
+                  <div
+                    key={scope.id}
+                    className="flex items-center justify-between rounded-xl border-2 border-secondary-100 bg-ivory p-3 transition-all duration-200"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-2 rounded-full bg-success-500" />
+                      <span className="font-medium text-secondary-900">{scope.mode}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">{scope.sessionsIncluded} sessions</Badge>
+                      {scope.ppuRate && <Badge variant="info">${scope.ppuRate}/session</Badge>}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary">
-                      {scope.sessionsIncluded} sessions
-                    </Badge>
-                    {scope.ppuRate && (
-                      <Badge variant="info">
-                        ${scope.ppuRate}/session
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              )) : (
-                <p className="text-secondary-500 text-center py-4">No scopes configured for this contract.</p>
+                ))
+              ) : (
+                <p className="py-4 text-center text-secondary-500">
+                  No scopes configured for this contract.
+                </p>
               )}
             </div>
           </CardContent>
@@ -141,7 +143,9 @@ export default function ProgramScopePage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-secondary-500">Contract Number</p>
-                  <p className="font-medium text-secondary-900 font-mono">{activeContract.contractNumber}</p>
+                  <p className="font-mono font-medium text-secondary-900">
+                    {activeContract.contractNumber}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Program Type</p>
@@ -153,17 +157,21 @@ export default function ProgramScopePage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Sessions Used</p>
-                  <p className="font-medium text-secondary-900">{activeContract.sessionsUsed} / {activeContract.sessionLimit}</p>
-                  <div className="mt-2 h-2 bg-secondary-100 rounded-full overflow-hidden">
+                  <p className="font-medium text-secondary-900">
+                    {activeContract.sessionsUsed} / {activeContract.sessionLimit}
+                  </p>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary-100">
                     <div
-                      className="h-full bg-primary-500 rounded-full"
-                      style={{ width: `${activeContract.sessionLimit > 0 ? (activeContract.sessionsUsed / activeContract.sessionLimit) * 100 : 0}%` }}
+                      className="h-full rounded-full bg-primary-500"
+                      style={{
+                        width: `${activeContract.sessionLimit > 0 ? (activeContract.sessionsUsed / activeContract.sessionLimit) * 100 : 0}%`,
+                      }}
                     />
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-secondary-500 text-center py-4">No active contract found.</p>
+              <p className="py-4 text-center text-secondary-500">No active contract found.</p>
             )}
           </CardContent>
         </Card>
@@ -176,15 +184,21 @@ export default function ProgramScopePage() {
           <CardContent>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Sessions per Issue</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Sessions per Issue
+                </label>
                 {isEditing ? (
                   <Input type="number" defaultValue={String(activeContract?.sessionLimit ?? 12)} />
                 ) : (
-                  <p className="text-lg font-bold text-secondary-900">{activeContract?.sessionLimit ?? 12} sessions</p>
+                  <p className="text-lg font-bold text-secondary-900">
+                    {activeContract?.sessionLimit ?? 12} sessions
+                  </p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Annual Maximum per Person</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Annual Maximum per Person
+                </label>
                 {isEditing ? (
                   <Input type="number" defaultValue="24" />
                 ) : (
@@ -192,9 +206,11 @@ export default function ProgramScopePage() {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Rollover Policy</label>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Rollover Policy
+                </label>
                 {isEditing ? (
-                  <select className="w-full px-4 py-3 rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:outline-none transition-all duration-200">
+                  <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
                     <option value="none">No Rollover</option>
                     <option value="partial">Partial Rollover (50%)</option>
                     <option value="full">Full Rollover</option>
@@ -214,7 +230,7 @@ export default function ProgramScopePage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100">
+              <div className="flex items-center justify-between rounded-xl border-2 border-secondary-100 p-3">
                 <div>
                   <p className="font-medium text-secondary-900">Self-Referral</p>
                   <p className="text-sm text-secondary-500">Allow employees to self-refer</p>
@@ -223,10 +239,10 @@ export default function ProgramScopePage() {
                   type="checkbox"
                   defaultChecked
                   disabled={!isEditing}
-                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>
-              <div className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100">
+              <div className="flex items-center justify-between rounded-xl border-2 border-secondary-100 p-3">
                 <div>
                   <p className="font-medium text-secondary-900">Manager Referral</p>
                   <p className="text-sm text-secondary-500">Allow manager referrals</p>
@@ -235,10 +251,10 @@ export default function ProgramScopePage() {
                   type="checkbox"
                   defaultChecked
                   disabled={!isEditing}
-                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>
-              <div className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100">
+              <div className="flex items-center justify-between rounded-xl border-2 border-secondary-100 p-3">
                 <div>
                   <p className="font-medium text-secondary-900">Anonymous Access</p>
                   <p className="text-sm text-secondary-500">Allow anonymous hotline calls</p>
@@ -247,7 +263,7 @@ export default function ProgramScopePage() {
                   type="checkbox"
                   defaultChecked
                   disabled={!isEditing}
-                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>
             </div>

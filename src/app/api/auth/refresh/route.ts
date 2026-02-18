@@ -17,10 +17,7 @@ export async function POST(request: NextRequest) {
     const refreshToken = request.cookies.get('refresh-token')?.value;
 
     if (!refreshToken) {
-      return NextResponse.json(
-        { message: 'No refresh token' },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: 'No refresh token' }, { status: 401 });
     }
 
     const response = await fetch(`${BACKEND_URL}/auth/refresh`, {
@@ -37,7 +34,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       const res = NextResponse.json(
         { message: raw.message || 'Token refresh failed' },
-        { status: response.status }
+        { status: response.status },
       );
       res.cookies.set('auth-token', '', { maxAge: 0, path: '/' });
       res.cookies.set('refresh-token', '', { maxAge: 0, path: '/' });
@@ -46,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Backend wraps in { data: { accessToken, refreshToken } }
-    const data = raw.data || raw as unknown as RefreshResponse;
+    const data = raw.data || (raw as unknown as RefreshResponse);
     const res = NextResponse.json({ message: 'Token refreshed' });
 
     if (data.accessToken) {
@@ -82,9 +79,6 @@ export async function POST(request: NextRequest) {
     return res;
   } catch (error) {
     console.error('Token refresh proxy error:', error);
-    return NextResponse.json(
-      { message: 'Token refresh service unavailable' },
-      { status: 503 }
-    );
+    return NextResponse.json({ message: 'Token refresh service unavailable' }, { status: 503 });
   }
 }
