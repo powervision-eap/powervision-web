@@ -2,9 +2,9 @@ name: CI/CD
 
 on:
   push:
-    branches: [main, develop, staging]
+    branches: [main, staging]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -25,11 +25,11 @@ env:
 # ===========================================================================
 # Pipeline overview:
 #
-#   PR (no deploy)       → lint, test, build (CI only)
-#   develop push         → CI → deploy dev (only if package.json version changed)
-#   staging push         → CI → deploy staging (only if package.json version changed)
-#   main push (PR only)  → CI → deploy prod (only if package.json version changed)
-#   workflow_dispatch    → CI → deploy dev (always, skips version check)
+#   PR to main (no deploy)  → lint, test, build (CI only)
+#   main push              → CI → deploy dev (only if package.json version changed)
+#   staging push           → CI → deploy staging (only if package.json version changed)
+#   main PR merge          → CI → deploy prod (only if package.json version changed)
+#   workflow_dispatch      → CI → deploy dev (always, skips version check)
 # ===========================================================================
 
 jobs:
@@ -133,7 +133,6 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && (
-        github.ref == 'refs/heads/develop' ||
         github.ref == 'refs/heads/staging' ||
         github.ref == 'refs/heads/main'
       ))
@@ -181,18 +180,24 @@ jobs:
             echo "dev=true" >> "$GITHUB_OUTPUT"
             echo "staging=false" >> "$GITHUB_OUTPUT"
             echo "prod=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.ref }}" = "refs/heads/develop" ]; then
-            echo "dev=true" >> "$GITHUB_OUTPUT"
-            echo "staging=false" >> "$GITHUB_OUTPUT"
-            echo "prod=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            # Check if this push was a PR merge (prod) or direct push (dev)
+            MERGE_PR=$(echo "${{ github.event.head_commit.message }}" | grep -c "^Merge pull request" || true)
+            if [ "$MERGE_PR" -gt 0 ]; then
+              echo "dev=false" >> "$GITHUB_OUTPUT"
+              echo "staging=false" >> "$GITHUB_OUTPUT"
+              echo "prod=true" >> "$GITHUB_OUTPUT"
+              echo "PR merge detected — targeting prod"
+            else
+              echo "dev=true" >> "$GITHUB_OUTPUT"
+              echo "staging=false" >> "$GITHUB_OUTPUT"
+              echo "prod=false" >> "$GITHUB_OUTPUT"
+              echo "Direct push — targeting dev"
+            fi
           elif [ "${{ github.ref }}" = "refs/heads/staging" ]; then
             echo "dev=false" >> "$GITHUB_OUTPUT"
             echo "staging=true" >> "$GITHUB_OUTPUT"
             echo "prod=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "dev=false" >> "$GITHUB_OUTPUT"
-            echo "staging=false" >> "$GITHUB_OUTPUT"
-            echo "prod=true" >> "$GITHUB_OUTPUT"
           fi
 
   # ---------------------------------------------------------------------------
