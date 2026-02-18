@@ -14,14 +14,10 @@ metadata:
     # cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: webapprouting.kubernetes.azure.com
-  # TLS disabled for dev until cert-manager is installed
-  # tls:
-  #   - secretName: web-dev-tls
-  #     hosts:
-  #       - cms-dev.powervision.com
+  # No host — accessible via raw IP / Azure DNS label
+  # Azure DNS: powervision-dev.southeastasia.cloudapp.azure.com
   rules:
-    - host: cms-dev.powervision.com
-      http:
+    - http:
         paths:
           - path: /
             pathType: Prefix
