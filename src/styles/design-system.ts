@@ -1,11 +1,20 @@
 /**
  * PowerVision EAP Design System
  * ================================
+ * Source: PowerVision EAP Brand Kit (Sept 30, 2024)
  *
- * Based on the PowerVision EAP logo analysis:
- * - Primary: Forest Green (#1B7B3D) - wellness, growth, trust
- * - Typography: Inter (clean, modern, healthcare-appropriate)
- * - Design language: Professional, accessible, calming
+ * Brand Primary Colors:
+ *   Green #12722E | Ivory #FFFFF0 | Bronze #D3863A
+ *   Ranger #13290B | Forest #229944
+ *
+ * Brand Secondary Colors:
+ *   Moonstone #5C9EAD | Lapis #033F63 | Eggplant #420217
+ *   Plum #8D3B72 | Auburn #AB2133
+ *
+ * Typography:
+ *   Headlines: Philosopher (400, 700)
+ *   Body/Subheads/Footnotes: Roboto (300, 400, 500, 700)
+ *   Logo only: Amaranth (never in UI)
  */
 
 // ==========================================
@@ -13,26 +22,47 @@
 // ==========================================
 
 export const colors = {
-  // Brand Colors
+  // Brand Named Colors (exact from brand kit pages 6-8)
   brand: {
-    primary: '#1B7B3D',      // Logo green - main brand color
-    primaryLight: '#10B981', // Light variant for backgrounds
-    primaryDark: '#115E2D',  // Dark variant for hover/active
+    green: '#12722E',
+    ivory: '#FFFFF0',
+    bronze: '#D3863A',
+    ranger: '#13290B',
+    forest: '#229944',
+    moonstone: '#5C9EAD',
+    lapis: '#033F63',
+    eggplant: '#420217',
+    plum: '#8D3B72',
+    auburn: '#AB2133',
   },
 
-  // Primary Palette (Green - Brand)
+  // Primary Palette (Green - centered on brand Green #12722E)
   primary: {
     50: '#ECFDF3',
     100: '#D1FAE5',
     200: '#A7F3D0',
     300: '#6EE7B7',
     400: '#34D399',
-    500: '#10B981',
-    600: '#1B7B3D',  // Brand primary
-    700: '#157A3B',
-    800: '#115E2D',
-    900: '#0D4A23',
-    950: '#082F17',
+    500: '#229944',   // Forest (brand kit)
+    600: '#12722E',   // Brand Green (brand kit page 6)
+    700: '#0E5C24',
+    800: '#0A461B',
+    900: '#073013',
+    950: '#041D0B',
+  },
+
+  // Accent Palette (Bronze - centered on brand Bronze #D3863A)
+  accent: {
+    50: '#FFF8F0',
+    100: '#FDEBD0',
+    200: '#F5D5A8',
+    300: '#E8BA78',
+    400: '#DCA050',
+    500: '#D3863A',   // Bronze (brand kit page 7)
+    600: '#B8702E',
+    700: '#925923',
+    800: '#6E4319',
+    900: '#4A2D11',
   },
 
   // Neutral Palette (Gray)
@@ -57,7 +87,7 @@ export const colors = {
     successLight: '#ECFDF5',
     warning: '#D97706',
     warningLight: '#FFFBEB',
-    danger: '#DC2626',
+    danger: '#AB2133',       // Auburn (brand kit page 8)
     dangerLight: '#FEF2F2',
     info: '#3B82F6',
     infoLight: '#EFF6FF',
@@ -65,29 +95,29 @@ export const colors = {
 
   // Surface Colors
   surface: {
-    page: '#FAFBFC',
+    page: '#FFFFF0',         // Ivory — "Use Ivory as white when possible"
     card: '#FFFFFF',
     elevated: '#FFFFFF',
-    overlay: 'rgba(0, 0, 0, 0.5)',
+    overlay: 'rgba(19, 41, 11, 0.5)', // Ranger @ 50%
   },
 
   // Text Colors
   text: {
-    primary: '#171717',
+    primary: '#13290B',      // Ranger — "Use Ranger as black when possible"
     secondary: '#525252',
     tertiary: '#737373',
     disabled: '#A3A3A3',
-    inverse: '#FFFFFF',
-    link: '#1B7B3D',
-    linkHover: '#115E2D',
+    inverse: '#FFFFF0',      // Ivory
+    link: '#12722E',         // Brand Green
+    linkHover: '#0E5C24',
   },
 
   // Border Colors
   border: {
     default: '#E5E7EB',
     secondary: '#D1D5DB',
-    focus: '#1B7B3D',
-    error: '#DC2626',
+    focus: '#12722E',        // Brand Green
+    error: '#AB2133',        // Auburn
   },
 } as const;
 
@@ -97,8 +127,11 @@ export const colors = {
 
 export const typography = {
   fontFamily: {
-    sans: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+    // Brand Kit page 9: "Use Philosopher family for headlines"
+    display: 'var(--font-philosopher), Georgia, Times New Roman, serif',
+    // Brand Guidelines: "Roboto is the only approved typeface"
+    sans: 'var(--font-roboto), Helvetica Neue, Arial, sans-serif',
+    mono: 'var(--font-roboto-mono), ui-monospace, SFMono-Regular, monospace',
   },
 
   // Font Sizes (rem)
@@ -126,10 +159,11 @@ export const typography = {
 
   // Font Weights
   fontWeight: {
-    normal: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
+    light: '300',      // Roboto Light — footnotes, captions
+    normal: '400',     // Roboto Regular / Philosopher Regular
+    medium: '500',     // Roboto Medium — subheads, labels, nav
+    semibold: '600',   // kept for backward compat
+    bold: '700',       // Roboto Bold / Philosopher Bold — headlines
   },
 
   // Letter Spacing
@@ -143,38 +177,51 @@ export const typography = {
 } as const;
 
 // Heading Styles
+// Brand Kit page 10: Philosopher Bold Headline, Green color on light bg
 export const headings = {
   h1: {
+    fontFamily: typography.fontFamily.display,
     fontSize: typography.fontSize['4xl'],
     fontWeight: typography.fontWeight.bold,
     lineHeight: typography.lineHeight.tight,
     letterSpacing: typography.letterSpacing.tight,
+    color: colors.primary[600],
   },
   h2: {
+    fontFamily: typography.fontFamily.display,
     fontSize: typography.fontSize['3xl'],
-    fontWeight: typography.fontWeight.semibold,
+    fontWeight: typography.fontWeight.bold,
     lineHeight: typography.lineHeight.tight,
     letterSpacing: typography.letterSpacing.tight,
+    color: colors.primary[600],
   },
   h3: {
+    fontFamily: typography.fontFamily.display,
     fontSize: typography.fontSize['2xl'],
-    fontWeight: typography.fontWeight.semibold,
+    fontWeight: typography.fontWeight.normal,
     lineHeight: typography.lineHeight.snug,
+    color: colors.primary[600],
   },
   h4: {
+    fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.semibold,
+    fontWeight: typography.fontWeight.medium,
     lineHeight: typography.lineHeight.snug,
+    color: colors.brand.ranger,
   },
   h5: {
+    fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.medium,
     lineHeight: typography.lineHeight.normal,
+    color: colors.brand.ranger,
   },
   h6: {
+    fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.medium,
     lineHeight: typography.lineHeight.normal,
+    color: colors.brand.ranger,
   },
 } as const;
 
@@ -239,7 +286,7 @@ export const shadows = {
   cardHover: '0 4px 12px 0 rgb(0 0 0 / 0.08)',
   dropdown: '0 4px 12px 0 rgb(0 0 0 / 0.15)',
   modal: '0 20px 25px -5px rgb(0 0 0 / 0.15), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-  focus: `0 0 0 3px ${colors.primary[200]}`,
+  focus: '0 0 0 4px rgba(18, 114, 46, 0.2)', // Brand Green #12722E @ 20%
 } as const;
 
 // ==========================================
@@ -298,7 +345,7 @@ export const breakpoints = {
 // ==========================================
 
 export const components = {
-  // Button (v2.0: 16px radius)
+  // Button (16px radius)
   button: {
     borderRadius: borderRadius.xl,
     fontWeight: typography.fontWeight.medium,
@@ -322,7 +369,7 @@ export const components = {
     },
   },
 
-  // Input (v2.0: 16px radius, 2px border)
+  // Input (16px radius, 2px border)
   input: {
     borderRadius: borderRadius.xl,
     borderWidth: '2px',
@@ -332,7 +379,7 @@ export const components = {
     transition: `all ${transitions.duration.normal} ${transitions.easing.easeInOut}`,
   },
 
-  // Card (v2.0: 24px radius, enhanced shadows)
+  // Card (24px radius)
   card: {
     borderRadius: borderRadius['2xl'],
     borderWidth: '2px',
@@ -353,7 +400,7 @@ export const components = {
     },
   },
 
-  // Badge (v2.0: 16px radius for standard, full for pills)
+  // Badge (16px radius)
   badge: {
     borderRadius: borderRadius.xl,
     borderWidth: '2px',
@@ -363,7 +410,7 @@ export const components = {
     fontWeight: typography.fontWeight.medium,
   },
 
-  // Modal (v2.0: 24px radius)
+  // Modal (24px radius)
   modal: {
     borderRadius: borderRadius['2xl'],
     shadow: shadows.modal,
@@ -388,8 +435,8 @@ export const components = {
 // ==========================================
 
 export const a11y = {
-  // Focus ring styles (v2.0: 4px ring with primary tint)
-  focusRing: `0 0 0 4px rgba(27, 123, 61, 0.2)`,
+  // Focus ring (Brand Green #12722E @ 20%)
+  focusRing: '0 0 0 4px rgba(18, 114, 46, 0.2)',
 
   // Minimum touch target size (WCAG 2.1)
   minTouchTarget: '44px',

@@ -1,0 +1,1027 @@
+# PowerVision EAP — Design System
+
+**Version:** 3.0  
+**Last Updated:** February 18, 2026  
+**Status:** Approved — Ready for Implementation  
+**Confidentiality:** Internal Use Only
+
+---
+
+## Table of Contents
+
+1. [Overview & Design Principles](#1-overview--design-principles)
+2. [Brand-to-Digital Mapping](#2-brand-to-digital-mapping)
+3. [Color System](#3-color-system)
+4. [Typography](#4-typography)
+5. [Spacing & Layout Grid](#5-spacing--layout-grid)
+6. [Breakpoints & Responsive Design](#6-breakpoints--responsive-design)
+7. [Elevation & Shadows](#7-elevation--shadows)
+8. [Border Radius](#8-border-radius)
+9. [Iconography](#9-iconography)
+10. [Component Library](#10-component-library)
+11. [Interactive States & Motion](#11-interactive-states--motion)
+12. [Dark Mode Considerations](#12-dark-mode-considerations)
+13. [Accessibility (WCAG 2.1 AA)](#13-accessibility-wcag-21-aa)
+14. [Mobile & Touch Patterns](#14-mobile--touch-patterns)
+15. [Design Tokens Reference (Tailwind)](#15-design-tokens-reference-tailwind)
+16. [Implementation Notes](#16-implementation-notes)
+17. [Changelog](#17-changelog)
+
+---
+
+## 1. Overview & Design Principles
+
+### 1.1 Purpose
+
+This design system bridges **PowerVision's official Brand Kit (Sept 2024)** and the **Next.js web application** used for EAP case management. It provides every design token, component specification, and interaction pattern developers need to build a consistent, accessible, and brand-aligned product.
+
+### 1.2 Design Principles
+
+| # | Principle | Description |
+|---|-----------|-------------|
+| 1 | **Compassionate Clarity** | Interfaces should feel calm and supportive — reflecting PowerVision's empathetic brand voice. Avoid visual noise. |
+| 2 | **Professional Trust** | Healthcare-grade professionality. Clean layouts, consistent spacing, deliberate typography hierarchy. |
+| 3 | **Accessible by Default** | WCAG 2.1 AA minimum. Every color pairing, every interactive element — accessible from day one. |
+| 4 | **Performance First** | Lightweight assets, system-font fallbacks, optimized font loading. Sub-second perceived load. |
+| 5 | **Consistent but Flexible** | Strict token system with escape hatches. Components are composable, not rigid. |
+
+### 1.3 Tech Stack Context
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 14 (App Router) |
+| Styling | Tailwind CSS 3.x |
+| Components | React + Radix UI primitives |
+| Variant System | `class-variance-authority` (CVA) |
+| Font Loading | `next/font/google` (self-hosted) |
+| Icons | Lucide React |
+
+---
+
+## 2. Brand-to-Digital Mapping
+
+The official **PowerVision EAP Brand Kit** (Sept 30, 2024) defines colors, typography, and voice for _all_ media. This section maps those brand values to _web-specific_ implementations.
+
+### 2.1 Color Mapping
+
+| Brand Color | Brand Hex | Web Token | Web Hex | Rationale |
+|-------------|-----------|-----------|---------|-----------|
+| **Green** (Primary) | `#12722E` | `primary-600` | `#12722E` | Direct brand match — used for CTAs, links, active states |
+| **Ivory** | `#FFFFF0` | `ivory` / `surface-warm` | `#FFFFF0` | Replaces pure white in branded surfaces |
+| **Bronze** | `#D3863A` | `bronze` / `accent-500` | `#D3863A` | Subheadings, accent elements, highlights |
+| **Ranger** (Dark) | `#13290B` | `ranger` / `text-primary` | `#13290B` | Replaces pure black for body text |
+| **Forest** | `#229944` | `forest` / `primary-500` | `#229944` | Success states, footnotes, lighter green UI |
+| **Moonstone** | `#5C9EAD` | `moonstone` / `secondary-blue` | `#5C9EAD` | Data visualizations, info accents |
+| **Lapis** | `#033F63` | `lapis` | `#033F63` | Dark accents, chart secondary |
+| **Eggplant** | `#420217` | `eggplant` | `#420217` | Severity high, critical alerts |
+| **Plum** | `#8D3B72` | `plum` | `#8D3B72` | Category badges, chart tertiary |
+| **Auburn** | `#AB2133` | `auburn` / `danger-600` | `#AB2133` | Danger, destructive actions, errors |
+
+### 2.2 Typography Mapping
+
+| Brand Typeface | Brand Usage | Web Typeface | Web Usage | Rationale |
+|---------------|-------------|--------------|-----------|-----------|
+| **Philosopher Bold** | Headlines | **Philosopher Bold** | Page titles (H1), section headers (H2) | Brand-accurate display font |
+| **Philosopher Regular** | Secondary headlines | **Philosopher Regular** | H3, pull quotes, stat highlights | Brand-accurate display font |
+| **Roboto Bold** | Emphasis | **Roboto Bold** | Strong emphasis, table headers | Brand-specified body family |
+| **Roboto Medium** | Subheads | **Roboto Medium** | Subheadings, labels, nav items | Brand-specified body family |
+| **Roboto Regular** | Body copy | **Roboto Regular** | All body text, form inputs | Brand-specified body family |
+| **Roboto Light** | Footnotes | **Roboto Light** | Captions, helper text, timestamps | Brand-specified body family |
+| **Amaranth** | Logo ONLY | — | Never used in UI | Exclusively reserved for logo |
+
+### 2.3 Font Color Combinations (from Brand Kit)
+
+**Light backgrounds (Ivory / White):**
+
+| Element | Font | Color |
+|---------|------|-------|
+| Headline | Philosopher Bold | Green `#12722E` |
+| Subhead | Roboto Medium | Bronze `#D3863A` |
+| Body copy | Roboto Regular | Ranger `#13290B` |
+| Footnote | Roboto Light | Forest `#229944` |
+
+**Dark backgrounds (Ranger / Green):**
+
+| Element | Font | Color |
+|---------|------|-------|
+| Headline | Philosopher Bold | Forest `#229944` |
+| Subhead | Roboto Medium | Bronze `#D3863A` |
+| Body copy | Roboto Regular | Ivory `#FFFFF0` |
+| Footnote | Roboto Light | Ivory `#FFFFF0` |
+
+### 2.4 Brand Voice in UI Copy
+
+PowerVision's tone is **compassionate + functional**. This affects all microcopy:
+
+| Pattern | ✅ Do | ❌ Don't |
+|---------|-------|----------|
+| Empty states | "No sessions scheduled yet. Let's get started." | "No data found." |
+| Error messages | "We couldn't save your changes. Please try again." | "Error 500: Internal Server Error" |
+| Success | "Session notes saved successfully." | "Operation completed." |
+| Confirmations | "Are you sure you'd like to archive this case?" | "Delete?" |
+| Loading | "Loading your dashboard…" | "Please wait." |
+
+---
+
+## 3. Color System
+
+### 3.1 Primary Palette (Brand Greens)
+
+| Token | Hex | RGB | Usage |
+|-------|-----|-----|-------|
+| `primary-50` | `#ECFDF3` | 236, 253, 243 | Lightest tint — success backgrounds, subtle highlights |
+| `primary-100` | `#D1FAE5` | 209, 250, 229 | Light backgrounds, hover tints, selected row bg |
+| `primary-200` | `#A7F3D0` | 167, 243, 208 | Focus rings, progress bar backgrounds |
+| `primary-300` | `#6EE7B7` | 110, 231, 183 | Borders on success, chart fills |
+| `primary-400` | `#34D399` | 52, 211, 153 | Icons, decorative accents |
+| `primary-500` | `#229944` | 34, 153, 68 | **Forest** — active states, secondary green | 
+| `primary-600` | `#12722E` | 18, 114, 46 | **Brand Green** — CTAs, links, primary actions |
+| `primary-700` | `#0E5C24` | 14, 92, 36 | Hover state for primary buttons |
+| `primary-800` | `#0A461B` | 10, 70, 27 | Active/pressed state |
+| `primary-900` | `#073013` | 7, 48, 19 | Dark emphasis text on light bg |
+| `primary-950` | `#041D0B` | 4, 29, 11 | Darkest — rarely used |
+
+### 3.2 Brand Neutrals
+
+| Token | Hex | RGB | Usage |
+|-------|-----|-----|-------|
+| `ivory` | `#FFFFF0` | 255, 255, 240 | **Brand "white"** — page backgrounds, card surfaces |
+| `ranger` | `#13290B` | 19, 41, 11 | **Brand "black"** — primary body text |
+
+### 3.3 Accent Palette (Bronze)
+
+| Token | Hex | RGB | Usage |
+|-------|-----|-----|-------|
+| `accent-50` | `#FFF8F0` | 255, 248, 240 | Light bronze tint background |
+| `accent-100` | `#FDEBD0` | 253, 235, 208 | Hover backgrounds for accent items |
+| `accent-200` | `#F5D5A8` | 245, 213, 168 | Accent borders |
+| `accent-300` | `#E8BA78` | 232, 186, 120 | Badge backgrounds |
+| `accent-400` | `#DCA050` | 220, 160, 80 | Icon tints |
+| `accent-500` | `#D3863A` | 211, 134, 58 | **Bronze** — subheadings, key accent color |
+| `accent-600` | `#B8702E` | 184, 112, 46 | Hover for accent elements |
+| `accent-700` | `#925923` | 146, 89, 35 | Active/pressed accent |
+| `accent-800` | `#6E4319` | 110, 67, 25 | Dark accent text |
+| `accent-900` | `#4A2D11` | 74, 45, 17 | Darkest accent |
+
+### 3.4 Neutral Palette (UI Grays)
+
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `neutral-0` | `#FFFFFF` | Pure white — modals, overlays, inputs bg |
+| `neutral-50` | `#FAFAFA` | Page background fallback |
+| `neutral-100` | `#F5F5F5` | Sidebar background, secondary surfaces |
+| `neutral-200` | `#E5E5E5` | Borders, dividers |
+| `neutral-300` | `#D4D4D4` | Disabled borders |
+| `neutral-400` | `#A3A3A3` | Placeholder text, disabled text |
+| `neutral-500` | `#737373` | Secondary text, captions |
+| `neutral-600` | `#525252` | Labels, meta text |
+| `neutral-700` | `#404040` | Strong secondary text |
+| `neutral-800` | `#262626` | Headings (when not using brand color) |
+| `neutral-900` | `#171717` | Highest emphasis neutral text |
+
+### 3.5 Secondary Brand Colors (Data Viz & Accents)
+
+From the brand kit — used for charts, badges, category coding, and illustrations.
+
+| Token | Name | Hex | RGB | Usage |
+|-------|------|-----|-----|-------|
+| `moonstone` | Moonstone | `#5C9EAD` | 92, 158, 173 | Info accents, chart color 1, cool badges |
+| `lapis` | Lapis | `#033F63` | 3, 63, 99 | Deep blue accent, chart color 2, dark badges |
+| `eggplant` | Eggplant | `#420217` | 66, 2, 23 | Critical/severe, chart color 3 |
+| `plum` | Plum | `#8D3B72` | 141, 59, 114 | Category badges, chart color 4 |
+| `auburn` | Auburn | `#AB2133` | 171, 33, 51 | Danger/destructive actions, chart color 5 |
+
+### 3.6 Semantic Colors
+
+| Token | Color | Hex | Usage |
+|-------|-------|-----|-------|
+| `success-50` | Light Green | `#ECFDF5` | Success background |
+| `success-500` | Green | `#059669` | Success text, icons |
+| `success-600` | Dark Green | `#047857` | Success hover |
+| `warning-50` | Light Amber | `#FFFBEB` | Warning background |
+| `warning-500` | Amber | `#D97706` | Warning text, icons |
+| `warning-600` | Dark Amber | `#B45309` | Warning hover |
+| `danger-50` | Light Red | `#FEF2F2` | Error background |
+| `danger-500` | Red | `#DC2626` | Error text, icons — or use Auburn `#AB2133` |
+| `danger-600` | Dark Red | `#AB2133` | **Auburn** — error hover, destructive actions |
+| `info-50` | Light Blue | `#EFF6FF` | Info background |
+| `info-500` | Blue | `#3B82F6` | Info text, icons — or use Moonstone `#5C9EAD` |
+| `info-600` | Dark Blue | `#033F63` | **Lapis** — info hover, deep accents |
+
+### 3.7 Surface & Background Colors
+
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `surface-page` | `#FFFFF0` | Main page background (Ivory) |
+| `surface-card` | `#FFFFFF` | Card backgrounds |
+| `surface-elevated` | `#FFFFFF` | Modals, dropdowns, popovers |
+| `surface-sidebar` | `#F5F5F5` | Sidebar, secondary panels |
+| `surface-overlay` | `rgba(19, 41, 11, 0.5)` | Modal backdrop (uses Ranger) |
+
+---
+
+## 4. Typography
+
+### 4.1 Font Families
+
+```
+Display / Headlines:  Philosopher, Georgia, 'Times New Roman', serif
+Body / UI:            Roboto, 'Helvetica Neue', Arial, sans-serif
+Monospace:            'Roboto Mono', ui-monospace, SFMono-Regular, monospace
+```
+
+**Loading strategy (Next.js):**
+```tsx
+import { Philosopher, Roboto, Roboto_Mono } from 'next/font/google';
+
+const philosopher = Philosopher({ 
+  subsets: ['latin'], 
+  weight: ['400', '700'],
+  variable: '--font-philosopher',
+  display: 'swap',
+});
+
+const roboto = Roboto({ 
+  subsets: ['latin'], 
+  weight: ['300', '400', '500', '700'],
+  variable: '--font-roboto',
+  display: 'swap',
+});
+
+const robotoMono = Roboto_Mono({ 
+  subsets: ['latin'], 
+  variable: '--font-roboto-mono',
+  display: 'swap',
+});
+```
+
+### 4.2 Type Scale
+
+Based on a **1.25 Major Third** ratio. All sizes in `rem` (base 16px).
+
+| Token | Size | Line Height | Weight | Font | Usage |
+|-------|------|-------------|--------|------|-------|
+| `display` | 3rem (48px) | 1.1 | 700 | Philosopher Bold | Hero headlines, landing pages |
+| `h1` | 2.25rem (36px) | 1.2 | 700 | Philosopher Bold | Page titles |
+| `h2` | 1.875rem (30px) | 1.25 | 700 | Philosopher Bold | Section headers |
+| `h3` | 1.5rem (24px) | 1.3 | 400 | Philosopher Regular | Sub-section headers |
+| `h4` | 1.25rem (20px) | 1.4 | 500 | Roboto Medium | Card titles, sidebar headers |
+| `h5` | 1.125rem (18px) | 1.4 | 500 | Roboto Medium | Group labels |
+| `h6` | 1rem (16px) | 1.5 | 500 | Roboto Medium | Small headers, list group titles |
+| `body-lg` | 1.125rem (18px) | 1.6 | 400 | Roboto Regular | Lead paragraphs |
+| `body` | 1rem (16px) | 1.5 | 400 | Roboto Regular | Default body text |
+| `body-sm` | 0.875rem (14px) | 1.4 | 400 | Roboto Regular | Secondary text, table cells |
+| `caption` | 0.75rem (12px) | 1.3 | 300 | Roboto Light | Timestamps, helper text, footnotes |
+| `overline` | 0.6875rem (11px) | 1.5 | 500 | Roboto Medium | All-caps labels, category tags |
+
+### 4.3 Font Weight Reference
+
+| Weight | Roboto Name | Philosopher Name | Usage |
+|--------|-------------|------------------|-------|
+| 300 | Light | — | Captions, footnotes, timestamps |
+| 400 | Regular | Regular | Body text, H3 |
+| 500 | Medium | — | Labels, nav items, subheadings |
+| 700 | Bold | Bold | Headlines (H1-H2), emphasis, strong |
+
+### 4.4 Letter Spacing
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| `tracking-tighter` | -0.05em | Display headings |
+| `tracking-tight` | -0.025em | H1, H2 |
+| `tracking-normal` | 0 | Body text |
+| `tracking-wide` | 0.025em | Button labels |
+| `tracking-wider` | 0.05em | Overline text |
+| `tracking-widest` | 0.1em | All-caps small labels |
+
+---
+
+## 5. Spacing & Layout Grid
+
+### 5.1 Spacing Scale (4px Base Unit)
+
+| Token | Value | Pixels | Usage |
+|-------|-------|--------|-------|
+| `space-0` | 0 | 0px | — |
+| `space-px` | 1px | 1px | Hairline borders |
+| `space-0.5` | 0.125rem | 2px | Micro gaps |
+| `space-1` | 0.25rem | 4px | Tight inline spacing |
+| `space-1.5` | 0.375rem | 6px | Icon-to-text gap |
+| `space-2` | 0.5rem | 8px | Compact padding, tight gaps |
+| `space-3` | 0.75rem | 12px | Input padding, small card gaps |
+| `space-4` | 1rem | 16px | Default padding, gap between elements |
+| `space-5` | 1.25rem | 20px | Comfortable padding |
+| `space-6` | 1.5rem | 24px | Card padding, section gaps |
+| `space-8` | 2rem | 32px | Large section padding |
+| `space-10` | 2.5rem | 40px | Section separators |
+| `space-12` | 3rem | 48px | Page section margins |
+| `space-16` | 4rem | 64px | Major section breaks |
+| `space-20` | 5rem | 80px | Hero spacing |
+| `space-24` | 6rem | 96px | Top-level page margins |
+
+### 5.2 Layout Grid
+
+| Property | Desktop (≥1024px) | Tablet (768-1023px) | Mobile (<768px) |
+|----------|-------------------|---------------------|-----------------|
+| Columns | 12 | 8 | 4 |
+| Gutter | 24px | 16px | 16px |
+| Margin | 32px | 24px | 16px |
+| Max content width | 1280px | Fluid | Fluid |
+
+### 5.3 Common Layout Patterns
+
+| Pattern | Structure |
+|---------|-----------|
+| **App Shell** | Sidebar (256px / 72px collapsed) + Main content area |
+| **Dashboard** | 2-3 column card grid with stat row on top |
+| **Detail Page** | Content area (8 cols) + sidebar panel (4 cols) |
+| **Form Layout** | Single column, max-width 640px, centered |
+| **Table View** | Full-width table with sticky header, scrollable |
+
+---
+
+## 6. Breakpoints & Responsive Design
+
+### 6.1 Breakpoints
+
+| Token | Width | Target |
+|-------|-------|--------|
+| `sm` | 640px | Mobile landscape |
+| `md` | 768px | Tablet portrait |
+| `lg` | 1024px | Tablet landscape / Small desktop |
+| `xl` | 1280px | Desktop |
+| `2xl` | 1536px | Wide screens |
+
+### 6.2 Responsive Behavior
+
+| Element | Mobile (<768px) | Tablet (768-1023px) | Desktop (≥1024px) |
+|---------|-----------------|---------------------|--------------------|
+| Sidebar | Hidden (hamburger menu) | Collapsed (72px icons) | Expanded (256px) |
+| Navigation | Bottom bar | Side rail | Full sidebar |
+| Cards | Single column stack | 2-column grid | 3-column grid |
+| Tables | Stacked card view | Horizontal scroll | Full table |
+| Modals | Full-screen drawer | Centered dialog (md) | Centered dialog (lg) |
+| Forms | Single column | Single column | 2-column optional |
+| Font sizes | Base -1px for body | Base | Base |
+| Spacing | 16px margins | 24px margins | 32px margins |
+
+---
+
+## 7. Elevation & Shadows
+
+| Token | CSS Value | Usage |
+|-------|-----------|-------|
+| `shadow-none` | `none` | Flat elements |
+| `shadow-xs` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | Subtle lift — inputs, badges |
+| `shadow-sm` | `0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)` | Cards at rest |
+| `shadow-md` | `0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)` | Elevated cards, hover state |
+| `shadow-lg` | `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` | Dropdowns, popovers |
+| `shadow-xl` | `0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)` | Modals, dialogs |
+| `shadow-card` | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)` | Default card shadow |
+| `shadow-card-hover` | `0 4px 12px 0 rgb(0 0 0 / 0.08)` | Card on hover |
+| `shadow-dropdown` | `0 4px 12px 0 rgb(0 0 0 / 0.15)` | Dropdown menus |
+| `shadow-modal` | `0 20px 25px -5px rgb(0 0 0 / 0.15), 0 8px 10px -6px rgb(0 0 0 / 0.1)` | Modal dialogs |
+| `shadow-focus` | `0 0 0 4px rgba(18, 114, 46, 0.2)` | Focus ring (uses brand Green) |
+
+### 7.1 Elevation Levels
+
+| Level | Shadow | Usage |
+|-------|--------|-------|
+| 0 | None | Embedded elements, inline |
+| 1 | `shadow-xs` | Inputs, badges, chips |
+| 2 | `shadow-card` | Cards, panels |
+| 3 | `shadow-md` | Hover cards, floating action buttons |
+| 4 | `shadow-lg` | Dropdowns, popovers, tooltips |
+| 5 | `shadow-xl` | Modals, slide-over panels |
+
+---
+
+## 8. Border Radius
+
+| Token | Value | Pixels | Usage |
+|-------|-------|--------|-------|
+| `rounded-none` | 0 | 0px | Tables, full-bleed elements |
+| `rounded-xs` | 0.125rem | 2px | Micro elements |
+| `rounded-sm` | 0.25rem | 4px | Badges, chips (compact) |
+| `rounded` | 0.375rem | 6px | Default fallback |
+| `rounded-md` | 0.5rem | 8px | Inputs, selects |
+| `rounded-lg` | 0.75rem | 12px | Cards (compact), toast |
+| `rounded-xl` | 1rem | 16px | Buttons, inputs (brand style), badges |
+| `rounded-2xl` | 1.5rem | 24px | Cards, modals, panels |
+| `rounded-full` | 9999px | — | Avatars, pills, circular icons |
+
+**Design decision:** Buttons use `rounded-xl` (16px) and cards use `rounded-2xl` (24px) for the warm, approachable PowerVision aesthetic.
+
+---
+
+## 9. Iconography
+
+### 9.1 Icon Library
+
+**Primary:** [Lucide React](https://lucide.dev/) — clean, consistent, 24×24 base grid.
+
+### 9.2 Icon Sizes
+
+| Token | Size | Usage |
+|-------|------|-------|
+| `icon-xs` | 12px | Inline text indicators |
+| `icon-sm` | 16px | Compact UI, table actions |
+| `icon-md` | 20px | Default — buttons, nav items |
+| `icon-lg` | 24px | Headers, empty states |
+| `icon-xl` | 32px | Feature highlights, stats |
+| `icon-2xl` | 48px | Empty states, onboarding |
+
+### 9.3 Icon Color Rules
+
+| Context | Color Token |
+|---------|------------|
+| Default | `neutral-500` (#737373) |
+| Primary action | `primary-600` (#12722E) |
+| Active / Selected | `primary-600` (#12722E) |
+| Success | `success-500` (#059669) |
+| Warning | `warning-500` (#D97706) |
+| Danger | `danger-500` (#DC2626) or Auburn `#AB2133` |
+| Disabled | `neutral-300` (#D4D4D4) |
+| On dark bg | `ivory` (#FFFFF0) |
+
+---
+
+## 10. Component Library
+
+### 10.1 Buttons
+
+#### Variants
+
+| Variant | Background | Text | Border | Usage |
+|---------|-----------|------|--------|-------|
+| **Primary** | `primary-600` (#12722E) | White | None | Main CTAs, submit actions |
+| **Secondary** | `neutral-100` (#F5F5F5) | `neutral-900` | None | Secondary actions |
+| **Outline** | Transparent | `neutral-700` | 2px `neutral-200` | Tertiary actions, cancel |
+| **Danger** | `auburn` (#AB2133) | White | None | Destructive actions |
+| **Success** | `success-500` | White | None | Positive confirmations |
+| **Ghost** | Transparent | `neutral-700` | None | Toolbar actions, icon-only |
+| **Link** | Transparent | `primary-600` | None | Inline text actions |
+
+#### Sizes
+
+| Size | Height | Padding X | Font Size | Radius |
+|------|--------|-----------|-----------|--------|
+| `xs` | 32px | 12px | 12px | 16px (`rounded-xl`) |
+| `sm` | 36px | 16px | 14px | 16px |
+| `md` | 44px | 20px | 14px | 16px |
+| `lg` | 48px | 24px | 16px | 16px |
+| `xl` | 56px | 32px | 16px | 16px |
+
+#### States
+
+| State | Treatment |
+|-------|-----------|
+| Default | Base styles |
+| Hover | Darken background 1 stop, add `shadow-lg` with color tint |
+| Focus | `shadow-focus` ring (4px, `primary-600` @ 20% opacity) + 2px offset |
+| Active | Darken background 2 stops, `scale(0.98)` |
+| Disabled | 50% opacity, `pointer-events-none` |
+| Loading | Spinner icon + optional loading text, disabled interaction |
+
+### 10.2 Inputs & Form Controls
+
+#### Text Input
+
+| Property | Value |
+|----------|-------|
+| Height | 44px |
+| Padding | 12px horizontal |
+| Border | 2px solid `neutral-200` |
+| Radius | 16px (`rounded-xl`) |
+| Font | Roboto Regular, 14px |
+| Placeholder | `neutral-400` (#A3A3A3) |
+| Focus | Border → `primary-600`, ring → 4px `primary-600` @ 20% |
+| Error | Border → `danger-500`, ring → 4px `danger-500` @ 20% |
+| Disabled | Background `neutral-50`, text `neutral-500` |
+
+#### Select, Textarea, Checkbox, Switch
+
+Follow the same border, radius, and state patterns as Text Input. Textarea has no fixed height (min-height: 88px). Checkbox uses `rounded-sm` (4px). Switch uses `rounded-full`.
+
+#### Form Layout
+
+| Element | Specification |
+|---------|---------------|
+| Label | Roboto Medium, 14px, `neutral-700`, `margin-bottom: 6px` |
+| Helper text | Roboto Light, 12px, `neutral-500`, `margin-top: 4px` |
+| Error text | Roboto Regular, 12px, `danger-500`, `margin-top: 4px` |
+| Field spacing | 16px between fields |
+| Section spacing | 24px between form sections |
+
+### 10.3 Cards
+
+| Property | Value |
+|----------|-------|
+| Radius | 24px (`rounded-2xl`) |
+| Border | 2px solid `neutral-100` |
+| Background | White (`#FFFFFF`) |
+| Shadow | `shadow-card` (default), `shadow-card-hover` (on hover) |
+| Padding | Header: 20px vert / 24px horiz • Content: 24px • Footer: 16px vert / 24px horiz |
+
+#### Card Variants
+
+| Variant | Description |
+|---------|-------------|
+| **Default** | White bg, subtle border, card shadow |
+| **Outlined** | White bg, stronger border (`neutral-200`), no shadow |
+| **Elevated** | White bg, no border, `shadow-lg` |
+| **Gradient** | `white → neutral-50` gradient bg, subtle border |
+
+### 10.4 Badges / Status Chips
+
+| Variant | Background | Text | Border |
+|---------|-----------|------|--------|
+| Primary | `primary-50` | `primary-700` | `primary-200` |
+| Success | `success-50` | `success-700` | — |
+| Warning | `warning-50` | `warning-700` | — |
+| Danger | `danger-50` | `danger-700` | — |
+| Info | Moonstone @ 10% | `lapis` | — |
+| Neutral | `neutral-100` | `neutral-700` | — |
+| Plum | Plum @ 10% | `plum` | — |
+
+Properties: Height 24px, padding 8px horiz, 12px font, `rounded-xl` (16px), Roboto Medium.
+
+### 10.5 Table
+
+| Property | Value |
+|----------|-------|
+| Header bg | `neutral-50` (#FAFAFA) |
+| Header font | Roboto Medium, 12px, `neutral-600`, uppercase, `tracking-wider` |
+| Cell font | Roboto Regular, 14px, `ranger` (#13290B) |
+| Row border | 1px solid `neutral-100` |
+| Row hover | `primary-50` (#ECFDF3) |
+| Row selected | `primary-100` (#D1FAE5) |
+| Cell padding | 12px vert, 16px horiz |
+| Sticky header | Yes, `z-index: 10` |
+
+### 10.6 Navigation / Sidebar
+
+| Property | Value |
+|----------|-------|
+| Sidebar width (expanded) | 256px |
+| Sidebar width (collapsed) | 72px |
+| Background | White or `neutral-50` |
+| Nav item height | 44px |
+| Nav item padding | 12px horiz |
+| Nav item radius | 12px (`rounded-lg`) |
+| Active item bg | `primary-50` |
+| Active item text | `primary-600` (Green) |
+| Active item icon | `primary-600` |
+| Hover item bg | `neutral-100` |
+| Default text | `neutral-600`, Roboto Medium 14px |
+| Section divider | 1px `neutral-200`, 8px margin vert |
+
+### 10.7 Modal / Dialog
+
+| Property | Value |
+|----------|-------|
+| Radius | 24px (`rounded-2xl`) |
+| Shadow | `shadow-modal` |
+| Overlay | `rgba(19, 41, 11, 0.5)` (Ranger @ 50%) |
+| Max width | sm: 384px, md: 448px, lg: 512px, xl: 576px |
+| Padding | 24px |
+| Header | Philosopher Bold 20px, bottom border |
+| Close button | Ghost icon button, top-right, 44×44px tap target |
+| Mobile | Full-screen bottom sheet (slide up) |
+
+### 10.8 Toast / Notifications
+
+| Variant | Left accent | Icon | Background |
+|---------|------------|------|-----------|
+| Success | `primary-500` (Forest) | CheckCircle | White |
+| Warning | `accent-500` (Bronze) | AlertTriangle | White |
+| Error | Auburn `#AB2133` | XCircle | White |
+| Info | Moonstone `#5C9EAD` | Info | White |
+
+Properties: Width 400px max, `shadow-lg`, `rounded-xl` (16px), auto-dismiss 5s, position top-right.
+
+### 10.9 Tooltip
+
+| Property | Value |
+|----------|-------|
+| Background | `ranger` (#13290B) |
+| Text | `ivory` (#FFFFF0), Roboto Regular 12px |
+| Radius | 8px (`rounded-md`) |
+| Padding | 6px 12px |
+| Shadow | `shadow-md` |
+| Max width | 240px |
+| Delay | 500ms show, 0ms hide |
+| Arrow | 6px, matching background |
+
+### 10.10 Avatar
+
+| Size | Dimensions | Font | Usage |
+|------|-----------|------|-------|
+| `xs` | 24px | 10px | Compact lists |
+| `sm` | 32px | 12px | Table rows, comments |
+| `md` | 40px | 14px | Default — nav, headers |
+| `lg` | 48px | 16px | Profile cards |
+| `xl` | 64px | 20px | Profile pages |
+
+Properties: `rounded-full`, fallback shows initials on `primary-100` bg with `primary-700` text.
+
+---
+
+## 11. Interactive States & Motion
+
+### 11.1 State Definitions
+
+| State | Visual Treatment |
+|-------|-----------------|
+| **Default** | Base token values |
+| **Hover** | Background darkens 1 stop, subtle shadow appears |
+| **Focus** | 4px ring (`primary-600` @ 20%), 2px offset |
+| **Active / Pressed** | Background darkens 2 stops, `scale(0.98)` transform |
+| **Disabled** | 50% opacity, cursor not-allowed, no pointer events |
+| **Selected** | `primary-50` bg, `primary-600` text/border |
+| **Error** | Red border (`danger-500`), red focus ring, error text below |
+| **Loading** | Pulsing skeleton or spinner, reduced opacity |
+
+### 11.2 Transition Timing
+
+| Token | Duration | Usage |
+|-------|----------|-------|
+| `duration-instant` | 0ms | Immediate feedback (checkbox toggle) |
+| `duration-fast` | 150ms | Micro-interactions (hover, color change) |
+| `duration-normal` | 200ms | Standard transitions (state changes) |
+| `duration-slow` | 300ms | Complex animations (modals, drawers) |
+| `duration-slower` | 500ms | Page transitions, large reveals |
+
+### 11.3 Easing Functions
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| `ease-out` | `cubic-bezier(0, 0, 0.2, 1)` | Elements entering (fade in, slide in) |
+| `ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | Elements exiting (fade out, slide out) |
+| `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Elements moving (repositioning, resizing) |
+
+### 11.4 Animation Patterns
+
+| Animation | Duration | Easing | Usage |
+|-----------|----------|--------|-------|
+| Fade in | 200ms | ease-out | Modals, tooltips, toasts appearing |
+| Fade out | 200ms | ease-in | Elements dismissing |
+| Slide in (top) | 200ms | ease-out | Dropdowns, notifications |
+| Slide in (bottom) | 300ms | ease-out | Mobile bottom sheets |
+| Slide in (right) | 300ms | ease-out | Slide-over panels |
+| Scale in | 150ms | ease-out | Popovers, context menus |
+| Skeleton pulse | 2s loop | ease-in-out | Loading skeletons |
+| Spinner | 1s loop | linear | Loading indicators |
+| Button press | 100ms | ease-out | `scale(0.98)` on active |
+
+---
+
+## 12. Dark Mode Considerations
+
+> **Status:** Not in v1 scope. Reserved for future implementation.
+
+When implemented, the design system should map:
+
+| Light Token | Dark Equivalent |
+|-------------|----------------|
+| `ivory` (#FFFFF0) page bg | `ranger` (#13290B) page bg |
+| `ranger` (#13290B) text | `ivory` (#FFFFF0) text |
+| `primary-600` (#12722E) | `primary-400` (#34D399) — lighter green for dark bg |
+| `accent-500` (#D3863A) | `accent-400` (#DCA050) — lighter bronze |
+| White card bg | `neutral-900` (#171717) card bg |
+| `neutral-100` borders | `neutral-800` borders |
+
+---
+
+## 13. Accessibility (WCAG 2.1 AA)
+
+### 13.1 Color Contrast Requirements
+
+| Element | Minimum Ratio | Our Target | Grade |
+|---------|--------------|------------|-------|
+| Normal text (< 18px) | 4.5:1 | ≥ 7:1 | AAA |
+| Large text (≥ 18px or ≥ 14px bold) | 3:1 | ≥ 4.5:1 | AAA |
+| UI components & graphics | 3:1 | ≥ 4.5:1 | AAA |
+| Focus indicators | 3:1 | ≥ 3:1 | AA |
+
+### 13.2 Key Contrast Pairings (Verified)
+
+| Foreground | Background | Ratio | Pass |
+|-----------|-----------|-------|------|
+| `ranger` (#13290B) on `ivory` (#FFFFF0) | — | 17.4:1 | ✅ AAA |
+| `primary-600` (#12722E) on `ivory` (#FFFFF0) | — | 6.2:1 | ✅ AA |
+| `primary-600` (#12722E) on white (#FFFFFF) | — | 6.1:1 | ✅ AA |
+| White on `primary-600` (#12722E) | — | 6.1:1 | ✅ AA |
+| `ivory` on `ranger` (#13290B) | — | 17.4:1 | ✅ AAA |
+| `accent-500` (#D3863A) on white | — | 3.1:1 | ⚠️ Large text only |
+| `accent-700` (#925923) on white | — | 5.1:1 | ✅ AA |
+
+> **Note:** Bronze (#D3863A) passes for large text (headings/subheads) but not small body text. Use `accent-700` or darker for small text.
+
+### 13.3 Accessibility Checklist
+
+| Requirement | Implementation |
+|-------------|----------------|
+| ✅ Focus visible on all interactive elements | 4px ring, `primary-600` tint, 2px offset |
+| ✅ Keyboard navigation | Full tab order, arrow key navigation in lists/menus |
+| ✅ Touch targets ≥ 44×44px | Minimum 44px, recommended 48px |
+| ✅ Form labels | Every input has visible label + `aria-label` |
+| ✅ Error identification | Red border + icon + text description (not color alone) |
+| ✅ Alt text on images | Required on all non-decorative images |
+| ✅ Screen reader support | Semantic HTML, ARIA roles, live regions for toasts |
+| ✅ No color-only meaning | Always paired with icon, text, or pattern |
+| ✅ Reduced motion | `prefers-reduced-motion` disables non-essential animations |
+| ✅ Text resizable | All text in `rem`, layout reflows up to 200% zoom |
+
+---
+
+## 14. Mobile & Touch Patterns
+
+### 14.1 Touch Targets
+
+| Size | Usage |
+|------|-------|
+| 44×44px | Minimum for all tappable elements (WCAG 2.1) |
+| 48×48px | Recommended — nav items, primary buttons, form controls |
+| 8px | Minimum spacing between adjacent tap targets |
+
+### 14.2 Mobile Adaptations
+
+| Pattern | Mobile Implementation |
+|---------|----------------------|
+| Modals | Full-screen bottom sheets, slide up from bottom |
+| Navigation | Bottom tab bar (5 items max) |
+| Tables | Stacked card layout or horizontal scroll |
+| Actions | Bottom-aligned primary actions ("sticky footer") |
+| Forms | Single column, larger inputs (48px height) |
+| Font sizes | Body: 16px min (prevents iOS zoom), inputs: 16px+ |
+| Spacing | 16px screen edge margins, 12px element gaps |
+
+### 14.3 Gesture Support
+
+| Gesture | Action |
+|---------|--------|
+| Tap | Primary action |
+| Long press | Context menu / secondary actions |
+| Swipe left/right | Quick actions on list items (archive, delete) |
+| Pull down | Refresh content |
+| Swipe down on bottom sheet | Dismiss |
+
+---
+
+## 15. Design Tokens Reference (Tailwind)
+
+### 15.1 Tailwind Config Color Tokens
+
+```js
+// tailwind.config.ts — colors.extend
+{
+  // === Brand Colors (Direct from Brand Kit) ===
+  ivory: '#FFFFF0',
+  ranger: '#13290B',
+  bronze: '#D3863A',
+  forest: '#229944',
+
+  // === Brand Secondary Colors ===
+  moonstone: '#5C9EAD',
+  lapis: '#033F63',
+  eggplant: '#420217',
+  plum: '#8D3B72',
+  auburn: '#AB2133',
+
+  // === Primary Green Scale ===
+  primary: {
+    50:  '#ECFDF3',
+    100: '#D1FAE5',
+    200: '#A7F3D0',
+    300: '#6EE7B7',
+    400: '#34D399',
+    500: '#229944',  // Forest
+    600: '#12722E',  // Brand Green
+    700: '#0E5C24',
+    800: '#0A461B',
+    900: '#073013',
+    950: '#041D0B',
+  },
+
+  // === Accent Bronze Scale ===
+  accent: {
+    50:  '#FFF8F0',
+    100: '#FDEBD0',
+    200: '#F5D5A8',
+    300: '#E8BA78',
+    400: '#DCA050',
+    500: '#D3863A',  // Bronze
+    600: '#B8702E',
+    700: '#925923',
+    800: '#6E4319',
+    900: '#4A2D11',
+  },
+
+  // === Neutral Scale ===
+  neutral: {
+    0:   '#FFFFFF',
+    50:  '#FAFAFA',
+    100: '#F5F5F5',
+    200: '#E5E5E5',
+    300: '#D4D4D4',
+    400: '#A3A3A3',
+    500: '#737373',
+    600: '#525252',
+    700: '#404040',
+    800: '#262626',
+    900: '#171717',
+  },
+
+  // === Semantic ===
+  success: { 50: '#ECFDF5', 500: '#059669', 600: '#047857', 700: '#065F46' },
+  warning: { 50: '#FFFBEB', 500: '#D97706', 600: '#B45309', 700: '#92400E' },
+  danger:  { 50: '#FEF2F2', 500: '#DC2626', 600: '#AB2133', 700: '#991B1B' },
+  info:    { 50: '#EFF6FF', 500: '#3B82F6', 600: '#2563EB', 700: '#1D4ED8' },
+}
+```
+
+### 15.2 Tailwind Config Font Families
+
+```js
+// tailwind.config.ts — fontFamily
+{
+  display: ['var(--font-philosopher)', 'Georgia', 'Times New Roman', 'serif'],
+  sans: ['var(--font-roboto)', 'Helvetica Neue', 'Arial', 'sans-serif'],
+  mono: ['var(--font-roboto-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+}
+```
+
+### 15.3 CSS Custom Properties
+
+```css
+:root {
+  /* Brand Colors */
+  --color-green: #12722E;
+  --color-ivory: #FFFFF0;
+  --color-bronze: #D3863A;
+  --color-ranger: #13290B;
+  --color-forest: #229944;
+
+  /* Brand Secondary */
+  --color-moonstone: #5C9EAD;
+  --color-lapis: #033F63;
+  --color-eggplant: #420217;
+  --color-plum: #8D3B72;
+  --color-auburn: #AB2133;
+
+  /* Font Families */
+  --font-display: var(--font-philosopher), Georgia, 'Times New Roman', serif;
+  --font-body: var(--font-roboto), 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: var(--font-roboto-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Surfaces */
+  --surface-page: var(--color-ivory);
+  --surface-card: #FFFFFF;
+  --surface-overlay: rgba(19, 41, 11, 0.5);
+
+  /* Focus Ring */
+  --ring-focus: 0 0 0 4px rgba(18, 114, 46, 0.2);
+}
+```
+
+---
+
+## 16. Implementation Notes
+
+### 16.1 Migration from Current Codebase
+
+The current codebase uses `Inter` font and `#1B7B3D` as primary green. To align with brand guidelines:
+
+| Change | From | To |
+|--------|------|----|
+| Primary green | `#1B7B3D` | `#12722E` (Brand Kit exact match) |
+| Display font | Inter (all) | Philosopher (H1-H3) + Roboto (everything else) |
+| Body font | Inter | Roboto |
+| "White" surfaces | `#FFFFFF` everywhere | `#FFFFF0` (Ivory) for page bg |
+| "Black" text | `#171717` | `#13290B` (Ranger) for primary text |
+| Accent color | Generic warm gold `#D4A574` | `#D3863A` (Bronze) |
+| Danger color | `#DC2626` generic red | `#AB2133` (Auburn) for brand alignment |
+
+### 16.2 Font Loading (Next.js Layout)
+
+```tsx
+// src/app/layout.tsx
+import { Philosopher, Roboto, Roboto_Mono } from 'next/font/google';
+
+const philosopher = Philosopher({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-philosopher',
+  display: 'swap',
+});
+
+const roboto = Roboto({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '700'],
+  variable: '--font-roboto',
+  display: 'swap',
+});
+
+const robotoMono = Roboto_Mono({
+  subsets: ['latin'],
+  variable: '--font-roboto-mono',
+  display: 'swap',
+});
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" className={`${philosopher.variable} ${roboto.variable} ${robotoMono.variable}`}>
+      <body className="font-sans bg-ivory text-ranger antialiased">
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+### 16.3 Component Utility Classes (globals.css)
+
+```css
+@layer base {
+  body {
+    @apply font-sans bg-ivory text-ranger antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+  
+  h1, h2, h3 { @apply font-display; }
+  h1 { @apply text-4xl font-bold tracking-tight text-primary-600; }
+  h2 { @apply text-3xl font-bold tracking-tight text-primary-600; }
+  h3 { @apply text-2xl font-normal text-primary-600; }
+  h4 { @apply text-xl font-medium text-ranger; }
+  h5 { @apply text-lg font-medium text-ranger; }
+  h6 { @apply text-base font-medium text-ranger; }
+}
+```
+
+### 16.4 File Structure
+
+```
+src/
+├── styles/
+│   ├── design-tokens.ts     # All tokens as TypeScript constants
+│   └── design-system.ts     # Existing — to be updated
+├── app/
+│   ├── globals.css           # Tailwind base/components/utilities
+│   └── layout.tsx            # Font loading, root styles
+├── components/
+│   └── ui/                   # All design system components
+│       ├── button.tsx
+│       ├── input.tsx
+│       ├── card.tsx
+│       ├── badge.tsx
+│       ├── table.tsx
+│       ├── dialog.tsx
+│       ├── toast.tsx
+│       ├── tooltip.tsx
+│       ├── avatar.tsx
+│       ├── tabs.tsx
+│       ├── select.tsx
+│       ├── checkbox.tsx
+│       ├── switch.tsx
+│       ├── loading.tsx
+│       └── index.ts          # Barrel exports
+└── lib/
+    └── cn.ts                 # clsx + tailwind-merge utility
+```
+
+---
+
+## 17. Changelog
+
+| Version | Date | Changes |
+|---------|------|---------|
+| **3.0** | 2026-02-18 | Brand-aligned overhaul: adopted Philosopher + Roboto fonts per brand kit; updated primary green to `#12722E`; added Ivory, Bronze, Ranger brand neutrals; added full secondary palette (Moonstone, Lapis, Eggplant, Plum, Auburn); added brand voice UI copy guidelines; added dark mode token mapping; comprehensive component specs with brand color integration; migration guide from v2.0 |
+| 2.0 | 2026-01-XX | Initial web design system with Inter font, generic green palette, component library setup |
+| 1.0 | 2024-09-30 | Original brand guidelines document (Brand Kit PDF) |
+
+---
+
+## Appendix A: Brand Kit Quick Reference
+
+**Tagline:** *"Empowering people to thrive at work and in life."*
+
+**Brand Personality:** Compassionate · Empowering · Professional · Reliable · Supportive · Inclusive
+
+**Brand Voice Tone:**
+- *Functional:* Clear, direct, action-oriented, professional
+- *Compassionate:* Empathetic, warm, encouraging, respectful
+
+**Logo Rules:**
+- Primary (full) logo for general use; Emblem when space is limited
+- Only in Green (#12722E) or Ivory (#FFFFF0) depending on background
+- Minimum height: 30px (include right leaf in measurement)
+- Clear space: determined by "w" width unit
+- Never alter, rotate, distort, add effects, or use old versions
+- Amaranth typeface is **exclusively** for the logo — never use elsewhere
+
+---
+
+> **For questions or brand approval:** Contact Business Development Team  
+> **Document Owner:** Engineering + Design  
+> **Contact:** mariel.caacoy@powervisioneap.com

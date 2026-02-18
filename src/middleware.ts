@@ -13,6 +13,7 @@ const publicRoutes = [
   '/otp',
   '/forgot-password',
   '/reset-password',
+  '/ui-kit',
 ];
 
 // Routes that require authentication

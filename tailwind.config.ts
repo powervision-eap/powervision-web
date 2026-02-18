@@ -11,22 +11,36 @@ const config: Config = {
       colors: {
         // =========================================
         // PowerVision EAP Brand Colors
-        // Based on logo: Forest green (#1B7B3D)
+        // Source: Brand Kit (Sept 30, 2024)
         // =========================================
+
+        // Brand Named Colors (exact from brand kit pages 6-8)
+        ivory: '#FFFFF0',     // "Use Ivory as white when possible"
+        ranger: '#13290B',    // "Use Ranger as black when possible"
+        bronze: '#D3863A',    // Subheads, accent elements
+        forest: '#229944',    // Footnotes, lighter green UI
+        moonstone: '#5C9EAD', // Secondary: icons, stats, data viz
+        lapis: '#033F63',     // Secondary: deep blue accent
+        eggplant: '#420217',  // Secondary: critical/severe
+        plum: '#8D3B72',      // Secondary: category badges
+        auburn: '#AB2133',    // Secondary: danger/destructive
+
+        // Primary Green Scale (centered on brand Green #12722E)
         primary: {
-          50: '#ECFDF3',   // Lightest tint - backgrounds
-          100: '#D1FAE5',  // Light backgrounds, hover states
-          200: '#A7F3D0',  // Secondary backgrounds
-          300: '#6EE7B7',  // Borders, dividers
-          400: '#34D399',  // Icons, accents
-          500: '#10B981',  // Default state
-          600: '#1B7B3D',  // BRAND COLOR - CTAs, links
-          700: '#157A3B',  // Hover state
-          800: '#115E2D',  // Active/pressed state
-          900: '#0D4A23',  // Dark emphasis
-          950: '#082F17',  // Darkest - text on light
+          50: '#ECFDF3',
+          100: '#D1FAE5',
+          200: '#A7F3D0',
+          300: '#6EE7B7',
+          400: '#34D399',
+          500: '#229944',   // Forest (brand kit)
+          600: '#12722E',   // BRAND GREEN (brand kit page 6)
+          700: '#0E5C24',
+          800: '#0A461B',
+          900: '#073013',
+          950: '#041D0B',
         },
-        // Secondary - Warm neutral grays
+
+        // Secondary - Neutral grays
         secondary: {
           50: '#FAFAFA',
           100: '#F5F5F5',
@@ -40,19 +54,21 @@ const config: Config = {
           900: '#171717',
           950: '#0A0A0A',
         },
-        // Accent - Warm gold for highlights
+
+        // Accent - Bronze scale (centered on brand Bronze #D3863A)
         accent: {
-          50: '#FFFBEB',
-          100: '#FEF3C7',
-          200: '#FDE68A',
-          300: '#FCD34D',
-          400: '#FBBF24',
-          500: '#D4A574',  // Warm gold
-          600: '#B8956A',
-          700: '#92400E',
-          800: '#78350F',
-          900: '#451A03',
+          50: '#FFF8F0',
+          100: '#FDEBD0',
+          200: '#F5D5A8',
+          300: '#E8BA78',
+          400: '#DCA050',
+          500: '#D3863A',   // BRONZE (brand kit page 7)
+          600: '#B8702E',
+          700: '#925923',
+          800: '#6E4319',
+          900: '#4A2D11',
         },
+
         // Semantic colors for EAP case management
         success: {
           50: '#ECFDF5',
@@ -72,7 +88,7 @@ const config: Config = {
           50: '#FEF2F2',
           100: '#FEE2E2',
           500: '#DC2626',
-          600: '#B91C1C',
+          600: '#AB2133',   // AUBURN (brand kit page 8)
           700: '#991B1B',
         },
         info: {
@@ -82,51 +98,56 @@ const config: Config = {
           600: '#2563EB',
           700: '#1D4ED8',
         },
+
         // Surface colors
         surface: {
           DEFAULT: '#FFFFFF',
           secondary: '#FAFBFC',
           tertiary: '#F3F4F6',
         },
+
         // Border colors
         border: {
           DEFAULT: '#E5E7EB',
           secondary: '#D1D5DB',
-          focus: '#1B7B3D',
+          focus: '#12722E',   // Brand Green
         },
       },
+
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        // Brand Kit page 9: "Use Philosopher family for headlines"
+        display: ['var(--font-philosopher)', 'Georgia', 'Times New Roman', 'serif'],
+        // Brand Guidelines: "Roboto is the only approved typeface"
+        sans: ['var(--font-roboto)', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        mono: ['var(--font-roboto-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
+
       fontSize: {
-        // Type scale based on 1.25 ratio (Major Third)
-        'xs': ['0.75rem', { lineHeight: '1rem' }],        // 12px
-        'sm': ['0.875rem', { lineHeight: '1.25rem' }],    // 14px
-        'base': ['1rem', { lineHeight: '1.5rem' }],       // 16px
-        'lg': ['1.125rem', { lineHeight: '1.75rem' }],    // 18px
-        'xl': ['1.25rem', { lineHeight: '1.75rem' }],     // 20px
-        '2xl': ['1.5rem', { lineHeight: '2rem' }],        // 24px
-        '3xl': ['1.875rem', { lineHeight: '2.25rem' }],   // 30px
-        '4xl': ['2.25rem', { lineHeight: '2.5rem' }],     // 36px
-        '5xl': ['3rem', { lineHeight: '1' }],             // 48px
+        'xs': ['0.75rem', { lineHeight: '1rem' }],
+        'sm': ['0.875rem', { lineHeight: '1.25rem' }],
+        'base': ['1rem', { lineHeight: '1.5rem' }],
+        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
+        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem' }],
+        '3xl': ['1.875rem', { lineHeight: '2.25rem' }],
+        '4xl': ['2.25rem', { lineHeight: '2.5rem' }],
+        '5xl': ['3rem', { lineHeight: '1' }],
       },
       spacing: {
-        // 4px base unit
-        '4.5': '1.125rem',  // 18px
-        '13': '3.25rem',    // 52px
-        '15': '3.75rem',    // 60px
-        '18': '4.5rem',     // 72px
-        '88': '22rem',      // 352px - sidebar width
+        '4.5': '1.125rem',
+        '13': '3.25rem',
+        '15': '3.75rem',
+        '18': '4.5rem',
+        '88': '22rem',
       },
       borderRadius: {
-        'xs': '0.125rem',   // 2px
-        'sm': '0.25rem',    // 4px
-        'DEFAULT': '0.375rem', // 6px
-        'md': '0.5rem',     // 8px
-        'lg': '0.75rem',    // 12px
-        'xl': '1rem',       // 16px
-        '2xl': '1.5rem',    // 24px
+        'xs': '0.125rem',
+        'sm': '0.25rem',
+        'DEFAULT': '0.375rem',
+        'md': '0.5rem',
+        'lg': '0.75rem',
+        'xl': '1rem',
+        '2xl': '1.5rem',
       },
       boxShadow: {
         'xs': '0 1px 2px 0 rgb(0 0 0 / 0.05)',

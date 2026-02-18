@@ -1,0 +1,46 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-network-policy
+spec:
+  podSelector:
+    matchLabels:
+      component: web
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow from ingress controller (kube-system)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 3000
+    # Allow from same namespace (e.g., health probes)
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 3000
+  egress:
+    # DNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Backend service (same namespace, port 80 → 3000)
+    - to:
+        - podSelector:
+            matchLabels:
+              component: backend
+      ports:
+        - port: 3000
+    # Azure SignalR Service (HTTPS)
+    - ports:
+        - port: 443
+          protocol: TCP

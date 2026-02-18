@@ -87,7 +87,7 @@ export default function DesignSystemPage() {
               </div>
             </div>
             <p className="text-sm text-secondary-500 mt-6 p-4 bg-secondary-50 rounded-xl border-2 border-secondary-100">
-              <strong className="text-secondary-700">Primary-600 (#1B7B3D)</strong> is the brand color extracted from the PowerVision logo.
+              <strong className="text-secondary-700">Primary-600 (#12722E)</strong> is the brand color from the PowerVision EAP Brand Kit.
             </p>
           </CardContent>
         </Card>

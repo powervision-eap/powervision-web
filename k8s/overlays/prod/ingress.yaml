@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-ingress
+  labels:
+    app: powervision
+    component: web
+    environment: prod
+  annotations:
+    # Azure Application Gateway WAF_v2 (provisioned by Bicep)
+    kubernetes.io/ingress.class: azure/application-gateway
+    appgw.ingress.kubernetes.io/ssl-redirect: "true"
+    appgw.ingress.kubernetes.io/connection-draining: "true"
+    appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
+    appgw.ingress.kubernetes.io/request-timeout: "30"
+    appgw.ingress.kubernetes.io/backend-protocol: "http"
+    appgw.ingress.kubernetes.io/health-probe-path: "/api/health"
+    appgw.ingress.kubernetes.io/health-probe-interval: "30"
+    appgw.ingress.kubernetes.io/health-probe-timeout: "30"
+    appgw.ingress.kubernetes.io/health-probe-unhealthy-threshold: "3"
+    appgw.ingress.kubernetes.io/waf-policy-for-path: "/subscriptions/<SUB>/resourceGroups/powervision-prod-rg/providers/Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies/powervision-prod-waf"
+spec:
+  tls:
+    - hosts:
+        - cms.powervision.com
+      secretName: web-prod-tls
+  rules:
+    - host: cms.powervision.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

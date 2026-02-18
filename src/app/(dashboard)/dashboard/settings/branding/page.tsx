@@ -16,7 +16,7 @@ import { useToast } from '@/stores/ui-store';
 
 export default function BrandingSettingsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState('#1B7B3D');
+  const [primaryColor, setPrimaryColor] = useState('#12722E');
   const [secondaryColor, setSecondaryColor] = useState('#64748b');
   const { addToast } = useToast();
 
@@ -33,7 +33,7 @@ export default function BrandingSettingsPage() {
   };
 
   const handleReset = () => {
-    setPrimaryColor('#1B7B3D');
+    setPrimaryColor('#12722E');
     setSecondaryColor('#64748b');
     addToast({
       type: 'info',

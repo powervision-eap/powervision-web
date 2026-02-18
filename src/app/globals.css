@@ -4,13 +4,53 @@
 
 @layer base {
   :root {
-    --background: 250 250 250;
-    --foreground: 23 23 23;
+    /* Brand Kit (Sept 2024) — Primary Colors */
+    --color-green: #12722E;
+    --color-ivory: #FFFFF0;
+    --color-bronze: #D3863A;
+    --color-ranger: #13290B;
+    --color-forest: #229944;
+
+    /* Brand Kit — Secondary Colors */
+    --color-moonstone: #5C9EAD;
+    --color-lapis: #033F63;
+    --color-eggplant: #420217;
+    --color-plum: #8D3B72;
+    --color-auburn: #AB2133;
   }
 
+  /* Brand Kit page 7: "Use Ivory as white when possible" */
+  /* Brand Kit page 7: "Use Ranger as black when possible" */
   body {
-    @apply bg-secondary-50 text-secondary-900 antialiased;
+    @apply font-sans bg-ivory text-ranger antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /*
+   * Brand Kit page 10 — Font Weight and Color Combination:
+   * Light background: Green headline, Bronze subhead, Ranger body, Forest footnote
+   * "Use Philosopher family for headlines" (page 9)
+   */
+  h1, h2, h3 {
+    @apply font-display;
+  }
+  h1 {
+    @apply text-4xl font-bold tracking-tight text-primary-600;
+  }
+  h2 {
+    @apply text-3xl font-bold tracking-tight text-primary-600;
+  }
+  h3 {
+    @apply text-2xl font-normal text-primary-600;
+  }
+  h4 {
+    @apply text-xl font-medium text-ranger;
+  }
+  h5 {
+    @apply text-lg font-medium text-ranger;
+  }
+  h6 {
+    @apply text-base font-medium text-ranger;
   }
 
   /* Smooth focus transitions */
@@ -34,12 +74,20 @@
   }
 
   .btn-danger {
-    @apply btn bg-danger-500 text-white hover:bg-danger-600 active:bg-danger-700;
+    @apply btn bg-auburn text-white hover:bg-danger-700 active:bg-danger-700;
+  }
+
+  .btn-outline {
+    @apply btn bg-white text-secondary-700 border-2 border-secondary-200 hover:bg-secondary-50 hover:border-secondary-300;
+  }
+
+  .btn-ghost {
+    @apply btn text-secondary-700 hover:bg-secondary-100;
   }
 
   /* Input utilities */
   .input {
-    @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500 transition-colors duration-150;
+    @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm font-sans text-ranger placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500 transition-colors duration-150;
   }
 
   .label {

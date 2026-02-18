@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    metadata:
+      labels:
+        environment: dev
+    spec:
+      containers:
+        - name: web
+          env:
+            - name: NEXT_PUBLIC_APP_ENV
+              value: "development"
