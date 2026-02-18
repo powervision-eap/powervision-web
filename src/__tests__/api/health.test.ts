@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await */
 /**
  * @jest-environment node
  */
@@ -27,5 +28,35 @@ describe('GET /api/health', () => {
     const response = GET();
 
     expect(response.headers.get('Content-Type')).toBe('application/json');
+  });
+
+  it('uses npm_package_version when set', async () => {
+    const orig = process.env.npm_package_version;
+    process.env.npm_package_version = '2.0.0';
+
+    const response = GET();
+    const data = await response.json();
+
+    expect(data.version).toBe('2.0.0');
+
+    if (orig) {
+      process.env.npm_package_version = orig;
+    } else {
+      delete process.env.npm_package_version;
+    }
+  });
+
+  it('falls back to 0.1.0 when npm_package_version is not set', async () => {
+    const orig = process.env.npm_package_version;
+    delete process.env.npm_package_version;
+
+    const response = GET();
+    const data = await response.json();
+
+    expect(data.version).toBe('0.1.0');
+
+    if (orig) {
+      process.env.npm_package_version = orig;
+    }
   });
 });

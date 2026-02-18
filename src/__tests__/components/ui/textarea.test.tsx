@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { Textarea } from '@/components/ui/textarea';
+import { Textarea, textareaVariants } from '@/components/ui/textarea';
 
 describe('Textarea', () => {
   it('renders a textarea element', () => {
@@ -62,6 +62,18 @@ describe('Textarea', () => {
       render(<Textarea charCount value="Hello" maxLength={100} />);
       expect(screen.getByText(/100/)).toBeInTheDocument();
     });
+
+    it('applies danger color when at maxLength', () => {
+      const { container } = render(<Textarea charCount value="12345" maxLength={5} />);
+      const countEl = container.querySelector('.text-danger-500');
+      expect(countEl).toBeInTheDocument();
+    });
+
+    it('applies secondary color when under maxLength', () => {
+      const { container } = render(<Textarea charCount value="Hi" maxLength={10} />);
+      const countEl = container.querySelector('.text-secondary-400');
+      expect(countEl).toBeInTheDocument();
+    });
   });
 
   describe('label', () => {
@@ -81,5 +93,11 @@ describe('Textarea', () => {
     const { container } = render(<Textarea className="custom-class" />);
     const textarea = container.querySelector('textarea');
     expect(textarea).toHaveClass('custom-class');
+  });
+});
+
+describe('Exports', () => {
+  it('exports textareaVariants function', () => {
+    expect(typeof textareaVariants).toBe('function');
   });
 });

@@ -122,6 +122,25 @@ describe('useLocalStorage', () => {
     expect(mockLocalStorage.setItem).toHaveBeenCalledWith('darkMode', JSON.stringify(true));
   });
 
+  it('should handle localStorage.setItem error gracefully', () => {
+    const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+    mockLocalStorage.setItem.mockImplementationOnce(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    const { result } = renderHook(() => useLocalStorage('testKey', 'initial'));
+
+    act(() => {
+      result.current[1]('new-value');
+    });
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'Error setting localStorage key "testKey":',
+      expect.any(Error),
+    );
+    consoleSpy.mockRestore();
+  });
+
   it('should handle SSR safely when window is undefined', () => {
     const originalWindow = global.window;
     // @ts-expect-error Testing SSR environment

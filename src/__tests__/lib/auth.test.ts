@@ -321,5 +321,23 @@ describe('auth utilities', () => {
     it('returns /dashboard for unknown role', () => {
       expect(getRoleDefaultPath('unknown' as string)).toBe('/dashboard');
     });
+
+    it('returns /dashboard when no role argument and no user in session', () => {
+      expect(getRoleDefaultPath()).toBe('/dashboard');
+    });
+
+    it('returns role-based path from current user when no argument', () => {
+      const session = createSession({ user: { role: 'provider' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(getRoleDefaultPath()).toBe('/dashboard/providers/schedule');
+    });
+
+    it('returns /dashboard for coordinator role', () => {
+      expect(getRoleDefaultPath('coordinator')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for scheduler role', () => {
+      expect(getRoleDefaultPath('scheduler')).toBe('/dashboard');
+    });
   });
 });

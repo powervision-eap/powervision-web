@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/require-await */
 import { renderHook, act } from '@testing-library/react';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -164,6 +165,53 @@ describe('useAuth', () => {
 
       expect(setSession).toHaveBeenCalled();
     });
+
+    it('should return error when OTP verification response is not ok', async () => {
+      mockFetch.mockResolvedValue({
+        ok: false,
+        json: async () => ({ message: 'Invalid code' }),
+      });
+
+      const { result } = renderHook(() => useAuth());
+
+      let response: unknown;
+      await act(async () => {
+        response = await result.current.verifyOtp('000000');
+      });
+
+      expect(response).toEqual(expect.objectContaining({ success: false, error: 'Invalid code' }));
+    });
+
+    it('should return fallback error when OTP response has no message', async () => {
+      mockFetch.mockResolvedValue({
+        ok: false,
+        json: async () => ({}),
+      });
+
+      const { result } = renderHook(() => useAuth());
+
+      let response: unknown;
+      await act(async () => {
+        response = await result.current.verifyOtp('000000');
+      });
+
+      expect(response).toEqual(expect.objectContaining({ success: false, error: 'Invalid code' }));
+    });
+
+    it('should return error on network failure', async () => {
+      mockFetch.mockRejectedValue(new Error('Network error'));
+
+      const { result } = renderHook(() => useAuth());
+
+      let response: unknown;
+      await act(async () => {
+        response = await result.current.verifyOtp('123456');
+      });
+
+      expect(response).toEqual(
+        expect.objectContaining({ success: false, error: 'An unexpected error occurred' }),
+      );
+    });
   });
 
   describe('logout', () => {
@@ -249,6 +297,21 @@ describe('useAuth', () => {
 
       expect(response).toEqual(expect.objectContaining({ success: false }));
     });
+
+    it('should return error on network failure', async () => {
+      mockFetch.mockRejectedValue(new Error('Network error'));
+
+      const { result } = renderHook(() => useAuth());
+
+      let response: unknown;
+      await act(async () => {
+        response = await result.current.forgotPassword('user@example.com');
+      });
+
+      expect(response).toEqual(
+        expect.objectContaining({ success: false, error: 'An unexpected error occurred' }),
+      );
+    });
   });
 
   describe('resetPassword', () => {
@@ -301,6 +364,21 @@ describe('useAuth', () => {
       });
 
       expect(response).toEqual(expect.objectContaining({ success: false }));
+    });
+
+    it('should return error on network failure', async () => {
+      mockFetch.mockRejectedValue(new Error('Network error'));
+
+      const { result } = renderHook(() => useAuth());
+
+      let response: unknown;
+      await act(async () => {
+        response = await result.current.resetPassword('token', 'pass');
+      });
+
+      expect(response).toEqual(
+        expect.objectContaining({ success: false, error: 'An unexpected error occurred' }),
+      );
     });
   });
 });

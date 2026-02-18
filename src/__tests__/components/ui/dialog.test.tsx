@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react';
 
 import {
   Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogClose,
   DialogTrigger,
   DialogContent,
   DialogHeader,
@@ -116,5 +119,33 @@ describe('Exported components', () => {
 
   it('exports DialogContent', () => {
     expect(DialogContent).toBeDefined();
+  });
+
+  it('exports DialogPortal', () => {
+    expect(DialogPortal).toBeDefined();
+  });
+
+  it('exports DialogOverlay', () => {
+    expect(DialogOverlay).toBeDefined();
+  });
+
+  it('exports DialogClose', () => {
+    expect(DialogClose).toBeDefined();
+  });
+
+  it('exports DialogTitle', () => {
+    expect(DialogTitle).toBeDefined();
+  });
+
+  it('exports DialogDescription', () => {
+    expect(DialogDescription).toBeDefined();
+  });
+
+  it('exports DialogHeader', () => {
+    expect(DialogHeader).toBeDefined();
+  });
+
+  it('exports DialogFooter', () => {
+    expect(DialogFooter).toBeDefined();
   });
 });

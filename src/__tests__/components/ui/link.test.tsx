@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { render, screen } from '@testing-library/react';
-import { TextLink, CardLink } from '@/components/ui/link';
+import { TextLink, CardLink, textLinkVariants, cardLinkVariants } from '@/components/ui/link';
 
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -159,5 +160,15 @@ describe('CardLink', () => {
         expect(screen.getByRole('link')).toBeInTheDocument();
       });
     });
+  });
+});
+
+describe('Exported variant functions', () => {
+  it('exports textLinkVariants function', () => {
+    expect(typeof textLinkVariants).toBe('function');
+  });
+
+  it('exports cardLinkVariants function', () => {
+    expect(typeof cardLinkVariants).toBe('function');
   });
 });

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
@@ -12,7 +13,13 @@ jest.mock('next/link', () => ({
   default: ({ children, ...props }: any) => <a {...props}>{children}</a>,
 }));
 
-import { NavLink, NavGroup, Breadcrumbs, MobileNav } from '@/components/ui/nav-link';
+import {
+  NavLink,
+  NavGroup,
+  Breadcrumbs,
+  MobileNav,
+  navLinkVariants,
+} from '@/components/ui/nav-link';
 
 describe('NavLink', () => {
   beforeEach(() => {
@@ -100,6 +107,58 @@ describe('NavLink', () => {
       </NavLink>,
     );
     expect(screen.getByRole('link', { name: /profile/i })).toBeInTheDocument();
+  });
+
+  it('handles UrlObject href', () => {
+    render(<NavLink href={{ pathname: '/settings', query: { tab: 'profile' } }}>Settings</NavLink>);
+    expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
+  });
+
+  it('handles UrlObject href without pathname', () => {
+    render(<NavLink href={{ query: { tab: 'profile' } }}>Settings</NavLink>);
+    expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
+  });
+
+  it('renders icon with active styles when link is active', () => {
+    mockPathname = '/dashboard';
+    const icon = <span data-testid="icon">🏠</span>;
+    const { container } = render(
+      <NavLink href="/dashboard" icon={icon}>
+        Dashboard
+      </NavLink>,
+    );
+    // Icon wrapper has text-primary-600 when active
+    const iconWrapper = container.querySelector('.text-primary-600');
+    expect(iconWrapper).toBeInTheDocument();
+  });
+
+  it('renders icon with inactive styles when link is not active', () => {
+    mockPathname = '/accounts';
+    const icon = <span data-testid="icon">🏠</span>;
+    const { container } = render(
+      <NavLink href="/dashboard" icon={icon}>
+        Dashboard
+      </NavLink>,
+    );
+    // Icon wrapper has text-secondary-400 when inactive
+    const iconWrapper = container.querySelector('.text-secondary-400');
+    expect(iconWrapper).toBeInTheDocument();
+  });
+
+  it('merges custom className', () => {
+    render(
+      <NavLink href="/test" className="custom-nav">
+        Test
+      </NavLink>,
+    );
+    const link = screen.getByRole('link', { name: /test/i });
+    expect(link).toHaveClass('custom-nav');
+  });
+});
+
+describe('Exports', () => {
+  it('exports navLinkVariants function', () => {
+    expect(typeof navLinkVariants).toBe('function');
   });
 });
 

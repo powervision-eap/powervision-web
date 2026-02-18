@@ -1,5 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { render, screen } from '@testing-library/react';
-import { PageHeader, PageSection, EmptyState, StatCard } from '@/components/ui/page-header';
+import {
+  PageHeader,
+  PageSection,
+  EmptyState,
+  StatCard,
+  pageHeaderVariants,
+} from '@/components/ui/page-header';
 
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -60,6 +67,40 @@ describe('PageSection', () => {
     const { container } = render(<PageSection className="my-section">Content</PageSection>);
     expect(container.firstChild).toHaveClass('my-section');
   });
+
+  it('renders title when provided', () => {
+    render(<PageSection title="Section Title">Content</PageSection>);
+    expect(screen.getByText('Section Title')).toBeInTheDocument();
+  });
+
+  it('renders description when provided', () => {
+    render(
+      <PageSection title="Title" description="Section description">
+        Content
+      </PageSection>,
+    );
+    expect(screen.getByText('Section description')).toBeInTheDocument();
+  });
+
+  it('renders actions when provided', () => {
+    render(
+      <PageSection title="Title" actions={<button>Action</button>}>
+        Content
+      </PageSection>,
+    );
+    expect(screen.getByText('Action')).toBeInTheDocument();
+  });
+
+  it('does not render header row when no title or actions', () => {
+    const { container } = render(<PageSection>Content only</PageSection>);
+    const headerRow = container.querySelector('.flex.items-center.justify-between');
+    expect(headerRow).toBeNull();
+  });
+
+  it('renders header row with actions only (no title)', () => {
+    render(<PageSection actions={<button>Do</button>}>Content</PageSection>);
+    expect(screen.getByText('Do')).toBeInTheDocument();
+  });
 });
 
 describe('EmptyState', () => {
@@ -98,5 +139,11 @@ describe('StatCard', () => {
   it('renders icon', () => {
     render(<StatCard label="Users" value="50" icon={<span data-testid="stat-icon">U</span>} />);
     expect(screen.getByTestId('stat-icon')).toBeInTheDocument();
+  });
+});
+
+describe('Exports', () => {
+  it('exports pageHeaderVariants function', () => {
+    expect(typeof pageHeaderVariants).toBe('function');
   });
 });

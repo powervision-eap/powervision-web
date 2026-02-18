@@ -102,6 +102,17 @@ describe('useMediaQuery', () => {
 
     expect(window.matchMedia).toHaveBeenCalledWith('(max-width: 639px)');
   });
+
+  it('should handle SSR (no window) gracefully', () => {
+    const origWindow = globalThis.window;
+    // @ts-expect-error Testing SSR
+    delete globalThis.window;
+
+    const { result } = renderHook(() => useMediaQuery('(min-width: 1024px)'));
+    expect(result.current).toBe(false);
+
+    globalThis.window = origWindow;
+  });
 });
 
 describe('useIsMobile', () => {

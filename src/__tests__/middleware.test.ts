@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { middleware } from '@/middleware';
+import { middleware, config } from '@/middleware';
 import { NextRequest } from 'next/server';
 
 describe('Middleware', () => {
@@ -148,6 +148,22 @@ describe('Middleware', () => {
       const request = createRequest('/dashboard');
       const response = middleware(request);
       expect(response).toBeDefined();
+    });
+  });
+
+  describe('Config export', () => {
+    it('exports a config with matcher array', () => {
+      expect(config).toBeDefined();
+      expect(config.matcher).toBeDefined();
+      expect(Array.isArray(config.matcher)).toBe(true);
+      expect(config.matcher.length).toBeGreaterThan(0);
+    });
+
+    it('matcher excludes static files and api routes', () => {
+      const matcherStr = config.matcher[0];
+      expect(matcherStr).toContain('_next/static');
+      expect(matcherStr).toContain('favicon.ico');
+      expect(matcherStr).toContain('api');
     });
   });
 });

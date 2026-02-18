@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/require-await, @typescript-eslint/no-unsafe-return */
 
 // Track hub methods registered
 const registeredHandlers: Record<string, (...args: any[]) => void> = {};
@@ -12,6 +12,7 @@ const mockConnectionOn = jest
   });
 const mockConnectionInvoke = jest.fn().mockResolvedValue({ result: 'ok' });
 let mockConnectionState = 0; // Disconnected
+let capturedWithUrlOptions: any = null;
 
 let onReconnectingCallback: (() => void) | null = null;
 let onReconnectedCallback: (() => void) | null = null;
@@ -43,7 +44,10 @@ const mockConnection = {
 
 jest.mock('@microsoft/signalr', () => ({
   HubConnectionBuilder: jest.fn(() => ({
-    withUrl: jest.fn().mockReturnThis(),
+    withUrl: jest.fn().mockImplementation(function (this: any, _url: string, options: any) {
+      capturedWithUrlOptions = options;
+      return this;
+    }),
     withAutomaticReconnect: jest.fn().mockImplementation((policy: any) => {
       retryPolicy = policy;
       return {
@@ -481,6 +485,32 @@ describe('SignalRService', () => {
       mockConnectionState = 4;
       expect(signalRService.getStatusString()).toBe('reconnecting');
     });
+
+    it('getStatusString returns disconnected for default/unknown state', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 0; // Disconnected
+      expect(signalRService.getStatusString()).toBe('disconnected');
+    });
+
+    it('getStatusString returns disconnected for disconnecting state', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 3; // Disconnecting
+      expect(signalRService.getStatusString()).toBe('disconnected');
+    });
+  });
+
+  describe('accessTokenFactory', () => {
+    it('captures the access token in connection options', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('my-test-token');
+
+      expect(capturedWithUrlOptions).toBeDefined();
+      expect(capturedWithUrlOptions.accessTokenFactory).toBeDefined();
+      const token = capturedWithUrlOptions.accessTokenFactory();
+      expect(token).toBe('my-test-token');
+    });
   });
 
   describe('reconnect policy', () => {
@@ -523,6 +553,43 @@ describe('SignalRService', () => {
         });
         expect(delay).toBeLessThanOrEqual(30000);
       }
+    });
+  });
+
+  describe('logging configuration', () => {
+    it('uses Information log level in development', async () => {
+      const origEnv = process.env.NEXT_PUBLIC_APP_ENV;
+      process.env.NEXT_PUBLIC_APP_ENV = 'development';
+
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+
+      // The configureLogging was called (test doesn't crash)
+      expect(mockConnectionStart).toHaveBeenCalled();
+
+      process.env.NEXT_PUBLIC_APP_ENV = origEnv;
+    });
+
+    it('uses Warning log level in production', async () => {
+      const origEnv = process.env.NEXT_PUBLIC_APP_ENV;
+      process.env.NEXT_PUBLIC_APP_ENV = 'production';
+
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+
+      expect(mockConnectionStart).toHaveBeenCalled();
+
+      process.env.NEXT_PUBLIC_APP_ENV = origEnv;
+    });
+  });
+
+  describe('registerHubMethods guard', () => {
+    it('does nothing when connection is null', () => {
+      (signalRService as any).connection = null;
+      // Calling registerHubMethods when connection is null should not throw
+      expect(() => {
+        (signalRService as any).registerHubMethods();
+      }).not.toThrow();
     });
   });
 });

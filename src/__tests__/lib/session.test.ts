@@ -85,6 +85,17 @@ describe('session management', () => {
       expect(lastActivity).toBeDefined();
       expect(Number(lastActivity)).toBeGreaterThan(0);
     });
+
+    it('clears existing timer when called a second time', () => {
+      const clearIntervalSpy = jest.spyOn(global, 'clearInterval');
+
+      initSessionManagement();
+      // Call again to trigger the `if (activityTimer)` branch
+      initSessionManagement();
+
+      expect(clearIntervalSpy).toHaveBeenCalled();
+      clearIntervalSpy.mockRestore();
+    });
   });
 
   // ─── cleanupSessionManagement ─────────────────────────

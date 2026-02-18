@@ -3,9 +3,9 @@ import type { NextRequest } from 'next/server';
 
 // ===========================================
 // DEVELOPMENT MODE - Auth checks disabled
-// Set to false to enable auth protection
+// Set NEXT_PUBLIC_DEV_MODE=false to enable auth protection
 // ===========================================
-const DEV_MODE = true;
+const DEV_MODE = process.env.NEXT_PUBLIC_DEV_MODE !== 'false';
 
 // Routes that don't require authentication
 const publicRoutes = ['/login', '/otp', '/forgot-password', '/reset-password', '/ui-kit'];

@@ -222,5 +222,26 @@ describe('usePagination', () => {
       expect(result.current.totalPages).toBe(1);
       expect(result.current.endIndex).toBe(3);
     });
+
+    it('setPage with 0 totalItems uses fallback of 1', () => {
+      const { result } = renderHook(() => usePagination({ totalItems: 0 }));
+
+      act(() => {
+        result.current.setPage(5);
+      });
+
+      // With 0 items, totalPages is 0, fallback is 1
+      expect(result.current.page).toBe(1);
+    });
+
+    it('lastPage with 0 totalItems uses fallback of 1', () => {
+      const { result } = renderHook(() => usePagination({ totalItems: 0 }));
+
+      act(() => {
+        result.current.lastPage();
+      });
+
+      expect(result.current.page).toBe(1);
+    });
   });
 });

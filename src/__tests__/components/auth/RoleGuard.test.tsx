@@ -157,4 +157,79 @@ describe('PermissionGuard', () => {
 
     expect(screen.getByText('No Access')).toBeInTheDocument();
   });
+
+  it('shows fallback for unknown role not in permission matrix', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'unknown_role' },
+    });
+
+    render(
+      <PermissionGuard resource="cases" action="read" fallback={<div>No Access</div>}>
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+
+    expect(screen.getByText('No Access')).toBeInTheDocument();
+  });
+
+  it('shows fallback when resource is not in role permissions', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'hr_poc' },
+    });
+
+    render(
+      <PermissionGuard resource="scheduling" action="read" fallback={<div>No Access</div>}>
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+
+    expect(screen.getByText('No Access')).toBeInTheDocument();
+  });
+
+  it('shows fallback when action is not allowed for resource', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'hr_poc' },
+    });
+
+    render(
+      <PermissionGuard resource="employees" action="write" fallback={<div>No Access</div>}>
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+
+    expect(screen.getByText('No Access')).toBeInTheDocument();
+  });
+
+  it('shows children when user has matching permission', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'manager' },
+    });
+
+    render(
+      <PermissionGuard resource="cases" action="write">
+        <div>Manager Content</div>
+      </PermissionGuard>,
+    );
+
+    expect(screen.getByText('Manager Content')).toBeInTheDocument();
+  });
+
+  it('renders null fallback by default when not authenticated', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: false,
+      user: null,
+    });
+
+    const { container } = render(
+      <PermissionGuard resource="cases" action="read">
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+
+    expect(container.innerHTML).toBe('');
+  });
 });

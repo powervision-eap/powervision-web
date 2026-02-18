@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await */
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { LiveNotifications } from '@/components/modules/LiveNotifications';
@@ -163,6 +164,73 @@ describe('LiveNotifications', () => {
     fireEvent.click(xButtons[0]!);
 
     expect(mockMarkAsRead).toHaveBeenCalledWith('n1');
+  });
+
+  it('handles error when markNotificationAsRead fails', async () => {
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    mockMarkAsRead.mockRejectedValueOnce(new Error('Network error'));
+
+    let callback: NotificationCallback | null = null;
+    mockOnNotification = (cb) => {
+      callback = cb;
+      return () => {};
+    };
+
+    render(<LiveNotifications />);
+    act(() => {
+      callback!(fakeNotification);
+    });
+
+    fireEvent.click(screen.getByRole('button'));
+    const xButtons = screen.getAllByTestId('x-icon');
+
+    await act(async () => {
+      fireEvent.click(xButtons[0]!);
+    });
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'Failed to mark notification as read:',
+      expect.any(Error),
+    );
+    consoleSpy.mockRestore();
+  });
+
+  it('sets up auto-dismiss timer for non-critical notifications', async () => {
+    // Capture the setTimeout callback directly
+    const origSetTimeout = global.setTimeout;
+    let capturedCallback: (() => void) | null = null;
+    const setTimeoutSpy = jest
+      .spyOn(global, 'setTimeout')
+      .mockImplementation((cb: TimerHandler, ms?: number) => {
+        if (ms === 5000 && typeof cb === 'function') {
+          capturedCallback = cb;
+        }
+        return origSetTimeout(cb, ms) as unknown as ReturnType<typeof setTimeout>;
+      });
+
+    let callback: NotificationCallback | null = null;
+    mockOnNotification = (cb) => {
+      callback = cb;
+      return () => {};
+    };
+
+    render(<LiveNotifications />);
+
+    act(() => {
+      callback!({ ...fakeNotification, type: 'assignment', id: 'auto-dismiss' });
+    });
+
+    // Verify setTimeout was called with 5000ms
+    expect(capturedCallback).not.toBeNull();
+
+    // Invoke the captured callback manually to cover lines 44-45
+    await act(async () => {
+      capturedCallback!();
+    });
+
+    expect(mockMarkAsRead).toHaveBeenCalledWith('auto-dismiss');
+
+    setTimeoutSpy.mockRestore();
   });
 
   it('shows 9+ when more than 9 unread', () => {

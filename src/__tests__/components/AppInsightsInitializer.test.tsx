@@ -63,4 +63,15 @@ describe('AppInsightsInitializer', () => {
     render(<AppInsightsInitializer />);
     expect(mockClearAuthenticatedUserContext).toHaveBeenCalled();
   });
+
+  it('uses "none" when user has no accountId', () => {
+    mockStoreUser = { id: 'user-2', email: 'test@test.com', role: 'admin', accountId: '' } as any;
+    render(<AppInsightsInitializer />);
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      'user_authenticated',
+      expect.objectContaining({
+        accountId: 'none',
+      }),
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import {
   APP_NAME,
+  APP_DESCRIPTION,
   APP_VERSION,
   SESSION_TIMEOUT_MINUTES,
   SESSION_TIMEOUT_MS,
@@ -8,16 +9,23 @@ import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
   MAX_FILE_SIZE,
+  ALLOWED_UPLOAD_TYPES,
+  ALLOWED_IMAGE_TYPES,
   PAGE_SIZE_OPTIONS,
   CASE_TYPES,
   CASE_PRIORITIES,
   CASE_STATUSES,
   RISK_LEVELS,
   USER_ROLES,
+  SESSION_TYPES,
+  SESSION_DURATIONS,
+  CONTRACT_TYPES,
+  INDUSTRIES,
   API_ENDPOINTS,
   ERROR_MESSAGES,
   DATE_FORMAT,
   TIME_FORMAT,
+  DATE_TIME_FORMAT,
   API_DATE_FORMAT,
 } from '@/lib/constants';
 
@@ -29,6 +37,11 @@ describe('constants', () => {
 
     it('has correct APP_VERSION', () => {
       expect(APP_VERSION).toBe('2.0.0');
+    });
+
+    it('has correct APP_DESCRIPTION', () => {
+      expect(APP_DESCRIPTION).toBeDefined();
+      expect(typeof APP_DESCRIPTION).toBe('string');
     });
   });
 
@@ -72,6 +85,17 @@ describe('constants', () => {
     it('has MAX_FILE_SIZE = 10485760 (10MB)', () => {
       expect(MAX_FILE_SIZE).toBe(10485760);
     });
+
+    it('has ALLOWED_UPLOAD_TYPES array', () => {
+      expect(ALLOWED_UPLOAD_TYPES).toBeDefined();
+      expect(ALLOWED_UPLOAD_TYPES.length).toBeGreaterThan(0);
+    });
+
+    it('has ALLOWED_IMAGE_TYPES array', () => {
+      expect(ALLOWED_IMAGE_TYPES).toBeDefined();
+      expect(ALLOWED_IMAGE_TYPES).toContain('image/jpeg');
+      expect(ALLOWED_IMAGE_TYPES).toContain('image/png');
+    });
   });
 
   describe('domain enums', () => {
@@ -93,6 +117,26 @@ describe('constants', () => {
 
     it('USER_ROLES has 6 items', () => {
       expect(USER_ROLES).toHaveLength(6);
+    });
+
+    it('SESSION_TYPES is defined', () => {
+      expect(SESSION_TYPES).toBeDefined();
+      expect(SESSION_TYPES.length).toBeGreaterThan(0);
+    });
+
+    it('SESSION_DURATIONS is defined', () => {
+      expect(SESSION_DURATIONS).toBeDefined();
+      expect(SESSION_DURATIONS.length).toBeGreaterThan(0);
+    });
+
+    it('CONTRACT_TYPES is defined', () => {
+      expect(CONTRACT_TYPES).toBeDefined();
+      expect(CONTRACT_TYPES.length).toBeGreaterThan(0);
+    });
+
+    it('INDUSTRIES is defined', () => {
+      expect(INDUSTRIES).toBeDefined();
+      expect(INDUSTRIES.length).toBeGreaterThan(0);
     });
   });
 
@@ -145,6 +189,11 @@ describe('constants', () => {
     it('API_DATE_FORMAT is defined', () => {
       expect(API_DATE_FORMAT).toBeDefined();
       expect(typeof API_DATE_FORMAT).toBe('string');
+    });
+
+    it('DATE_TIME_FORMAT is defined', () => {
+      expect(DATE_TIME_FORMAT).toBeDefined();
+      expect(typeof DATE_TIME_FORMAT).toBe('string');
     });
   });
 });

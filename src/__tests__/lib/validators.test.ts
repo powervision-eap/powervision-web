@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   loginSchema,
   otpSchema,
@@ -305,6 +306,21 @@ describe('validators', () => {
 
     it('fails without file', () => {
       expect(bulkUploadSchema.safeParse({ accountId: 'ACC001' }).success).toBe(false);
+    });
+
+    it('passes with valid File and accountId', () => {
+      const file = new File(['content'], 'data.csv', { type: 'text/csv' });
+      expect(bulkUploadSchema.safeParse({ file, accountId: 'ACC001' }).success).toBe(true);
+    });
+
+    it('fails with empty File (size=0)', () => {
+      const file = new File([], 'empty.csv', { type: 'text/csv' });
+      expect(bulkUploadSchema.safeParse({ file, accountId: 'ACC001' }).success).toBe(false);
+    });
+
+    it('fails with empty accountId', () => {
+      const file = new File(['content'], 'data.csv', { type: 'text/csv' });
+      expect(bulkUploadSchema.safeParse({ file, accountId: '' }).success).toBe(false);
     });
   });
 

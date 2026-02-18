@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-floating-promises */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-floating-promises, @typescript-eslint/no-unsafe-return */
+import { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axios';
 import { api, authApi } from '@/lib/api';
 
 describe('api interceptors internals', () => {
@@ -41,6 +42,107 @@ describe('api interceptors internals', () => {
       const handlers = (api.interceptors.response as any).handlers;
       const handler = handlers.find((h: any) => h !== null);
       expect(handler.rejected).toBeDefined();
+    });
+
+    it('rejects non-401 errors immediately', async () => {
+      const handlers = (api.interceptors.response as any).handlers;
+      const handler = handlers.find((h: any) => h !== null);
+
+      const error = new AxiosError('Server Error');
+      error.response = {
+        data: {},
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+      error.config = { headers: new AxiosHeaders(), url: '/test' } as InternalAxiosRequestConfig;
+
+      await expect(handler.rejected(error)).rejects.toThrow('Server Error');
+    });
+
+    it('rejects non-401 errors without retrying', async () => {
+      const handlers = (api.interceptors.response as any).handlers;
+      const handler = handlers.find((h: any) => h !== null);
+      const postSpy = jest.spyOn(api, 'post');
+
+      const error = new AxiosError('Forbidden');
+      error.response = {
+        data: {},
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+      error.config = { headers: new AxiosHeaders(), url: '/test' } as InternalAxiosRequestConfig;
+
+      await expect(handler.rejected(error)).rejects.toThrow('Forbidden');
+      expect(postSpy).not.toHaveBeenCalledWith('/api/auth/refresh');
+      postSpy.mockRestore();
+    });
+
+    it('does not retry when _retry flag is already set', async () => {
+      const handlers = (api.interceptors.response as any).handlers;
+      const handler = handlers.find((h: any) => h !== null);
+
+      const config = {
+        headers: new AxiosHeaders(),
+        url: '/api/v1/test',
+        _retry: true,
+      } as InternalAxiosRequestConfig & { _retry?: boolean };
+
+      const error = new AxiosError('Unauthorized');
+      error.response = {
+        data: {},
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      };
+      error.config = config;
+
+      const postSpy = jest.spyOn(api, 'post');
+      await expect(handler.rejected(error)).rejects.toThrow('Unauthorized');
+      expect(postSpy).not.toHaveBeenCalledWith('/api/auth/refresh');
+      postSpy.mockRestore();
+    });
+
+    it('sets _retry flag on 401 before attempting refresh', () => {
+      const handlers = (api.interceptors.response as any).handlers;
+      const handler = handlers.find((h: any) => h !== null);
+
+      const config = {
+        headers: new AxiosHeaders(),
+        url: '/api/v1/test',
+      } as InternalAxiosRequestConfig & { _retry?: boolean };
+
+      const error = new AxiosError('Unauthorized');
+      error.response = {
+        data: {},
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      };
+      error.config = config;
+
+      // Must mock BEFORE calling the handler to prevent real network calls
+      const postSpy = jest.spyOn(api, 'post');
+      const refreshError = new Error('Refresh failed');
+      postSpy.mockRejectedValue(refreshError);
+
+      // Call the handler and catch the rejection
+      const resultPromise = handler.rejected(error);
+
+      // Verify _retry was set synchronously
+      expect(config._retry).toBe(true);
+
+      // Handle the rejection to prevent unhandled promise warning
+      resultPromise.catch(() => {
+        // Expected rejection
+      });
+
+      postSpy.mockRestore();
     });
   });
 

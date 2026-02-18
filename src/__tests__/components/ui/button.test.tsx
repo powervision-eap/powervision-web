@@ -106,6 +106,16 @@ describe('Button', () => {
       );
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
+
+    it('applies fullWidth with asChild', () => {
+      render(
+        <Button asChild fullWidth>
+          <a href="/test">Full Width Link</a>
+        </Button>,
+      );
+      const link = screen.getByRole('link');
+      expect(link).toHaveClass('w-full');
+    });
   });
 
   // isLoading

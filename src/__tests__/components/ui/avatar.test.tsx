@@ -81,6 +81,61 @@ describe('Avatar', () => {
     render(<Avatar name="John" size="xl" />);
     expect(screen.getByText('J')).toBeInTheDocument();
   });
+
+  it('renders ? when no name is provided', () => {
+    render(<Avatar />);
+    expect(screen.getByText('?')).toBeInTheDocument();
+  });
+
+  it('uses fallback alt when only name is provided (no alt, no src)', () => {
+    render(<Avatar name="John Doe" />);
+    expect(screen.getByText('JD')).toBeInTheDocument();
+  });
+
+  it('uses default color class when name is empty', () => {
+    const { container } = render(<Avatar name="" />);
+    const fallback = container.querySelector('.bg-secondary-100');
+    expect(fallback).toBeInTheDocument();
+  });
+
+  it('applies custom className', () => {
+    const { container } = render(<Avatar name="John" className="custom-class" />);
+    const el = container.querySelector('.custom-class');
+    expect(el).toBeInTheDocument();
+  });
+
+  it('renders img with fallback alt text when src given without alt', () => {
+    render(<Avatar src="/photo.jpg" name="John" />);
+    const img = screen.getByRole('img');
+    expect(img).toHaveAttribute('alt', 'John');
+  });
+
+  it('renders img with "Avatar" fallback alt when no alt or name', () => {
+    render(<Avatar src="/photo.jpg" />);
+    const img = screen.getByRole('img');
+    expect(img).toHaveAttribute('alt', 'Avatar');
+  });
+
+  it('renders with status when src is provided', () => {
+    const { container } = render(<Avatar src="/photo.jpg" name="John" status="online" />);
+    const wrapper = container.querySelector('.relative.inline-flex');
+    expect(wrapper).toBeInTheDocument();
+  });
+
+  it('renders with sm size', () => {
+    render(<Avatar name="John" size="sm" />);
+    expect(screen.getByText('J')).toBeInTheDocument();
+  });
+
+  it('renders with lg size', () => {
+    render(<Avatar name="John" size="lg" />);
+    expect(screen.getByText('J')).toBeInTheDocument();
+  });
+
+  it('renders with 2xl size', () => {
+    render(<Avatar name="John" size="2xl" />);
+    expect(screen.getByText('J')).toBeInTheDocument();
+  });
 });
 
 describe('AvatarGroup', () => {

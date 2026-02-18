@@ -3,9 +3,13 @@ import { render, screen } from '@testing-library/react';
 
 import {
   Select,
+  SelectGroup,
+  SelectValue,
   SelectTrigger,
   SelectContent,
+  SelectLabel,
   SelectItem,
+  SelectSeparator,
   SelectField,
 } from '@/components/ui/select';
 
@@ -92,5 +96,21 @@ describe('Exported components', () => {
 
   it('exports SelectField component', () => {
     expect(SelectField).toBeDefined();
+  });
+
+  it('exports SelectGroup component', () => {
+    expect(SelectGroup).toBeDefined();
+  });
+
+  it('exports SelectValue component', () => {
+    expect(SelectValue).toBeDefined();
+  });
+
+  it('exports SelectLabel component', () => {
+    expect(SelectLabel).toBeDefined();
+  });
+
+  it('exports SelectSeparator component', () => {
+    expect(SelectSeparator).toBeDefined();
   });
 });

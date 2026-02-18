@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
 import { useAuthStore } from '@/stores/auth-store';
 import type { User } from '@/lib/api';
 
@@ -79,6 +80,20 @@ describe('auth-store', () => {
       await useAuthStore.getState().login('user@example.com', 'password123');
 
       const state = useAuthStore.getState();
+      expect(state.isLoading).toBe(false);
+    });
+
+    it('should set user directly when MFA disabled (data.user returned)', async () => {
+      authApi.login.mockResolvedValue({
+        data: { data: { user: mockUser } },
+      });
+
+      const result = await useAuthStore.getState().login('user@example.com', 'password123');
+
+      const state = useAuthStore.getState();
+      expect(result).toBe(true);
+      expect(state.user).toEqual(mockUser);
+      expect(state.isAuthenticated).toBe(true);
       expect(state.isLoading).toBe(false);
     });
 
@@ -165,6 +180,18 @@ describe('auth-store', () => {
 
       expect(useAuthStore.getState().error).toBeTruthy();
       expect(authApi.resendOtp).not.toHaveBeenCalled();
+    });
+
+    it('should set error on resendOtp failure', async () => {
+      useAuthStore.setState({ pendingEmail: 'user@example.com' });
+      authApi.resendOtp.mockRejectedValue(new Error('Resend failed'));
+      getErrorMessage.mockReturnValue('Resend failed');
+
+      const result = await useAuthStore.getState().resendOtp();
+
+      expect(result).toBe(false);
+      expect(useAuthStore.getState().error).toBe('Resend failed');
+      expect(useAuthStore.getState().isLoading).toBe(false);
     });
   });
 

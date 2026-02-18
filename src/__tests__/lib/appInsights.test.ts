@@ -59,6 +59,24 @@ describe('AppInsightsService', () => {
       expect(appInsightsService.isAvailable()).toBe(false);
     });
 
+    it('should warn in production when no connection string', () => {
+      (appInsightsService as any).appInsights = null;
+      (appInsightsService as any).isInitialized = false;
+      delete process.env.NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING;
+      process.env.NEXT_PUBLIC_APP_ENV = 'production';
+
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const result = appInsightsService.initialize();
+
+      expect(result).toBe(false);
+      expect(warnSpy).toHaveBeenCalledWith(
+        'Application Insights connection string not configured in production',
+      );
+
+      warnSpy.mockRestore();
+      delete process.env.NEXT_PUBLIC_APP_ENV;
+    });
+
     it('should only initialize once', () => {
       // Reset state for this test
       (appInsightsService as any).appInsights = null;
@@ -271,6 +289,25 @@ describe('AppInsightsService', () => {
         }),
       });
     });
+
+    it('should handle trace tracking errors gracefully', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+      mockAppInsights.trackTrace = jest.fn(() => {
+        throw new Error('Trace failed');
+      });
+
+      expect(() => {
+        appInsightsService.trackTrace('message');
+      }).not.toThrow();
+    });
+
+    it('should handle tracking when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.trackTrace('message');
+      }).not.toThrow();
+    });
   });
 
   describe('trackAction', () => {
@@ -338,6 +375,25 @@ describe('AppInsightsService', () => {
         true,
       );
     });
+
+    it('should handle set user context errors gracefully', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+      mockAppInsights.setAuthenticatedUserContext = jest.fn(() => {
+        throw new Error('Set context failed');
+      });
+
+      expect(() => {
+        appInsightsService.setAuthenticatedUserContext('user123');
+      }).not.toThrow();
+    });
+
+    it('should handle when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.setAuthenticatedUserContext('user123');
+      }).not.toThrow();
+    });
   });
 
   describe('clearAuthenticatedUserContext', () => {
@@ -352,6 +408,25 @@ describe('AppInsightsService', () => {
       appInsightsService.clearAuthenticatedUserContext();
 
       expect(mockAppInsights.clearAuthenticatedUserContext).toHaveBeenCalled();
+    });
+
+    it('should handle clear user context errors gracefully', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+      mockAppInsights.clearAuthenticatedUserContext = jest.fn(() => {
+        throw new Error('Clear context failed');
+      });
+
+      expect(() => {
+        appInsightsService.clearAuthenticatedUserContext();
+      }).not.toThrow();
+    });
+
+    it('should handle when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.clearAuthenticatedUserContext();
+      }).not.toThrow();
     });
   });
 
@@ -518,7 +593,7 @@ describe('AppInsightsService', () => {
       );
     });
 
-    it('should handle start/stop errors gracefully', () => {
+    it('should handle start tracking errors gracefully', () => {
       const mockAppInsights = (appInsightsService as any).appInsights;
       mockAppInsights.startTrackEvent = jest.fn(() => {
         throw new Error('Start failed');
@@ -527,6 +602,85 @@ describe('AppInsightsService', () => {
       expect(() => {
         appInsightsService.startTrackEvent('operation');
       }).not.toThrow();
+    });
+
+    it('should handle stop tracking errors gracefully', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+      mockAppInsights.stopTrackEvent = jest.fn(() => {
+        throw new Error('Stop failed');
+      });
+
+      expect(() => {
+        appInsightsService.stopTrackEvent('operation');
+      }).not.toThrow();
+    });
+
+    it('should handle start when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.startTrackEvent('operation');
+      }).not.toThrow();
+    });
+
+    it('should handle stop when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.stopTrackEvent('operation');
+      }).not.toThrow();
+    });
+
+    it('should stop tracking with measurements', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+
+      appInsightsService.stopTrackEvent('operation', undefined, { duration: 500 });
+
+      expect(mockAppInsights.stopTrackEvent).toHaveBeenCalledWith('operation', undefined, {
+        duration: 500,
+      });
+    });
+  });
+
+  describe('trackApiCall', () => {
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING = 'test-connection-string';
+      appInsightsService.initialize();
+    });
+
+    it('should handle API call tracking errors gracefully', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+      mockAppInsights.trackEvent = jest.fn(() => {
+        throw new Error('Track API call failed');
+      });
+
+      expect(() => {
+        appInsightsService.trackApiCall('GET', 'http://localhost/api/test', 100, 200, true);
+      }).not.toThrow();
+    });
+
+    it('should handle when not initialized', () => {
+      (appInsightsService as any).appInsights = null;
+
+      expect(() => {
+        appInsightsService.trackApiCall('GET', 'http://localhost/api/test', 100, 200, true);
+      }).not.toThrow();
+    });
+
+    it('should handle missing status and success', () => {
+      const mockAppInsights = (appInsightsService as any).appInsights;
+
+      appInsightsService.trackApiCall('GET', 'http://localhost/api/test', 100);
+
+      expect(mockAppInsights.trackEvent).toHaveBeenCalledWith({
+        name: 'api_call',
+        properties: expect.objectContaining({
+          method: 'GET',
+          status: 'unknown',
+          success: 'unknown',
+        }),
+        measurements: { duration: 100 },
+      });
     });
   });
 });

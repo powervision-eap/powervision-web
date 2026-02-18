@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox, CheckboxGroup } from '@/components/ui/checkbox';
 
 describe('Checkbox', () => {
   it('renders a checkbox', () => {
@@ -63,5 +63,46 @@ describe('Checkbox', () => {
     render(<Checkbox variant="danger" />);
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox).toBeInTheDocument();
+  });
+});
+
+describe('CheckboxGroup', () => {
+  it('renders children', () => {
+    render(
+      <CheckboxGroup>
+        <Checkbox label="Option A" />
+        <Checkbox label="Option B" />
+      </CheckboxGroup>,
+    );
+    expect(screen.getByText('Option A')).toBeInTheDocument();
+    expect(screen.getByText('Option B')).toBeInTheDocument();
+  });
+
+  it('renders with label', () => {
+    render(
+      <CheckboxGroup label="Options">
+        <Checkbox label="A" />
+      </CheckboxGroup>,
+    );
+    expect(screen.getByText('Options')).toBeInTheDocument();
+  });
+
+  it('renders without label', () => {
+    const { container } = render(
+      <CheckboxGroup>
+        <Checkbox label="A" />
+      </CheckboxGroup>,
+    );
+    const p = container.querySelector('p');
+    expect(p).toBeNull();
+  });
+
+  it('merges custom className', () => {
+    const { container } = render(
+      <CheckboxGroup className="custom-group">
+        <Checkbox label="A" />
+      </CheckboxGroup>,
+    );
+    expect(container.firstChild).toHaveClass('custom-group');
   });
 });

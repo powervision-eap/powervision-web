@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input, Label, inputVariants, labelVariants } from '@/components/ui/input';
 
 describe('Input', () => {
   it('renders an input element', () => {
@@ -123,5 +123,24 @@ describe('Input', () => {
       const { container } = render(<Input variant="success" />);
       expect(container.querySelector('input')).toBeInTheDocument();
     });
+  });
+});
+
+describe('Exported components', () => {
+  it('exports Label component', () => {
+    expect(Label).toBeDefined();
+  });
+
+  it('exports inputVariants function', () => {
+    expect(typeof inputVariants).toBe('function');
+  });
+
+  it('exports labelVariants function', () => {
+    expect(typeof labelVariants).toBe('function');
+  });
+
+  it('Label renders label element', () => {
+    render(<Label>My Label</Label>);
+    expect(screen.getByText('My Label')).toBeInTheDocument();
   });
 });

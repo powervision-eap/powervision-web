@@ -65,8 +65,8 @@ describe('Middleware DEV_MODE = true Coverage Documentation', () => {
     const middlewarePath = path.join(__dirname, '..', 'middleware.ts');
     const content = fs.readFileSync(middlewarePath, 'utf-8');
 
-    // Verify DEV_MODE declaration exists
-    expect(content).toMatch(/const DEV_MODE = (true|false)/);
+    // Verify DEV_MODE declaration exists (uses env var check)
+    expect(content).toMatch(/const DEV_MODE/);
 
     // Security reminder: DEV_MODE should be false in production environments
     // For local development, DEV_MODE = true is acceptable
