@@ -130,14 +130,15 @@ A client **will** approve a design from:
 ## What We Have vs. What We Need
 
 ### ✅ Already Done (Dev-Ready)
-- `DESIGN_SYSTEM.md` — Full design token reference (38KB, 17 sections)
+- `DESIGN_SYSTEM.md` — Full design token reference (v3.1, 17 sections)
 - `DESIGN_SYSTEM.pdf` — Printable version (24 pages)
 - `PowerVision_UI_Samples.html` — Visual component + mockup reference
 - `PowerVision_UI_Samples.pdf` — Printable version
+- `/ui-kit` — **Live UI Kit page with 35 component previews** (public route, no auth)
 - `design-system.ts` — TypeScript design tokens
 - `tailwind.config.ts` — Tailwind theme configuration
-- `globals.css` — Component utility classes
-- UI component library (`/src/components/ui/`)
+- `globals.css` — Component utility classes + global cursor-pointer rule
+- UI component library (`/src/components/ui/` — 20 component files)
 
 ### ❌ Missing for Client Approval
 | Item | Priority | Effort | Tool |
@@ -207,7 +208,7 @@ A client **will** approve a design from:
    - Reports
    - Settings
    - Mobile view
-17. **Component Library** — Buttons, inputs, cards, badges
+17. **Component Library** — 35 components (live demo at `/ui-kit`)
 18. **Responsive Design** — Desktop → Tablet → Mobile
 19. **Accessibility** — WCAG compliance, contrast ratios
 20. **Next Steps** — Feedback process, timeline, approval
@@ -260,14 +261,15 @@ Date: _______________
 |----------|-------------------|--------|--------------------|
 | Send markdown + PDF docs | ⭐ Low | Done | ❌ No |
 | HTML mockups (current) | ⭐⭐ Medium-Low | Done | ❌ No |
+| **Live UI Kit (`/ui-kit`) + staging app** | ⭐⭐⭐⭐ High | Done | ⚠️ Effective |
 | Annotated staging screenshots | ⭐⭐⭐ Medium | 2–3 days | ⚠️ Acceptable |
-| **Figma mockups + prototype** | ⭐⭐⭐⭐⭐ High | 5–10 days | ✅ Yes |
+| **Figma mockups + prototype** | ⭐⭐⭐⭐⭐ Highest | 5–10 days | ✅ Yes |
 | Full UX process (research → wireframes → hi-fi → prototype) | ⭐⭐⭐⭐⭐ Highest | 3–4 weeks | ✅ Gold standard |
 
-**Bottom line:** The documents we've created are excellent *developer handoff* materials. But for **client approval**, you need visual mockups (ideally Figma) presented in a walkthrough meeting. The fastest pragmatic path is **Option B** — apply the brand tokens to the live staging app and present that.
+**Bottom line:** The documents we've created are excellent *developer handoff* materials. The live `/ui-kit` page (35 components, brand-aligned) provides an interactive showcase for client demos. For **formal client approval**, Figma mockups are industry standard, but the live app + UI Kit is a strong pragmatic alternative. The fastest path is **Option B** — deploy the brand-aligned staging app and walk the client through `/ui-kit` + real pages.
 
 ---
 
 > **Document Owner:** Engineering + Design  
-> **Version:** 1.0  
+> **Version:** 1.1  
 > **Confidentiality:** Internal Use Only

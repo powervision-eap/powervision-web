@@ -971,30 +971,60 @@ export default function RootLayout({ children }) {
 src/
 ├── styles/
 │   ├── design-tokens.ts     # All tokens as TypeScript constants
-│   └── design-system.ts     # Existing — to be updated
+│   └── design-system.ts     # Color palettes, semantic tokens
 ├── app/
-│   ├── globals.css           # Tailwind base/components/utilities
-│   └── layout.tsx            # Font loading, root styles
+│   ├── globals.css           # Tailwind base/components/utilities + global cursor rules
+│   ├── layout.tsx            # Font loading (Philosopher + Roboto), root styles
+│   └── ui-kit/page.tsx       # Live UI Kit showcase (35 components, public route)
 ├── components/
-│   └── ui/                   # All design system components
-│       ├── button.tsx
-│       ├── input.tsx
-│       ├── card.tsx
-│       ├── badge.tsx
-│       ├── table.tsx
-│       ├── dialog.tsx
-│       ├── toast.tsx
-│       ├── tooltip.tsx
-│       ├── avatar.tsx
-│       ├── tabs.tsx
-│       ├── select.tsx
-│       ├── checkbox.tsx
-│       ├── switch.tsx
-│       ├── loading.tsx
+│   └── ui/                   # All design system components (20 files)
+│       ├── avatar.tsx        # Avatar, AvatarGroup (with status indicators)
+│       ├── badge.tsx         # Badge, StatusBadge, PriorityBadge
+│       ├── button.tsx        # Button (8 variants, 7 sizes, CVA)
+│       ├── card.tsx          # Card, CardHeader, CardTitle, CardContent
+│       ├── checkbox.tsx      # Checkbox with label
+│       ├── container.tsx     # Layout wrapper (max-width + padding)
+│       ├── dialog.tsx        # Dialog/Modal (Radix, 90% Ranger overlay)
+│       ├── dropdown-menu.tsx # Dropdown menu (Radix)
+│       ├── input.tsx         # Input (default, error, disabled states)
+│       ├── link.tsx          # TextLink (4 variants), CardLink (2 variants)
+│       ├── loading.tsx       # Spinner, Skeleton, FullPageLoader
+│       ├── nav-link.tsx      # NavLink, NavGroup, Breadcrumbs, MobileNav
+│       ├── page-header.tsx   # PageHeader, PageSection, EmptyState, StatCard
+│       ├── select.tsx        # Select, SelectField, Listbox (Radix)
+│       ├── switch.tsx        # Toggle switch
+│       ├── table.tsx         # Table, TableHeader, TableBody, etc.
+│       ├── tabs.tsx          # Tabs (underline, default, pills variants)
+│       ├── textarea.tsx      # Textarea (default, error, disabled)
+│       ├── toast.tsx         # Toast notifications
+│       ├── tooltip.tsx       # Tooltip, SimpleTooltip (Radix)
 │       └── index.ts          # Barrel exports
 └── lib/
     └── cn.ts                 # clsx + tailwind-merge utility
 ```
+
+### 16.5 Global CSS Rules
+
+The following rules are enforced in `globals.css` base layer:
+
+```css
+/* All buttons/links get pointer cursor automatically */
+button, [role="button"] { cursor: pointer; }
+button:disabled, [role="button"][aria-disabled="true"] { cursor: not-allowed; }
+a { cursor: pointer; }
+
+/* h1-h3 use Philosopher (font-display), brand green */
+h1, h2, h3 { @apply font-display; }
+h1 { @apply text-4xl font-bold tracking-tight text-primary-600; }
+
+/* h4-h6 use Roboto (font-sans), brand bronze */
+h4 { @apply text-xl font-medium text-bronze; }
+
+/* Body uses Ranger text on Ivory background */
+body { @apply font-sans bg-ivory text-ranger antialiased; }
+```
+
+> **Important:** Do not add `text-secondary-900` to h1-h3 elements. The base styles apply `text-primary-600` (brand green) automatically. If you need a dark heading, use h4-h6 instead.
 
 ---
 
@@ -1002,6 +1032,7 @@ src/
 
 | Version | Date | Changes |
 |---------|------|---------|
+| **3.1** | 2026-02-18 | UI Kit page expanded to 35 components; global cursor-pointer rule for all buttons/links; h1-h3 headings enforced brand green (removed text-secondary-900 overrides from 22 pages); dialog overlay updated to 90% Ranger opacity; added TextLink, CardLink, PageHeader, Breadcrumbs, Button Variants, Button Loading, Input Error/Disabled, Select Disabled cards; Badge secondary variant added; documentation updated with file structure, global CSS rules, component inventory |
 | **3.0** | 2026-02-18 | Brand-aligned overhaul: adopted Philosopher + Roboto fonts per brand kit; updated primary green to `#12722E`; added Ivory, Bronze, Ranger brand neutrals; added full secondary palette (Moonstone, Lapis, Eggplant, Plum, Auburn); added brand voice UI copy guidelines; added dark mode token mapping; comprehensive component specs with brand color integration; migration guide from v2.0 |
 | 2.0 | 2026-01-XX | Initial web design system with Inter font, generic green palette, component library setup |
 | 1.0 | 2024-09-30 | Original brand guidelines document (Brand Kit PDF) |
