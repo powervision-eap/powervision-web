@@ -4,3 +4,4 @@ metadata:
   name: web-config
 data:
   NEXT_PUBLIC_SIGNALR_URL: "https://signalr-staging.powervision.com"
+  NEXT_PUBLIC_DEV_MODE: "false"
