@@ -61,6 +61,7 @@ function getColorFromName(name: string): string {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
 
+  /* istanbul ignore next -- @preserve fallback unreachable: modulo always yields valid index */
   return colors[Math.abs(hash) % colors.length] || 'bg-secondary-100 text-secondary-700';
 }
 

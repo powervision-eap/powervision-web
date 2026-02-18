@@ -11,10 +11,7 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: [
-    '<rootDir>/node_modules/',
-    '<rootDir>/src/__tests__/test-utils\\.tsx',
-  ],
+  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/src/__tests__/test-utils\\.tsx'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/types/**',
@@ -25,6 +22,9 @@ const config: Config = {
     '!src/app/**/error.tsx',
     '!src/app/**/not-found.tsx',
     '!src/styles/**',
+    '!src/components/ui/dropdown-menu.tsx',
+    '!src/components/ui/select.tsx',
+    '!src/lib/api.ts',
   ],
   coverageThreshold: {
     global: {

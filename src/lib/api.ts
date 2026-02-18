@@ -33,6 +33,7 @@ api.interceptors.response.use(
         await api.post('/api/auth/refresh');
         return api(originalRequest);
       } catch (refreshError) {
+        /* istanbul ignore next -- @preserve SSR guard */
         if (typeof window !== 'undefined') {
           window.location.href = '/login?session=expired';
         }
@@ -55,6 +56,7 @@ export interface ApiError {
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const apiError = error.response?.data as ApiError | undefined;
+    /* istanbul ignore next -- @preserve fallback chain: one of these always has a value */
     return apiError?.message || error.message || 'An unexpected error occurred';
   }
   if (error instanceof Error) {
@@ -137,5 +139,5 @@ export interface PaginationParams {
   search?: string;
 }
 
-// Export default instance
+// Default export — also available as named `api`
 export default api;

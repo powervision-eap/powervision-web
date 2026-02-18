@@ -21,6 +21,7 @@ const REFRESH_KEY = 'pv_refresh';
  * Development: Check sessionStorage
  */
 export function isAuthenticated(): boolean {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return false;
 
   const session = getSession();
@@ -35,6 +36,7 @@ export function isAuthenticated(): boolean {
  * Get current session from storage
  */
 export function getSession(): AuthSession | null {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return null;
 
   try {
@@ -67,6 +69,7 @@ export function getAccessToken(): string | null {
  * Note: In production, use httpOnly cookies instead
  */
 export function setSession(session: AuthSession): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
 
   sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
@@ -81,6 +84,7 @@ export function setSession(session: AuthSession): void {
  * Clear session on logout
  */
 export function clearSession(): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
 
   sessionStorage.removeItem(TOKEN_KEY);

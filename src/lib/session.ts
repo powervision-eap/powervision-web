@@ -11,6 +11,7 @@ let activityTimer: NodeJS.Timeout | null = null;
  * Sets up activity tracking and auto-logout
  */
 export function initSessionManagement(): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
 
   // Track user activity
@@ -28,6 +29,7 @@ export function initSessionManagement(): void {
  * Clean up session management listeners
  */
 export function cleanupSessionManagement(): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
 
   const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
@@ -46,6 +48,7 @@ export function cleanupSessionManagement(): void {
  * Record user activity timestamp
  */
 function recordActivity(): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
   sessionStorage.setItem(ACTIVITY_KEY, Date.now().toString());
 }
@@ -66,6 +69,7 @@ function startInactivityTimer(): void {
  * Check if user has been inactive too long
  */
 function checkInactivity(): void {
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window === 'undefined') return;
 
   const lastActivity = sessionStorage.getItem(ACTIVITY_KEY);
@@ -87,6 +91,7 @@ function handleSessionTimeout(): void {
   cleanupSessionManagement();
 
   // Redirect to login with timeout message
+  /* istanbul ignore next -- @preserve SSR guard */
   if (typeof window !== 'undefined') {
     window.location.href = '/login?timeout=true';
   }

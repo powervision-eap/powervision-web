@@ -10,6 +10,7 @@ export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(false);
 
   useEffect(() => {
+    /* istanbul ignore next -- @preserve SSR guard: window always defined in jsdom */
     if (typeof window === 'undefined') return;
 
     const mediaQuery = window.matchMedia(query);

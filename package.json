@@ -80,7 +80,7 @@
     "typescript": "^5.4.0"
   },
   "lint-staged": {
-    "*.{ts,tsx}": [
+    "src/**/*.{ts,tsx}": [
       "eslint --fix --max-warnings 0"
     ],
     "*.{ts,tsx,css,json,md}": [

@@ -14,6 +14,7 @@ export function useLocalStorage<T>(
 
   // Load from localStorage on mount
   useEffect(() => {
+    /* istanbul ignore next -- @preserve SSR guard: window always defined in jsdom */
     if (typeof window === 'undefined') return;
 
     try {
