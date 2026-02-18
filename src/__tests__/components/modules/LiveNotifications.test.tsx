@@ -203,7 +203,7 @@ describe('LiveNotifications', () => {
       .spyOn(global, 'setTimeout')
       .mockImplementation((cb: TimerHandler, ms?: number) => {
         if (ms === 5000 && typeof cb === 'function') {
-          capturedCallback = cb;
+          capturedCallback = cb as () => void;
         }
         return origSetTimeout(cb, ms) as unknown as ReturnType<typeof setTimeout>;
       });

@@ -6,8 +6,8 @@
  * Actually imports and calls GET/POST/PATCH/PUT/DELETE with mocked NextRequest.
  */
 
-const mockFetch = jest.fn();
-global.fetch = mockFetch;
+const mockProxyFetch = jest.fn();
+global.fetch = mockProxyFetch;
 
 // Build a proper mock for next/server that works with the route
 jest.mock('next/server', () => {
@@ -58,12 +58,12 @@ jest.mock('next/server', () => {
 // Clear module cache so route picks up our mock
 beforeEach(() => {
   jest.clearAllMocks();
-  mockFetch.mockReset();
+  mockProxyFetch.mockReset();
 });
 
 describe('BFF Proxy Route Integration', () => {
   it('GET handler calls proxyRequest with GET method', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"ok"}'),
@@ -77,7 +77,7 @@ describe('BFF Proxy Route Integration', () => {
   });
 
   it('POST handler calls proxyRequest with POST method', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 201,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"created"}'),
@@ -87,14 +87,14 @@ describe('BFF Proxy Route Integration', () => {
     const { NextRequest } = await import('next/server');
     const req = new NextRequest('http://localhost:3001/api/v1/accounts', {
       method: 'POST',
-      body: { name: 'Test' },
+      body: JSON.stringify({ name: 'Test' }),
     });
     const result = await POST(req, { params: Promise.resolve({ path: ['accounts'] }) });
     expect(result).toBeDefined();
   });
 
   it('PATCH handler calls proxyRequest with PATCH method', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"updated"}'),
@@ -104,14 +104,14 @@ describe('BFF Proxy Route Integration', () => {
     const { NextRequest } = await import('next/server');
     const req = new NextRequest('http://localhost:3001/api/v1/accounts/1', {
       method: 'PATCH',
-      body: { name: 'Updated' },
+      body: JSON.stringify({ name: 'Updated' }),
     });
     const result = await PATCH(req, { params: Promise.resolve({ path: ['accounts', '1'] }) });
     expect(result).toBeDefined();
   });
 
   it('PUT handler calls proxyRequest with PUT method', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"replaced"}'),
@@ -121,14 +121,14 @@ describe('BFF Proxy Route Integration', () => {
     const { NextRequest } = await import('next/server');
     const req = new NextRequest('http://localhost:3001/api/v1/accounts/1', {
       method: 'PUT',
-      body: { name: 'Replaced' },
+      body: JSON.stringify({ name: 'Replaced' }),
     });
     const result = await PUT(req, { params: Promise.resolve({ path: ['accounts', '1'] }) });
     expect(result).toBeDefined();
   });
 
   it('DELETE handler calls proxyRequest with DELETE method', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"deleted"}'),
@@ -143,7 +143,7 @@ describe('BFF Proxy Route Integration', () => {
 
   it('returns 503 when fetch throws', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation();
-    mockFetch.mockRejectedValueOnce(new Error('Connection refused'));
+    mockProxyFetch.mockRejectedValueOnce(new Error('Connection refused'));
 
     const { GET } = await import('@/app/api/v1/[...path]/route');
     const { NextRequest } = await import('next/server');
@@ -154,7 +154,7 @@ describe('BFF Proxy Route Integration', () => {
   });
 
   it('handles file download responses', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: {
         get: (key: string) => {
@@ -174,7 +174,7 @@ describe('BFF Proxy Route Integration', () => {
   });
 
   it('forwards auth token from cookies', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":"ok"}'),
@@ -188,7 +188,7 @@ describe('BFF Proxy Route Integration', () => {
 
     await GET(req, { params: Promise.resolve({ path: ['accounts'] }) });
 
-    expect(mockFetch).toHaveBeenCalledWith(
+    expect(mockProxyFetch).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -199,7 +199,7 @@ describe('BFF Proxy Route Integration', () => {
   });
 
   it('includes query string in backend URL', async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockProxyFetch.mockResolvedValueOnce({
       status: 200,
       headers: { get: () => 'application/json' },
       text: () => Promise.resolve('{"data":[]}'),
@@ -211,7 +211,7 @@ describe('BFF Proxy Route Integration', () => {
 
     await GET(req, { params: Promise.resolve({ path: ['employees'] }) });
 
-    expect(mockFetch).toHaveBeenCalledWith(
+    expect(mockProxyFetch).toHaveBeenCalledWith(
       expect.stringContaining('?page=1&limit=10'),
       expect.any(Object),
     );

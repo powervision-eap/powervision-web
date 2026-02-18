@@ -132,8 +132,8 @@ describe('Avatar', () => {
     expect(screen.getByText('J')).toBeInTheDocument();
   });
 
-  it('renders with 2xl size', () => {
-    render(<Avatar name="John" size="2xl" />);
+  it('renders with md size (default)', () => {
+    render(<Avatar name="John" size="md" />);
     expect(screen.getByText('J')).toBeInTheDocument();
   });
 });
