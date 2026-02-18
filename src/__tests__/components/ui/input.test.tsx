@@ -93,17 +93,17 @@ describe('Input', () => {
 
   describe('sizes', () => {
     it('renders with sm size', () => {
-      const { container } = render(<Input size="sm" />);
+      const { container } = render(<Input inputSize="sm" />);
       expect(container.querySelector('input')).toBeInTheDocument();
     });
 
     it('renders with md size', () => {
-      const { container } = render(<Input size="md" />);
+      const { container } = render(<Input inputSize="md" />);
       expect(container.querySelector('input')).toBeInTheDocument();
     });
 
     it('renders with lg size', () => {
-      const { container } = render(<Input size="lg" />);
+      const { container } = render(<Input inputSize="lg" />);
       expect(container.querySelector('input')).toBeInTheDocument();
     });
   });

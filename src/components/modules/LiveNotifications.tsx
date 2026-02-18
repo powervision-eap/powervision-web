@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSignalR } from '@/hooks/useSignalR';
 import { SignalRNotification } from '@/lib/services/signalr';
 import { Bell, X } from 'lucide-react';
@@ -16,6 +16,7 @@ export function LiveNotifications() {
   });
   const [notifications, setNotifications] = useState<SignalRNotification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const autoDismissTimers = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
   const dismissNotification = useCallback(
     async (notificationId: string) => {
@@ -31,6 +32,8 @@ export function LiveNotifications() {
   );
 
   useEffect(() => {
+    const timers = autoDismissTimers.current;
+
     // Subscribe to notifications
     const unsubscribe = onNotification((notification: SignalRNotification) => {
       setNotifications((prev) => [notification, ...prev].slice(0, 10)); // Keep last 10
@@ -39,13 +42,16 @@ export function LiveNotifications() {
       if (notification.type !== 'critical_alert') {
         const timer = setTimeout(() => {
           void dismissNotification(notification.id);
+          timers.delete(notification.id);
         }, 5000);
-        return () => clearTimeout(timer);
+        timers.set(notification.id, timer);
       }
     });
 
     return () => {
       unsubscribe();
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
     };
   }, [onNotification, dismissNotification]);
 

@@ -69,8 +69,8 @@ describe('rolesService', () => {
   it('setPermissions calls POST /api/v1/roles/:roleId/permissions', async () => {
     const payload = {
       permissions: [
-        { resource: 'accounts', action: 'read' },
-        { resource: 'accounts', action: 'create' },
+        { resource: 'accounts', action: 'read' as const },
+        { resource: 'accounts', action: 'create' as const },
       ],
     };
     mockApi.post.mockResolvedValue({ data: { data: [] } });

@@ -19,7 +19,9 @@ describe('accountsService', () => {
   it('list calls GET /api/v1/accounts with params', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await accountsService.list({ page: 1, limit: 10 });
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts', { params: { page: 1, limit: 10 } });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts', {
+      params: { page: 1, limit: 10 },
+    });
   });
 
   it('list calls GET /api/v1/accounts without params', async () => {
@@ -64,6 +66,35 @@ describe('accountsService', () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await accountsService.getPocs('abc-123');
     expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123/pocs');
+  });
+
+  it('createPoc calls POST /api/v1/accounts/:id/pocs', async () => {
+    const data = { firstName: 'John', lastName: 'Doe', email: 'john@test.com', designation: 'HR' };
+    mockApi.post.mockResolvedValue({ data: { data: {} } });
+    await accountsService.createPoc('acc-1', data);
+    expect(mockApi.post).toHaveBeenCalledWith('/api/v1/accounts/acc-1/pocs', data);
+  });
+
+  it('getHeadcount calls GET /api/v1/accounts/:id/headcount-history', async () => {
+    mockApi.get.mockResolvedValue({ data: { data: [] } });
+    await accountsService.getHeadcount('acc-1');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/headcount-history');
+  });
+
+  it('getScopes calls GET /api/v1/accounts/:accountId/contracts/:contractId/scopes', async () => {
+    mockApi.get.mockResolvedValue({ data: { data: [] } });
+    await accountsService.getScopes('acc-1', 'con-1');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/contracts/con-1/scopes');
+  });
+
+  it('createScope calls POST /api/v1/accounts/:accountId/contracts/:contractId/scopes', async () => {
+    const data = { serviceCodeId: 'sc-1', mode: 'video', sessionsIncluded: 10 };
+    mockApi.post.mockResolvedValue({ data: { data: {} } });
+    await accountsService.createScope('acc-1', 'con-1', data);
+    expect(mockApi.post).toHaveBeenCalledWith(
+      '/api/v1/accounts/acc-1/contracts/con-1/scopes',
+      data,
+    );
   });
 
   it('rejects on API error', async () => {

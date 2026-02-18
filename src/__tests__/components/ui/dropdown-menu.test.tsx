@@ -9,6 +9,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuGroup,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 
 describe('DropdownMenuShortcut', () => {
@@ -21,7 +29,7 @@ describe('DropdownMenuShortcut', () => {
     render(
       <DropdownMenuShortcut className="custom-shortcut" data-testid="shortcut">
         Ctrl+S
-      </DropdownMenuShortcut>
+      </DropdownMenuShortcut>,
     );
     const shortcut = screen.getByTestId('shortcut');
     expect(shortcut).toHaveClass('custom-shortcut');
@@ -65,8 +73,42 @@ describe('DropdownMenu smoke test', () => {
         <DropdownMenuTrigger asChild>
           <button>Open Menu</button>
         </DropdownMenuTrigger>
-      </DropdownMenu>
+      </DropdownMenu>,
     );
     expect(screen.getByText('Open Menu')).toBeInTheDocument();
+  });
+});
+
+describe('Additional exports', () => {
+  it('exports DropdownMenuGroup', () => {
+    expect(DropdownMenuGroup).toBeDefined();
+  });
+
+  it('exports DropdownMenuPortal', () => {
+    expect(DropdownMenuPortal).toBeDefined();
+  });
+
+  it('exports DropdownMenuSub', () => {
+    expect(DropdownMenuSub).toBeDefined();
+  });
+
+  it('exports DropdownMenuSubContent', () => {
+    expect(DropdownMenuSubContent).toBeDefined();
+  });
+
+  it('exports DropdownMenuSubTrigger', () => {
+    expect(DropdownMenuSubTrigger).toBeDefined();
+  });
+
+  it('exports DropdownMenuRadioGroup', () => {
+    expect(DropdownMenuRadioGroup).toBeDefined();
+  });
+
+  it('exports DropdownMenuCheckboxItem', () => {
+    expect(DropdownMenuCheckboxItem).toBeDefined();
+  });
+
+  it('exports DropdownMenuRadioItem', () => {
+    expect(DropdownMenuRadioItem).toBeDefined();
   });
 });

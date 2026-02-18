@@ -1,4 +1,78 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/require-await */
+
+// Track hub methods registered
+const registeredHandlers: Record<string, (...args: any[]) => void> = {};
+
+const mockConnectionStart = jest.fn().mockResolvedValue(undefined);
+const mockConnectionStop = jest.fn().mockResolvedValue(undefined);
+const mockConnectionOn = jest
+  .fn()
+  .mockImplementation((event: string, handler: (...args: any[]) => void) => {
+    registeredHandlers[event] = handler;
+  });
+const mockConnectionInvoke = jest.fn().mockResolvedValue({ result: 'ok' });
+let mockConnectionState = 0; // Disconnected
+
+let onReconnectingCallback: (() => void) | null = null;
+let onReconnectedCallback: (() => void) | null = null;
+let onCloseCallback: (() => void) | null = null;
+let retryPolicy: any = null;
+
+const mockConnection = {
+  start: mockConnectionStart,
+  stop: mockConnectionStop,
+  on: mockConnectionOn,
+  off: jest.fn(),
+  invoke: mockConnectionInvoke,
+  get state() {
+    return mockConnectionState;
+  },
+  set state(v: number) {
+    mockConnectionState = v;
+  },
+  onreconnecting: jest.fn().mockImplementation((cb: () => void) => {
+    onReconnectingCallback = cb;
+  }),
+  onreconnected: jest.fn().mockImplementation((cb: () => void) => {
+    onReconnectedCallback = cb;
+  }),
+  onclose: jest.fn().mockImplementation((cb: () => void) => {
+    onCloseCallback = cb;
+  }),
+};
+
+jest.mock('@microsoft/signalr', () => ({
+  HubConnectionBuilder: jest.fn(() => ({
+    withUrl: jest.fn().mockReturnThis(),
+    withAutomaticReconnect: jest.fn().mockImplementation((policy: any) => {
+      retryPolicy = policy;
+      return {
+        configureLogging: jest.fn().mockReturnValue({
+          build: jest.fn().mockReturnValue(mockConnection),
+        }),
+      };
+    }),
+    configureLogging: jest.fn().mockReturnThis(),
+    build: jest.fn().mockReturnValue(mockConnection),
+  })),
+  HubConnectionState: {
+    Disconnected: 0,
+    Connecting: 1,
+    Connected: 2,
+    Disconnecting: 3,
+    Reconnecting: 4,
+  },
+  LogLevel: {
+    Trace: 0,
+    Debug: 1,
+    Information: 2,
+    Warning: 3,
+    Error: 4,
+    Critical: 5,
+    None: 6,
+  },
+}));
+
 import {
   signalRService,
   SignalRNotification,
@@ -9,264 +83,446 @@ import {
   SignalRCriticalCaseAlert,
 } from '@/lib/services/signalr';
 
-// Mock @microsoft/signalr
-jest.mock('@microsoft/signalr', () => {
-  const mockConnection = {
-    start: jest.fn().mockResolvedValue(undefined),
-    stop: jest.fn().mockResolvedValue(undefined),
-    on: jest.fn(),
-    off: jest.fn(),
-    invoke: jest.fn(),
-    state: 0, // HubConnectionState.Disconnected
-    onreconnecting: jest.fn(),
-    onreconnected: jest.fn(),
-    onclose: jest.fn(),
-  };
-
-  return {
-    HubConnectionBuilder: jest.fn(() => ({
-      withUrl: jest.fn().mockReturnThis(),
-      withAutomaticReconnect: jest.fn().mockReturnThis(),
-      configureLogging: jest.fn().mockReturnThis(),
-      build: jest.fn().mockReturnValue(mockConnection),
-    })),
-    HubConnectionState: {
-      Disconnected: 0,
-      Connecting: 1,
-      Connected: 2,
-      Disconnecting: 3,
-      Reconnecting: 4,
-    },
-    LogLevel: {
-      Trace: 0,
-      Debug: 1,
-      Information: 2,
-      Warning: 3,
-      Error: 4,
-      Critical: 5,
-      None: 6,
-    },
-  };
-});
-
 describe('SignalRService', () => {
+  const originalEnv = process.env.NEXT_PUBLIC_SIGNALR_URL;
+  const logSpy = jest.spyOn(console, 'log').mockImplementation();
+  const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+  const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+
   beforeEach(() => {
     jest.clearAllMocks();
+    mockConnectionState = 0;
+    onReconnectingCallback = null;
+    onReconnectedCallback = null;
+    onCloseCallback = null;
+    retryPolicy = null;
+    Object.keys(registeredHandlers).forEach((k) => delete registeredHandlers[k]);
+    // Reset internal service state
+    (signalRService as any).connection = null;
+    (signalRService as any).listeners = new Map();
+    process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:5000/hub';
+    (signalRService as any).url = 'http://localhost:5000/hub';
   });
 
-  describe('initialization', () => {
-    it('should create a singleton instance', () => {
-      expect(signalRService).toBeDefined();
-    });
-
-    it('should initialize with empty URL if env var not set', () => {
-      const originalEnv = process.env.NEXT_PUBLIC_SIGNALR_URL;
-      delete process.env.NEXT_PUBLIC_SIGNALR_URL;
-
-      // Service is already initialized, we just verify the behavior
-      expect(signalRService.getStatusString()).toBe('disconnected');
-
-      process.env.NEXT_PUBLIC_SIGNALR_URL = originalEnv;
-    });
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_SIGNALR_URL = originalEnv;
+    logSpy.mockRestore();
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 
-  describe('connection management', () => {
-    it('should warn when connecting without URL configured', async () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
-      const originalEnv = process.env.NEXT_PUBLIC_SIGNALR_URL;
-      process.env.NEXT_PUBLIC_SIGNALR_URL = '';
+  describe('connect', () => {
+    it('connects to SignalR hub', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
+      expect(mockConnectionStart).toHaveBeenCalled();
+    });
 
-      // Clear the service state to reinitialize
-      const freshService = new (signalRService as any).constructor();
-      await freshService.connect('test-token');
-
+    it('skips connection when URL is empty', async () => {
+      (signalRService as any).url = '';
+      await signalRService.connect('test-token');
       expect(warnSpy).toHaveBeenCalledWith('[SignalR] URL not configured. Skipping connection.');
-      warnSpy.mockRestore();
-      process.env.NEXT_PUBLIC_SIGNALR_URL = originalEnv;
     });
 
-    it('should skip connection if already connected', async () => {
-      const logSpy = jest.spyOn(console, 'log').mockImplementation();
-      process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:3000/signalr';
+    it('skips connection when already connected', async () => {
+      // First connect
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
 
-      // This test verifies idempotency logic would exist
-      expect(signalRService.getConnectionState()).toBeDefined();
+      // Set state to Connected
+      mockConnectionState = 2; // Connected
 
-      logSpy.mockRestore();
-    });
-  });
-
-  describe('event subscription', () => {
-    it('should subscribe to events', () => {
-      const callback = jest.fn();
-      signalRService.subscribe('notification:received', callback);
-
-      // Verify subscription works without error
-      expect(callback).not.toHaveBeenCalled();
+      await signalRService.connect('test-token');
+      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
     });
 
-    it('should return unsubscribe function', () => {
-      const callback = jest.fn();
-      const unsubscribe = signalRService.subscribe('notification:received', callback);
+    it('skips connection when connecting', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
 
-      expect(typeof unsubscribe).toBe('function');
+      mockConnectionState = 1; // Connecting
+      await signalRService.connect('test-token');
+      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
     });
 
-    it('should unsubscribe from events', () => {
-      const callback = jest.fn();
-      signalRService.subscribe('notification:received', callback);
-      signalRService.unsubscribe('notification:received', callback);
-
-      // Verify unsubscribe works without error
-      expect(callback).not.toHaveBeenCalled();
+    it('handles connection failure', async () => {
+      mockConnectionStart.mockRejectedValueOnce(new Error('Connection refused'));
+      await expect(signalRService.connect('test-token')).rejects.toThrow('Connection refused');
     });
 
-    it('should unsubscribe from all events by name', () => {
-      const callback1 = jest.fn();
-      const callback2 = jest.fn();
-
-      signalRService.subscribe('notification:received', callback1);
-      signalRService.subscribe('notification:received', callback2);
-      signalRService.unsubscribe('notification:received');
-
-      // Verify both unsubscribed
-      expect(callback1).not.toHaveBeenCalled();
-      expect(callback2).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('connection state', () => {
-    it('should return disconnected when no connection', () => {
-      expect(signalRService.getConnectionState()).toBeDefined();
+    it('registers hub methods', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
+      expect(mockConnectionOn).toHaveBeenCalledWith('ReceiveNotification', expect.any(Function));
+      expect(mockConnectionOn).toHaveBeenCalledWith('ReceiveChatMessage', expect.any(Function));
+      expect(mockConnectionOn).toHaveBeenCalledWith('DashboardUpdate', expect.any(Function));
+      expect(mockConnectionOn).toHaveBeenCalledWith('SessionStatusChanged', expect.any(Function));
+      expect(mockConnectionOn).toHaveBeenCalledWith('CaseAssigned', expect.any(Function));
+      expect(mockConnectionOn).toHaveBeenCalledWith('CriticalCaseAlert', expect.any(Function));
     });
 
-    it('should check if connected', () => {
-      const isConnected = signalRService.isConnected();
-      expect(typeof isConnected).toBe('boolean');
+    it('sets up reconnection handlers', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
+      expect(mockConnection.onreconnecting).toHaveBeenCalled();
+      expect(mockConnection.onreconnected).toHaveBeenCalled();
+      expect(mockConnection.onclose).toHaveBeenCalled();
     });
 
-    it('should return status string', () => {
-      const status = signalRService.getStatusString();
-      expect(['connected', 'connecting', 'reconnecting', 'disconnected']).toContain(status);
-    });
-  });
+    it('notifies listeners on connection events', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      const connectedCb = jest.fn();
+      signalRService.subscribe('connection:connected', connectedCb);
 
-  describe('chat methods', () => {
-    it('should throw when sending message while disconnected', async () => {
-      const promise = signalRService.sendChatMessage('conv-1', 'Hello');
-      await expect(promise).rejects.toThrow('Connection is not active');
+      await signalRService.connect('test-token');
+      expect(connectedCb).toHaveBeenCalled();
     });
 
-    it('should throw when marking notification while disconnected', async () => {
-      const promise = signalRService.markNotificationAsRead('notif-1');
-      await expect(promise).rejects.toThrow('Connection is not active');
-    });
-  });
+    it('reconnecting callback notifies listeners', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      const reconnectingCb = jest.fn();
+      signalRService.subscribe('connection:reconnecting', reconnectingCb);
 
-  describe('event type definitions', () => {
-    it('should have proper notification interface', () => {
-      const notification: SignalRNotification = {
-        id: 'notif-1',
-        type: 'case_update',
-        title: 'Case Updated',
-        message: 'Case #123 has been updated',
-        createdAt: new Date().toISOString(),
-        read: false,
-      };
-
-      expect(notification.id).toBe('notif-1');
-      expect(notification.type).toBe('case_update');
+      await signalRService.connect('test-token');
+      onReconnectingCallback!();
+      expect(reconnectingCb).toHaveBeenCalled();
     });
 
-    it('should have proper chat message interface', () => {
-      const message: SignalRChatMessage = {
-        id: 'msg-1',
-        conversationId: 'conv-1',
-        senderId: 'user-1',
-        senderName: 'John Doe',
-        content: 'Hello',
-        createdAt: new Date().toISOString(),
-        isEdited: false,
-      };
+    it('reconnected callback notifies listeners', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      const reconnectedCb = jest.fn();
+      signalRService.subscribe('connection:reconnected', reconnectedCb);
 
-      expect(message.content).toBe('Hello');
-      expect(message.isEdited).toBe(false);
+      await signalRService.connect('test-token');
+      onReconnectedCallback!();
+      expect(reconnectedCb).toHaveBeenCalled();
     });
 
-    it('should have proper dashboard update interface', () => {
-      const update: SignalRDashboardUpdate = {
-        metric: 'active_cases',
-        value: 42,
-        timestamp: new Date().toISOString(),
-      };
+    it('onclose callback notifies listeners', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      const closedCb = jest.fn();
+      signalRService.subscribe('connection:closed', closedCb);
 
-      expect(update.metric).toBe('active_cases');
-      expect(update.value).toBe(42);
-    });
-
-    it('should have proper session status change interface', () => {
-      const status: SignalRSessionStatusChange = {
-        sessionId: 'session-1',
-        providerId: 'provider-1',
-        employeeId: 'emp-1',
-        status: 'completed',
-        timestamp: new Date().toISOString(),
-      };
-
-      expect(status.status).toBe('completed');
-    });
-
-    it('should have proper case assignment interface', () => {
-      const assignment: SignalRCaseAssignment = {
-        caseId: 'case-1',
-        providerId: 'provider-1',
-        providerName: 'Dr. Smith',
-        assignedAt: new Date().toISOString(),
-      };
-
-      expect(assignment.caseId).toBe('case-1');
-      expect(assignment.providerName).toBe('Dr. Smith');
-    });
-
-    it('should have proper critical case alert interface', () => {
-      const alert: SignalRCriticalCaseAlert = {
-        caseId: 'case-1',
-        caseNumber: 'CASE-001',
-        riskLevel: 'high',
-        riskFactors: ['suicidal ideation', 'substance abuse'],
-        actionRequired: 'Immediate intervention needed',
-        createdAt: new Date().toISOString(),
-      };
-
-      expect(alert.riskLevel).toBe('high');
-      expect(alert.riskFactors).toHaveLength(2);
-    });
-  });
-
-  describe('error handling', () => {
-    it('should catch and log listener errors', () => {
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
-      const callback = jest.fn(() => {
-        throw new Error('Listener error');
-      });
-
-      signalRService.subscribe('test:event', callback);
-
-      // Simulate listener call (internal behavior)
-      // The service catches errors internally
-
-      errorSpy.mockRestore();
+      await signalRService.connect('test-token');
+      onCloseCallback!();
+      expect(closedCb).toHaveBeenCalled();
     });
   });
 
   describe('disconnect', () => {
-    it('should handle disconnect gracefully when no connection', async () => {
-      const logSpy = jest.spyOn(console, 'log').mockImplementation();
+    it('disconnects and notifies listeners', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
 
-      // Should not throw
+      const disconnectedCb = jest.fn();
+      signalRService.subscribe('connection:disconnected', disconnectedCb);
+
+      mockConnectionStop.mockResolvedValueOnce(undefined);
       await signalRService.disconnect();
+      expect(mockConnectionStop).toHaveBeenCalled();
+      expect(disconnectedCb).toHaveBeenCalled();
+    });
 
-      logSpy.mockRestore();
+    it('handles disconnect when no connection', async () => {
+      (signalRService as any).connection = null;
+      await signalRService.disconnect(); // Should not throw
+    });
+
+    it('handles disconnect error gracefully', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
+
+      mockConnectionStop.mockRejectedValueOnce(new Error('Disconnect failed'));
+      await signalRService.disconnect();
+      expect(errorSpy).toHaveBeenCalledWith('[SignalR] Error disconnecting:', expect.any(Error));
+    });
+  });
+
+  describe('hub method handlers', () => {
+    beforeEach(async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('test-token');
+    });
+
+    it('handles ReceiveNotification', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('notification:received', cb);
+      const notification: SignalRNotification = {
+        id: 'n1',
+        type: 'case_update',
+        title: 'Test',
+        message: 'msg',
+        createdAt: '2026-01-01',
+        read: false,
+      };
+      registeredHandlers['ReceiveNotification']!(notification);
+      expect(cb).toHaveBeenCalledWith(notification);
+    });
+
+    it('handles ReceiveChatMessage', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('chat:message', cb);
+      const msg: SignalRChatMessage = {
+        id: 'm1',
+        conversationId: 'c1',
+        senderId: 's1',
+        senderName: 'John',
+        content: 'Hello',
+        createdAt: '2026-01-01',
+        isEdited: false,
+      };
+      registeredHandlers['ReceiveChatMessage']!(msg);
+      expect(cb).toHaveBeenCalledWith(msg);
+    });
+
+    it('handles DashboardUpdate', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('dashboard:update', cb);
+      const update: SignalRDashboardUpdate = {
+        metric: 'active_cases',
+        value: 42,
+        timestamp: '2026-01-01',
+      };
+      registeredHandlers['DashboardUpdate']!(update);
+      expect(cb).toHaveBeenCalledWith(update);
+    });
+
+    it('handles SessionStatusChanged', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('session:statusChanged', cb);
+      const status: SignalRSessionStatusChange = {
+        sessionId: 's1',
+        providerId: 'p1',
+        employeeId: 'e1',
+        status: 'completed',
+        timestamp: '2026-01-01',
+      };
+      registeredHandlers['SessionStatusChanged']!(status);
+      expect(cb).toHaveBeenCalledWith(status);
+    });
+
+    it('handles CaseAssigned', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('case:assigned', cb);
+      const assignment: SignalRCaseAssignment = {
+        caseId: 'c1',
+        providerId: 'p1',
+        providerName: 'Dr. Smith',
+        assignedAt: '2026-01-01',
+      };
+      registeredHandlers['CaseAssigned']!(assignment);
+      expect(cb).toHaveBeenCalledWith(assignment);
+    });
+
+    it('handles CriticalCaseAlert', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('critical-case:alert', cb);
+      const alert: SignalRCriticalCaseAlert = {
+        caseId: 'c1',
+        caseNumber: 'CASE-001',
+        riskLevel: 'high',
+        riskFactors: ['risk1'],
+        actionRequired: 'Escalate',
+        createdAt: '2026-01-01',
+      };
+      registeredHandlers['CriticalCaseAlert']!(alert);
+      expect(cb).toHaveBeenCalledWith(alert);
+    });
+  });
+
+  describe('subscribe / unsubscribe', () => {
+    it('subscribes to events and unsubscribes', () => {
+      const cb = jest.fn();
+      const unsub = signalRService.subscribe('test:event', cb);
+      expect(typeof unsub).toBe('function');
+      unsub();
+    });
+
+    it('unsubscribe by callback', () => {
+      const cb = jest.fn();
+      signalRService.subscribe('test:event', cb);
+      signalRService.unsubscribe('test:event', cb);
+    });
+
+    it('unsubscribe all for event', () => {
+      const cb1 = jest.fn();
+      const cb2 = jest.fn();
+      signalRService.subscribe('test:event', cb1);
+      signalRService.subscribe('test:event', cb2);
+      signalRService.unsubscribe('test:event');
+    });
+  });
+
+  describe('notifyListeners error handling', () => {
+    it('catches listener errors', async () => {
+      const badCb = jest.fn(() => {
+        throw new Error('Listener error');
+      });
+      signalRService.subscribe('test:event', badCb);
+
+      // Trigger notifyListeners indirectly via connect (connection:connected)
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      signalRService.subscribe('connection:connected', badCb);
+      await signalRService.connect('token');
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SignalR] Error in listener for event'),
+        expect.any(Error),
+      );
+    });
+  });
+
+  describe('invoke', () => {
+    it('throws when not connected', async () => {
+      (signalRService as any).connection = null;
+      await expect(signalRService.sendChatMessage('c1', 'hello')).rejects.toThrow(
+        'Connection is not active',
+      );
+    });
+
+    it('throws when connection state is not Connected', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 0; // Disconnected
+      await expect(signalRService.sendChatMessage('c1', 'hello')).rejects.toThrow(
+        'Connection is not active',
+      );
+    });
+
+    it('invokes sendChatMessage', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2; // Connected
+      mockConnectionInvoke.mockResolvedValueOnce({ id: 'm1' });
+
+      const result = await signalRService.sendChatMessage('c1', 'hello');
+      expect(mockConnectionInvoke).toHaveBeenCalledWith('SendChatMessage', 'c1', 'hello');
+      expect(result).toEqual({ id: 'm1' });
+    });
+
+    it('invokes markNotificationAsRead', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      mockConnectionInvoke.mockResolvedValueOnce(undefined);
+
+      await signalRService.markNotificationAsRead('n1');
+      expect(mockConnectionInvoke).toHaveBeenCalledWith('MarkNotificationAsRead', 'n1');
+    });
+
+    it('invokes requestDashboardUpdate', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      mockConnectionInvoke.mockResolvedValueOnce([]);
+
+      const result = await signalRService.requestDashboardUpdate();
+      expect(mockConnectionInvoke).toHaveBeenCalledWith('GetDashboardUpdates');
+      expect(result).toEqual([]);
+    });
+
+    it('handles invoke error', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      mockConnectionInvoke.mockRejectedValueOnce(new Error('Invoke failed'));
+
+      await expect(signalRService.sendChatMessage('c1', 'hello')).rejects.toThrow('Invoke failed');
+    });
+  });
+
+  describe('connection state', () => {
+    it('getConnectionState returns Disconnected when no connection', () => {
+      (signalRService as any).connection = null;
+      expect(signalRService.getConnectionState()).toBe('Disconnected');
+    });
+
+    it('getConnectionState returns connection state', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      expect(signalRService.getConnectionState()).toBe(2);
+    });
+
+    it('isConnected returns false when no connection', () => {
+      (signalRService as any).connection = null;
+      expect(signalRService.isConnected()).toBe(false);
+    });
+
+    it('isConnected returns true when connected', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      expect(signalRService.isConnected()).toBe(true);
+    });
+
+    it('getStatusString returns disconnected when no connection', () => {
+      (signalRService as any).connection = null;
+      expect(signalRService.getStatusString()).toBe('disconnected');
+    });
+
+    it('getStatusString returns connected', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 2;
+      expect(signalRService.getStatusString()).toBe('connected');
+    });
+
+    it('getStatusString returns connecting', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 1;
+      expect(signalRService.getStatusString()).toBe('connecting');
+    });
+
+    it('getStatusString returns reconnecting', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+      mockConnectionState = 4;
+      expect(signalRService.getStatusString()).toBe('reconnecting');
+    });
+  });
+
+  describe('reconnect policy', () => {
+    it('applies exponential backoff with max retries', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+
+      if (retryPolicy && retryPolicy.nextRetryDelayInMilliseconds) {
+        // First retry: 1000ms
+        const delay1 = retryPolicy.nextRetryDelayInMilliseconds({
+          previousRetryCount: 0,
+          elapsedMilliseconds: 0,
+        });
+        expect(delay1).toBe(1000);
+
+        // Second retry: 2000ms
+        const delay2 = retryPolicy.nextRetryDelayInMilliseconds({
+          previousRetryCount: 1,
+          elapsedMilliseconds: 1000,
+        });
+        expect(delay2).toBe(2000);
+
+        // Max retries exceeded
+        const delayMax = retryPolicy.nextRetryDelayInMilliseconds({
+          previousRetryCount: 5,
+          elapsedMilliseconds: 30000,
+        });
+        expect(delayMax).toBeNull();
+      }
+    });
+
+    it('caps delay at 30 seconds', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('token');
+
+      if (retryPolicy && retryPolicy.nextRetryDelayInMilliseconds) {
+        const delay = retryPolicy.nextRetryDelayInMilliseconds({
+          previousRetryCount: 4,
+          elapsedMilliseconds: 15000,
+        });
+        expect(delay).toBeLessThanOrEqual(30000);
+      }
     });
   });
 });

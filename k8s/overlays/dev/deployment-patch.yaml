@@ -3,6 +3,12 @@ kind: Deployment
 metadata:
   name: web
 spec:
+  # Dev: brief downtime acceptable, avoids scheduling deadlock on B2s_v2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels:
@@ -10,6 +16,13 @@ spec:
     spec:
       containers:
         - name: web
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           env:
             - name: NEXT_PUBLIC_APP_ENV
               value: "development"

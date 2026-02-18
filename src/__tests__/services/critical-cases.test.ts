@@ -39,8 +39,8 @@ describe('criticalCasesService', () => {
   it('create calls POST /api/v1/critical-cases', async () => {
     const payload = {
       caseId: 'case-456',
-      riskLevel: 'high',
-      status: 'open',
+      riskLevel: 'high' as const,
+      status: 'open' as const,
       summary: 'High-risk case',
       flaggedById: 'user-789',
     };
@@ -78,7 +78,7 @@ describe('criticalCasesService', () => {
   });
 
   it('update calls PATCH /api/v1/critical-cases/:id', async () => {
-    const payload = { status: 'resolved', riskLevel: 'low' };
+    const payload = { status: 'resolved' as const, riskLevel: 'low' as const };
     mockApi.patch.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.update('cc-123', payload);
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123', payload);
@@ -97,7 +97,7 @@ describe('criticalCasesService', () => {
   });
 
   it('createRiskFactor calls POST /api/v1/critical-cases/:id/risk-factors', async () => {
-    const payload = { factor: 'Suicidal ideation', severity: 'high' };
+    const payload = { factor: 'Suicidal ideation', severity: 'high' as const };
     mockApi.post.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.createRiskFactor('cc-123', payload);
     expect(mockApi.post).toHaveBeenCalledWith(

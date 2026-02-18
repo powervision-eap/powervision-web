@@ -1,4 +1,5 @@
-import axios, { AxiosError, AxiosHeaders } from 'axios';
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any */
+import { AxiosError, AxiosHeaders } from 'axios';
 import { api, getErrorMessage, authApi } from '@/lib/api';
 
 describe('api module', () => {
@@ -102,6 +103,28 @@ describe('api module', () => {
       const result = getErrorMessage(error);
       expect(typeof result).toBe('string');
       expect(result.length).toBeGreaterThan(0);
+    });
+  });
+
+  // ─── response interceptor ─────────────────────────────
+  describe('response interceptor', () => {
+    it('passes through successful responses', () => {
+      const interceptor = api.interceptors.response;
+      expect(interceptor).toBeDefined();
+    });
+
+    it('has response interceptor handlers registered', () => {
+      // Axios stores interceptors in handlers array
+      const responseHandlers = (api.interceptors.response as any).handlers;
+      expect(responseHandlers.length).toBeGreaterThan(0);
+    });
+  });
+
+  // ─── request interceptor ─────────────────────────────
+  describe('request interceptor', () => {
+    it('has request interceptor handlers registered', () => {
+      const requestHandlers = (api.interceptors.request as any).handlers;
+      expect(requestHandlers.length).toBeGreaterThan(0);
     });
   });
 

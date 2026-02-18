@@ -5,10 +5,7 @@ import { middleware } from '@/middleware';
 import { NextRequest } from 'next/server';
 
 describe('Middleware', () => {
-  function createRequest(
-    path: string,
-    cookies?: Record<string, string>,
-  ): NextRequest {
+  function createRequest(path: string, cookies?: Record<string, string>): NextRequest {
     const req = new NextRequest(new URL(path, 'http://localhost'));
     if (cookies) {
       Object.entries(cookies).forEach(([key, value]) => {
@@ -19,31 +16,27 @@ describe('Middleware', () => {
   }
 
   describe('Security Headers', () => {
-    it('adds X-Content-Type-Options header', async () => {
+    it('adds X-Content-Type-Options header', () => {
       const request = createRequest('/dashboard');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('adds X-Frame-Options header', async () => {
+    it('adds X-Frame-Options header', () => {
       const request = createRequest('/dashboard');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
     });
 
-    it('adds X-XSS-Protection header', async () => {
+    it('adds X-XSS-Protection header', () => {
       const request = createRequest('/dashboard');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
     });
 
-    it('includes all three security headers on every response', async () => {
+    it('includes all three security headers on every response', () => {
       const request = createRequest('/login');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
       expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
@@ -51,34 +44,29 @@ describe('Middleware', () => {
   });
 
   describe('DEV_MODE behavior', () => {
-    it('returns a response (not a redirect) for protected routes', async () => {
+    it('returns a response (not a redirect) for protected routes', () => {
       const request = createRequest('/dashboard');
-      const response = await middleware(request);
-
-      // In DEV_MODE=true, should not redirect to login
+      const response = middleware(request);
       expect(response.status).not.toBe(307);
       expect(response.status).not.toBe(302);
     });
 
-    it('returns a response for public routes', async () => {
+    it('returns a response for public routes', () => {
       const request = createRequest('/login');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.status).not.toBe(307);
       expect(response.status).not.toBe(302);
     });
 
-    it('returns a response for API routes', async () => {
+    it('returns a response for API routes', () => {
       const request = createRequest('/api/health');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('handles root path', async () => {
+    it('handles root path', () => {
       const request = createRequest('/');
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response).toBeDefined();
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
@@ -97,15 +85,69 @@ describe('Middleware', () => {
       '/settings',
       '/login',
       '/forgot-password',
+      '/otp',
+      '/reset-password',
+      '/ui-kit',
+      '/critical-cases',
+      '/service-orders',
+      '/users',
+      '/notifications',
+      '/search',
+      '/tasks',
     ];
 
-    it.each(paths)('adds security headers for %s', async (path) => {
+    it.each(paths)('adds security headers for %s', (path) => {
       const request = createRequest(path);
-      const response = await middleware(request);
-
+      const response = middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
       expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+    });
+  });
+
+  describe('Nested route paths', () => {
+    it('handles sub-routes of protected paths', () => {
+      const request = createRequest('/dashboard/settings/audit-logs');
+      const response = middleware(request);
+      expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    });
+
+    it('handles admin-only sub-routes', () => {
+      const request = createRequest('/dashboard/settings/branding');
+      const response = middleware(request);
+      expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+    });
+
+    it('handles deeply nested paths', () => {
+      const request = createRequest('/dashboard/settings/email-templates');
+      const response = middleware(request);
+      expect(response.status).not.toBe(307);
+    });
+
+    it('handles unknown paths gracefully', () => {
+      const request = createRequest('/unknown-path');
+      const response = middleware(request);
+      expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    });
+  });
+
+  describe('Cookie handling', () => {
+    it('handles requests with auth-token cookie', () => {
+      const request = createRequest('/dashboard', { 'auth-token': 'test-token' });
+      const response = middleware(request);
+      expect(response.status).not.toBe(307);
+    });
+
+    it('handles requests with pv-session cookie', () => {
+      const request = createRequest('/login', { 'pv-session': 'session-token' });
+      const response = middleware(request);
+      expect(response.status).not.toBe(307);
+    });
+
+    it('handles requests without cookies', () => {
+      const request = createRequest('/dashboard');
+      const response = middleware(request);
+      expect(response).toBeDefined();
     });
   });
 });

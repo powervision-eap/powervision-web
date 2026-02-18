@@ -133,7 +133,7 @@ class SignalRService {
 
       this.connection.onreconnected(() => {
         console.log('[SignalR] Reconnected');
-        this.reconnectAttempts = 0;
+        this.maxReconnectAttempts = 5;
         this.notifyListeners('connection:reconnected');
       });
 

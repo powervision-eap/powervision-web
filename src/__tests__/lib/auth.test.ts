@@ -2,6 +2,7 @@ import {
   isAuthenticated,
   getSession,
   getCurrentUser,
+  getAccessToken,
   setSession,
   clearSession,
   hasRole,
@@ -126,19 +127,13 @@ describe('auth utilities', () => {
     it('stores session in sessionStorage under pv_session', () => {
       const session = createSession();
       setSession(session as Parameters<typeof setSession>[0]);
-      expect(sessionStorage.setItem).toHaveBeenCalledWith(
-        'pv_session',
-        expect.any(String)
-      );
+      expect(sessionStorage.setItem).toHaveBeenCalledWith('pv_session', expect.any(String));
     });
 
     it('stores refresh token separately under pv_refresh', () => {
       const session = createSession();
       setSession(session as Parameters<typeof setSession>[0]);
-      expect(sessionStorage.setItem).toHaveBeenCalledWith(
-        'pv_refresh',
-        'refresh-token-456'
-      );
+      expect(sessionStorage.setItem).toHaveBeenCalledWith('pv_refresh', 'refresh-token-456');
     });
   });
 
@@ -217,24 +212,87 @@ describe('auth utilities', () => {
     });
   });
 
+  // ─── getAccessToken ────────────────────────────────────
+  describe('getAccessToken', () => {
+    it('returns null when no session exists', () => {
+      expect(getAccessToken()).toBeNull();
+    });
+
+    it('returns access token from session', () => {
+      const session = createSession();
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(getAccessToken()).toBe('access-token-123');
+    });
+  });
+
   // ─── hasPermission ────────────────────────────────────
   describe('hasPermission', () => {
     it('admin has all permissions', () => {
       const session = createSession({ user: { role: 'admin' } });
       sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'create')).toBe(true);
-      expect(hasPermission('reports', 'view')).toBe(true);
-      expect(hasPermission('settings', 'update')).toBe(true);
+      expect(hasPermission('cases', 'read')).toBe(true);
+      expect(hasPermission('reports', 'read')).toBe(true);
+      expect(hasPermission('settings', 'write')).toBe(true);
     });
 
     it('returns false for unknown role', () => {
       const session = createSession({ user: { role: 'unknown_role' } });
       sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'create')).toBe(false);
+      expect(hasPermission('cases', 'read')).toBe(false);
     });
 
     it('returns false when no user exists', () => {
-      expect(hasPermission('cases', 'create')).toBe(false);
+      expect(hasPermission('cases', 'read')).toBe(false);
+    });
+
+    it('manager can read and write cases', () => {
+      const session = createSession({ user: { role: 'manager' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('cases', 'read')).toBe(true);
+      expect(hasPermission('cases', 'write')).toBe(true);
+      expect(hasPermission('cases', 'delete')).toBe(false);
+    });
+
+    it('manager can read reports but not write', () => {
+      const session = createSession({ user: { role: 'manager' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('reports', 'read')).toBe(true);
+      expect(hasPermission('reports', 'write')).toBe(false);
+    });
+
+    it('coordinator has scheduling permissions', () => {
+      const session = createSession({ user: { role: 'coordinator' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('scheduling', 'read')).toBe(true);
+      expect(hasPermission('scheduling', 'write')).toBe(true);
+    });
+
+    it('provider can read and write cases and sessions', () => {
+      const session = createSession({ user: { role: 'provider' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('cases', 'read')).toBe(true);
+      expect(hasPermission('sessions', 'write')).toBe(true);
+    });
+
+    it('hotline can manage calls', () => {
+      const session = createSession({ user: { role: 'hotline' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('calls', 'read')).toBe(true);
+      expect(hasPermission('calls', 'write')).toBe(true);
+    });
+
+    it('hr_poc can only read employees and reports', () => {
+      const session = createSession({ user: { role: 'hr_poc' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('employees', 'read')).toBe(true);
+      expect(hasPermission('employees', 'write')).toBe(false);
+      expect(hasPermission('reports', 'read')).toBe(true);
+    });
+
+    it('returns false for resource not in role permissions', () => {
+      const session = createSession({ user: { role: 'hr_poc' } });
+      sessionStorage.setItem('pv_session', JSON.stringify(session));
+      expect(hasPermission('scheduling', 'read')).toBe(false);
     });
   });
 

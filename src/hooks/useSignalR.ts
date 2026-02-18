@@ -145,42 +145,42 @@ export function useSignalR(options: UseSignalROptions = {}) {
    * Subscribe to notifications
    */
   const onNotification = (callback: EventCallback<SignalRNotification>) => {
-    return subscribeToEvent('notification:received', callback);
+    return subscribeToEvent('notification:received', callback as EventCallback<unknown>);
   };
 
   /**
    * Subscribe to chat messages
    */
   const onChatMessage = (callback: EventCallback<SignalRChatMessage>) => {
-    return subscribeToEvent('chat:message', callback);
+    return subscribeToEvent('chat:message', callback as EventCallback<unknown>);
   };
 
   /**
    * Subscribe to dashboard updates
    */
   const onDashboardUpdate = (callback: EventCallback<SignalRDashboardUpdate>) => {
-    return subscribeToEvent('dashboard:update', callback);
+    return subscribeToEvent('dashboard:update', callback as EventCallback<unknown>);
   };
 
   /**
    * Subscribe to session status changes
    */
   const onSessionStatusChange = (callback: EventCallback<SignalRSessionStatusChange>) => {
-    return subscribeToEvent('session:statusChanged', callback);
+    return subscribeToEvent('session:statusChanged', callback as EventCallback<unknown>);
   };
 
   /**
    * Subscribe to case assignments
    */
   const onCaseAssignment = (callback: EventCallback<SignalRCaseAssignment>) => {
-    return subscribeToEvent('case:assigned', callback);
+    return subscribeToEvent('case:assigned', callback as EventCallback<unknown>);
   };
 
   /**
    * Subscribe to critical case alerts
    */
   const onCriticalCaseAlert = (callback: EventCallback<SignalRCriticalCaseAlert>) => {
-    return subscribeToEvent('critical-case:alert', callback);
+    return subscribeToEvent('critical-case:alert', callback as EventCallback<unknown>);
   };
 
   /**

@@ -69,10 +69,7 @@ describe('RoleGuard', () => {
     });
 
     render(
-      <RoleGuard
-        allowedRoles={['admin', 'manager']}
-        fallback={<div>Access Denied</div>}
-      >
+      <RoleGuard allowedRoles={['admin', 'manager']} fallback={<div>Access Denied</div>}>
         <div>Protected Content</div>
       </RoleGuard>,
     );
@@ -87,10 +84,7 @@ describe('RoleGuard', () => {
     });
 
     render(
-      <RoleGuard
-        allowedRoles={['admin', 'manager']}
-        fallback={<div>Access Denied</div>}
-      >
+      <RoleGuard allowedRoles={['admin', 'manager']} fallback={<div>Access Denied</div>}>
         <div>Protected Content</div>
       </RoleGuard>,
     );
@@ -104,7 +98,7 @@ describe('RoleGuard', () => {
       user: null,
     });
 
-    const { container } = render(
+    render(
       <RoleGuard allowedRoles="admin">
         <div>Protected Content</div>
       </RoleGuard>,
@@ -126,11 +120,7 @@ describe('PermissionGuard', () => {
     });
 
     render(
-      <PermissionGuard
-        resource="cases"
-        action="delete"
-        fallback={<div>No Access</div>}
-      >
+      <PermissionGuard resource="cases" action="delete" fallback={<div>No Access</div>}>
         <div>Admin Content</div>
       </PermissionGuard>,
     );
@@ -145,11 +135,7 @@ describe('PermissionGuard', () => {
     });
 
     render(
-      <PermissionGuard
-        resource="settings"
-        action="write"
-        fallback={<div>No Access</div>}
-      >
+      <PermissionGuard resource="settings" action="write" fallback={<div>No Access</div>}>
         <div>Settings Content</div>
       </PermissionGuard>,
     );
@@ -164,11 +150,7 @@ describe('PermissionGuard', () => {
     });
 
     render(
-      <PermissionGuard
-        resource="cases"
-        action="read"
-        fallback={<div>No Access</div>}
-      >
+      <PermissionGuard resource="cases" action="read" fallback={<div>No Access</div>}>
         <div>Case Content</div>
       </PermissionGuard>,
     );

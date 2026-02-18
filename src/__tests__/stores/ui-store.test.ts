@@ -96,10 +96,10 @@ describe('ui-store', () => {
 
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].type).toBe('success');
-      expect(toasts[0].title).toBe('Done');
-      expect(toasts[0].message).toBe('Operation completed');
-      expect(toasts[0].id).toBeDefined();
+      expect(toasts[0]!.type).toBe('success');
+      expect(toasts[0]!.title).toBe('Done');
+      expect(toasts[0]!.message).toBe('Operation completed');
+      expect(toasts[0]!.id).toBeDefined();
     });
 
     it('should auto-remove toast after default duration (5000ms)', () => {
@@ -138,11 +138,11 @@ describe('ui-store', () => {
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(2);
 
-      useUIStore.getState().removeToast(toasts[0].id);
+      useUIStore.getState().removeToast(toasts[0]!.id);
 
       const remaining = useUIStore.getState().toasts;
       expect(remaining).toHaveLength(1);
-      expect(remaining[0].title).toBe('Second');
+      expect(remaining[0]!.title).toBe('Second');
     });
 
     it('should clear all toasts', () => {
@@ -220,9 +220,9 @@ describe('ui-store', () => {
 
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].type).toBe('success');
-      expect(toasts[0].title).toBe('Success title');
-      expect(toasts[0].message).toBe('Success message');
+      expect(toasts[0]!.type).toBe('success');
+      expect(toasts[0]!.title).toBe('Success title');
+      expect(toasts[0]!.message).toBe('Success message');
     });
 
     it('should add error toast via helper', () => {
@@ -234,7 +234,7 @@ describe('ui-store', () => {
 
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].type).toBe('error');
+      expect(toasts[0]!.type).toBe('error');
     });
 
     it('should add warning toast via helper', () => {
@@ -246,7 +246,7 @@ describe('ui-store', () => {
 
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].type).toBe('warning');
+      expect(toasts[0]!.type).toBe('warning');
     });
 
     it('should add info toast via helper', () => {
@@ -258,7 +258,7 @@ describe('ui-store', () => {
 
       const toasts = useUIStore.getState().toasts;
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].type).toBe('info');
+      expect(toasts[0]!.type).toBe('info');
     });
   });
 });

@@ -22,7 +22,14 @@ const mockedClearSession = clearSession as jest.MockedFunction<typeof clearSessi
 
 const makeSession = (expiresAt: string) =>
   ({
-    user: { id: '1', email: 'a@b.com', firstName: 'A', lastName: 'B', role: 'admin' as const, createdAt: '2025-01-01' },
+    user: {
+      id: '1',
+      email: 'a@b.com',
+      firstName: 'A',
+      lastName: 'B',
+      role: 'admin' as const,
+      createdAt: '2025-01-01',
+    },
     accessToken: 'tok',
     refreshToken: 'ref-tok',
     expiresAt,
@@ -31,7 +38,8 @@ const makeSession = (expiresAt: string) =>
 describe('session management', () => {
   let addEventListenerSpy: jest.SpyInstance;
   let removeEventListenerSpy: jest.SpyInstance;
-  const originalSessionStorage = window.sessionStorage;
+  // Capture original reference for potential future restore
+  void window.sessionStorage;
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -58,7 +66,7 @@ describe('session management', () => {
       initSessionManagement();
 
       const eventTypes = addEventListenerSpy.mock.calls.map(
-        (call: [string, ...unknown[]]) => call[0]
+        (call: [string, ...unknown[]]) => call[0],
       );
       expect(eventTypes).toContain('mousedown');
       expect(eventTypes).toContain('keydown');
@@ -86,7 +94,7 @@ describe('session management', () => {
       cleanupSessionManagement();
 
       const eventTypes = removeEventListenerSpy.mock.calls.map(
-        (call: [string, ...unknown[]]) => call[0]
+        (call: [string, ...unknown[]]) => call[0],
       );
       expect(eventTypes).toContain('mousedown');
       expect(eventTypes).toContain('keydown');
@@ -172,7 +180,7 @@ describe('session management', () => {
         '/api/auth/refresh',
         expect.objectContaining({
           method: 'POST',
-        })
+        }),
       );
       expect(mockedSetSession).toHaveBeenCalledWith(newSessionData);
     });

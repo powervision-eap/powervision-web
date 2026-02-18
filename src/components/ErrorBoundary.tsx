@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
     // Track to Application Insights
     appInsightsService.trackException(error, {
       component: 'ErrorBoundary',
-      componentStack: errorInfo.componentStack,
+      componentStack: errorInfo.componentStack ?? '',
     });
 
     // Also log to console in development

@@ -23,7 +23,7 @@ describe('Checkbox', () => {
   });
 
   it('does not wrap in label when no label prop', () => {
-    const { container } = render(<Checkbox />);
+    render(<Checkbox />);
     // The checkbox itself should not be inside a wrapping label with text
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox).toBeInTheDocument();
