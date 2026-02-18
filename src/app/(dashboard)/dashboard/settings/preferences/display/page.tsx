@@ -70,7 +70,7 @@ export default function DisplaySettingsPage() {
               >
                 <div className={cn(
                   'w-full h-16 rounded-lg mb-3 border-2',
-                  theme.id === 'dark' ? 'bg-secondary-800 border-secondary-700' : 'bg-white border-secondary-200'
+                  theme.id === 'dark' ? 'bg-secondary-800 border-secondary-700' : 'bg-ivory border-secondary-200'
                 )}>
                   <div className="flex h-full">
                     <div className={cn(

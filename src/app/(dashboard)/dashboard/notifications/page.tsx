@@ -134,13 +134,13 @@ export default function NotificationsPage() {
             onClick={() => setFilter(f)}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               filter === f
-                ? 'bg-primary-600 text-white'
+                ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
             }`}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
             {f === 'unread' && unreadCount > 0 && (
-              <span className="ml-2 px-1.5 py-0.5 bg-danger-500 text-white text-xs rounded-full">
+              <span className="ml-2 px-1.5 py-0.5 bg-danger-500 text-ivory text-xs rounded-full">
                 {unreadCount}
               </span>
             )}

@@ -7,7 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 
 const navLinkVariants = cva(
-  'inline-flex items-center gap-3 font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
+  'inline-flex items-center gap-3 font-medium cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
   {
     variants: {
       variant: {
@@ -20,7 +20,7 @@ const navLinkVariants = cva(
         // Tab-style navigation
         tab: 'px-4 py-2.5 text-sm border-b-2 border-transparent text-secondary-500 hover:text-secondary-900 data-[active=true]:border-primary-600 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
         // Pill-style navigation
-        pill: 'px-5 py-2.5 text-sm rounded-xl text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 data-[active=true]:bg-primary-600 data-[active=true]:text-white data-[active=true]:shadow-sm data-[active=true]:shadow-primary-600/25',
+        pill: 'px-5 py-2.5 text-sm rounded-xl text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 data-[active=true]:bg-primary-600 data-[active=true]:text-ivory data-[active=true]:shadow-sm data-[active=true]:shadow-primary-600/25',
         // Mobile bottom navigation
         mobile:
           'flex-col items-center gap-1 px-3 py-2 text-xs text-secondary-500 data-[active=true]:text-primary-600 data-[active=true]:font-semibold',
@@ -156,7 +156,7 @@ function MobileNav({ children, className }: MobileNavProps) {
   return (
     <nav
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-white/95 backdrop-blur-sm border-t-2 border-secondary-100 pb-safe lg:hidden shadow-lg shadow-secondary-900/5',
+        'fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-ivory/95 backdrop-blur-sm border-t-2 border-secondary-100 pb-safe lg:hidden shadow-lg shadow-secondary-900/5',
         className
       )}
     >

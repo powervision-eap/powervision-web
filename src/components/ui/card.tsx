@@ -14,9 +14,9 @@ export function Card({
   ...props
 }: CardProps) {
   const variants = {
-    default: 'bg-white border-2 border-secondary-100 shadow-sm',
-    outlined: 'bg-white border-2 border-secondary-200',
-    elevated: 'bg-white shadow-lg shadow-secondary-200/50',
+    default: 'bg-ivory border-2 border-secondary-100 shadow-sm',
+    outlined: 'bg-ivory border-2 border-secondary-200',
+    elevated: 'bg-ivory shadow-lg shadow-secondary-200/50',
     gradient: 'bg-gradient-to-br from-white to-secondary-50 border-2 border-secondary-100',
   };
 

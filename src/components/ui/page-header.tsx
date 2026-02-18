@@ -135,7 +135,7 @@ function StatCard({ label, value, change, changeType = 'neutral', icon, classNam
   };
 
   return (
-    <div className={cn('bg-white rounded-2xl border-2 border-secondary-100 p-6 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200', className)}>
+    <div className={cn('bg-ivory rounded-2xl border-2 border-secondary-100 p-6 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200', className)}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-secondary-500">{label}</p>
         {icon && <div className="p-2 rounded-xl bg-secondary-100 text-secondary-500">{icon}</div>}

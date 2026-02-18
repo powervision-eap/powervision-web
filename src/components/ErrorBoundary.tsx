@@ -91,7 +91,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary-50 to-secondary-100 px-4">
           <div className="w-full max-w-md">
             {/* Error Card */}
-            <div className="border-danger-200 rounded-2xl border-2 bg-white p-6 shadow-lg shadow-danger-500/10">
+            <div className="border-danger-200 rounded-2xl border-2 bg-ivory p-6 shadow-lg shadow-danger-500/10">
               {/* Error Icon */}
               <div className="mb-4 flex justify-center">
                 <div className="rounded-full bg-danger-100 p-3">

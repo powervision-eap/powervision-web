@@ -448,18 +448,21 @@ Based on a **1.25 Major Third** ratio. All sizes in `rem` (base 16px).
 
 ## 10. Component Library
 
+> **Live showcase:** Visit `/ui-kit` to see all 35 component previews rendered with real brand tokens.
+
 ### 10.1 Buttons
 
 #### Variants
 
 | Variant | Background | Text | Border | Usage |
 |---------|-----------|------|--------|-------|
-| **Primary** | `primary-600` (#12722E) | White | None | Main CTAs, submit actions |
-| **Secondary** | `neutral-100` (#F5F5F5) | `neutral-900` | None | Secondary actions |
-| **Outline** | Transparent | `neutral-700` | 2px `neutral-200` | Tertiary actions, cancel |
-| **Danger** | `auburn` (#AB2133) | White | None | Destructive actions |
-| **Success** | `success-500` | White | None | Positive confirmations |
-| **Ghost** | Transparent | `neutral-700` | None | Toolbar actions, icon-only |
+| **Primary** | `primary-600` (#12722E) | Ivory | None | Main CTAs, submit actions |
+| **Secondary** | `secondary-100` | `secondary-900` | None | Secondary actions |
+| **Outline** | Ivory | `secondary-700` | 2px `secondary-200` | Tertiary actions, cancel |
+| **Danger** | `auburn` (#AB2133) | Ivory | None | Destructive actions |
+| **Success** | `forest` (#229944) | Ivory | None | Positive confirmations |
+| **Warning** | `bronze` (#D3863A) | Ivory | None | Caution actions |
+| **Ghost** | Transparent | `secondary-700` | None | Toolbar actions, icon-only |
 | **Link** | Transparent | `primary-600` | None | Inline text actions |
 
 #### Sizes
@@ -582,7 +585,7 @@ Properties: Height 24px, padding 8px horiz, 12px font, `rounded-xl` (16px), Robo
 |----------|-------|
 | Radius | 24px (`rounded-2xl`) |
 | Shadow | `shadow-modal` |
-| Overlay | `rgba(19, 41, 11, 0.5)` (Ranger @ 50%) |
+| Overlay | `secondary-950/90` (Ranger @ 90% + backdrop-blur 2px) |
 | Max width | sm: 384px, md: 448px, lg: 512px, xl: 576px |
 | Padding | 24px |
 | Header | Philosopher Bold 20px, bottom border |
@@ -593,10 +596,10 @@ Properties: Height 24px, padding 8px horiz, 12px font, `rounded-xl` (16px), Robo
 
 | Variant | Left accent | Icon | Background |
 |---------|------------|------|-----------|
-| Success | `primary-500` (Forest) | CheckCircle | White |
-| Warning | `accent-500` (Bronze) | AlertTriangle | White |
-| Error | Auburn `#AB2133` | XCircle | White |
-| Info | Moonstone `#5C9EAD` | Info | White |
+| Success | `forest` (#229944) | CheckCircle | Ivory |
+| Warning | `bronze` (#D3863A) | AlertTriangle | Ivory |
+| Error | `auburn` (#AB2133) | XCircle | Ivory |
+| Info | `moonstone` (#5C9EAD) | Info | Ivory |
 
 Properties: Width 400px max, `shadow-lg`, `rounded-xl` (16px), auto-dismiss 5s, position top-right.
 
@@ -633,14 +636,16 @@ Properties: `rounded-full`, fallback shows initials on `primary-100` bg with `pr
 
 | State | Visual Treatment |
 |-------|-----------------|
-| **Default** | Base token values |
-| **Hover** | Background darkens 1 stop, subtle shadow appears |
+| **Default** | Base token values, `cursor: pointer` on all interactive elements |
+| **Hover** | Background darkens 1 stop, subtle shadow appears, `cursor: pointer` |
 | **Focus** | 4px ring (`primary-600` @ 20%), 2px offset |
 | **Active / Pressed** | Background darkens 2 stops, `scale(0.98)` transform |
-| **Disabled** | 50% opacity, cursor not-allowed, no pointer events |
+| **Disabled** | 50% opacity, `cursor: not-allowed`, no pointer events |
 | **Selected** | `primary-50` bg, `primary-600` text/border |
-| **Error** | Red border (`danger-500`), red focus ring, error text below |
-| **Loading** | Pulsing skeleton or spinner, reduced opacity |
+| **Error** | Auburn/danger border (`danger-500`), red focus ring, error text below |
+| **Loading** | Pulsing skeleton or spinner, reduced opacity, disabled state |
+
+> **Cursor Rule (global):** All `<button>`, `[role="button"]`, and `<a>` elements have `cursor: pointer` by default via CSS base layer. Disabled elements use `cursor: not-allowed`. Input fields use the default text cursor. This is enforced globally in `globals.css` — no need to add `cursor-pointer` class manually.
 
 ### 11.2 Transition Timing
 
@@ -953,9 +958,10 @@ export default function RootLayout({ children }) {
   h1 { @apply text-4xl font-bold tracking-tight text-primary-600; }
   h2 { @apply text-3xl font-bold tracking-tight text-primary-600; }
   h3 { @apply text-2xl font-normal text-primary-600; }
-  h4 { @apply text-xl font-medium text-ranger; }
-  h5 { @apply text-lg font-medium text-ranger; }
-  h6 { @apply text-base font-medium text-ranger; }
+  h4 { @apply text-xl font-medium text-bronze; }
+  h5 { @apply text-lg font-medium text-bronze; }
+  h6 { @apply text-base font-medium text-bronze; }
+  .caption, .footnote, .helper-text { @apply text-xs font-light text-forest; }
 }
 ```
 

@@ -29,7 +29,7 @@ export default function AuthLayout({
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <defs>
               <pattern id="leaf-pattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M10 0 Q15 5 10 10 Q5 5 10 0" fill="currentColor" className="text-white" />
+                <path d="M10 0 Q15 5 10 10 Q5 5 10 0" fill="currentColor" className="text-ivory" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#leaf-pattern)" />
@@ -40,12 +40,12 @@ export default function AuthLayout({
         <div className={`relative z-10 flex flex-col justify-between p-12 xl:p-16 transition-all duration-1000 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
           {/* Top quote */}
           <div className="max-w-lg">
-            <blockquote className="text-2xl xl:text-3xl font-light text-white/90 leading-relaxed">
+            <blockquote className="text-2xl xl:text-3xl font-light text-ivory/90 leading-relaxed">
               &ldquo;Empowering organizations to support their people through every challenge.&rdquo;
             </blockquote>
             <div className="mt-6 flex items-center gap-3">
-              <div className="w-12 h-px bg-white/40" />
-              <span className="text-white/60 text-sm tracking-wider uppercase">PowerVision EAP</span>
+              <div className="w-12 h-px bg-ivory/40" />
+              <span className="text-ivory/60 text-sm tracking-wider uppercase">PowerVision EAP</span>
             </div>
           </div>
 
@@ -61,15 +61,15 @@ export default function AuthLayout({
                 className={`transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
                 style={{ transitionDelay: `${300 + i * 150}ms` }}
               >
-                <div className="text-3xl xl:text-4xl font-bold text-white">{stat.value}</div>
-                <div className="text-sm text-white/60 mt-1">{stat.label}</div>
+                <div className="text-3xl xl:text-4xl font-bold text-ivory">{stat.value}</div>
+                <div className="text-sm text-ivory/60 mt-1">{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
 
         {/* Decorative leaves */}
-        <svg className="absolute bottom-0 right-0 w-96 h-96 text-white/5" viewBox="0 0 200 200">
+        <svg className="absolute bottom-0 right-0 w-96 h-96 text-ivory/5" viewBox="0 0 200 200">
           <path d="M100 20 Q150 60 140 120 Q120 180 100 180 Q80 180 60 120 Q50 60 100 20" fill="currentColor" />
           <path d="M160 80 Q180 100 170 140 Q150 170 140 170 Q130 170 120 140 Q110 100 160 80" fill="currentColor" transform="translate(20, 20)" />
         </svg>

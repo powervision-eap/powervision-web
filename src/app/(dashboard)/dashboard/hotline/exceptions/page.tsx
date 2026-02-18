@@ -167,7 +167,7 @@ export default function ExceptionsPage() {
             onClick={() => setFilter(f)}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               filter === f
-                ? 'bg-primary-600 text-white'
+                ? 'bg-primary-600 text-ivory'
                 : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
             }`}
           >

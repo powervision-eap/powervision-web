@@ -43,14 +43,33 @@
   h3 {
     @apply text-2xl font-normal text-primary-600;
   }
+  /* Brand Kit page 10: "Bronze subhead" on light backgrounds */
   h4 {
-    @apply text-xl font-medium text-ranger;
+    @apply text-xl font-medium text-bronze;
   }
   h5 {
-    @apply text-lg font-medium text-ranger;
+    @apply text-lg font-medium text-bronze;
   }
   h6 {
-    @apply text-base font-medium text-ranger;
+    @apply text-base font-medium text-bronze;
+  }
+
+  /* Brand Kit page 10: "Forest footnote" on light backgrounds */
+  .caption, .footnote, .helper-text {
+    @apply text-xs font-light text-forest;
+  }
+
+  /* All buttons get pointer cursor by default (except disabled) */
+  button, [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled, [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* All anchor links get pointer cursor */
+  a {
+    cursor: pointer;
   }
 
   /* Smooth focus transitions */
@@ -62,11 +81,11 @@
 @layer components {
   /* Button utilities */
   .btn {
-    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-150 focus:outline-none focus:ring-4 focus:ring-primary-600/20 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-4 focus:ring-primary-600/20 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800;
+    @apply btn bg-primary-600 text-ivory hover:bg-primary-700 active:bg-primary-800;
   }
 
   .btn-secondary {
@@ -74,11 +93,11 @@
   }
 
   .btn-danger {
-    @apply btn bg-auburn text-white hover:bg-danger-700 active:bg-danger-700;
+    @apply btn bg-auburn text-ivory hover:bg-danger-700 active:bg-danger-700;
   }
 
   .btn-outline {
-    @apply btn bg-white text-secondary-700 border-2 border-secondary-200 hover:bg-secondary-50 hover:border-secondary-300;
+    @apply btn bg-ivory text-secondary-700 border-2 border-secondary-200 hover:bg-secondary-50 hover:border-secondary-300;
   }
 
   .btn-ghost {
@@ -96,7 +115,7 @@
 
   /* Card utilities */
   .card {
-    @apply bg-white rounded-2xl border-2 border-secondary-100 shadow-card;
+    @apply bg-ivory rounded-2xl border-2 border-secondary-100 shadow-card;
   }
 
   .card-hover {
@@ -105,7 +124,7 @@
 
   /* Link utilities */
   .link {
-    @apply text-primary-600 hover:text-primary-700 transition-colors duration-150;
+    @apply text-primary-600 hover:text-primary-700 cursor-pointer transition-colors duration-150;
   }
 
   .link-underline {

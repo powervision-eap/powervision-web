@@ -145,16 +145,16 @@ export default function SchedulingPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Scheduling</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Scheduling</h1>
           <p className="mt-1 text-secondary-500">Manage appointments and sessions</p>
         </div>
         <div className="flex gap-3">
-          <div className="flex rounded-xl border-2 border-secondary-200 p-1 bg-white">
+          <div className="flex rounded-xl border-2 border-secondary-200 p-1 bg-ivory">
             <button
               onClick={() => setViewMode('list')}
               className={cn(
                 'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
-                viewMode === 'list' ? 'bg-primary-600 text-white shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
+                viewMode === 'list' ? 'bg-primary-600 text-ivory shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
               )}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -165,7 +165,7 @@ export default function SchedulingPage() {
               onClick={() => setViewMode('calendar')}
               className={cn(
                 'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
-                viewMode === 'calendar' ? 'bg-primary-600 text-white shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
+                viewMode === 'calendar' ? 'bg-primary-600 text-ivory shadow-sm' : 'text-secondary-600 hover:text-secondary-900'
               )}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

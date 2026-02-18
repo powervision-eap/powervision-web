@@ -132,12 +132,12 @@ export default function OtpPage() {
 
         {/* Icon */}
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 mb-6 shadow-lg shadow-primary-500/25">
-          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-8 h-8 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-semibold text-secondary-900 mb-2">Verify Your Identity</h1>
+        <h1 className="text-2xl font-semibold mb-2">Verify Your Identity</h1>
         <p className="text-secondary-500">
           We sent a 6-digit code to
         </p>
@@ -148,7 +148,7 @@ export default function OtpPage() {
       {error && (
         <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
           <div className="w-5 h-5 rounded-full bg-danger-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
             </svg>
           </div>
@@ -173,7 +173,7 @@ export default function OtpPage() {
               'w-12 h-14 text-center text-2xl font-semibold border-2 rounded-xl transition-all duration-200 outline-none',
               digit
                 ? 'border-primary-500 bg-primary-50'
-                : 'border-secondary-200 bg-white hover:border-secondary-300',
+                : 'border-secondary-200 bg-ivory hover:border-secondary-300',
               'focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10'
             )}
             disabled={isLoading}

@@ -13,8 +13,8 @@ const badgeVariants = cva(
         warning: 'bg-warning-50 text-warning-700 border border-warning-200',
         danger: 'bg-danger-50 text-danger-700 border border-danger-200',
         info: 'bg-info-50 text-info-700 border border-info-200',
-        outline: 'border-2 border-secondary-200 text-secondary-700 bg-white',
-        gradient: 'bg-gradient-to-r from-primary-500 to-primary-600 text-white border-0',
+        outline: 'border-2 border-secondary-200 text-secondary-700 bg-ivory',
+        gradient: 'bg-gradient-to-r from-primary-500 to-primary-600 text-ivory border-0',
       },
       size: {
         sm: 'px-2.5 py-1 text-xs rounded-xl',

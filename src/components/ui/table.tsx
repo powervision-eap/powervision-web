@@ -35,7 +35,7 @@ export function TableBody({
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <tbody
-      className={cn('divide-y divide-secondary-100 bg-white', className)}
+      className={cn('divide-y divide-secondary-100 bg-ivory', className)}
       {...props}
     />
   );

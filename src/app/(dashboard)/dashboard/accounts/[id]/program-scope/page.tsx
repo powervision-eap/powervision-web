@@ -105,7 +105,7 @@ export default function ProgramScopePage() {
               {scopes.length > 0 ? scopes.map(scope => (
                 <div
                   key={scope.id}
-                  className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100 bg-white transition-all duration-200"
+                  className="flex items-center justify-between p-3 rounded-xl border-2 border-secondary-100 bg-ivory transition-all duration-200"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-success-500" />

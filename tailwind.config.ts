@@ -14,103 +14,113 @@ const config: Config = {
         // Source: Brand Kit (Sept 30, 2024)
         // =========================================
 
-        // Brand Named Colors (exact from brand kit pages 6-8)
+        // Brand Named Colors (exact names from brand kit pages 6-8)
+        // Primary (page 6-7)
+        'brand-green': '#12722E', // Primary brand color (avoids Tailwind default 'green' conflict)
         ivory: '#FFFFF0',     // "Use Ivory as white when possible"
-        ranger: '#13290B',    // "Use Ranger as black when possible"
         bronze: '#D3863A',    // Subheads, accent elements
+        ranger: '#13290B',    // "Use Ranger as black when possible"
         forest: '#229944',    // Footnotes, lighter green UI
-        moonstone: '#5C9EAD', // Secondary: icons, stats, data viz
-        lapis: '#033F63',     // Secondary: deep blue accent
-        eggplant: '#420217',  // Secondary: critical/severe
-        plum: '#8D3B72',      // Secondary: category badges
-        auburn: '#AB2133',    // Secondary: danger/destructive
+        // Secondary (page 8)
+        moonstone: '#5C9EAD', // Icons, stats, data viz
+        lapis: '#033F63',     // Deep blue accent
+        eggplant: '#420217',  // Critical/severe
+        plum: '#8D3B72',      // Category badges
+        auburn: '#AB2133',    // Danger/destructive
 
-        // Primary Green Scale (centered on brand Green #12722E)
+        // Primary scale — tints toward Ivory, shades toward Ranger
+        // Anchored on Green #12722E (page 6) + Forest #229944 (page 7)
         primary: {
-          50: '#ECFDF3',
-          100: '#D1FAE5',
-          200: '#A7F3D0',
-          300: '#6EE7B7',
-          400: '#34D399',
-          500: '#229944',   // Forest (brand kit)
-          600: '#12722E',   // BRAND GREEN (brand kit page 6)
-          700: '#0E5C24',
-          800: '#0A461B',
-          900: '#073013',
-          950: '#041D0B',
+          50: '#F3F8E6',
+          100: '#E3EED9',
+          200: '#C4DCC0',
+          300: '#A0C7A2',
+          400: '#71AA7C',
+          500: '#229944',   // Forest (brand kit page 7)
+          600: '#12722E',   // Green (brand kit page 6)
+          700: '#125C24',
+          800: '#134A1B',
+          900: '#133B14',
+          950: '#13320F',
         },
 
-        // Secondary - Neutral grays
+        // Secondary/Neutral scale — tints of Ranger #13290B toward Ivory #FFFFF0
+        // Warm olive-tinted neutrals derived from brand colors
         secondary: {
-          50: '#FAFAFA',
-          100: '#F5F5F5',
-          200: '#E5E5E5',
-          300: '#D4D4D4',
-          400: '#A3A3A3',
-          500: '#737373',
-          600: '#525252',
-          700: '#404040',
-          800: '#262626',
-          900: '#171717',
-          950: '#0A0A0A',
+          50: '#F8F9E9',
+          100: '#F1F2E2',
+          200: '#E0E3D2',
+          300: '#CBD0BE',
+          400: '#A1A994',
+          500: '#7D8972',
+          600: '#5F6D54',
+          700: '#47583D',
+          800: '#2F4326',
+          900: '#1F3416',
+          950: '#13290B',   // Ranger (brand kit page 7)
         },
 
-        // Accent - Bronze scale (centered on brand Bronze #D3863A)
+        // Accent scale — tints toward Ivory, shades toward Ranger
+        // Anchored on Bronze #D3863A (page 7)
         accent: {
-          50: '#FFF8F0',
-          100: '#FDEBD0',
-          200: '#F5D5A8',
-          300: '#E8BA78',
-          400: '#DCA050',
-          500: '#D3863A',   // BRONZE (brand kit page 7)
-          600: '#B8702E',
-          700: '#925923',
-          800: '#6E4319',
-          900: '#4A2D11',
+          50: '#FDF9E7',
+          100: '#FAF0DA',
+          200: '#F4E1C3',
+          300: '#EBC99E',
+          400: '#E0AA71',
+          500: '#D3863A',   // Bronze (brand kit page 7)
+          600: '#A36F2E',
+          700: '#7D5C25',
+          800: '#564A1B',
+          900: '#363A13',
         },
 
-        // Semantic colors for EAP case management
+        // Semantic colors — all derived from brand kit colors
+        // Success from Forest #229944 + Green #12722E
         success: {
-          50: '#ECFDF5',
-          100: '#D1FAE5',
-          500: '#059669',
-          600: '#047857',
-          700: '#065F46',
+          50: '#F4FAE7',
+          100: '#E4F3DB',
+          500: '#229944',   // Forest (brand kit page 7)
+          600: '#12722E',   // Green (brand kit page 6)
+          700: '#1C6C2D',
         },
+        // Warning from Bronze #D3863A
         warning: {
-          50: '#FFFBEB',
-          100: '#FEF3C7',
-          500: '#D97706',
-          600: '#B45309',
-          700: '#92400E',
+          50: '#FDF9E7',
+          100: '#FAF0DA',
+          500: '#D3863A',   // Bronze (brand kit page 7)
+          600: '#A36F2E',
+          700: '#7D5C25',
         },
+        // Danger from Auburn #AB2133
         danger: {
-          50: '#FEF2F2',
-          100: '#FEE2E2',
-          500: '#DC2626',
-          600: '#AB2133',   // AUBURN (brand kit page 8)
-          700: '#991B1B',
+          50: '#FBF4E7',
+          100: '#F5E4D9',
+          500: '#BC4D59',
+          600: '#AB2133',   // Auburn (brand kit page 8)
+          700: '#762425',
         },
+        // Info from Moonstone #5C9EAD + Lapis #033F63
         info: {
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
+          50: '#F7FAED',
+          100: '#EBF3E8',
+          500: '#5C9EAD',   // Moonstone (brand kit page 8)
+          600: '#467B7C',
+          700: '#033F63',   // Lapis (brand kit page 8)
         },
 
-        // Surface colors
+        // Surface — derived from Ivory #FFFFF0 shaded toward Ranger
         surface: {
-          DEFAULT: '#FFFFFF',
-          secondary: '#FAFBFC',
-          tertiary: '#F3F4F6',
+          DEFAULT: '#FFFFF0', // Ivory (brand kit page 6)
+          secondary: '#F8F9E9',
+          tertiary: '#F1F2E2',
         },
 
-        // Border colors
+        // Border — Ranger #13290B tinted heavily toward Ivory
         border: {
-          DEFAULT: '#E5E7EB',
-          secondary: '#D1D5DB',
-          focus: '#12722E',   // Brand Green
+          DEFAULT: '#DCDFCE',
+          secondary: '#C6CCB9',
+          focus: '#12722E',   // Green (brand kit page 6)
         },
       },
 
@@ -119,7 +129,8 @@ const config: Config = {
         display: ['var(--font-philosopher)', 'Georgia', 'Times New Roman', 'serif'],
         // Brand Guidelines: "Roboto is the only approved typeface"
         sans: ['var(--font-roboto)', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        mono: ['var(--font-roboto-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        // Brand Kit page 9: Only Philosopher and Roboto approved
+        mono: ['var(--font-roboto)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
 
       fontSize: {

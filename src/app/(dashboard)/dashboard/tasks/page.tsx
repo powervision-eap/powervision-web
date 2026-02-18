@@ -216,7 +216,7 @@ export default function TasksPage() {
               className={cn(
                 'px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200',
                 activeFilter === filter
-                  ? 'bg-primary-600 text-white'
+                  ? 'bg-primary-600 text-ivory'
                   : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
               )}
             >
@@ -232,7 +232,7 @@ export default function TasksPage() {
               className={cn(
                 'px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200',
                 activeCategory === category
-                  ? 'bg-secondary-900 text-white'
+                  ? 'bg-secondary-900 text-ivory'
                   : 'bg-secondary-50 text-secondary-600 hover:bg-secondary-100'
               )}
             >
@@ -268,7 +268,7 @@ export default function TasksPage() {
                       className={cn(
                         'w-5 h-5 rounded-lg border-2 flex-shrink-0 mt-0.5 transition-all duration-200',
                         isCompleted
-                          ? 'bg-success-500 border-success-500 text-white'
+                          ? 'bg-success-500 border-success-500 text-ivory'
                           : 'border-secondary-300 hover:border-primary-500'
                       )}
                     >

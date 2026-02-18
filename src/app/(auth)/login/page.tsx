@@ -74,7 +74,7 @@ export default function LoginPage() {
 
   const inputClasses = (fieldName: string, hasError: boolean) =>
     cn(
-      'w-full px-4 py-3.5 bg-white border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
+      'w-full px-4 py-3.5 bg-ivory border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
       hasError
         ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
         : focusedField === fieldName
@@ -96,7 +96,7 @@ export default function LoginPage() {
             priority
           />
         </div>
-        <h1 className="text-2xl font-semibold text-secondary-900 mb-2">
+        <h1 className="text-2xl font-semibold mb-2">
           Welcome back
         </h1>
         <p className="text-secondary-500">
@@ -108,7 +108,7 @@ export default function LoginPage() {
       {sessionExpired && (
         <div className="mb-6 p-4 bg-amber-50 border-2 border-amber-200 rounded-xl flex items-start gap-3">
           <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           </div>
@@ -123,7 +123,7 @@ export default function LoginPage() {
       {DEV_MODE && (
         <div className="mb-6 p-4 bg-primary-50 border-2 border-primary-200 rounded-xl flex items-start gap-3">
           <div className="w-5 h-5 rounded-full bg-primary-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
             </svg>
           </div>
@@ -138,7 +138,7 @@ export default function LoginPage() {
       {error && !DEV_MODE && (
         <div className="mb-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
           <div className="w-5 h-5 rounded-full bg-danger-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-3 h-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
             </svg>
           </div>
@@ -226,7 +226,7 @@ export default function LoginPage() {
               />
               <div className="w-5 h-5 border-2 border-secondary-300 rounded-lg peer-checked:bg-primary-600 peer-checked:border-primary-600 transition-all group-hover:border-primary-400 group-hover:shadow-sm peer-focus:ring-4 peer-focus:ring-primary-500/20" />
               <svg
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 text-ivory opacity-0 peer-checked:opacity-100 transition-opacity"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

@@ -16,7 +16,7 @@ const spinnerSizes = {
 
 const spinnerColors = {
   primary: 'text-primary-600',
-  white: 'text-white',
+  white: 'text-ivory',
   secondary: 'text-secondary-400',
   current: 'text-current',
 };
@@ -48,7 +48,7 @@ export function Spinner({ size = 'md', color = 'current', className }: SpinnerPr
 // Full page loading state with branded appearance
 export function LoadingPage({ message = 'Loading...' }: { message?: string }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ivory/80 backdrop-blur-sm">
       <div className="flex flex-col items-center gap-4">
         <div className="relative">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/25">
@@ -64,7 +64,7 @@ export function LoadingPage({ message = 'Loading...' }: { message?: string }) {
 // Loading overlay for sections/cards
 export function LoadingOverlay({ message }: { message?: string }) {
   return (
-    <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center z-10 rounded-2xl">
+    <div className="absolute inset-0 bg-ivory/90 backdrop-blur-sm flex items-center justify-center z-10 rounded-2xl">
       <div className="flex flex-col items-center gap-3">
         <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
           <Spinner size="md" color="white" />
@@ -125,7 +125,7 @@ export function SkeletonText({
 
 export function SkeletonCard() {
   return (
-    <div className="bg-white rounded-2xl border-2 border-secondary-100 p-6 space-y-4">
+    <div className="bg-ivory rounded-2xl border-2 border-secondary-100 p-6 space-y-4">
       <div className="flex items-center gap-4">
         <Skeleton className="w-12 h-12 rounded-xl" />
         <div className="flex-1 space-y-2">

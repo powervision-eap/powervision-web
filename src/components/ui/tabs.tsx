@@ -34,16 +34,16 @@ const TabsList = React.forwardRef<
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 const tabsTriggerVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center whitespace-nowrap text-sm font-medium cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
         default:
-          'rounded-xl px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-secondary-900 data-[state=active]:shadow-sm text-secondary-500 hover:text-secondary-700',
+          'rounded-xl px-4 py-2 data-[state=active]:bg-ivory data-[state=active]:text-secondary-900 data-[state=active]:shadow-sm text-secondary-500 hover:text-secondary-700',
         underline:
           'border-b-2 border-transparent pb-3 pt-2 -mb-0.5 data-[state=active]:border-primary-600 data-[state=active]:text-primary-600 text-secondary-500 hover:text-secondary-900',
         pills:
-          'rounded-xl px-5 py-2.5 border-2 border-transparent data-[state=active]:bg-primary-600 data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:shadow-primary-600/25 text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700',
+          'rounded-xl px-5 py-2.5 border-2 border-transparent data-[state=active]:bg-primary-600 data-[state=active]:text-ivory data-[state=active]:shadow-sm data-[state=active]:shadow-primary-600/25 text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700',
       },
     },
     defaultVariants: {

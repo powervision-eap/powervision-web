@@ -51,6 +51,10 @@ import {
   DropdownMenuSeparator,
   EmptyState,
   StatCard,
+  TextLink,
+  CardLink,
+  PageHeader,
+  Breadcrumbs,
 } from '@/components/ui';
 
 // ==========================================
@@ -58,7 +62,7 @@ import {
 // ==========================================
 function PreviewCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="group rounded-2xl border-2 border-secondary-100 bg-white overflow-hidden hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5 transition-all duration-200">
+    <div className="group rounded-2xl border-2 border-secondary-100 bg-ivory overflow-hidden hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5 transition-all duration-200">
       <div className="p-4 sm:p-6 min-h-[180px] sm:min-h-[200px] flex items-center justify-center overflow-hidden">
         {children}
       </div>
@@ -81,21 +85,21 @@ export default function UIKitPage() {
     <div className="min-h-screen bg-ivory">
 
       {/* ========== HEADER ========== */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-secondary-100">
+      <header className="sticky top-0 z-40 bg-ivory/90 backdrop-blur-md border-b-2 border-secondary-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-600/25">
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
               </svg>
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-primary-600 font-display">PowerVision UI Kit</h1>
-              <p className="text-[11px] sm:text-xs text-secondary-500">Design System v3.0 · Brand Kit Sept 2024</p>
+
             </div>
           </div>
           <div className="hidden sm:flex items-center gap-2">
-            <Badge variant="default" size="sm">26 Components</Badge>
+            <Badge variant="default" size="sm">35 Components</Badge>
             <Badge variant="success" size="sm" dot>Brand Aligned</Badge>
           </div>
         </div>
@@ -112,13 +116,13 @@ export default function UIKitPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-4">
             {[
-              { name: 'Green', hex: '#12722E', bg: 'bg-primary-600' },
+              { name: 'Green', hex: '#12722E', bg: 'bg-brand-green' },
               { name: 'Ivory', hex: '#FFFFF0', bg: 'bg-ivory', ring: true },
               { name: 'Bronze', hex: '#D3863A', bg: 'bg-bronze' },
               { name: 'Ranger', hex: '#13290B', bg: 'bg-ranger' },
               { name: 'Forest', hex: '#229944', bg: 'bg-forest' },
             ].map((c) => (
-              <div key={c.name} className="rounded-2xl overflow-hidden border-2 border-secondary-100 bg-white">
+              <div key={c.name} className="rounded-2xl overflow-hidden border-2 border-secondary-100 bg-ivory">
                 <div className={`h-20 sm:h-24 ${c.bg} ${c.ring ? 'ring-1 ring-inset ring-secondary-200' : ''}`} />
                 <div className="p-3 sm:p-4">
                   <p className="text-sm font-semibold text-secondary-900">{c.name}</p>
@@ -135,7 +139,7 @@ export default function UIKitPage() {
               { name: 'Plum', hex: '#8D3B72', bg: 'bg-plum' },
               { name: 'Auburn', hex: '#AB2133', bg: 'bg-auburn' },
             ].map((c) => (
-              <div key={c.name} className="rounded-2xl overflow-hidden border-2 border-secondary-100 bg-white">
+              <div key={c.name} className="rounded-2xl overflow-hidden border-2 border-secondary-100 bg-ivory">
                 <div className={`h-20 sm:h-24 ${c.bg}`} />
                 <div className="p-3 sm:p-4">
                   <p className="text-sm font-semibold text-secondary-900">{c.name}</p>
@@ -171,7 +175,7 @@ export default function UIKitPage() {
                   { s: '950', bg: 'bg-primary-950', light: false },
                 ].map(({ s, bg, light }) => (
                   <div key={s} className={`flex-1 h-14 sm:h-20 ${bg} flex items-end justify-center pb-1 sm:pb-2`}>
-                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-primary-900/50' : 'text-white/80'}`}>{s}</span>
+                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-primary-900/50' : 'text-ivory/80'}`}>{s}</span>
                   </div>
                 ))}
               </div>
@@ -192,7 +196,7 @@ export default function UIKitPage() {
                   { s: '900', bg: 'bg-accent-900', light: false },
                 ].map(({ s, bg, light }) => (
                   <div key={s} className={`flex-1 h-14 sm:h-20 ${bg} flex items-end justify-center pb-1 sm:pb-2`}>
-                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-accent-900/50' : 'text-white/80'}`}>{s}</span>
+                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-accent-900/50' : 'text-ivory/80'}`}>{s}</span>
                   </div>
                 ))}
               </div>
@@ -214,7 +218,7 @@ export default function UIKitPage() {
                   { s: '950', bg: 'bg-secondary-950', light: false },
                 ].map(({ s, bg, light }) => (
                   <div key={s} className={`flex-1 h-14 sm:h-20 ${bg} flex items-end justify-center pb-1 sm:pb-2`}>
-                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-secondary-900/50' : 'text-white/80'}`}>{s}</span>
+                    <span className={`text-[7px] sm:text-[10px] font-mono font-bold ${light ? 'text-secondary-900/50' : 'text-ivory/80'}`}>{s}</span>
                   </div>
                 ))}
               </div>
@@ -305,20 +309,20 @@ export default function UIKitPage() {
 
             {/* Sidebar */}
             <PreviewCard title="Sidebar">
-              <div className="w-full max-w-[200px] bg-white rounded-xl border-2 border-secondary-100 p-3 text-sm space-y-1">
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-primary-50 text-primary-700 font-semibold text-xs border border-primary-100">
+              <div className="w-full max-w-[200px] bg-ivory rounded-xl border-2 border-secondary-100 p-3 text-sm space-y-1">
+                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-primary-50 text-primary-700 font-semibold text-xs border border-primary-100 cursor-pointer">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4" /></svg>
                   Dashboard
                 </div>
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs">
+                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs cursor-pointer hover:bg-secondary-50">
                   <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   Cases
                 </div>
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs">
+                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs cursor-pointer hover:bg-secondary-50">
                   <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                   Hotline
                 </div>
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs">
+                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-secondary-600 text-xs cursor-pointer hover:bg-secondary-50">
                   <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                   Employees
                 </div>
@@ -354,7 +358,7 @@ export default function UIKitPage() {
               <div className="w-full max-w-[220px] space-y-2">
                 <p className="text-sm font-medium text-secondary-700 mb-2">Priority Level</p>
                 {['Standard', 'Urgent', 'Critical'].map((opt) => (
-                  <label key={opt} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-all text-sm ${radioValue === opt ? 'border-primary-600 bg-primary-50 text-primary-700 font-medium' : 'border-secondary-200 bg-white text-secondary-700 hover:border-secondary-300'}`}>
+                  <label key={opt} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-all text-sm ${radioValue === opt ? 'border-primary-600 bg-primary-50 text-primary-700 font-medium' : 'border-secondary-200 bg-ivory text-secondary-700 hover:border-secondary-300'}`}>
                     <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${radioValue === opt ? 'border-primary-600' : 'border-secondary-300'}`}>
                       {radioValue === opt && <span className="w-2 h-2 rounded-full bg-primary-600" />}
                     </span>
@@ -393,6 +397,7 @@ export default function UIKitPage() {
                 <Badge variant="warning" size="sm">Pending</Badge>
                 <Badge variant="danger" size="sm">Critical</Badge>
                 <Badge variant="info" size="sm">Info</Badge>
+                <Badge variant="secondary" size="sm">Secondary</Badge>
                 <Badge variant="outline" size="sm">Outline</Badge>
               </div>
             </PreviewCard>
@@ -416,14 +421,14 @@ export default function UIKitPage() {
             {/* Pagination */}
             <PreviewCard title="Pagination">
               <div className="flex items-center gap-1">
-                <button className="px-3 py-1.5 text-sm text-secondary-500 hover:text-secondary-700 rounded-lg hover:bg-secondary-100 transition-colors flex items-center gap-1">
+                <button className="px-3 py-1.5 text-sm text-secondary-500 hover:text-secondary-700 rounded-lg hover:bg-secondary-100 cursor-pointer transition-colors flex items-center gap-1">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                   Prev
                 </button>
-                <button className="w-9 h-9 text-sm rounded-xl bg-primary-600 text-white font-medium">1</button>
-                <button className="w-9 h-9 text-sm rounded-xl text-secondary-600 hover:bg-secondary-100">2</button>
-                <button className="w-9 h-9 text-sm rounded-xl text-secondary-600 hover:bg-secondary-100">3</button>
-                <button className="px-3 py-1.5 text-sm text-secondary-500 hover:text-secondary-700 rounded-lg hover:bg-secondary-100 transition-colors flex items-center gap-1">
+                <button className="w-9 h-9 text-sm rounded-xl bg-primary-600 text-ivory font-medium cursor-pointer">1</button>
+                <button className="w-9 h-9 text-sm rounded-xl text-secondary-600 hover:bg-secondary-100 cursor-pointer">2</button>
+                <button className="w-9 h-9 text-sm rounded-xl text-secondary-600 hover:bg-secondary-100 cursor-pointer">3</button>
+                <button className="px-3 py-1.5 text-sm text-secondary-500 hover:text-secondary-700 rounded-lg hover:bg-secondary-100 cursor-pointer transition-colors flex items-center gap-1">
                   Next
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                 </button>
@@ -478,14 +483,14 @@ export default function UIKitPage() {
 
             {/* Navbar */}
             <PreviewCard title="Navbar">
-              <div className="w-full max-w-[260px] bg-white rounded-xl border-2 border-secondary-100 px-4 py-2.5 flex items-center justify-between">
+              <div className="w-full bg-ivory rounded-xl border-2 border-secondary-100 px-3 py-2 space-y-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-md bg-primary-600 flex items-center justify-center">
-                    <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                  <div className="w-5 h-5 rounded-md bg-primary-600 flex items-center justify-center">
+                    <svg className="w-3 h-3 text-ivory" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
                   </div>
                   <span className="text-xs font-bold text-primary-600 font-display">PowerVision</span>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-secondary-500">
+                <div className="flex items-center gap-3 text-xs text-secondary-500 pl-7">
                   <span className="text-primary-600 font-medium">Home</span>
                   <span>Cases</span>
                   <span>Reports</span>
@@ -506,11 +511,11 @@ export default function UIKitPage() {
             {/* Toast */}
             <PreviewCard title="Toast">
               <div className="w-full max-w-[240px] space-y-2">
-                <div className="bg-white rounded-xl border-l-4 border-l-forest border-2 border-secondary-100 px-3 py-2.5 flex items-start gap-2.5 shadow-card">
+                <div className="bg-ivory rounded-xl border-l-4 border-l-forest border-2 border-secondary-100 px-3 py-2.5 flex items-start gap-2.5 shadow-card">
                   <svg className="w-4 h-4 text-forest mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div><p className="text-xs font-semibold text-secondary-900">Session saved</p><p className="text-[11px] text-secondary-500">Notes updated successfully.</p></div>
                 </div>
-                <div className="bg-white rounded-xl border-l-4 border-l-auburn border-2 border-secondary-100 px-3 py-2.5 flex items-start gap-2.5 shadow-card">
+                <div className="bg-ivory rounded-xl border-l-4 border-l-auburn border-2 border-secondary-100 px-3 py-2.5 flex items-start gap-2.5 shadow-card">
                   <svg className="w-4 h-4 text-auburn mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div><p className="text-xs font-semibold text-secondary-900">Error</p><p className="text-[11px] text-secondary-500">Could not save changes.</p></div>
                 </div>
@@ -626,14 +631,118 @@ export default function UIKitPage() {
               </div>
             </PreviewCard>
 
+            {/* Button All Variants */}
+            <PreviewCard title="Button Variants">
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="sm">Ghost</Button>
+                  <Button variant="link" size="sm">Link</Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="success" size="sm">Success</Button>
+                  <Button variant="warning" size="sm">Warning</Button>
+                </div>
+              </div>
+            </PreviewCard>
+
+            {/* Button Loading */}
+            <PreviewCard title="Button Loading">
+              <div className="flex flex-col items-center gap-3">
+                <Button variant="primary" size="sm" disabled>
+                  <Spinner size="sm" color="white" className="mr-2" />
+                  Saving...
+                </Button>
+                <Button variant="outline" size="sm" disabled>
+                  <Spinner size="sm" color="primary" className="mr-2" />
+                  Loading...
+                </Button>
+              </div>
+            </PreviewCard>
+
+            {/* Text Link */}
+            <PreviewCard title="Text Link">
+              <div className="flex flex-col items-start gap-3">
+                <TextLink href="#" variant="primary">Primary Link</TextLink>
+                <TextLink href="#" variant="secondary">Secondary Link</TextLink>
+                <TextLink href="#" variant="muted" size="sm">Muted Link</TextLink>
+                <TextLink href="#" variant="arrow">View all</TextLink>
+              </div>
+            </PreviewCard>
+
+            {/* Card Link */}
+            <PreviewCard title="Card Link">
+              <CardLink href="#" variant="default" padding="sm" className="w-full max-w-[220px]">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-primary-50">
+                    <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-secondary-900">Open Cases</p>
+                    <p className="text-xs text-secondary-500">12 active</p>
+                  </div>
+                </div>
+              </CardLink>
+            </PreviewCard>
+
+            {/* Page Header */}
+            <PreviewCard title="Page Header">
+              <div className="w-full max-w-[280px]">
+                <PageHeader
+                  title="Cases"
+                  description="Manage all client cases"
+                  breadcrumbs={[
+                    { label: 'Dashboard', href: '#' },
+                    { label: 'Cases' },
+                  ]}
+                  spacing="none"
+                />
+              </div>
+            </PreviewCard>
+
+            {/* Breadcrumbs */}
+            <PreviewCard title="Breadcrumbs">
+              <div className="flex flex-col gap-4">
+                <Breadcrumbs items={[
+                  { label: 'Dashboard', href: '#' },
+                  { label: 'Cases', href: '#' },
+                  { label: 'EAP-001' },
+                ]} />
+              </div>
+            </PreviewCard>
+
+            {/* Input Error */}
+            <PreviewCard title="Input Error">
+              <div className="w-full max-w-[220px]">
+                <Input label="Email" placeholder="Enter email" inputSize="sm" error="Invalid email address" />
+              </div>
+            </PreviewCard>
+
+            {/* Input Disabled */}
+            <PreviewCard title="Input Disabled">
+              <div className="w-full max-w-[220px]">
+                <Input label="Client ID" value="EAP-001" inputSize="sm" disabled />
+              </div>
+            </PreviewCard>
+
+            {/* Select Disabled */}
+            <PreviewCard title="Select Disabled">
+              <div className="w-full max-w-[220px]">
+                <SelectField label="Status">
+                  <Select disabled>
+                    <SelectTrigger size="sm"><SelectValue placeholder="Locked" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="locked">Locked</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </SelectField>
+              </div>
+            </PreviewCard>
+
           </div>
         </section>
 
         {/* ========== FOOTER ========== */}
-        <footer className="text-center py-8 sm:py-10 border-t-2 border-secondary-100">
-          <p className="text-sm text-secondary-500">PowerVision EAP Design System v3.0 · Brand Kit Sept 2024</p>
-          <p className="text-xs text-secondary-400 mt-1">Philosopher + Roboto · WCAG 2.1 AA · Next.js 14 + Radix UI + CVA + Tailwind</p>
-        </footer>
+
 
       </main>
     </div>

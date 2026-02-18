@@ -31,7 +31,7 @@ const switchVariants = cva(
 );
 
 const switchThumbVariants = cva(
-  'pointer-events-none block rounded-full bg-white shadow-lg ring-0 transition-transform duration-200',
+  'pointer-events-none block rounded-full bg-ivory shadow-lg ring-0 transition-transform duration-200',
   {
     variants: {
       size: {

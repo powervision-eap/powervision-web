@@ -41,21 +41,19 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-// Using design system colors
+// Using brand colors for high-contrast avatar initials
 function getColorFromName(name: string): string {
   const colors = [
-    'bg-primary-100 text-primary-700',
-    'bg-info-100 text-info-700',
-    'bg-success-100 text-success-700',
-    'bg-warning-100 text-warning-700',
-    'bg-danger-100 text-danger-700',
-    'bg-violet-100 text-violet-700',
-    'bg-pink-100 text-pink-700',
-    'bg-cyan-100 text-cyan-700',
-    'bg-amber-100 text-amber-700',
-    'bg-emerald-100 text-emerald-700',
-    'bg-indigo-100 text-indigo-700',
-    'bg-rose-100 text-rose-700',
+    'bg-primary-600 text-ivory',           // Green bg, ivory text
+    'bg-accent-500 text-ivory',            // Bronze bg, ivory text
+    'bg-danger-600 text-ivory',            // Auburn bg, ivory text
+    'bg-info-700 text-ivory',              // Lapis bg, ivory text
+    'bg-primary-500 text-ivory',           // Forest bg, ivory text
+    'bg-moonstone text-ivory',             // Moonstone bg, ivory text
+    'bg-plum text-ivory',                  // Plum bg, ivory text
+    'bg-eggplant text-ivory',              // Eggplant bg, ivory text
+    'bg-secondary-700 text-ivory',         // Dark olive bg, ivory text
+    'bg-accent-700 text-ivory',            // Dark bronze bg, ivory text
   ];
 
   let hash = 0;
@@ -81,7 +79,7 @@ export function Avatar({
   const avatarContent = src ? (
     <div
       className={cn(
-        'relative rounded-xl overflow-hidden flex-shrink-0 ring-2 ring-white',
+        'relative rounded-xl overflow-hidden flex-shrink-0 ring-2 ring-ivory',
         sizes[size],
         className
       )}
@@ -97,7 +95,7 @@ export function Avatar({
   ) : (
     <div
       className={cn(
-        'rounded-xl flex items-center justify-center font-semibold flex-shrink-0 ring-2 ring-white shadow-sm',
+        'rounded-xl flex items-center justify-center font-semibold flex-shrink-0 ring-2 ring-ivory shadow-sm',
         sizes[size],
         colorClass,
         className
@@ -114,7 +112,7 @@ export function Avatar({
         {avatarContent}
         <span
           className={cn(
-            'absolute bottom-0 right-0 rounded-full border-white',
+            'absolute bottom-0 right-0 rounded-full border-ivory',
             statusSizes[size],
             statusColors[status]
           )}
@@ -151,7 +149,7 @@ export function AvatarGroup({
       ))}
       {remainingCount > 0 && (
         <div className={cn(
-          'rounded-xl bg-secondary-100 text-secondary-600 flex items-center justify-center font-semibold ring-2 ring-white shadow-sm',
+          'rounded-xl bg-secondary-100 text-secondary-600 flex items-center justify-center font-semibold ring-2 ring-ivory shadow-sm',
           sizes[size]
         )}>
           +{remainingCount}

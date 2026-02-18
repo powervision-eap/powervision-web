@@ -9,10 +9,10 @@ const toastVariants = cva(
   {
     variants: {
       type: {
-        success: 'bg-white border-success-200 shadow-success-500/10',
-        error: 'bg-white border-danger-200 shadow-danger-500/10',
-        warning: 'bg-white border-warning-200 shadow-warning-500/10',
-        info: 'bg-white border-info-200 shadow-info-500/10',
+        success: 'bg-ivory border-success-200 shadow-success-500/10',
+        error: 'bg-ivory border-danger-200 shadow-danger-500/10',
+        warning: 'bg-ivory border-warning-200 shadow-warning-500/10',
+        info: 'bg-ivory border-info-200 shadow-info-500/10',
       },
     },
     defaultVariants: {

@@ -154,7 +154,7 @@ export default function EmployeesPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Employees</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Employees</h1>
           <p className="mt-1 text-secondary-500">Employee directory linked to company accounts</p>
         </div>
         <div className="flex gap-3">

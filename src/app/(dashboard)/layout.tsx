@@ -148,7 +148,7 @@ export default function DashboardLayout({
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-white/95 backdrop-blur-xl border-r-2 border-secondary-100 transform transition-transform duration-300 ease-in-out lg:translate-x-0 shadow-xl lg:shadow-none',
+          'fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-ivory/95 backdrop-blur-xl border-r-2 border-secondary-100 transform transition-transform duration-300 ease-in-out lg:translate-x-0 shadow-xl lg:shadow-none',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -212,7 +212,7 @@ export default function DashboardLayout({
           <div className="px-3 py-4 border-t-2 border-secondary-100">
             <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-secondary-50/50 border-2 border-secondary-100">
               <div className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center flex-shrink-0 shadow-sm shadow-primary-500/25">
-                <span className="text-sm font-semibold text-white">JD</span>
+                <span className="text-sm font-semibold text-ivory">JD</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-secondary-900 truncate">
@@ -248,7 +248,7 @@ export default function DashboardLayout({
       {/* Main content */}
       <div className="lg:pl-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center h-16 sm:h-18 px-4 sm:px-6 bg-white/80 backdrop-blur-xl border-b-2 border-secondary-100 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center h-16 sm:h-18 px-4 sm:px-6 bg-ivory/80 backdrop-blur-xl border-b-2 border-secondary-100 lg:px-8">
           {/* Mobile: hamburger + logo */}
           <Button
             variant="ghost"
@@ -320,7 +320,7 @@ export default function DashboardLayout({
                     d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
                   />
                 </svg>
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-danger-500 rounded-full ring-2 ring-white" />
+                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-danger-500 rounded-full ring-2 ring-ivory" />
               </Link>
             </Button>
           </div>

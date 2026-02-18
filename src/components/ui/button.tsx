@@ -4,18 +4,18 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 
 const buttonVariants = cva(
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 overflow-hidden group',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 overflow-hidden group',
   {
     variants: {
       variant: {
-        primary: 'bg-primary-600 text-white hover:bg-primary-700 hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]',
+        primary: 'bg-primary-600 text-ivory hover:bg-primary-700 hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]',
         secondary: 'bg-secondary-100 text-secondary-900 hover:bg-secondary-200 hover:shadow-md hover:shadow-secondary-200/50 active:bg-secondary-300 active:scale-[0.98]',
-        danger: 'bg-danger-500 text-white hover:bg-danger-600 hover:shadow-lg hover:shadow-danger-500/25 active:scale-[0.98]',
-        success: 'bg-success-500 text-white hover:bg-success-600 hover:shadow-lg hover:shadow-success-500/25 active:scale-[0.98]',
-        warning: 'bg-warning-500 text-white hover:bg-warning-600 active:scale-[0.98]',
+        danger: 'bg-danger-500 text-ivory hover:bg-danger-600 hover:shadow-lg hover:shadow-danger-500/25 active:scale-[0.98]',
+        success: 'bg-success-500 text-ivory hover:bg-success-600 hover:shadow-lg hover:shadow-success-500/25 active:scale-[0.98]',
+        warning: 'bg-warning-500 text-ivory hover:bg-warning-600 active:scale-[0.98]',
         ghost: 'text-secondary-700 hover:bg-secondary-100 active:bg-secondary-200',
         link: 'text-primary-600 underline-offset-4 hover:underline hover:text-primary-700',
-        outline: 'border-2 border-secondary-200 bg-white text-secondary-700 hover:bg-secondary-50 hover:border-secondary-300 hover:shadow-lg hover:shadow-secondary-200/50 active:scale-[0.98]',
+        outline: 'border-2 border-secondary-200 bg-ivory text-secondary-700 hover:bg-secondary-50 hover:border-secondary-300 hover:shadow-lg hover:shadow-secondary-200/50 active:scale-[0.98]',
       },
       size: {
         xs: 'h-8 px-3 text-xs rounded-xl',

@@ -137,7 +137,7 @@ export default function AccountReportPage() {
         <CardContent>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-secondary-900">{currentAccount?.name ?? 'Account'}</h2>
+              <h2 className="text-xl font-bold">{currentAccount?.name ?? 'Account'}</h2>
               <p className="text-secondary-600">EAP Account Report</p>
             </div>
             <div className="text-right text-sm text-secondary-500">

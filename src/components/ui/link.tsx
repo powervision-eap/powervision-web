@@ -26,7 +26,7 @@ import { cn } from '@/lib/cn';
  * <TextLink href="/cases" variant="arrow" direction="left">Previous</TextLink>
  */
 const textLinkVariants = cva(
-  'inline-flex items-center gap-1 font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 rounded',
+  'inline-flex items-center gap-1 font-medium cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 rounded',
   {
     variants: {
       variant: {
@@ -89,7 +89,7 @@ function TextLink({ className, variant, size, direction = 'right', children, ...
  * </CardLink>
  */
 const cardLinkVariants = cva(
-  'group block bg-white rounded-2xl border-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
+  'group block bg-ivory rounded-2xl border-2 cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
   {
     variants: {
       variant: {

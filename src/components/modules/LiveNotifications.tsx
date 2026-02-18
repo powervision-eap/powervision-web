@@ -88,7 +88,7 @@ export function LiveNotifications() {
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute right-0 top-0 inline-flex -translate-y-1/2 translate-x-1/2 transform items-center justify-center rounded-full bg-danger-600 px-2 py-1 text-xs font-bold leading-none text-white">
+          <span className="absolute right-0 top-0 inline-flex -translate-y-1/2 translate-x-1/2 transform items-center justify-center rounded-full bg-danger-600 px-2 py-1 text-xs font-bold leading-none text-ivory">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -96,7 +96,7 @@ export function LiveNotifications() {
 
       {/* Notifications Panel */}
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border-2 border-secondary-100 bg-white shadow-lg shadow-primary-500/10">
+        <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border-2 border-secondary-100 bg-ivory shadow-lg shadow-primary-500/10">
           <div className="border-b-2 border-secondary-100 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-secondary-900">
               <Bell className="h-4 w-4" />

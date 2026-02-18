@@ -135,7 +135,7 @@ export default function SettingsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Settings</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Settings</h1>
           <p className="mt-1 text-secondary-500">Manage your account and preferences</p>
         </div>
       </div>
@@ -222,7 +222,7 @@ export default function SettingsPage() {
                 >
                   <span
                     className={cn(
-                      'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                      'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-ivory shadow ring-0 transition duration-200 ease-in-out',
                       setting.enabled ? 'translate-x-5' : 'translate-x-0'
                     )}
                   />

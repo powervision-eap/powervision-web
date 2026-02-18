@@ -26,13 +26,13 @@ export default function DesignSystemPage() {
     <div className="space-y-12 pb-12">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-secondary-900">Design System</h1>
+        <h1 className="text-3xl font-bold">Design System</h1>
         <p className="mt-2 text-secondary-500">PowerVision EAP component library and style guide</p>
       </div>
 
       {/* Color Palette */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Color Palette</h2>
+        <h2 className="text-xl font-bold">Color Palette</h2>
 
         {/* Primary Colors */}
         <Card>
@@ -155,7 +155,7 @@ export default function DesignSystemPage() {
 
       {/* Typography */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Typography</h2>
+        <h2 className="text-xl font-bold">Typography</h2>
         <Card>
           <CardContent className="space-y-6 pt-6">
             <div className="space-y-6">
@@ -165,7 +165,7 @@ export default function DesignSystemPage() {
               </div>
               <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
                 <span className="w-24 text-sm font-semibold text-secondary-500">H1</span>
-                <h1 className="text-3xl font-bold text-secondary-900">The quick brown fox</h1>
+                <h1 className="text-3xl font-bold">The quick brown fox</h1>
               </div>
               <div className="flex items-baseline gap-6 pb-4 border-b-2 border-secondary-100">
                 <span className="w-24 text-sm font-semibold text-secondary-500">H2</span>
@@ -194,7 +194,7 @@ export default function DesignSystemPage() {
 
       {/* Buttons */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Buttons</h2>
+        <h2 className="text-xl font-bold">Buttons</h2>
         <Card>
           <CardHeader>
             <CardTitle>Variants</CardTitle>
@@ -243,7 +243,7 @@ export default function DesignSystemPage() {
 
       {/* Form Inputs */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Form Inputs</h2>
+        <h2 className="text-xl font-bold">Form Inputs</h2>
         <Card>
           <CardHeader>
             <CardTitle>Text Inputs</CardTitle>
@@ -310,7 +310,7 @@ export default function DesignSystemPage() {
 
       {/* Badges */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Badges</h2>
+        <h2 className="text-xl font-bold">Badges</h2>
         <Card>
           <CardHeader>
             <CardTitle>Variants</CardTitle>
@@ -359,7 +359,7 @@ export default function DesignSystemPage() {
 
       {/* Avatars */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Avatars</h2>
+        <h2 className="text-xl font-bold">Avatars</h2>
         <Card>
           <CardHeader>
             <CardTitle>Sizes</CardTitle>
@@ -392,7 +392,7 @@ export default function DesignSystemPage() {
 
       {/* Loading States */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Loading States</h2>
+        <h2 className="text-xl font-bold">Loading States</h2>
         <Card>
           <CardHeader>
             <CardTitle>Spinners</CardTitle>
@@ -431,7 +431,7 @@ export default function DesignSystemPage() {
 
       {/* Cards */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Cards</h2>
+        <h2 className="text-xl font-bold">Cards</h2>
         <div className="grid md:grid-cols-3 gap-6">
           <Card>
             <CardHeader>
@@ -462,7 +462,7 @@ export default function DesignSystemPage() {
 
       {/* Border Radius */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Border Radius</h2>
+        <h2 className="text-xl font-bold">Border Radius</h2>
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-6">
@@ -508,23 +508,23 @@ export default function DesignSystemPage() {
 
       {/* Shadows */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Shadows</h2>
+        <h2 className="text-xl font-bold">Shadows</h2>
         <Card>
           <CardContent className="pt-6">
             <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-              <div className="p-6 bg-white rounded-2xl shadow-sm border-2 border-secondary-100 text-center">
+              <div className="p-6 bg-ivory rounded-2xl shadow-sm border-2 border-secondary-100 text-center">
                 <span className="text-sm font-medium text-secondary-600">sm</span>
               </div>
-              <div className="p-6 bg-white rounded-2xl shadow border-2 border-secondary-100 text-center">
+              <div className="p-6 bg-ivory rounded-2xl shadow border-2 border-secondary-100 text-center">
                 <span className="text-sm font-medium text-secondary-600">default</span>
               </div>
-              <div className="p-6 bg-white rounded-2xl shadow-md border-2 border-secondary-100 text-center">
+              <div className="p-6 bg-ivory rounded-2xl shadow-md border-2 border-secondary-100 text-center">
                 <span className="text-sm font-medium text-secondary-600">md</span>
               </div>
-              <div className="p-6 bg-white rounded-2xl shadow-lg border-2 border-secondary-100 text-center">
+              <div className="p-6 bg-ivory rounded-2xl shadow-lg border-2 border-secondary-100 text-center">
                 <span className="text-sm font-medium text-secondary-600">lg</span>
               </div>
-              <div className="p-6 bg-white rounded-2xl shadow-xl border-2 border-secondary-100 text-center">
+              <div className="p-6 bg-ivory rounded-2xl shadow-xl border-2 border-secondary-100 text-center">
                 <span className="text-sm font-medium text-secondary-600">xl</span>
               </div>
             </div>
@@ -534,7 +534,7 @@ export default function DesignSystemPage() {
 
       {/* Spacing */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold text-secondary-900">Spacing Scale</h2>
+        <h2 className="text-xl font-bold">Spacing Scale</h2>
         <Card>
           <CardContent className="pt-6">
             <div className="space-y-4">

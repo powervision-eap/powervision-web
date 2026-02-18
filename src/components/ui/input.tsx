@@ -23,7 +23,7 @@ const Label = React.forwardRef<
 Label.displayName = LabelPrimitive.Root.displayName;
 
 const inputVariants = cva(
-  'flex w-full border-2 bg-white px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200',
+  'flex w-full border-2 bg-ivory px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200',
   {
     variants: {
       variant: {

@@ -151,7 +151,7 @@ export default function HotlinePage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Hotline</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Hotline</h1>
           <p className="mt-1 text-secondary-500">EAP call intake and management</p>
         </div>
         <div className="flex gap-3">
