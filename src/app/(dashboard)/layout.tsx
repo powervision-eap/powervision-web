@@ -197,7 +197,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-white to-secondary-100">
+    <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div

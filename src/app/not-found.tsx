@@ -3,7 +3,7 @@ import { Button } from '@/components/ui';
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary-50 via-white to-secondary-100 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100 p-4">
       <div className="max-w-md text-center">
         <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-2xl bg-secondary-100">
           <svg
