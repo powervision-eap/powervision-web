@@ -174,6 +174,121 @@ export default function UIKitPage() {
         </section>
 
         {/* ========================================= */}
+        {/* SURFACES & BACKGROUNDS                    */}
+        {/* ========================================= */}
+        <section className="mb-14 sm:mb-20">
+          <h2 className="mb-1 font-display text-xl font-bold sm:text-2xl">
+            Surfaces &amp; Backgrounds
+          </h2>
+          <p className="mb-6 text-sm text-secondary-500 sm:mb-8">
+            Layered backgrounds for visual depth — Ivory base with secondary tints
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Ivory — Base */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-ivory sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">Ivory — Base Surface</p>
+                <p className="font-mono text-xs text-secondary-500">#FFFFF0 · bg-ivory</p>
+                <p className="mt-1 text-xs text-secondary-400">Page body, cards, inputs, modals</p>
+              </div>
+            </div>
+
+            {/* Secondary-50 — Recessed */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-secondary-50 sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">Secondary-50 — Recessed</p>
+                <p className="font-mono text-xs text-secondary-500">bg-secondary-50</p>
+                <p className="mt-1 text-xs text-secondary-400">
+                  Alternating sections, table stripes, sidebar areas
+                </p>
+              </div>
+            </div>
+
+            {/* Secondary-100 — Subtle Contrast */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-secondary-100 sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">Secondary-100 — Contrast</p>
+                <p className="font-mono text-xs text-secondary-500">bg-secondary-100</p>
+                <p className="mt-1 text-xs text-secondary-400">
+                  Code blocks, disabled fields, hover states
+                </p>
+              </div>
+            </div>
+
+            {/* Primary-50 — Active Highlight */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-primary-50 sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">
+                  Primary-50 — Active Highlight
+                </p>
+                <p className="font-mono text-xs text-secondary-500">bg-primary-50</p>
+                <p className="mt-1 text-xs text-secondary-400">
+                  Active nav item, selected row, success tint
+                </p>
+              </div>
+            </div>
+
+            {/* Danger-50 — Alert Background */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-danger-50 sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">
+                  Danger-50 — Alert Background
+                </p>
+                <p className="font-mono text-xs text-secondary-500">bg-danger-50</p>
+                <p className="mt-1 text-xs text-secondary-400">
+                  Error alerts, destructive action backgrounds
+                </p>
+              </div>
+            </div>
+
+            {/* Gradient — Dashboard */}
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200">
+              <div className="h-24 bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100 sm:h-28" />
+              <div className="border-t border-secondary-200 bg-ivory p-4">
+                <p className="text-sm font-semibold text-secondary-900">
+                  Gradient — Dashboard Page
+                </p>
+                <p className="font-mono text-xs text-secondary-500">
+                  from-secondary-50 via-ivory to-secondary-100
+                </p>
+                <p className="mt-1 text-xs text-secondary-400">Main dashboard background</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Live layering example */}
+          <div className="mt-8">
+            <p className="mb-3 text-xs font-medium uppercase tracking-wider text-bronze">
+              Live Layering Example
+            </p>
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-200 bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100 p-6">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="flex-1 rounded-xl border-2 border-secondary-200 bg-ivory p-4 shadow-sm">
+                  <p className="text-xs font-semibold text-secondary-500">Card on gradient</p>
+                  <p className="mt-1 text-sm text-secondary-700">bg-ivory over gradient base</p>
+                </div>
+                <div className="flex-1 rounded-xl border-2 border-secondary-200 bg-ivory p-4 shadow-sm">
+                  <div className="rounded-lg bg-secondary-50 p-3">
+                    <p className="text-xs font-semibold text-secondary-500">Nested surface</p>
+                    <p className="mt-1 text-sm text-secondary-700">bg-secondary-50 inside card</p>
+                  </div>
+                </div>
+                <div className="flex-1 rounded-xl border-2 border-primary-200 bg-primary-50 p-4 shadow-sm">
+                  <p className="text-xs font-semibold text-primary-700">Active / selected</p>
+                  <p className="mt-1 text-sm text-primary-600">bg-primary-50 highlight</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================= */}
         {/* COLOR SCALES                              */}
         {/* ========================================= */}
         <section className="mb-14 sm:mb-20">
