@@ -300,21 +300,23 @@ account, account-assessment-config, account-poc, assessment-response, assessment
 
 ### Dev Environment (Active — `powervision-dev-rg`)
 
-| #   | Resource             | Name                                   | SKU/Tier                                 | Monthly Cost   |
-| --- | -------------------- | -------------------------------------- | ---------------------------------------- | -------------- |
-| 1   | Virtual Network      | `powervision-dev-vnet`                 | 10.2.0.0/16 (2 subnets)                  | $0             |
-| 2   | NSG                  | `powervision-dev-aks-nsg`              | —                                        | $0             |
-| 3   | AKS Cluster          | `powervision-dev-aks`                  | 1× B2s_v2, K8s 1.33.6                    | ~$30           |
-| 4   | PostgreSQL           | `powervision-dev-postgres`             | B1ms Burstable, 32GB, PG 15              | ~$13           |
-| 5   | Blob Storage         | `powervisiondevsa`                     | StorageV2, LRS, Hot                      | ~$2            |
-| 6   | Key Vault            | `powervision-dev-kv`                   | Standard, soft-delete + purge protection | ~$0            |
-| 7   | Log Analytics        | `powervision-dev-logs`                 | 30-day retention, no cap                 | ~$0            |
-| 8   | Application Insights | `powervision-dev-appinsights`          | 20% sampling, 30-day retention           | ~$0            |
-| 9   | Metric Alerts        | `powervision-dev-critical-alerts`      | —                                        | $0             |
-| 10  | Smart Detection      | `Application Insights Smart Detection` | Auto-created                             | $0             |
-| 11  | SignalR Service      | `powervision-dev-signalr`              | Free_F1, 20 connections                  | $0             |
-| 12  | Container Registry   | `powervisiondevacr`                    | Basic                                    | ~$5            |
-|     | **Total**            |                                        | **12 resources**                         | **~$50/month** |
+| #   | Resource               | Name                                   | SKU/Tier                                 | Monthly Cost   |
+| --- | ---------------------- | -------------------------------------- | ---------------------------------------- | -------------- |
+| 1   | Virtual Network        | `powervision-dev-vnet`                 | 10.2.0.0/16 (2 subnets)                  | $0             |
+| 2   | NSG                    | `powervision-dev-aks-nsg`              | —                                        | $0             |
+| 3   | AKS Cluster            | `powervision-dev-aks`                  | 1× B2s_v2, K8s 1.33.6                    | ~$30           |
+| 4   | PostgreSQL             | `powervision-dev-postgres`             | B1ms Burstable, 32GB, PG 15              | ~$13           |
+| 5   | Blob Storage           | `powervisiondevsa`                     | StorageV2, LRS, Hot                      | ~$2            |
+| 6   | Key Vault              | `powervision-dev-kv`                   | Standard, soft-delete + purge protection | ~$0            |
+| 7   | Log Analytics          | `powervision-dev-logs`                 | 30-day retention, no cap                 | ~$0            |
+| 8   | Application Insights   | `powervision-dev-appinsights`          | 20% sampling, 30-day retention           | ~$0            |
+| 9   | Metric Alerts          | `powervision-dev-critical-alerts`      | —                                        | $0             |
+| 10  | Smart Detection        | `Application Insights Smart Detection` | Auto-created                             | $0             |
+| 11  | SignalR Service        | `powervision-dev-signalr`              | Free_F1, 20 connections                  | $0             |
+| 12  | Container Registry     | `powervisiondevacr`                    | Basic                                    | ~$5            |
+| 13  | Communication Services | `powervision-dev-comms`                | Free (pay-per-email ~$0)                 | ~$0            |
+| 14  | Email Service + Domain | `powervision-dev-email`                | Azure-managed domain                     | $0             |
+|     | **Total**              |                                        | **14 resources**                         | **~$50/month** |
 
 **AKS-Managed Resources** (in `MC_powervision-dev-rg_...`, 8 resources):
 Public IPs (2), Load Balancer, Managed Identities (3), NSG, VMSS (devpool)
@@ -323,7 +325,7 @@ Public IPs (2), Load Balancer, Managed Identities (3), NSG, VMSS (devpool)
 
 - ❌ Redis Cache — uses Redis in K8s pod instead
 - ❌ Application Gateway / WAF — uses free NGINX ingress
-- ❌ Communication Services — emails logged to console
+- ✅ Communication Services — Email enabled (Azure-managed domain for OTP delivery)
 - ❌ Notification Hubs — push notifications logged to console
 
 ### VNet Topology
@@ -353,7 +355,7 @@ Same as dev. Identical Bicep config with `enableSignalR: true`, everything else 
 | Storage                | ZRS                          | Zone-redundant                              |
 | SignalR                | Standard_S1                  | Paid tier, higher connection limits         |
 | App Gateway            | WAF_v2 (2 instances)         | **NEW** — OWASP protection, SSL termination |
-| Communication Services | Full                         | **NEW** — Email + SMS                       |
+| Communication Services | Custom domain + SMS          | Upgrade — custom domain, SMS                |
 | Notification Hubs      | Standard                     | **NEW** — Push notifications (APNS + FCM)   |
 | Defender               | Standard                     | **NEW** — Container + DB threat detection   |
 | Log Analytics          | 365-day retention            | SOC 2 compliance                            |
@@ -683,27 +685,27 @@ containers:
 
 ## 11. Environment Comparison
 
-| Feature              | Dev (Active)         | Staging (Future)     | Production (Future) |
-| -------------------- | -------------------- | -------------------- | ------------------- |
-| **AKS Nodes**        | 1× B2s_v2            | 1× B2s_v2            | 3× D4s_v5           |
-| **K8s Version**      | 1.33.6               | 1.33.x               | 1.33.x              |
-| **PostgreSQL**       | B1ms Burstable, 32GB | B1ms Burstable, 32GB | D2s_v3 GP, 64GB     |
-| **PG Backup**        | 7 days               | 7 days               | 35 days             |
-| **PG HA**            | Disabled             | Disabled             | Zone-redundant      |
-| **Redis**            | In-cluster pod       | In-cluster pod       | In-cluster pod      |
-| **SignalR**          | Free_F1              | Free_F1              | Standard_S1         |
-| **Storage**          | LRS                  | LRS                  | ZRS                 |
-| **Ingress**          | Web App Routing      | Web App Routing      | App Gateway WAF_v2  |
-| **SSL/TLS**          | None (HTTP)          | cert-manager         | App Gateway managed |
-| **Communication**    | ❌ (console log)     | ❌ (console log)     | ✅ Azure Comm Svcs  |
-| **Notification Hub** | ❌ (console log)     | ❌ (console log)     | ✅ Standard tier    |
-| **Defender**         | Free                 | Free                 | Standard            |
-| **Log Retention**    | 30 days              | 30 days              | 365 days            |
-| **App Insights**     | 20% sampling         | 20% sampling         | 100% sampling       |
-| **Zone Redundancy**  | ❌                   | ❌                   | ✅                  |
-| **DB User**          | `pgadmin`            | `app_dev` (TODO)     | `app_prod`          |
-| **SOC 2 Scope**      | ❌ Out of scope      | ❌ Out of scope      | ✅ In scope         |
-| **Estimated Cost**   | ~$50/month           | ~$50/month           | ~$886–1,695/month   |
+| Feature              | Dev (Active)            | Staging (Future)        | Production (Future)    |
+| -------------------- | ----------------------- | ----------------------- | ---------------------- |
+| **AKS Nodes**        | 1× B2s_v2               | 1× B2s_v2               | 3× D4s_v5              |
+| **K8s Version**      | 1.33.6                  | 1.33.x                  | 1.33.x                 |
+| **PostgreSQL**       | B1ms Burstable, 32GB    | B1ms Burstable, 32GB    | D2s_v3 GP, 64GB        |
+| **PG Backup**        | 7 days                  | 7 days                  | 35 days                |
+| **PG HA**            | Disabled                | Disabled                | Zone-redundant         |
+| **Redis**            | In-cluster pod          | In-cluster pod          | In-cluster pod         |
+| **SignalR**          | Free_F1                 | Free_F1                 | Standard_S1            |
+| **Storage**          | LRS                     | LRS                     | ZRS                    |
+| **Ingress**          | Web App Routing         | Web App Routing         | App Gateway WAF_v2     |
+| **SSL/TLS**          | None (HTTP)             | cert-manager            | App Gateway managed    |
+| **Communication**    | ✅ Azure-managed domain | ✅ Azure-managed domain | ✅ Custom domain + SMS |
+| **Notification Hub** | ❌ (console log)        | ❌ (console log)        | ✅ Standard tier       |
+| **Defender**         | Free                    | Free                    | Standard               |
+| **Log Retention**    | 30 days                 | 30 days                 | 365 days               |
+| **App Insights**     | 20% sampling            | 20% sampling            | 100% sampling          |
+| **Zone Redundancy**  | ❌                      | ❌                      | ✅                     |
+| **DB User**          | `pgadmin`               | `app_dev` (TODO)        | `app_prod`             |
+| **SOC 2 Scope**      | ❌ Out of scope         | ❌ Out of scope         | ✅ In scope            |
+| **Estimated Cost**   | ~$50/month              | ~$50/month              | ~$886–1,695/month      |
 
 ---
 
