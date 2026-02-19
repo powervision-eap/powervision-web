@@ -40,6 +40,9 @@ RUN npm run build
 FROM node:24.11.1-alpine AS runner
 WORKDIR /app
 
+# Patch OS packages to fix known CVEs (CVE-2025-15467 in libcrypto3/libssl3)
+RUN apk upgrade --no-cache libcrypto3 libssl3
+
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
