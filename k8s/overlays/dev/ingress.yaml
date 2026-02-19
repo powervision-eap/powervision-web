@@ -7,17 +7,19 @@ metadata:
     component: web
     environment: dev
   annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/proxy-body-size: "10m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    # TLS via cert-manager deferred — install cert-manager + ClusterIssuer first
-    # cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
   ingressClassName: webapprouting.kubernetes.azure.com
-  # No host — accessible via raw IP / Azure DNS label
-  # Azure DNS: powervision-dev.southeastasia.cloudapp.azure.com
+  tls:
+    - secretName: web-dev-tls
+      hosts:
+        - powervision-dev.southeastasia.cloudapp.azure.com
   rules:
-    - http:
+    - host: powervision-dev.southeastasia.cloudapp.azure.com
+      http:
         paths:
           - path: /
             pathType: Prefix
