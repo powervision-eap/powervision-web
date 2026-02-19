@@ -43,6 +43,9 @@ WORKDIR /app
 # Patch OS packages to fix known CVEs (CVE-2025-15467 in libcrypto3/libssl3)
 RUN apk upgrade --no-cache libcrypto3 libssl3
 
+# Upgrade npm to latest so bundled deps (tar, glob, minimatch) are patched
+RUN npm install -g npm@latest
+
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
