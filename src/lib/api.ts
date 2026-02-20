@@ -26,11 +26,23 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Skip refresh for auth endpoints to prevent loops
+    const url = originalRequest?.url ?? '';
+    const isAuthEndpoint =
+      url.includes('/api/auth/login') ||
+      url.includes('/api/auth/refresh') ||
+      url.includes('/api/auth/logout');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
       try {
-        await api.post('/api/auth/refresh');
+        // Use native fetch (no interceptor) to avoid recursive retry loops
+        const refreshRes = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (!refreshRes.ok) throw new Error('Refresh failed');
         return api(originalRequest);
       } catch (refreshError) {
         /* istanbul ignore next -- @preserve SSR guard */
