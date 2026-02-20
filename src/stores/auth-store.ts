@@ -9,7 +9,7 @@ import { authApi, User, getErrorMessage } from '@/lib/api';
 // - Absolute session limit: 8 hours regardless of activity
 const ADMIN_TIMEOUT_MIN = 15;
 const DEFAULT_TIMEOUT_MIN = 30;
-const WARNING_BEFORE_MIN = 2;
+const WARNING_BEFORE_MIN = 5;
 const ABSOLUTE_SESSION_HOURS = 8;
 
 function getRoleTimeoutMinutes(role?: string): number {

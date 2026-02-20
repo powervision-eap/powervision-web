@@ -13,4 +13,6 @@ export const usersService = {
     api.patch<{ data: User }>(`/api/v1/users/${id}`, data),
 
   archive: (id: string) => api.delete(`/api/v1/users/${id}`),
+
+  unlock: (id: string) => api.post<{ data: User }>(`/api/v1/users/${id}/unlock`),
 };

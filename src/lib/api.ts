@@ -140,6 +140,7 @@ export interface User {
   isFirstLogin?: boolean;
   mfaEnabled?: boolean;
   lastLoginAt?: string;
+  lockedUntil?: string;
   createdAt: string;
 }
 

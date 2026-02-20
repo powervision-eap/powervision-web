@@ -43,6 +43,7 @@ const roleConfig: Record<
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
   inactive: { label: 'Inactive', variant: 'secondary' as const },
+  locked: { label: 'Locked', variant: 'danger' as const },
 };
 
 const ROLES = [
@@ -178,6 +179,32 @@ export default function UsersPage() {
     }
   };
 
+  const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
+
+  const handleUnlockUser = async (userId: string) => {
+    const user = users.find((u) => u.id === userId);
+    if (!user) return;
+    const fullName = `${user.firstName} ${user.lastName}`;
+    setUnlockingUserId(userId);
+    try {
+      await usersService.unlock(userId);
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, lockedUntil: undefined } : u)));
+      addToast({
+        type: 'success',
+        title: 'Account unlocked',
+        message: `${fullName}'s account has been unlocked.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Unlock failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setUnlockingUserId(null);
+    }
+  };
+
   if (isLoading && users.length === 0) {
     return (
       <div className="space-y-6">
@@ -203,8 +230,13 @@ export default function UsersPage() {
     );
   }
 
+  const getUserStatus = (user: User): 'active' | 'inactive' | 'locked' => {
+    if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) return 'locked';
+    return user.isActive !== false ? 'active' : 'inactive';
+  };
+
   const filteredUsers = users.filter((user) => {
-    const userStatus = user.isActive !== false ? 'active' : 'inactive';
+    const userStatus = getUserStatus(user);
     const matchesStatus = filter === 'all' || userStatus === filter;
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     return matchesStatus && matchesRole;
@@ -285,7 +317,7 @@ export default function UsersPage() {
               ))}
             </select>
             <div className="flex gap-2">
-              {['all', 'active', 'inactive'].map((f) => (
+              {['all', 'active', 'inactive', 'locked'].map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
@@ -335,7 +367,7 @@ export default function UsersPage() {
             <tbody className="divide-y divide-secondary-100">
               {filteredUsers.map((user) => {
                 const role = roleConfig[user.role] || { variant: 'secondary' as const };
-                const userStatus = user.isActive !== false ? 'active' : 'inactive';
+                const userStatus = getUserStatus(user);
                 const status = statusConfig[userStatus];
                 const fullName = `${user.firstName} ${user.lastName}`;
                 const roleLabel = user.role
@@ -367,6 +399,31 @@ export default function UsersPage() {
                         <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
                           Edit
                         </Button>
+                        {userStatus === 'locked' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-warning-600"
+                            isLoading={unlockingUserId === user.id}
+                            loadingText="Unlocking..."
+                            onClick={() => void handleUnlockUser(user.id)}
+                          >
+                            <svg
+                              className="mr-1 h-3.5 w-3.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"
+                              />
+                            </svg>
+                            Unlock
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"

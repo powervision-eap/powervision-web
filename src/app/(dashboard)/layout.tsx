@@ -321,7 +321,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
             <p className="mb-6 text-sm text-secondary-600">
-              You will be automatically signed out due to inactivity. Click below to continue your
+              Your session will expire in 5 minutes due to inactivity. Click below to continue your
               session.
             </p>
             <div className="flex gap-3">
