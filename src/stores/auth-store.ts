@@ -5,7 +5,7 @@ import { authApi, User, getErrorMessage } from '@/lib/api';
 // Per requirements workshop:
 // - Admin/Super Admin: 15 min inactivity timeout
 // - All other roles: 30 min inactivity timeout
-// - Warning shown 2 minutes before timeout
+// - Warning shown 5 minutes before timeout
 // - Absolute session limit: 8 hours regardless of activity
 const ADMIN_TIMEOUT_MIN = 15;
 const DEFAULT_TIMEOUT_MIN = 30;
