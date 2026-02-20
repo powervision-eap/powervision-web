@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
 import { Button, NavLink, ToastContainer } from '@/components/ui';
+import { useAuthStore } from '@/stores';
 
 const navigation = [
   {
@@ -188,6 +190,14 @@ const bottomNavigation = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+  const { user, logout, fetchUser } = useAuthStore();
+
+  useEffect(() => {
+    if (!user) {
+      void fetchUser();
+    }
+  }, [user, fetchUser]);
 
   // Close sidebar when navigating on mobile
   const handleNavClick = () => {
@@ -195,6 +205,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setSidebarOpen(false);
     }
   };
+
+  const handleLogout = async () => {
+    handleNavClick();
+    await logout();
+    router.push('/login');
+  };
+
+  const initials = user
+    ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase()
+    : '--';
+  const displayName = user ? `${user.firstName} ${user.lastName}` : 'Loading...';
+  const displayRole = user
+    ? user.role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : '';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100">
@@ -273,19 +297,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="border-t-2 border-secondary-100 px-3 py-4">
             <div className="flex items-center gap-3 rounded-xl border-2 border-secondary-100 bg-secondary-50/50 px-3 py-2.5">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-sm shadow-primary-500/25 sm:h-9 sm:w-9">
-                <span className="text-sm font-semibold text-ivory">JD</span>
+                <span className="text-sm font-semibold text-ivory">{initials}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-secondary-900">John Doe</p>
-                <p className="truncate text-xs text-secondary-500">Admin</p>
+                <p className="truncate text-sm font-semibold text-secondary-900">{displayName}</p>
+                <p className="truncate text-xs text-secondary-500">{displayRole}</p>
               </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => {
-                  handleNavClick();
-                  window.location.href = '/login';
-                }}
+                onClick={() => void handleLogout()}
                 aria-label="Sign out"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,6 +319,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </svg>
               </Button>
             </div>
+          </div>
+
+          {/* App version */}
+          <div className="px-4 pb-3 text-center">
+            <p className="text-xs text-secondary-400">v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
           </div>
         </div>
       </aside>

@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
+const { version } = JSON.parse(readFileSync('./package.json', 'utf8'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: version,
+  },
+
   // Enable standalone output for Docker deployment
   output: 'standalone',
 
