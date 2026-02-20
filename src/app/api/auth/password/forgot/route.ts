@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as Record<string, unknown>;
 
     // Fire and forget - we don't want to leak whether email exists
-    void fetch(`${BACKEND_URL}/auth/password/forgot`, {
+    void fetch(`${BACKEND_URL}/auth/forgot-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

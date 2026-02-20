@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
 
-    const response = await fetch(`${BACKEND_URL}/auth/otp/verify`, {
+    const response = await fetch(`${BACKEND_URL}/auth/verify-mfa`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

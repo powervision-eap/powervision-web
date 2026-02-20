@@ -110,7 +110,7 @@ describe('POST /api/auth/otp-verify', () => {
     await POST(request);
 
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/auth/otp'),
+      expect.stringContaining('/auth/verify-mfa'),
       expect.objectContaining({
         method: 'POST',
       }),

@@ -52,9 +52,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OTP is required
-    if (data.requiresOtp) {
-      return NextResponse.json({ requiresOtp: true });
+    // Check if OTP/MFA is required (backend returns requiresMfa, frontend uses requiresOtp)
+    if (data.requiresOtp || data.requiresMfa) {
+      return NextResponse.json({ requiresOtp: true, tempToken: data.tempToken });
     }
 
     // Check if first login — password change required before issuing real tokens

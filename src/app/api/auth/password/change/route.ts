@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 
     const body = (await request.json()) as Record<string, unknown>;
 
-    const response = await fetch(`${BACKEND_URL}/auth/password/change`, {
+    const response = await fetch(`${BACKEND_URL}/auth/change-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -26,6 +26,7 @@ interface AuthState {
   // OTP flow state
   pendingEmail: string | null;
   otpRequired: boolean;
+  tempToken: string | null;
 
   // First login flow
   firstLoginTempToken: string | null;
@@ -67,6 +68,7 @@ export const useAuthStore = create<AuthState>()(
       error: null,
       pendingEmail: null,
       otpRequired: false,
+      tempToken: null,
       firstLoginTempToken: null,
       firstLoginRequired: false,
       loginAttempts: 0,
@@ -88,6 +90,7 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false,
               pendingEmail: email,
               otpRequired: true,
+              tempToken: responseData.tempToken ?? null,
             });
             return true;
           }
@@ -132,16 +135,16 @@ export const useAuthStore = create<AuthState>()(
       },
 
       // Verify OTP - Step 2
-      verifyOtp: async (otp: string) => {
-        const { pendingEmail } = get();
-        if (!pendingEmail) {
+      verifyOtp: async (code: string) => {
+        const { tempToken } = get();
+        if (!tempToken) {
           set({ error: 'No pending login. Please start over.' });
           return false;
         }
 
         set({ isLoading: true, error: null });
         try {
-          const response = await authApi.verifyOtp(pendingEmail, otp);
+          const response = await authApi.verifyOtp(tempToken, code);
           const user = response.data.data.user;
 
           set({
@@ -150,6 +153,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             pendingEmail: null,
             otpRequired: false,
+            tempToken: null,
             lastActivity: Date.now(),
             sessionStartTime: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
@@ -201,6 +205,7 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           pendingEmail: null,
           otpRequired: false,
+          tempToken: null,
           firstLoginTempToken: null,
           firstLoginRequired: false,
           loginAttempts: 0,

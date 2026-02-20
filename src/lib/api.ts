@@ -90,8 +90,8 @@ export const authApi = {
       password,
     }),
 
-  verifyOtp: (email: string, otp: string) =>
-    api.post<{ data: { user: User } }>('/api/auth/otp/verify', { email, otp }),
+  verifyOtp: (tempToken: string, code: string) =>
+    api.post<{ data: { user: User } }>('/api/auth/otp/verify', { tempToken, code }),
 
   resendOtp: (email: string) => api.post<{ message: string }>('/api/auth/otp/resend', { email }),
 

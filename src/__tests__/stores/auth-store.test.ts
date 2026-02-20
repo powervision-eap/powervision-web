@@ -129,8 +129,12 @@ describe('auth-store', () => {
   });
 
   describe('verifyOtp', () => {
-    it('should verify OTP and set user when pendingEmail exists', async () => {
-      useAuthStore.setState({ pendingEmail: 'user@example.com', otpRequired: true });
+    it('should verify OTP and set user when tempToken exists', async () => {
+      useAuthStore.setState({
+        pendingEmail: 'user@example.com',
+        otpRequired: true,
+        tempToken: 'temp-token-123',
+      });
       authApi.verifyOtp.mockResolvedValue({ data: { data: { user: mockUser } } });
 
       await useAuthStore.getState().verifyOtp('123456');
@@ -140,11 +144,12 @@ describe('auth-store', () => {
       expect(state.isAuthenticated).toBe(true);
       expect(state.otpRequired).toBe(false);
       expect(state.pendingEmail).toBeNull();
-      expect(authApi.verifyOtp).toHaveBeenCalledWith('user@example.com', '123456');
+      expect(state.tempToken).toBeNull();
+      expect(authApi.verifyOtp).toHaveBeenCalledWith('temp-token-123', '123456');
     });
 
-    it('should set error when no pendingEmail', async () => {
-      useAuthStore.setState({ pendingEmail: null });
+    it('should set error when no tempToken', async () => {
+      useAuthStore.setState({ pendingEmail: null, tempToken: null });
 
       await useAuthStore.getState().verifyOtp('123456');
 
@@ -153,7 +158,7 @@ describe('auth-store', () => {
     });
 
     it('should set error on OTP verification failure', async () => {
-      useAuthStore.setState({ pendingEmail: 'user@example.com' });
+      useAuthStore.setState({ pendingEmail: 'user@example.com', tempToken: 'temp-token-123' });
       authApi.verifyOtp.mockRejectedValue(new Error('Invalid OTP'));
       getErrorMessage.mockReturnValue('Invalid OTP');
 
