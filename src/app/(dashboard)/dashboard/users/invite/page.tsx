@@ -99,10 +99,10 @@ export default function InviteUserPage() {
         role: data.role,
         password: data.password,
       });
-      addToast({ type: 'success', message: 'User invited successfully' });
+      addToast({ type: 'success', title: 'User invited', message: 'User invited successfully' });
       router.push('/dashboard/users');
     } catch (error) {
-      addToast({ type: 'error', message: getErrorMessage(error) });
+      addToast({ type: 'error', title: 'Invite failed', message: getErrorMessage(error) });
     } finally {
       setIsSubmitting(false);
     }
