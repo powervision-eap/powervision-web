@@ -178,7 +178,7 @@ export default function LoginPage() {
             <p className="text-sm font-medium text-amber-800">Too many failed attempts</p>
             <p className="mt-0.5 text-sm text-amber-700">
               {loginAttempts >= 5
-                ? 'Your account has been temporarily locked. Please try again later or reset your password.'
+                ? 'Your account has been locked for 15 minutes. Please try again later or reset your password.'
                 : `${5 - loginAttempts} attempt${5 - loginAttempts === 1 ? '' : 's'} remaining before your account is locked.`}
             </p>
           </div>

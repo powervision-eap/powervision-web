@@ -83,6 +83,8 @@ const inputClasses =
 const inputErrorClasses =
   'w-full rounded-xl border-2 border-danger-400 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/10';
 
+const PAGE_SIZE = 20;
+
 export default function UsersPage() {
   const [filter, setFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -91,7 +93,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [page] = useState(1);
+  const [page, setPage] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,7 +113,7 @@ export default function UsersPage() {
         setIsLoading(true);
         const response = await usersService.list({
           page,
-          limit: 50,
+          limit: PAGE_SIZE,
           search: searchTerm || undefined,
         });
         setUsers(response.data.data);
@@ -124,6 +126,46 @@ export default function UsersPage() {
     }
     void fetchData();
   }, [page, searchTerm]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm]);
+
+  const [sortField, setSortField] = useState<'name' | 'role' | 'status' | 'lastLogin'>('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const toggleSort = (field: typeof sortField) => {
+    if (sortField === field) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDir('asc');
+    }
+  };
+
+  const SortIcon = ({ field }: { field: typeof sortField }) => (
+    <svg
+      className="ml-1 inline h-3 w-3 text-secondary-400"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      {sortField === field ? (
+        sortDir === 'asc' ? (
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+        ) : (
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        )
+      ) : (
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"
+        />
+      )}
+    </svg>
+  );
 
   const handleEditUser = (user: User) => {
     setEditingUser(user);
@@ -242,6 +284,25 @@ export default function UsersPage() {
     return matchesStatus && matchesRole;
   });
 
+  const sortedUsers = [...filteredUsers].sort((a, b) => {
+    let aVal = '';
+    let bVal = '';
+    if (sortField === 'name') {
+      aVal = `${a.firstName} ${a.lastName}`;
+      bVal = `${b.firstName} ${b.lastName}`;
+    } else if (sortField === 'role') {
+      aVal = a.role;
+      bVal = b.role;
+    } else if (sortField === 'status') {
+      aVal = getUserStatus(a);
+      bVal = getUserStatus(b);
+    } else if (sortField === 'lastLogin') {
+      aVal = a.lastLoginAt ?? '';
+      bVal = b.lastLoginAt ?? '';
+    }
+    return sortDir === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -344,20 +405,32 @@ export default function UsersPage() {
           <table className="w-full min-w-[800px]">
             <thead className="bg-secondary-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
-                  User
+                <th
+                  className="cursor-pointer px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600 hover:text-secondary-900"
+                  onClick={() => toggleSort('name')}
+                >
+                  User <SortIcon field="name" />
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
-                  Role
+                <th
+                  className="cursor-pointer px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600 hover:text-secondary-900"
+                  onClick={() => toggleSort('role')}
+                >
+                  Role <SortIcon field="role" />
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
                   Account
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
-                  Status
+                <th
+                  className="cursor-pointer px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600 hover:text-secondary-900"
+                  onClick={() => toggleSort('status')}
+                >
+                  Status <SortIcon field="status" />
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600">
-                  Last Login
+                <th
+                  className="cursor-pointer px-6 py-3 text-left text-xs font-semibold uppercase text-secondary-600 hover:text-secondary-900"
+                  onClick={() => toggleSort('lastLogin')}
+                >
+                  Last Login <SortIcon field="lastLogin" />
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-secondary-600">
                   Actions
@@ -365,7 +438,7 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {filteredUsers.map((user) => {
+              {sortedUsers.map((user) => {
                 const role = roleConfig[user.role] || { variant: 'secondary' as const };
                 const userStatus = getUserStatus(user);
                 const status = statusConfig[userStatus];
@@ -443,6 +516,34 @@ export default function UsersPage() {
           </table>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalUsers > PAGE_SIZE && (
+        <div className="flex items-center justify-between rounded-2xl border-2 border-secondary-100 bg-white px-6 py-4">
+          <p className="text-sm text-secondary-500">
+            Showing {Math.min((page - 1) * PAGE_SIZE + 1, totalUsers)}–
+            {Math.min(page * PAGE_SIZE, totalUsers)} of {totalUsers} users
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page * PAGE_SIZE >= totalUsers}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Edit User Modal */}
       <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
