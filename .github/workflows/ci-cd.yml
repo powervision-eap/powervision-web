@@ -244,6 +244,7 @@ jobs:
             NEXT_PUBLIC_API_URL=${{ steps.build-args.outputs.api_url }}
             NEXT_PUBLIC_APP_ENV=${{ steps.build-args.outputs.app_env }}
             NEXT_PUBLIC_SIGNALR_URL=${{ steps.build-args.outputs.signalr_url }}
+            NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING=${{ secrets.APPINSIGHTS_CONNECTION_STRING }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
