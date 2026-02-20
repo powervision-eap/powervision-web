@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
+import { cn } from '@/lib/cn';
 import {
   Button,
   Input,
@@ -21,7 +22,7 @@ const changePasswordSchema = z
     currentPassword: z.string().min(1, 'Current password is required'),
     newPassword: z
       .string()
-      .min(8, 'Password must be at least 8 characters')
+      .min(12, 'Password must be at least 12 characters')
       .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number')
@@ -48,10 +49,20 @@ export default function ChangePasswordPage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
   });
+
+  const newPassword = watch('newPassword', '');
+  const passwordChecks = [
+    { label: 'At least 12 characters', valid: newPassword.length >= 12 },
+    { label: 'One uppercase letter', valid: /[A-Z]/.test(newPassword) },
+    { label: 'One lowercase letter', valid: /[a-z]/.test(newPassword) },
+    { label: 'One number', valid: /[0-9]/.test(newPassword) },
+    { label: 'One special character', valid: /[^A-Za-z0-9]/.test(newPassword) },
+  ];
 
   async function onSubmit(data: ChangePasswordForm) {
     clearError();
@@ -135,91 +146,41 @@ export default function ChangePasswordPage() {
               {...register('confirmPassword')}
             />
 
-            {/* Password requirements */}
+            {/* Password requirements — live validation */}
             <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 p-4">
-              <p className="mb-2 text-sm font-medium text-secondary-700">Password Requirements:</p>
-              <ul className="space-y-1 text-sm text-secondary-500">
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  At least 8 characters
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One uppercase letter (A-Z)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One lowercase letter (a-z)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One number (0-9)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One special character (!@#$%^&*)
-                </li>
-              </ul>
+              <p className="mb-3 text-sm font-medium text-secondary-700">Password Requirements:</p>
+              <div className="space-y-2">
+                {passwordChecks.map((check, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <div
+                      className={cn(
+                        'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
+                        check.valid ? 'bg-primary-500' : 'bg-secondary-200',
+                      )}
+                    >
+                      {check.valid && (
+                        <svg
+                          className="h-2.5 w-2.5 text-ivory"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          strokeWidth={3}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        'text-sm transition-colors',
+                        check.valid ? 'text-primary-700' : 'text-secondary-500',
+                      )}
+                    >
+                      {check.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="flex justify-end gap-3">

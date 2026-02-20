@@ -84,6 +84,7 @@ const inputErrorClasses =
 
 export default function UsersPage() {
   const [filter, setFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { addToast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
@@ -204,8 +205,9 @@ export default function UsersPage() {
 
   const filteredUsers = users.filter((user) => {
     const userStatus = user.isActive !== false ? 'active' : 'inactive';
-    const matchesFilter = filter === 'all' || userStatus === filter;
-    return matchesFilter;
+    const matchesStatus = filter === 'all' || userStatus === filter;
+    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+    return matchesStatus && matchesRole;
   });
 
   return (
@@ -270,6 +272,18 @@ export default function UsersPage() {
                 className="w-full rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               />
             </div>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm text-secondary-700 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+            >
+              <option value="all">All Roles</option>
+              {ROLES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
             <div className="flex gap-2">
               {['all', 'active', 'inactive'].map((f) => (
                 <button

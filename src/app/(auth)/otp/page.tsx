@@ -6,7 +6,10 @@ import Link from 'next/link';
 import { Button } from '@/components/ui';
 import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
+import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
+
+const MAX_RESENDS = 5;
 
 const DEV_MODE = false;
 
@@ -17,6 +20,7 @@ export default function OtpPage() {
 
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendCount, setResendCount] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const displayEmail = pendingEmail || (DEV_MODE ? 'demo@powervision.com' : null);
@@ -91,13 +95,21 @@ export default function OtpPage() {
 
     const success = await verifyOtp(otpCode);
     if (success) {
-      router.push('/dashboard');
+      // Get updated user after verifyOtp sets it in the store
+      const { user: verifiedUser } = useAuthStore.getState();
+      if (verifiedUser?.isFirstLogin) {
+        router.push('/first-login');
+      } else {
+        router.push(getRoleDefaultPath(verifiedUser?.role));
+      }
     }
   }
 
   async function handleResend() {
+    if (resendCount >= MAX_RESENDS) return;
     const success = await resendOtp();
     if (success) {
+      setResendCount((c) => c + 1);
       setResendCooldown(60);
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
@@ -198,22 +210,37 @@ export default function OtpPage() {
 
       {/* Resend link */}
       <div className="mt-6 text-center">
-        <p className="text-sm text-secondary-500">
-          Didn&apos;t receive the code?{' '}
-          {resendCooldown > 0 ? (
-            <span className="text-secondary-400">Resend in {resendCooldown}s</span>
-          ) : (
-            <Button
-              variant="link"
-              size="sm"
-              onClick={handleResend}
-              disabled={isLoading}
-              className="h-auto p-0"
-            >
-              Resend Code
-            </Button>
-          )}
-        </p>
+        {resendCount >= MAX_RESENDS ? (
+          <p className="text-sm text-secondary-500">
+            Maximum resend limit reached. Please{' '}
+            <a href="/login" className="text-primary-600 hover:underline">
+              start over
+            </a>
+            .
+          </p>
+        ) : (
+          <p className="text-sm text-secondary-500">
+            Didn&apos;t receive the code?{' '}
+            {resendCooldown > 0 ? (
+              <span className="text-secondary-400">Resend in {resendCooldown}s</span>
+            ) : (
+              <Button
+                variant="link"
+                size="sm"
+                onClick={handleResend}
+                disabled={isLoading}
+                className="h-auto p-0"
+              >
+                Resend Code
+              </Button>
+            )}
+            {resendCount > 0 && (
+              <span className="ml-2 text-xs text-secondary-400">
+                ({resendCount}/{MAX_RESENDS})
+              </span>
+            )}
+          </p>
+        )}
       </div>
 
       {/* Back to login */}
@@ -235,7 +262,7 @@ export default function OtpPage() {
 
       {/* Footer */}
       <div className="mt-8 rounded-xl bg-secondary-50 p-4 text-center">
-        <p className="text-xs text-secondary-500">Code expires in 10 minutes</p>
+        <p className="text-xs text-secondary-500">Code expires in 5 minutes</p>
       </div>
     </div>
   );

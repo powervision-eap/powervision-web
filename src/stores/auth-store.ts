@@ -27,6 +27,9 @@ interface AuthState {
   pendingEmail: string | null;
   otpRequired: boolean;
 
+  // Login attempts (for lockout warning at 3 failures)
+  loginAttempts: number;
+
   // Session
   lastActivity: number;
   sessionStartTime: number;
@@ -59,6 +62,7 @@ export const useAuthStore = create<AuthState>()(
       error: null,
       pendingEmail: null,
       otpRequired: false,
+      loginAttempts: 0,
       lastActivity: Date.now(),
       sessionStartTime: Date.now(),
       sessionTimeoutMinutes: DEFAULT_TIMEOUT_MIN,
@@ -88,6 +92,7 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false,
               user,
               isAuthenticated: true,
+              loginAttempts: 0,
               lastActivity: Date.now(),
               sessionStartTime: Date.now(),
               sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
@@ -96,13 +101,15 @@ export const useAuthStore = create<AuthState>()(
             return true;
           }
 
-          set({ isLoading: false });
+          // OTP required path — reset attempts on successful credential check
+          set({ isLoading: false, loginAttempts: 0 });
           return true;
         } catch (error) {
-          set({
+          set((prev) => ({
             isLoading: false,
             error: getErrorMessage(error),
-          });
+            loginAttempts: prev.loginAttempts + 1,
+          }));
           return false;
         }
       },
@@ -177,6 +184,7 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           pendingEmail: null,
           otpRequired: false,
+          loginAttempts: 0,
           error: null,
           showSessionWarning: false,
           sessionStartTime: Date.now(),

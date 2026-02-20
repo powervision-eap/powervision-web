@@ -210,6 +210,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, fetchUser]);
 
+  // Redirect to first-login page if user has not yet set their password
+  useEffect(() => {
+    if (user?.isFirstLogin) {
+      router.replace('/first-login');
+    }
+  }, [user, router]);
+
   // Track user activity to reset inactivity timer
   const handleActivity = useCallback(() => {
     updateLastActivity();
