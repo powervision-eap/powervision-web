@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -190,14 +190,65 @@ const bottomNavigation = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [countdown, setCountdown] = useState(120);
   const router = useRouter();
-  const { user, logout, fetchUser } = useAuthStore();
+  const {
+    user,
+    logout,
+    fetchUser,
+    updateLastActivity,
+    checkSessionTimeout,
+    extendSession,
+    showSessionWarning,
+    lastActivity,
+    sessionTimeoutMinutes,
+  } = useAuthStore();
 
   useEffect(() => {
     if (!user) {
       void fetchUser();
     }
   }, [user, fetchUser]);
+
+  // Track user activity to reset inactivity timer
+  const handleActivity = useCallback(() => {
+    updateLastActivity();
+  }, [updateLastActivity]);
+
+  useEffect(() => {
+    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'] as const;
+    events.forEach((e) => window.addEventListener(e, handleActivity, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, handleActivity));
+  }, [handleActivity]);
+
+  // Check session timeout every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const timedOut = checkSessionTimeout();
+      if (timedOut) {
+        router.replace('/login?session=expired');
+      }
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [checkSessionTimeout, router]);
+
+  // Countdown timer when warning is visible
+  useEffect(() => {
+    if (!showSessionWarning) return;
+
+    const updateCountdown = () => {
+      const timeoutMs = sessionTimeoutMinutes * 60 * 1000;
+      const remaining = Math.max(0, Math.ceil((timeoutMs - (Date.now() - lastActivity)) / 1000));
+      setCountdown(remaining);
+      if (remaining === 0) {
+        void logout().then(() => router.replace('/login?session=expired'));
+      }
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [showSessionWarning, sessionTimeoutMinutes, lastActivity, logout, router]);
 
   // Close sidebar when navigating on mobile
   const handleNavClick = () => {
@@ -209,7 +260,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleLogout = async () => {
     handleNavClick();
     await logout();
-    router.push('/login');
+    router.push('/login?loggedout=true');
   };
 
   const initials = user
@@ -220,6 +271,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     ? user.role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     : '';
 
+  const countdownMinutes = Math.floor(countdown / 60);
+  const countdownSeconds = countdown % 60;
+  const countdownDisplay =
+    countdownMinutes > 0
+      ? `${countdownMinutes}:${String(countdownSeconds).padStart(2, '0')}`
+      : `${countdownSeconds}s`;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100">
       {/* Mobile sidebar overlay */}
@@ -228,6 +286,52 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           className="fixed inset-0 z-40 bg-secondary-900/60 backdrop-blur-sm transition-opacity lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
+      )}
+
+      {/* Session timeout warning dialog */}
+      {showSessionWarning && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-secondary-950/60 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-sm rounded-2xl border-2 border-amber-200 bg-ivory p-6 shadow-2xl">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100">
+                <svg
+                  className="h-5 w-5 text-amber-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-semibold text-secondary-900">Session expiring soon</h3>
+                <p className="text-sm text-amber-600">{countdownDisplay} remaining</p>
+              </div>
+            </div>
+            <p className="mb-6 text-sm text-secondary-600">
+              You will be automatically signed out due to inactivity. Click below to continue your
+              session.
+            </p>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={() => void handleLogout()}
+              >
+                Log Out
+              </Button>
+              <Button size="sm" className="flex-1" onClick={() => extendSession()}>
+                Stay Logged In
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Sidebar */}

@@ -2,6 +2,20 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authApi, User, getErrorMessage } from '@/lib/api';
 
+// Per requirements workshop:
+// - Admin/Super Admin: 15 min inactivity timeout
+// - All other roles: 30 min inactivity timeout
+// - Warning shown 2 minutes before timeout
+// - Absolute session limit: 8 hours regardless of activity
+const ADMIN_TIMEOUT_MIN = 15;
+const DEFAULT_TIMEOUT_MIN = 30;
+const WARNING_BEFORE_MIN = 2;
+const ABSOLUTE_SESSION_HOURS = 8;
+
+function getRoleTimeoutMinutes(role?: string): number {
+  return role === 'admin' || role === 'super_admin' ? ADMIN_TIMEOUT_MIN : DEFAULT_TIMEOUT_MIN;
+}
+
 interface AuthState {
   // State
   user: User | null;
@@ -15,7 +29,9 @@ interface AuthState {
 
   // Session
   lastActivity: number;
+  sessionStartTime: number;
   sessionTimeoutMinutes: number;
+  showSessionWarning: boolean;
 
   // Actions
   login: (email: string, password: string) => Promise<boolean>;
@@ -29,6 +45,7 @@ interface AuthState {
   clearError: () => void;
   updateLastActivity: () => void;
   checkSessionTimeout: () => boolean;
+  extendSession: () => void;
   setUser: (user: User | null) => void;
 }
 
@@ -43,7 +60,9 @@ export const useAuthStore = create<AuthState>()(
       pendingEmail: null,
       otpRequired: false,
       lastActivity: Date.now(),
-      sessionTimeoutMinutes: 15, // HIPAA requirement
+      sessionStartTime: Date.now(),
+      sessionTimeoutMinutes: DEFAULT_TIMEOUT_MIN,
+      showSessionWarning: false,
 
       // Login - Step 1
       login: async (email: string, password: string) => {
@@ -64,11 +83,15 @@ export const useAuthStore = create<AuthState>()(
 
           // MFA disabled — backend returns tokens + user directly
           if (responseData.data?.user) {
+            const user = responseData.data.user;
             set({
               isLoading: false,
-              user: responseData.data.user,
+              user,
               isAuthenticated: true,
               lastActivity: Date.now(),
+              sessionStartTime: Date.now(),
+              sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+              showSessionWarning: false,
             });
             return true;
           }
@@ -95,14 +118,18 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await authApi.verifyOtp(pendingEmail, otp);
+          const user = response.data.data.user;
 
           set({
             isLoading: false,
-            user: response.data.data.user,
+            user,
             isAuthenticated: true,
             pendingEmail: null,
             otpRequired: false,
             lastActivity: Date.now(),
+            sessionStartTime: Date.now(),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            showSessionWarning: false,
           });
           return true;
         } catch (error) {
@@ -151,6 +178,8 @@ export const useAuthStore = create<AuthState>()(
           pendingEmail: null,
           otpRequired: false,
           error: null,
+          showSessionWarning: false,
+          sessionStartTime: Date.now(),
         });
       },
 
@@ -207,11 +236,13 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           const response = await authApi.getMe();
+          const user = response.data.data;
           set({
-            user: response.data.data,
+            user,
             isAuthenticated: true,
             isLoading: false,
             lastActivity: Date.now(),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
           });
         } catch {
           set({
@@ -226,21 +257,51 @@ export const useAuthStore = create<AuthState>()(
       clearError: () => set({ error: null }),
 
       // Update last activity (call on user interactions)
-      updateLastActivity: () => set({ lastActivity: Date.now() }),
+      updateLastActivity: () => set({ lastActivity: Date.now(), showSessionWarning: false }),
 
-      // Check if session has timed out
+      // Check if session has timed out or is about to expire
+      // Returns true if session has expired (caller should redirect to login)
       checkSessionTimeout: () => {
-        const { lastActivity, sessionTimeoutMinutes, isAuthenticated } = get();
+        const {
+          lastActivity,
+          sessionStartTime,
+          sessionTimeoutMinutes,
+          isAuthenticated,
+          showSessionWarning,
+        } = get();
         if (!isAuthenticated) return false;
 
+        const now = Date.now();
         const timeoutMs = sessionTimeoutMinutes * 60 * 1000;
-        const isTimedOut = Date.now() - lastActivity > timeoutMs;
+        const absoluteLimitMs = ABSOLUTE_SESSION_HOURS * 60 * 60 * 1000;
+        const warningMs = WARNING_BEFORE_MIN * 60 * 1000;
 
-        if (isTimedOut) {
+        // Absolute session limit (8 hours)
+        if (now - sessionStartTime > absoluteLimitMs) {
           void get().logout();
           return true;
         }
+
+        // Inactivity timeout
+        if (now - lastActivity > timeoutMs) {
+          void get().logout();
+          return true;
+        }
+
+        // Show warning 2 minutes before timeout
+        const timeUntilTimeout = timeoutMs - (now - lastActivity);
+        if (timeUntilTimeout <= warningMs && !showSessionWarning) {
+          set({ showSessionWarning: true });
+        } else if (timeUntilTimeout > warningMs && showSessionWarning) {
+          set({ showSessionWarning: false });
+        }
+
         return false;
+      },
+
+      // Extend session (user clicked "Stay Logged In")
+      extendSession: () => {
+        set({ lastActivity: Date.now(), showSessionWarning: false });
       },
 
       // Set user (for SSR/initial load)
@@ -249,6 +310,7 @@ export const useAuthStore = create<AuthState>()(
           user,
           isAuthenticated: !!user,
           lastActivity: Date.now(),
+          sessionTimeoutMinutes: getRoleTimeoutMinutes(user?.role),
         }),
     }),
     {
@@ -256,6 +318,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         // Only persist these fields
         lastActivity: state.lastActivity,
+        sessionStartTime: state.sessionStartTime,
       }),
     },
   ),

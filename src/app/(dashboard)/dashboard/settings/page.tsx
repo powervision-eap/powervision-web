@@ -172,6 +172,11 @@ const settingsSections = [
         description: 'Manage staff accounts and permissions',
       },
       {
+        name: 'Role Permissions',
+        href: '/dashboard/settings/roles',
+        description: 'Configure access rights per role (Super Admin only)',
+      },
+      {
         name: 'Assessments',
         href: '/dashboard/settings/assessments',
         description: 'Configure clinical assessment tools',

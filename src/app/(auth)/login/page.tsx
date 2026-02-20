@@ -16,7 +16,6 @@ const DEV_MODE = false;
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
   password: z.string().min(1, 'Password is required'),
-  remember: z.boolean().optional(),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -25,6 +24,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sessionExpired = searchParams.get('session') === 'expired';
+  const loggedOut = searchParams.get('loggedout') === 'true';
 
   const { isLoading, error, isAuthenticated, otpRequired, login, clearError } = useAuthStore();
   const [devLoading, setDevLoading] = useState(false);
@@ -36,9 +36,6 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      remember: false,
-    },
   });
 
   // Redirect if already authenticated
@@ -99,6 +96,27 @@ export default function LoginPage() {
         <h1 className="mb-2 text-2xl font-semibold">Welcome back</h1>
         <p className="text-secondary-500">Sign in to access your dashboard</p>
       </div>
+
+      {/* Logged out confirmation */}
+      {loggedOut && !sessionExpired && (
+        <div className="border-success-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-success-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-success-500">
+            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </div>
+          <div>
+            <p className="text-success-800 text-sm font-medium">Signed out successfully</p>
+            <p className="mt-0.5 text-sm text-success-700">
+              You have been signed out. Sign in again to continue.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Session expired message */}
       {sessionExpired && (
@@ -239,26 +257,8 @@ export default function LoginPage() {
           )}
         </div>
 
-        {/* Remember & Forgot */}
-        <div className="flex items-center justify-between">
-          <label className="group -mx-2 -my-1 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50">
-            <div className="relative">
-              <input type="checkbox" className="peer sr-only" {...register('remember')} />
-              <div className="h-5 w-5 rounded-lg border-2 border-secondary-300 transition-all group-hover:border-primary-400 group-hover:shadow-sm peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-focus:ring-4 peer-focus:ring-primary-500/20" />
-              <svg
-                className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 text-ivory opacity-0 transition-opacity peer-checked:opacity-100"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                strokeWidth={3}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <span className="text-sm text-secondary-600 transition-colors group-hover:text-secondary-900">
-              Remember me
-            </span>
-          </label>
+        {/* Forgot password link */}
+        <div className="flex justify-end">
           <TextLink
             href="/forgot-password"
             className="-mx-2 -my-1 rounded-xl px-2 py-1 hover:bg-primary-50"

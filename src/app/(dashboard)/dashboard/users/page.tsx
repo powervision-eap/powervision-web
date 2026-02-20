@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import {
   Card,
   CardHeader,
@@ -11,6 +14,12 @@ import {
   Badge,
   PageHeader,
   Avatar,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
@@ -36,6 +45,43 @@ const statusConfig = {
   inactive: { label: 'Inactive', variant: 'secondary' as const },
 };
 
+const ROLES = [
+  { value: 'super_admin', label: 'Super Admin' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'manager', label: 'Manager' },
+  { value: 'coordinator', label: 'Coordinator' },
+  { value: 'provider', label: 'Provider' },
+  { value: 'hotline', label: 'Hotline' },
+  { value: 'hr_poc', label: 'HR POC' },
+  { value: 'account_manager', label: 'Account Manager' },
+  { value: 'scheduler', label: 'Scheduler' },
+] as const;
+
+const editUserSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Please enter a valid email address'),
+  role: z.enum([
+    'super_admin',
+    'admin',
+    'manager',
+    'coordinator',
+    'provider',
+    'hotline',
+    'hr_poc',
+    'account_manager',
+    'scheduler',
+  ]),
+});
+
+type EditUserForm = z.infer<typeof editUserSchema>;
+
+const inputClasses =
+  'w-full rounded-xl border-2 border-secondary-200 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20';
+
+const inputErrorClasses =
+  'w-full rounded-xl border-2 border-danger-400 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/10';
+
 export default function UsersPage() {
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -45,6 +91,17 @@ export default function UsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [page] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<EditUserForm>({
+    resolver: zodResolver(editUserSchema),
+  });
 
   useEffect(() => {
     async function fetchData() {
@@ -63,19 +120,44 @@ export default function UsersPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, [page, searchTerm]);
 
-  const handleEditUser = (userName: string) => {
-    addToast({
-      type: 'info',
-      title: 'Edit user',
-      message: `Opening edit form for ${userName}...`,
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+    reset({
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
     });
   };
 
+  const handleSaveUser = async (data: EditUserForm) => {
+    if (!editingUser) return;
+    setIsSaving(true);
+    try {
+      const response = await usersService.update(editingUser.id, data);
+      setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? response.data.data : u)));
+      setEditingUser(null);
+      addToast({
+        type: 'success',
+        title: 'User updated',
+        message: `${data.firstName} ${data.lastName} has been updated.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Update failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleToggleStatus = async (user: User) => {
-    const newStatus = user.isActive ? false : true;
+    const newStatus = user.isActive !== false ? false : true;
     const action = newStatus ? 'activated' : 'deactivated';
     const fullName = `${user.firstName} ${user.lastName}`;
     try {
@@ -268,7 +350,7 @@ export default function UsersPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(fullName)}>
+                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
                           Edit
                         </Button>
                         <Button
@@ -290,6 +372,93 @@ export default function UsersPage() {
           </table>
         </CardContent>
       </Card>
+
+      {/* Edit User Modal */}
+      <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update user information. Changes take effect immediately.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit(handleSaveUser)} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-secondary-700">
+                  First Name
+                </label>
+                <input
+                  {...register('firstName')}
+                  className={errors.firstName ? inputErrorClasses : inputClasses}
+                  placeholder="First name"
+                />
+                {errors.firstName && (
+                  <p className="mt-1 text-xs text-danger-600">{errors.firstName.message}</p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-secondary-700">
+                  Last Name
+                </label>
+                <input
+                  {...register('lastName')}
+                  className={errors.lastName ? inputErrorClasses : inputClasses}
+                  placeholder="Last name"
+                />
+                {errors.lastName && (
+                  <p className="mt-1 text-xs text-danger-600">{errors.lastName.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-secondary-700">
+                Email Address
+              </label>
+              <input
+                {...register('email')}
+                type="email"
+                className={errors.email ? inputErrorClasses : inputClasses}
+                placeholder="user@company.com"
+              />
+              {errors.email && (
+                <p className="mt-1 text-xs text-danger-600">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-secondary-700">Role</label>
+              <select
+                {...register('role')}
+                className={errors.role ? inputErrorClasses : inputClasses}
+              >
+                {ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              {errors.role && <p className="mt-1 text-xs text-danger-600">{errors.role.message}</p>}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingUser(null)}
+                disabled={isSaving}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={isSaving} loadingText="Saving...">
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
