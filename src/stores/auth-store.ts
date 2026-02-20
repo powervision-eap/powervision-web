@@ -27,6 +27,10 @@ interface AuthState {
   pendingEmail: string | null;
   otpRequired: boolean;
 
+  // First login flow
+  firstLoginTempToken: string | null;
+  firstLoginRequired: boolean;
+
   // Login attempts (for lockout warning at 3 failures)
   loginAttempts: number;
 
@@ -44,6 +48,7 @@ interface AuthState {
   forgotPassword: (email: string) => Promise<boolean>;
   resetPassword: (token: string, password: string) => Promise<boolean>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  setInitialPassword: (newPassword: string) => Promise<boolean>;
   fetchUser: () => Promise<void>;
   clearError: () => void;
   updateLastActivity: () => void;
@@ -62,6 +67,8 @@ export const useAuthStore = create<AuthState>()(
       error: null,
       pendingEmail: null,
       otpRequired: false,
+      firstLoginTempToken: null,
+      firstLoginRequired: false,
       loginAttempts: 0,
       lastActivity: Date.now(),
       sessionStartTime: Date.now(),
@@ -81,6 +88,16 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false,
               pendingEmail: email,
               otpRequired: true,
+            });
+            return true;
+          }
+
+          // First login — must change password before real tokens are issued
+          if (responseData.requiresPasswordChange) {
+            set({
+              isLoading: false,
+              firstLoginTempToken: responseData.tempToken ?? null,
+              firstLoginRequired: true,
             });
             return true;
           }
@@ -184,6 +201,8 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           pendingEmail: null,
           otpRequired: false,
+          firstLoginTempToken: null,
+          firstLoginRequired: false,
           loginAttempts: 0,
           error: null,
           showSessionWarning: false,
@@ -235,6 +254,35 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
             error: getErrorMessage(error),
           });
+          return false;
+        }
+      },
+
+      // Set initial password (first login)
+      setInitialPassword: async (newPassword: string) => {
+        const { firstLoginTempToken } = get();
+        if (!firstLoginTempToken) {
+          set({ error: 'Session expired. Please log in again.' });
+          return false;
+        }
+        set({ isLoading: true, error: null });
+        try {
+          const response = await authApi.setInitialPassword(firstLoginTempToken, newPassword);
+          const user = response.data.data.user;
+          set({
+            isLoading: false,
+            user,
+            isAuthenticated: true,
+            firstLoginTempToken: null,
+            firstLoginRequired: false,
+            lastActivity: Date.now(),
+            sessionStartTime: Date.now(),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            showSessionWarning: false,
+          });
+          return true;
+        } catch (error) {
+          set({ isLoading: false, error: getErrorMessage(error) });
           return false;
         }
       },

@@ -27,8 +27,17 @@ export default function LoginPage() {
   const sessionExpired = searchParams.get('session') === 'expired';
   const loggedOut = searchParams.get('loggedout') === 'true';
 
-  const { isLoading, error, isAuthenticated, otpRequired, loginAttempts, user, login, clearError } =
-    useAuthStore();
+  const {
+    isLoading,
+    error,
+    isAuthenticated,
+    otpRequired,
+    firstLoginRequired,
+    loginAttempts,
+    user,
+    login,
+    clearError,
+  } = useAuthStore();
   const [devLoading, setDevLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
@@ -57,6 +66,13 @@ export default function LoginPage() {
       router.push('/otp');
     }
   }, [otpRequired, router]);
+
+  // Redirect to first-login page when password change required
+  useEffect(() => {
+    if (firstLoginRequired) {
+      router.push('/first-login');
+    }
+  }, [firstLoginRequired, router]);
 
   // Clear error on unmount
   useEffect(() => {
@@ -315,41 +331,6 @@ export default function LoginPage() {
           </svg>
         </Button>
       </form>
-
-      {/* Footer */}
-      <div className="mt-10 border-t border-secondary-200 pt-6">
-        <p className="text-center text-sm text-secondary-500">
-          Protected by enterprise-grade security
-        </p>
-        <div className="mt-4 flex items-center justify-center gap-6">
-          <div className="flex items-center gap-1.5 text-secondary-400">
-            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="text-xs">SOC 2</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-secondary-400">
-            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="text-xs">256-bit SSL</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-secondary-400">
-            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z" />
-            </svg>
-            <span className="text-xs">HIPAA</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

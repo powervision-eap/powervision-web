@@ -16,6 +16,9 @@ interface BackendLoginResponse {
     };
   };
   requiresOtp?: boolean;
+  requiresMfa?: boolean;
+  requiresPasswordChange?: boolean;
+  tempToken?: string;
   message?: string;
   statusCode?: number;
 }
@@ -52,6 +55,14 @@ export async function POST(request: NextRequest) {
     // Check if OTP is required
     if (data.requiresOtp) {
       return NextResponse.json({ requiresOtp: true });
+    }
+
+    // Check if first login — password change required before issuing real tokens
+    if (data.requiresPasswordChange) {
+      return NextResponse.json({
+        requiresPasswordChange: true,
+        tempToken: data.tempToken,
+      });
     }
 
     // Extract tokens and user from backend's { data: { ... } } wrapper

@@ -8,7 +8,14 @@ import type { NextRequest } from 'next/server';
 const DEV_MODE = process.env.NEXT_PUBLIC_DEV_MODE !== 'false';
 
 // Routes that don't require authentication
-const publicRoutes = ['/login', '/otp', '/forgot-password', '/reset-password', '/ui-kit'];
+const publicRoutes = [
+  '/login',
+  '/otp',
+  '/forgot-password',
+  '/reset-password',
+  '/first-login',
+  '/ui-kit',
+];
 
 // Routes that require authentication
 const protectedRoutes = [

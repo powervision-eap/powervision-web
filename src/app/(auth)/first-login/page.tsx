@@ -31,7 +31,15 @@ type FirstLoginForm = z.infer<typeof firstLoginSchema>;
 
 export default function FirstLoginPage() {
   const router = useRouter();
-  const { isAuthenticated, user, isLoading, error, changePassword, clearError } = useAuthStore();
+  const {
+    isAuthenticated,
+    user,
+    isLoading,
+    error,
+    setInitialPassword,
+    firstLoginRequired,
+    clearError,
+  } = useAuthStore();
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const {
@@ -53,14 +61,14 @@ export default function FirstLoginPage() {
     { label: 'One special character', valid: /[^A-Za-z0-9]/.test(newPassword) },
   ];
 
-  // Redirect unauthenticated users to login
+  // Redirect if not in first-login flow
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !firstLoginRequired) {
       router.replace('/login');
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, firstLoginRequired, router]);
 
-  // Redirect if user has already completed first login
+  // Once authenticated and no longer in first-login flow, redirect to dashboard
   useEffect(() => {
     if (isAuthenticated && user && !user.isFirstLogin) {
       router.replace(getRoleDefaultPath(user.role));
@@ -72,9 +80,7 @@ export default function FirstLoginPage() {
   }, [clearError]);
 
   async function onSubmit(data: FirstLoginForm) {
-    // Use a placeholder for currentPassword — the backend accepts any value on first login
-    // In practice, the backend should accept the temporary password or handle this via token
-    const success = await changePassword('', data.newPassword);
+    const success = await setInitialPassword(data.newPassword);
     if (success) {
       router.replace(getRoleDefaultPath(user?.role));
     }

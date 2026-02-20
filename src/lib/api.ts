@@ -80,7 +80,12 @@ export function getErrorMessage(error: unknown): string {
 // Auth API endpoints (through BFF auth routes)
 export const authApi = {
   login: (email: string, password: string) =>
-    api.post<{ data?: { user: User }; requiresOtp?: boolean }>('/api/auth/login', {
+    api.post<{
+      data?: { user: User };
+      requiresOtp?: boolean;
+      requiresPasswordChange?: boolean;
+      tempToken?: string;
+    }>('/api/auth/login', {
       email,
       password,
     }),
@@ -98,6 +103,12 @@ export const authApi = {
 
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/password/change', { currentPassword, newPassword }),
+
+  setInitialPassword: (tempToken: string, newPassword: string) =>
+    api.post<{ data: { user: User } }>('/api/auth/password/set-initial', {
+      tempToken,
+      newPassword,
+    }),
 
   logout: () => api.post<{ message: string }>('/api/auth/logout'),
 
