@@ -44,14 +44,13 @@ describe('Middleware', () => {
   });
 
   describe('DEV_MODE behavior', () => {
-    it('returns a response (not a redirect) for protected routes', () => {
+    it('redirects unauthenticated users from protected routes to login', () => {
       const request = createRequest('/dashboard');
       const response = middleware(request);
-      expect(response.status).not.toBe(307);
-      expect(response.status).not.toBe(302);
+      expect(response.status).toBe(307);
     });
 
-    it('returns a response for public routes', () => {
+    it('returns a response for public routes when unauthenticated', () => {
       const request = createRequest('/login');
       const response = middleware(request);
       expect(response.status).not.toBe(307);
@@ -121,7 +120,7 @@ describe('Middleware', () => {
     it('handles deeply nested paths', () => {
       const request = createRequest('/dashboard/settings/email-templates');
       const response = middleware(request);
-      expect(response.status).not.toBe(307);
+      expect(response.status).toBe(307);
     });
 
     it('handles unknown paths gracefully', () => {
@@ -141,7 +140,7 @@ describe('Middleware', () => {
     it('handles requests with pv-session cookie', () => {
       const request = createRequest('/login', { 'pv-session': 'session-token' });
       const response = middleware(request);
-      expect(response.status).not.toBe(307);
+      expect(response.status).toBe(307);
     });
 
     it('handles requests without cookies', () => {

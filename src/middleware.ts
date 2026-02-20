@@ -74,7 +74,11 @@ export function middleware(request: NextRequest) {
 
   // Redirect authenticated users away from public routes
   if (isPublicRoute && hasSession) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
+    redirect.headers.set('X-Content-Type-Options', 'nosniff');
+    redirect.headers.set('X-Frame-Options', 'DENY');
+    redirect.headers.set('X-XSS-Protection', '1; mode=block');
+    return redirect;
   }
 
   // Redirect unauthenticated users to login
@@ -83,7 +87,11 @@ export function middleware(request: NextRequest) {
     if (pathname !== '/dashboard') {
       loginUrl.searchParams.set('redirect', pathname);
     }
-    return NextResponse.redirect(loginUrl);
+    const redirect = NextResponse.redirect(loginUrl);
+    redirect.headers.set('X-Content-Type-Options', 'nosniff');
+    redirect.headers.set('X-Frame-Options', 'DENY');
+    redirect.headers.set('X-XSS-Protection', '1; mode=block');
+    return redirect;
   }
 
   // Check admin-only routes (role check happens client-side via RoleGuard)
