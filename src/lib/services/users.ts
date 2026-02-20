@@ -4,7 +4,7 @@ export const usersService = {
   list: (params?: PaginationParams) =>
     api.get<PaginatedResponse<User>>('/api/v1/users', { params }),
 
-  create: (data: Partial<User> & { password: string }) =>
+  create: (data: Partial<User> & { password?: string }) =>
     api.post<{ data: User }>('/api/v1/users', data),
 
   getById: (id: string) => api.get<{ data: User }>(`/api/v1/users/${id}`),

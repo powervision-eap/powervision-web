@@ -10,7 +10,6 @@ import { Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
-import { cn } from '@/lib/cn';
 
 const ROLES = [
   { value: 'super_admin', label: 'Super Admin' },
@@ -24,35 +23,22 @@ const ROLES = [
   { value: 'scheduler', label: 'Scheduler' },
 ] as const;
 
-const inviteUserSchema = z
-  .object({
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
-    email: z.string().email('Please enter a valid email address'),
-    role: z.enum([
-      'super_admin',
-      'admin',
-      'manager',
-      'coordinator',
-      'provider',
-      'hotline',
-      'hr_poc',
-      'account_manager',
-      'scheduler',
-    ]),
-    password: z
-      .string()
-      .min(12, 'Password must be at least 12 characters')
-      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-      .regex(/[0-9]/, 'Password must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
+const inviteUserSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Please enter a valid email address'),
+  role: z.enum([
+    'super_admin',
+    'admin',
+    'manager',
+    'coordinator',
+    'provider',
+    'hotline',
+    'hr_poc',
+    'account_manager',
+    'scheduler',
+  ]),
+});
 
 type InviteUserForm = z.infer<typeof inviteUserSchema>;
 
@@ -71,23 +57,12 @@ export default function InviteUserPage() {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
   } = useForm<InviteUserForm>({
     resolver: zodResolver(inviteUserSchema),
     defaultValues: {
       role: 'coordinator',
     },
   });
-
-  const password = watch('password', '');
-
-  const checks = [
-    { label: 'At least 12 characters', valid: password.length >= 12 },
-    { label: 'One uppercase letter', valid: /[A-Z]/.test(password) },
-    { label: 'One lowercase letter', valid: /[a-z]/.test(password) },
-    { label: 'One number', valid: /[0-9]/.test(password) },
-    { label: 'One special character', valid: /[^A-Za-z0-9]/.test(password) },
-  ];
 
   async function onSubmit(data: InviteUserForm) {
     setIsSubmitting(true);
@@ -97,9 +72,12 @@ export default function InviteUserPage() {
         lastName: data.lastName,
         email: data.email,
         role: data.role,
-        password: data.password,
       });
-      addToast({ type: 'success', title: 'User invited', message: 'User invited successfully' });
+      addToast({
+        type: 'success',
+        title: 'User invited',
+        message: 'Account created. Temporary password sent to their email.',
+      });
       router.push('/dashboard/users');
     } catch (error) {
       addToast({ type: 'error', title: 'Invite failed', message: getErrorMessage(error) });
@@ -205,72 +183,29 @@ export default function InviteUserPage() {
               )}
             </div>
 
-            {/* Password */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Temporary Password
-              </label>
-              <input
-                type="password"
-                placeholder="Enter temporary password"
-                className={errors.password ? inputErrorClasses : inputClasses}
-                {...register('password')}
-              />
-              {errors.password && (
-                <p className="mt-1.5 text-sm text-danger-600">{errors.password.message}</p>
-              )}
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Confirm Password
-              </label>
-              <input
-                type="password"
-                placeholder="Confirm temporary password"
-                className={errors.confirmPassword ? inputErrorClasses : inputClasses}
-                {...register('confirmPassword')}
-              />
-              {errors.confirmPassword && (
-                <p className="mt-1.5 text-sm text-danger-600">{errors.confirmPassword.message}</p>
-              )}
-            </div>
-
-            {/* Password strength indicator */}
+            {/* Auto-generated password notice */}
             <div className="rounded-xl bg-secondary-50 p-4">
-              <p className="mb-3 text-sm font-medium text-secondary-700">Password requirements:</p>
-              <div className="space-y-2">
-                {checks.map((check, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <div
-                      className={cn(
-                        'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
-                        check.valid ? 'bg-primary-500' : 'bg-secondary-200',
-                      )}
-                    >
-                      {check.valid && (
-                        <svg
-                          className="h-2.5 w-2.5 text-ivory"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          strokeWidth={3}
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </div>
-                    <span
-                      className={cn(
-                        'text-sm transition-colors',
-                        check.valid ? 'text-primary-700' : 'text-secondary-500',
-                      )}
-                    >
-                      {check.label}
-                    </span>
-                  </div>
-                ))}
+              <div className="flex items-start gap-3">
+                <svg
+                  className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <div>
+                  <p className="text-sm font-medium text-secondary-700">Auto-generated password</p>
+                  <p className="mt-0.5 text-sm text-secondary-500">
+                    A secure temporary password will be generated and sent directly to the
+                    user&apos;s email. They will be required to change it on first login.
+                  </p>
+                </div>
               </div>
             </div>
 
