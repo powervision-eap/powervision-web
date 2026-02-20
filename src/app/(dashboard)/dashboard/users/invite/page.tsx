@@ -1,217 +1,299 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  PageHeader,
-  Input,
-} from '@/components/ui';
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { usersService, rolesService, Role } from '@/lib/services';
+import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { cn } from '@/lib/cn';
 
-const departments = ['Clinical', 'Operations', 'Support', 'IT', 'HR', 'Finance'];
+const ROLES = [
+  { value: 'super_admin', label: 'Super Admin' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'manager', label: 'Manager' },
+  { value: 'coordinator', label: 'Coordinator' },
+  { value: 'provider', label: 'Provider' },
+  { value: 'hotline', label: 'Hotline' },
+  { value: 'hr_poc', label: 'HR POC' },
+  { value: 'account_manager', label: 'Account Manager' },
+  { value: 'scheduler', label: 'Scheduler' },
+] as const;
 
-const fallbackRoles = [
-  { id: 'admin', name: 'Admin', description: 'Full system access and user management' },
-  { id: 'manager', name: 'Manager', description: 'Oversee operations and view reports' },
-  { id: 'coordinator', name: 'Coordinator', description: 'Manage cases and scheduling' },
-  { id: 'provider', name: 'Provider', description: 'Access assigned cases and log sessions' },
-  { id: 'hotline', name: 'Hotline', description: 'Handle incoming calls and register employees' },
-];
+const inviteUserSchema = z
+  .object({
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    email: z.string().email('Please enter a valid email address'),
+    role: z.enum([
+      'super_admin',
+      'admin',
+      'manager',
+      'coordinator',
+      'provider',
+      'hotline',
+      'hr_poc',
+      'account_manager',
+      'scheduler',
+    ]),
+    password: z
+      .string()
+      .min(12, 'Password must be at least 12 characters')
+      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+      .regex(/[0-9]/, 'Password must contain at least one number')
+      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+type InviteUserForm = z.infer<typeof inviteUserSchema>;
+
+const inputClasses =
+  'w-full rounded-xl border-2 border-secondary-200 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20';
+
+const inputErrorClasses =
+  'w-full rounded-xl border-2 border-danger-400 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/10';
 
 export default function InviteUserPage() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedRole, setSelectedRole] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [roles, setRoles] =
-    useState<{ id: string; name: string; description: string | null }[]>(fallbackRoles);
-  const { addToast } = useToast();
   const router = useRouter();
+  const { addToast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    async function fetchRoles() {
-      try {
-        const response = await rolesService.list();
-        if (response.data.data.length > 0) {
-          setRoles(
-            response.data.data.map((r: Role) => ({
-              id: r.id,
-              name: r.name,
-              description: r.description,
-            })),
-          );
-        }
-      } catch {
-        // Use fallback roles
-      }
-    }
-    fetchRoles();
-  }, []);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    watch,
+  } = useForm<InviteUserForm>({
+    resolver: zodResolver(inviteUserSchema),
+    defaultValues: {
+      role: 'coordinator',
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const password = watch('password', '');
+
+  const checks = [
+    { label: 'At least 12 characters', valid: password.length >= 12 },
+    { label: 'One uppercase letter', valid: /[A-Z]/.test(password) },
+    { label: 'One lowercase letter', valid: /[a-z]/.test(password) },
+    { label: 'One number', valid: /[0-9]/.test(password) },
+    { label: 'One special character', valid: /[^A-Za-z0-9]/.test(password) },
+  ];
+
+  async function onSubmit(data: InviteUserForm) {
     setIsSubmitting(true);
     try {
       await usersService.create({
-        firstName,
-        lastName,
-        email,
-        roleId: selectedRole,
-        password: crypto.randomUUID().slice(0, 16),
-      } as Parameters<typeof usersService.create>[0]);
-      addToast({
-        type: 'success',
-        title: 'Invitation sent',
-        message: `An invitation has been sent to ${email}.`,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        role: data.role,
+        password: data.password,
       });
+      addToast({ type: 'success', message: 'User invited successfully' });
       router.push('/dashboard/users');
-    } catch (err) {
-      addToast({
-        type: 'error',
-        title: 'Failed to create user',
-        message: getErrorMessage(err),
-      });
+    } catch (error) {
+      addToast({ type: 'error', message: getErrorMessage(error) });
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Invite User"
-        description="Send an invitation to a new team member"
+        description="Create a new staff account"
         breadcrumbs={[
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Users', href: '/dashboard/users' },
-          { label: 'Invite' },
+          { label: 'Invite User' },
         ]}
+        actions={
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/users">
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+              Back
+            </Link>
+          </Button>
+        }
       />
 
-      <form onSubmit={handleSubmit}>
-        {/* Basic Info */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>User Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="First Name"
-                placeholder="John"
-                required
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-              />
-              <Input
-                label="Last Name"
-                placeholder="Doe"
-                required
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-              />
-              <div className="md:col-span-2">
-                <Input
-                  label="Email Address"
-                  type="email"
-                  placeholder="john.doe@powervision.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+      <div className="mx-auto max-w-2xl">
+        <div className="rounded-2xl border-2 border-secondary-100 bg-white p-6 sm:p-8">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* Name fields */}
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  First Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter first name"
+                  className={errors.firstName ? inputErrorClasses : inputClasses}
+                  {...register('firstName')}
                 />
+                {errors.firstName && (
+                  <p className="mt-1.5 text-sm text-danger-600">{errors.firstName.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Last Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter last name"
+                  className={errors.lastName ? inputErrorClasses : inputClasses}
+                  {...register('lastName')}
+                />
+                {errors.lastName && (
+                  <p className="mt-1.5 text-sm text-danger-600">{errors.lastName.message}</p>
+                )}
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Role Selection */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Role & Permissions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {roles.map((role) => (
-                <label
-                  key={role.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-all duration-200 ${
-                    selectedRole === role.id
-                      ? 'border-primary-500 bg-primary-50'
-                      : 'border-secondary-200 hover:border-primary-200'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={role.id}
-                    checked={selectedRole === role.id}
-                    onChange={(e) => setSelectedRole(e.target.value)}
-                    className="mt-1"
-                    required
-                  />
-                  <div>
-                    <p className="font-medium text-secondary-900">{role.name}</p>
-                    <p className="text-sm text-secondary-500">{role.description}</p>
-                  </div>
-                </label>
-              ))}
+            {/* Email */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Email Address
+              </label>
+              <input
+                type="email"
+                placeholder="Enter email address"
+                className={errors.email ? inputErrorClasses : inputClasses}
+                {...register('email')}
+              />
+              {errors.email && (
+                <p className="mt-1.5 text-sm text-danger-600">{errors.email.message}</p>
+              )}
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Department */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Department</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <select
-              className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              required
-            >
-              <option value="">Select department</option>
-              {departments.map((dept) => (
-                <option key={dept} value={dept.toLowerCase()}>
-                  {dept}
-                </option>
-              ))}
-            </select>
-          </CardContent>
-        </Card>
+            {/* Role */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">Role</label>
+              <select
+                className={errors.role ? inputErrorClasses : inputClasses}
+                {...register('role')}
+              >
+                {ROLES.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+              {errors.role && (
+                <p className="mt-1.5 text-sm text-danger-600">{errors.role.message}</p>
+              )}
+            </div>
 
-        {/* Optional Message */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Personal Message (Optional)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              rows={3}
-              placeholder="Add a personal welcome message to the invitation email..."
-            />
-          </CardContent>
-        </Card>
+            {/* Password */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Temporary Password
+              </label>
+              <input
+                type="password"
+                placeholder="Enter temporary password"
+                className={errors.password ? inputErrorClasses : inputClasses}
+                {...register('password')}
+              />
+              {errors.password && (
+                <p className="mt-1.5 text-sm text-danger-600">{errors.password.message}</p>
+              )}
+            </div>
 
-        {/* Actions */}
-        <div className="flex justify-between">
-          <Button variant="outline" asChild>
-            <Link href="/dashboard/users">Cancel</Link>
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Sending Invite...' : 'Send Invitation'}
-          </Button>
+            {/* Confirm Password */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Confirm Password
+              </label>
+              <input
+                type="password"
+                placeholder="Confirm temporary password"
+                className={errors.confirmPassword ? inputErrorClasses : inputClasses}
+                {...register('confirmPassword')}
+              />
+              {errors.confirmPassword && (
+                <p className="mt-1.5 text-sm text-danger-600">{errors.confirmPassword.message}</p>
+              )}
+            </div>
+
+            {/* Password strength indicator */}
+            <div className="rounded-xl bg-secondary-50 p-4">
+              <p className="mb-3 text-sm font-medium text-secondary-700">Password requirements:</p>
+              <div className="space-y-2">
+                {checks.map((check, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <div
+                      className={cn(
+                        'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
+                        check.valid ? 'bg-primary-500' : 'bg-secondary-200',
+                      )}
+                    >
+                      {check.valid && (
+                        <svg
+                          className="h-2.5 w-2.5 text-ivory"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          strokeWidth={3}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        'text-sm transition-colors',
+                        check.valid ? 'text-primary-700' : 'text-secondary-500',
+                      )}
+                    >
+                      {check.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-3 border-t border-secondary-100 pt-6">
+              <Button variant="outline" type="button" asChild>
+                <Link href="/dashboard/users">Cancel</Link>
+              </Button>
+              <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                  />
+                </svg>
+                Create User
+              </Button>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
