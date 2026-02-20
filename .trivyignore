@@ -1,0 +1,23 @@
+# Trivy CVE Suppressions
+#
+# Each entry must include a justification. Review annually or when upstream
+# packages release patched versions.
+#
+# Last reviewed: 2026-02-20
+# ============================================================================
+
+# GHSA-h25m-26qc-wcjf — Next.js HTTP request deserialization DoS
+# Severity: HIGH  |  CVSS: 7.5
+# Installed: next@14.2.35
+# Fixed in: next@15.x, 16.x (no 14.x backport from Vercel)
+#
+# Risk assessment: ACCEPTED — breaking major version upgrade required.
+#   - The vulnerability is a DoS (not RCE or data disclosure) affecting
+#     HTTP request deserialization when using insecure React server actions.
+#   - CMS access is restricted to authenticated internal staff only
+#     (admin, manager, counselor, hotline, scheduler, hr_poc roles).
+#   - Next.js 14 → 15 is a planned sprint item (App Router API changes,
+#     React 19 compatibility work, testing updates required).
+#   - Mitigated by: WAF (Azure Front Door), rate limiting (nginx ingress),
+#     and access controls (Entra ID SSO + JWT auth).
+GHSA-h25m-26qc-wcjf
