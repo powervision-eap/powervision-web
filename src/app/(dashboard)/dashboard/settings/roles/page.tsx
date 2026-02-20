@@ -113,8 +113,8 @@ const PERMISSION_MATRIX: boolean[][] = [
 function getPermissionsForRole(roleIndex: number): string[] {
   const permissions: string[] = [];
   for (let i = 0; i < MODULES.length; i++) {
-    if (PERMISSION_MATRIX[i][roleIndex]) {
-      permissions.push(MODULES[i]);
+    if (PERMISSION_MATRIX[i]?.[roleIndex]) {
+      permissions.push(MODULES[i] as string);
     }
   }
   return permissions;
@@ -133,7 +133,7 @@ export default function RolesPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROLES.map((role, roleIndex) => {
           const permissions = getPermissionsForRole(roleIndex);
-          const config = roleConfig[role.key];
+          const config = roleConfig[role.key] ?? { variant: 'secondary' as const };
 
           return (
             <Card key={role.key}>
@@ -191,7 +191,7 @@ export default function RolesPage() {
                   <TableRow key={moduleName}>
                     <TableCell className="font-medium text-secondary-900">{moduleName}</TableCell>
                     {ROLES.map((role, roleIndex) => {
-                      const hasAccess = PERMISSION_MATRIX[moduleIndex][roleIndex];
+                      const hasAccess = PERMISSION_MATRIX[moduleIndex]?.[roleIndex];
                       return (
                         <TableCell key={role.key} className="text-center">
                           {hasAccess ? (
