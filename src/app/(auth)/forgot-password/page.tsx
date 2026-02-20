@@ -19,7 +19,6 @@ type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
 export default function ForgotPasswordPage() {
   const { isLoading, error, forgotPassword, clearError } = useAuthStore();
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [submittedEmail, setSubmittedEmail] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const {
@@ -35,11 +34,8 @@ export default function ForgotPasswordPage() {
   }, [clearError]);
 
   async function onSubmit(data: ForgotPasswordForm) {
-    const success = await forgotPassword(data.email);
-    if (success) {
-      setSubmittedEmail(data.email);
-      setIsSubmitted(true);
-    }
+    await forgotPassword(data.email);
+    setIsSubmitted(true);
   }
 
   const inputClasses = (fieldName: string, hasError: boolean) =>
@@ -73,8 +69,9 @@ export default function ForgotPasswordPage() {
         </div>
 
         <h1 className="mb-2 text-2xl font-semibold">Check Your Email</h1>
-        <p className="mb-2 text-secondary-600">We sent a password reset link to</p>
-        <p className="mb-6 font-medium text-secondary-900">{submittedEmail}</p>
+        <p className="mb-6 text-secondary-600">
+          If this email is registered in our system, a reset link will be sent to it.
+        </p>
 
         <div className="mb-8 rounded-xl bg-secondary-50 p-4">
           <p className="text-sm text-secondary-600">

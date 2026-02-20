@@ -21,6 +21,7 @@ export default function OtpPage() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendCount, setResendCount] = useState(0);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const displayEmail = pendingEmail || (DEV_MODE ? 'demo@powervision.com' : null);
@@ -94,6 +95,10 @@ export default function OtpPage() {
     if (otpCode.length !== 6) return;
 
     const success = await verifyOtp(otpCode);
+    if (!success) {
+      setWrongAttempts((c) => c + 1);
+      return;
+    }
     if (success) {
       // Get updated user after verifyOtp sets it in the store
       const { user: verifiedUser } = useAuthStore.getState();
@@ -165,6 +170,26 @@ export default function OtpPage() {
             </svg>
           </div>
           <p className="text-sm text-danger-700">{error}</p>
+        </div>
+      )}
+
+      {wrongAttempts >= 3 && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400">
+            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-amber-800">Too many incorrect attempts</p>
+            <p className="mt-0.5 text-sm text-amber-700">
+              Your code may be invalidated. Request a new code below.
+            </p>
+          </div>
         </div>
       )}
 
