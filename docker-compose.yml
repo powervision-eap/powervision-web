@@ -1,0 +1,24 @@
+name: powervision-web
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: pv-web
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./src:/app/src         # hot reload
+      - ./public:/app/public
+    environment:
+      NODE_ENV: development
+      # host.docker.internal resolves to the host machine on macOS Docker Desktop
+      # so it can reach the backend running in its own docker-compose stack on port 3000
+      BACKEND_API_URL: "http://host.docker.internal:3000"
+      NEXT_PUBLIC_DEV_MODE: "false"
+      NEXT_PUBLIC_APP_ENV: development
+      NEXT_PUBLIC_API_URL: "/api"
+      SESSION_SECRET: "local-dev-session-secret-32-chars-min"
+      # Enable polling for hot reload on macOS Docker (fs events don't propagate)
+      WATCHPACK_POLLING: "true"
