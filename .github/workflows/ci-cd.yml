@@ -218,18 +218,22 @@ jobs:
       - name: Determine build args
         id: build-args
         run: |
+          # NEXT_PUBLIC_SIGNALR_URL: relative path — goes through Next.js BFF proxy to backend.
+          # Must NOT be an absolute URL (signalr-dev.powervision.com has no DNS and SignalR
+          # disableLocalAuth=true means the mobile/web client must negotiate via the backend).
+          # NEXT_PUBLIC_API_URL: relative path — all client-side API calls go through /api BFF.
           if [ "${{ needs.prepare.outputs.deploy-dev }}" = "true" ]; then
-            echo "api_url=https://api-dev.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=development" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr-dev.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           elif [ "${{ needs.prepare.outputs.deploy-staging }}" = "true" ]; then
-            echo "api_url=https://api-staging.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=staging" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr-staging.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           else
-            echo "api_url=https://api.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=production" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build and push
