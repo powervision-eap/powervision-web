@@ -5,13 +5,22 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
-import { Button, NavLink, ToastContainer } from '@/components/ui';
+import { Button, NavLink, ToastContainer, SimpleTooltip } from '@/components/ui';
 import { useAuthStore } from '@/stores';
+import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
-const navigation = [
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ReactNode;
+  sprint: number;
+}
+
+const navigation: NavItem[] = [
   {
     name: 'Dashboard',
     href: '/dashboard',
+    sprint: 1,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -26,6 +35,7 @@ const navigation = [
   {
     name: 'Hotline',
     href: '/dashboard/hotline',
+    sprint: 4,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -40,6 +50,7 @@ const navigation = [
   {
     name: 'Cases',
     href: '/dashboard/cases',
+    sprint: 4,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -54,6 +65,7 @@ const navigation = [
   {
     name: 'Critical Cases',
     href: '/dashboard/critical-cases',
+    sprint: 6,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -68,6 +80,7 @@ const navigation = [
   {
     name: 'Employees',
     href: '/dashboard/employees',
+    sprint: 3,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -82,6 +95,7 @@ const navigation = [
   {
     name: 'Providers',
     href: '/dashboard/providers',
+    sprint: 5,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -96,6 +110,7 @@ const navigation = [
   {
     name: 'Accounts',
     href: '/dashboard/accounts',
+    sprint: 2,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -110,6 +125,7 @@ const navigation = [
   {
     name: 'Scheduling',
     href: '/dashboard/scheduling',
+    sprint: 6,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -124,6 +140,7 @@ const navigation = [
   {
     name: 'Reports',
     href: '/dashboard/reports',
+    sprint: 7,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -137,10 +154,11 @@ const navigation = [
   },
 ];
 
-const bottomNavigation = [
+const bottomNavigation: NavItem[] = [
   {
     name: 'Tasks',
     href: '/dashboard/tasks',
+    sprint: 2,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -155,6 +173,7 @@ const bottomNavigation = [
   {
     name: 'Settings',
     href: '/dashboard/settings',
+    sprint: 1,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -271,6 +290,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       ? `${countdownMinutes}:${String(countdownSeconds).padStart(2, '0')}`
       : `${countdownSeconds}s`;
 
+  // Check if header quick actions are enabled
+  const searchEnabled = isRouteEnabled('/dashboard/search');
+  const notificationsEnabled = isRouteEnabled('/dashboard/notifications');
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100">
       {/* Mobile sidebar overlay */}
@@ -368,26 +391,41 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            {navigation.map((item) => (
-              <NavLink key={item.name} href={item.href} onClick={handleNavClick} icon={item.icon}>
-                {item.name}
-              </NavLink>
-            ))}
+            {navigation.map((item) => {
+              const enabled = isRouteEnabled(item.href);
+              return (
+                <NavLink
+                  key={item.name}
+                  href={item.href}
+                  onClick={handleNavClick}
+                  icon={item.icon}
+                  disabled={!enabled}
+                  sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
+                >
+                  {item.name}
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* Bottom navigation */}
           <div className="border-t-2 border-secondary-100 px-3 py-4">
-            {bottomNavigation.map((item) => (
-              <NavLink
-                key={item.name}
-                href={item.href}
-                onClick={handleNavClick}
-                icon={item.icon}
-                activeOnExact
-              >
-                {item.name}
-              </NavLink>
-            ))}
+            {bottomNavigation.map((item) => {
+              const enabled = isRouteEnabled(item.href);
+              return (
+                <NavLink
+                  key={item.name}
+                  href={item.href}
+                  onClick={handleNavClick}
+                  icon={item.icon}
+                  activeOnExact
+                  disabled={!enabled}
+                  sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
+                >
+                  {item.name}
+                </NavLink>
+              );
+            })}
           </div>
 
           {/* User menu */}
@@ -463,37 +501,87 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Quick actions */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="ghost" size="icon" aria-label="Search" asChild>
-              <Link href="/dashboard/search">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Notifications"
-              className="relative"
-              asChild
-            >
-              <Link href="/dashboard/notifications">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                  />
-                </svg>
-                <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-danger-500 ring-2 ring-ivory" />
-              </Link>
-            </Button>
+            {/* Search button */}
+            {searchEnabled ? (
+              <Button variant="ghost" size="icon" aria-label="Search" asChild>
+                <Link href="/dashboard/search">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </Link>
+              </Button>
+            ) : (
+              <SimpleTooltip content={getSprintLabel(2)}>
+                <span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Search"
+                    className="cursor-not-allowed opacity-50"
+                    disabled
+                  >
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                      />
+                    </svg>
+                  </Button>
+                </span>
+              </SimpleTooltip>
+            )}
+
+            {/* Notifications button */}
+            {notificationsEnabled ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Notifications"
+                className="relative"
+                asChild
+              >
+                <Link href="/dashboard/notifications">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                    />
+                  </svg>
+                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-danger-500 ring-2 ring-ivory" />
+                </Link>
+              </Button>
+            ) : (
+              <SimpleTooltip content={getSprintLabel(2)}>
+                <span className="relative">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Notifications"
+                    className="cursor-not-allowed opacity-50"
+                    disabled
+                  >
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                      />
+                    </svg>
+                    <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-secondary-300 ring-2 ring-ivory" />
+                  </Button>
+                </span>
+              </SimpleTooltip>
+            )}
           </div>
         </header>
 

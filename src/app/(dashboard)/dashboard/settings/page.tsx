@@ -11,12 +11,29 @@ import {
   Button,
   Avatar,
   NavLink,
+  SimpleTooltip,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
-const settingsSections = [
+interface SettingsItem {
+  name: string;
+  href: string;
+  description: string;
+  sprint: number;
+}
+
+interface SettingsSection {
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+  items: SettingsItem[];
+}
+
+const settingsSections: SettingsSection[] = [
   {
     title: 'Profile Settings',
     description: 'Manage your personal information and preferences',
@@ -36,16 +53,19 @@ const settingsSections = [
         name: 'Personal Information',
         href: '/dashboard/settings/profile',
         description: 'Update your name, email, and photo',
+        sprint: 1,
       },
       {
         name: 'Change Password',
         href: '/dashboard/settings/change-password',
         description: 'Update your account password',
+        sprint: 1,
       },
       {
         name: 'Two-Factor Authentication',
         href: '/dashboard/settings/2fa',
         description: 'Add extra security to your account',
+        sprint: 2,
       },
     ],
   },
@@ -68,16 +88,19 @@ const settingsSections = [
         name: 'Email Notifications',
         href: '/dashboard/settings/notifications/email',
         description: 'Manage email alerts and digests',
+        sprint: 3,
       },
       {
         name: 'Push Notifications',
         href: '/dashboard/settings/notifications/push',
         description: 'Configure browser notifications',
+        sprint: 3,
       },
       {
         name: 'SMS Alerts',
         href: '/dashboard/settings/notifications/sms',
         description: 'Set up text message alerts',
+        sprint: 3,
       },
     ],
   },
@@ -100,16 +123,19 @@ const settingsSections = [
         name: 'Display Settings',
         href: '/dashboard/settings/preferences/display',
         description: 'Theme, language, and timezone',
+        sprint: 2,
       },
       {
         name: 'Dashboard Layout',
         href: '/dashboard/settings/preferences/layout',
         description: 'Customize your home dashboard',
+        sprint: 2,
       },
       {
         name: 'Accessibility',
         href: '/dashboard/settings/preferences/accessibility',
         description: 'Screen reader and keyboard settings',
+        sprint: 2,
       },
     ],
   },
@@ -132,16 +158,19 @@ const settingsSections = [
         name: 'Active Sessions',
         href: '/dashboard/settings/security/sessions',
         description: 'View and manage logged-in devices',
+        sprint: 2,
       },
       {
         name: 'Login History',
         href: '/dashboard/settings/security/history',
         description: 'Review recent account activity',
+        sprint: 2,
       },
       {
         name: 'API Keys',
         href: '/dashboard/settings/security/api-keys',
         description: 'Manage API access tokens',
+        sprint: 2,
       },
     ],
   },
@@ -170,36 +199,43 @@ const settingsSections = [
         name: 'User Management',
         href: '/dashboard/users',
         description: 'Manage staff accounts and permissions',
+        sprint: 1,
       },
       {
         name: 'Role Permissions',
         href: '/dashboard/settings/roles',
         description: 'Configure access rights per role (Super Admin only)',
+        sprint: 1,
       },
       {
         name: 'Assessments',
         href: '/dashboard/settings/assessments',
         description: 'Configure clinical assessment tools',
+        sprint: 8,
       },
       {
         name: 'Audit Logs',
         href: '/dashboard/settings/audit-logs',
         description: 'View system activity logs',
+        sprint: 8,
       },
       {
         name: 'Branding',
         href: '/dashboard/settings/branding',
         description: 'Customize portal appearance',
+        sprint: 2,
       },
       {
         name: 'Email Templates',
         href: '/dashboard/settings/email-templates',
         description: 'Manage notification templates',
+        sprint: 3,
       },
       {
         name: 'HR Dashboard',
         href: '/dashboard/settings/hr-dashboard',
         description: 'Configure HR portal settings',
+        sprint: 7,
       },
     ],
   },
@@ -286,17 +322,34 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-secondary-100">
-                {section.items.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    href={item.href}
-                    variant="sidebar"
-                    className="flex-col items-start !rounded-none !px-6 !py-4"
-                  >
-                    <p className="font-medium text-secondary-900">{item.name}</p>
-                    <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                  </NavLink>
-                ))}
+                {section.items.map((item) => {
+                  const enabled = isRouteEnabled(item.href);
+
+                  if (enabled) {
+                    // Enabled: render as NavLink
+                    return (
+                      <NavLink
+                        key={item.name}
+                        href={item.href}
+                        variant="sidebar"
+                        className="flex-col items-start !rounded-none !px-6 !py-4"
+                      >
+                        <p className="font-medium text-secondary-900">{item.name}</p>
+                        <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                      </NavLink>
+                    );
+                  }
+
+                  // Disabled: render as div with tooltip
+                  return (
+                    <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
+                      <div className="cursor-not-allowed px-6 py-4 opacity-50">
+                        <p className="font-medium text-secondary-900">{item.name}</p>
+                        <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                      </div>
+                    </SimpleTooltip>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

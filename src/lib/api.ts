@@ -47,6 +47,16 @@ api.interceptors.response.use(
       } catch (refreshError) {
         /* istanbul ignore next -- @preserve SSR guard */
         if (typeof window !== 'undefined') {
+          // Call logout to clear all httpOnly cookies server-side,
+          // then clear the non-httpOnly pv-session cookie client-side.
+          // Without this, middleware sees pv-session=active and bounces
+          // the user back to /dashboard, creating an infinite loop.
+          try {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+          } catch {
+            // ignore — still redirect even if logout call fails
+          }
+          document.cookie = 'pv-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
           window.location.href = '/login?session=expired';
         }
         return Promise.reject(refreshError);

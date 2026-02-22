@@ -230,7 +230,7 @@ export default function ForgotPasswordPage() {
           </div>
           <p className="text-xs text-secondary-600">
             For security reasons, if the email exists in our system, you will receive a password
-            reset link within 5 minutes. The link expires in 1 hour.
+            reset link shortly. The link expires in 1 hour.
           </p>
         </div>
       </div>

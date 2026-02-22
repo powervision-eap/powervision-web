@@ -34,7 +34,7 @@ export type {
 export { usersService } from './users';
 
 export { rolesService } from './roles';
-export type { Role, Permission } from './roles';
+export type { Role, RolePermission } from './roles';
 
 export { assessmentsService } from './assessments';
 export type {

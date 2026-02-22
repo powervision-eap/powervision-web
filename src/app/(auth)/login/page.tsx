@@ -31,7 +31,6 @@ export default function LoginPage() {
     isLoading,
     error,
     isAuthenticated,
-    otpRequired,
     firstLoginRequired,
     loginAttempts,
     user,
@@ -40,6 +39,7 @@ export default function LoginPage() {
   } = useAuthStore();
   const [devLoading, setDevLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -63,14 +63,7 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, user, router]);
 
-  // Redirect to OTP page when required
-  useEffect(() => {
-    if (otpRequired) {
-      router.push('/otp');
-    }
-  }, [otpRequired, router]);
-
-  // Redirect to first-login page when password change required
+  // Redirect to first-login page when password change required (still needed for SSO path)
   useEffect(() => {
     if (firstLoginRequired) {
       router.push('/first-login');
@@ -91,7 +84,26 @@ export default function LoginPage() {
       }, 800);
       return;
     }
-    await login(data.email, data.password);
+
+    const success = await login(data.email, data.password);
+    if (!success) return; // error already set in store
+
+    // Read final state directly — avoids useEffect race with React 18 Strict Mode
+    // and Next.js RSC loading boundaries swapping the store before effects fire.
+    const {
+      otpRequired: otp,
+      firstLoginRequired: firstLogin,
+      isAuthenticated,
+      user: authUser,
+    } = useAuthStore.getState();
+
+    if (otp) {
+      router.push('/otp');
+    } else if (firstLogin) {
+      router.push('/first-login');
+    } else if (isAuthenticated && authUser) {
+      router.push(getRoleDefaultPath(authUser.role));
+    }
   }
 
   const inputClasses = (fieldName: string, hasError: boolean) =>
@@ -271,7 +283,7 @@ export default function LoginPage() {
           <label className="mb-2 block text-sm font-medium text-secondary-700">Password</label>
           <div className="relative">
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Enter your password"
               className={inputClasses('password', !!errors.password)}
@@ -280,16 +292,40 @@ export default function LoginPage() {
                 onBlur: () => setFocusedField(null),
               })}
             />
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
+            >
+              {showPassword ? (
+                // Eye-off icon (password visible, click to hide)
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                  />
+                </svg>
+              ) : (
+                // Eye icon (password hidden, click to show)
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+              )}
+            </button>
           </div>
           {errors.password && (
             <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">

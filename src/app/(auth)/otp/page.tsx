@@ -22,15 +22,23 @@ export default function OtpPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendCount, setResendCount] = useState(0);
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [mounted, setMounted] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const displayEmail = pendingEmail || (DEV_MODE ? 'demo@powervision.com' : null);
 
+  // Wait one tick before checking guard — ensures Zustand store has propagated
+  // from the login page navigation before we decide to redirect back.
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     if (!DEV_MODE && (!otpRequired || !pendingEmail)) {
       router.replace('/login');
     }
-  }, [otpRequired, pendingEmail, router]);
+  }, [mounted, otpRequired, pendingEmail, router]);
 
   useEffect(() => {
     if (resendCooldown > 0) {

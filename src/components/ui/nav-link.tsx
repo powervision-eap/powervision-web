@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
+import { SimpleTooltip } from './tooltip';
 
 const navLinkVariants = cva(
   'inline-flex items-center gap-3 font-medium cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20',
@@ -48,6 +49,8 @@ export interface NavLinkProps
   className?: string;
   icon?: React.ReactNode;
   activeOnExact?: boolean;
+  disabled?: boolean;
+  sprintLabel?: string;
 }
 
 function NavLink({
@@ -58,6 +61,8 @@ function NavLink({
   icon,
   children,
   activeOnExact = false,
+  disabled = false,
+  sprintLabel,
   ...props
 }: NavLinkProps) {
   const pathname = usePathname();
@@ -67,6 +72,45 @@ function NavLink({
     ? pathname === hrefString
     : pathname === hrefString || pathname.startsWith(hrefString + '/');
 
+  const content = (
+    <>
+      {icon && (
+        <span
+          className={cn(
+            'h-5 w-5 flex-shrink-0 transition-colors duration-200',
+            disabled
+              ? 'text-secondary-300'
+              : isActive
+                ? 'text-primary-600'
+                : 'text-secondary-400 group-hover:text-primary-600',
+          )}
+        >
+          {icon}
+        </span>
+      )}
+      <span>{children}</span>
+    </>
+  );
+
+  // Disabled state: render as non-clickable div with tooltip
+  if (disabled && sprintLabel) {
+    return (
+      <SimpleTooltip content={sprintLabel} side="right">
+        <div
+          className={cn(
+            navLinkVariants({ variant, size }),
+            'pointer-events-none cursor-not-allowed opacity-50',
+            className,
+          )}
+          data-active={false}
+        >
+          {content}
+        </div>
+      </SimpleTooltip>
+    );
+  }
+
+  // Enabled state: render as link
   return (
     <Link
       href={href}
@@ -74,17 +118,7 @@ function NavLink({
       data-active={isActive}
       {...props}
     >
-      {icon && (
-        <span
-          className={cn(
-            'h-5 w-5 flex-shrink-0 transition-colors duration-200',
-            isActive ? 'text-primary-600' : 'text-secondary-400 group-hover:text-primary-600',
-          )}
-        >
-          {icon}
-        </span>
-      )}
-      <span>{children}</span>
+      {content}
     </Link>
   );
 }

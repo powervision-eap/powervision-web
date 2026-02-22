@@ -92,8 +92,8 @@ export function PermissionGuard({
     return <>{fallback}</>;
   }
 
-  // Admin has all permissions
-  if (user.role === 'admin') {
+  // Admin and super_admin have all permissions
+  if (user.role === 'admin' || user.role === 'super_admin') {
     return <>{children}</>;
   }
 

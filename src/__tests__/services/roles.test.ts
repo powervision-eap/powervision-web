@@ -36,8 +36,9 @@ describe('rolesService', () => {
 
   it('create calls POST /api/v1/roles', async () => {
     const payload = {
-      name: 'Manager',
-      description: 'Manager role with limited permissions',
+      name: 'case_manager',
+      displayName: 'Case Manager',
+      description: 'Manages cases',
     };
     mockApi.post.mockResolvedValue({ data: { data: {} } });
     await rolesService.create(payload);
@@ -45,18 +46,15 @@ describe('rolesService', () => {
   });
 
   it('update calls PATCH /api/v1/roles/:id', async () => {
-    const payload = {
-      name: 'Senior Manager',
-      description: 'Senior manager with additional permissions',
-    };
+    const payload = { displayName: 'Senior Manager', description: 'Senior manager role' };
     mockApi.patch.mockResolvedValue({ data: { data: {} } });
     await rolesService.update('role-123', payload);
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/roles/role-123', payload);
   });
 
-  it('archive calls DELETE /api/v1/roles/:id', async () => {
+  it('remove calls DELETE /api/v1/roles/:id', async () => {
     mockApi.delete.mockResolvedValue({ data: {} });
-    await rolesService.archive('role-123');
+    await rolesService.remove('role-123');
     expect(mockApi.delete).toHaveBeenCalledWith('/api/v1/roles/role-123');
   });
 
@@ -69,8 +67,8 @@ describe('rolesService', () => {
   it('setPermissions calls POST /api/v1/roles/:roleId/permissions', async () => {
     const payload = {
       permissions: [
-        { resource: 'accounts', action: 'read' as const },
-        { resource: 'accounts', action: 'create' as const },
+        { module: 'users', canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+        { module: 'cases', canCreate: false, canRead: true, canUpdate: true, canDelete: false },
       ],
     };
     mockApi.post.mockResolvedValue({ data: { data: [] } });

@@ -104,8 +104,16 @@ describe('SignalRService', () => {
     // Reset internal service state
     (signalRService as any).connection = null;
     (signalRService as any).listeners = new Map();
-    process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:5000/hub';
-    (signalRService as any).url = 'http://localhost:5000/hub';
+    process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:5000/hub/negotiate';
+    (signalRService as any).negotiateUrl = 'http://localhost:5000/hub/negotiate';
+    // ✅ Mock backend negotiate endpoint — returns hub URL + access token
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue({
+        url: 'http://localhost:5000/hub',
+        accessToken: 'signalr-hub-token',
+      }),
+    });
   });
 
   afterAll(() => {
@@ -122,10 +130,12 @@ describe('SignalRService', () => {
       expect(mockConnectionStart).toHaveBeenCalled();
     });
 
-    it('skips connection when URL is empty', async () => {
-      (signalRService as any).url = '';
+    it('skips connection when negotiateUrl is empty', async () => {
+      (signalRService as any).negotiateUrl = '';
       await signalRService.connect('test-token');
-      expect(warnSpy).toHaveBeenCalledWith('[SignalR] URL not configured. Skipping connection.');
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[SignalR] NEXT_PUBLIC_SIGNALR_URL not configured. Skipping connection.',
+      );
     });
 
     it('skips connection when already connected', async () => {
@@ -502,14 +512,31 @@ describe('SignalRService', () => {
   });
 
   describe('accessTokenFactory', () => {
-    it('captures the access token in connection options', async () => {
+    it('uses hub token from negotiate response (not the app JWT)', async () => {
+      // ✅ Azure MCP Best Practice: SignalR connection uses hub token from negotiate endpoint
+      // not the application JWT (which goes to the backend negotiate call as Authorization header)
       mockConnectionStart.mockResolvedValueOnce(undefined);
-      await signalRService.connect('my-test-token');
+      await signalRService.connect('my-app-jwt-token');
 
       expect(capturedWithUrlOptions).toBeDefined();
       expect(capturedWithUrlOptions.accessTokenFactory).toBeDefined();
-      const token = capturedWithUrlOptions.accessTokenFactory();
-      expect(token).toBe('my-test-token');
+      const hubToken = capturedWithUrlOptions.accessTokenFactory();
+      // Hub token comes from the negotiate response, not the original app JWT
+      expect(hubToken).toBe('signalr-hub-token');
+    });
+
+    it('passes app JWT to the negotiate fetch call as Authorization header', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('my-app-jwt-token');
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/negotiate'),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer my-app-jwt-token',
+          }),
+        }),
+      );
     });
   });
 

@@ -70,21 +70,50 @@ export interface SignalRCriticalCaseAlert {
 
 class SignalRService {
   private connection: HubConnection | null = null;
-  private url: string;
   private maxReconnectAttempts: number = 5;
   private reconnectDelayMs: number = 1000;
   private listeners: Map<string, Set<(data?: any) => void>> = new Map();
+  // ✅ Azure MCP Best Practice: negotiate endpoint URL (backend provides hub URL + token)
+  // NEXT_PUBLIC_SIGNALR_URL should point to backend negotiate endpoint:
+  //   /api/mobile/chat/signalr/negotiate
+  // The negotiate response includes: { url, accessToken } for the hub connection
+  private readonly negotiateUrl: string;
 
   constructor() {
-    this.url = process.env.NEXT_PUBLIC_SIGNALR_URL || '';
+    this.negotiateUrl = process.env.NEXT_PUBLIC_SIGNALR_URL || '';
+  }
+
+  /**
+   * Fetch hub URL + access token from backend negotiate endpoint
+   * ✅ Azure MCP Best Practice: Client never holds Azure credentials directly
+   * Backend uses Managed Identity to generate the client access token
+   */
+  private async negotiateWithBackend(
+    appAccessToken: string,
+  ): Promise<{ url: string; accessToken: string } | null> {
+    if (!this.negotiateUrl) return null;
+    try {
+      const response = await fetch(this.negotiateUrl, {
+        headers: { Authorization: `Bearer ${appAccessToken}` },
+      });
+      if (!response.ok) {
+        console.warn('[SignalR] Negotiate failed:', response.status);
+        return null;
+      }
+      return (await response.json()) as { url: string; accessToken: string };
+    } catch (error) {
+      console.error('[SignalR] Negotiate error:', error);
+      return null;
+    }
   }
 
   /**
    * Initialize and connect to SignalR hub
+   * ✅ Uses backend negotiate endpoint to get hub URL + access token (Managed Identity)
    */
   async connect(accessToken: string): Promise<void> {
-    if (!this.url) {
-      console.warn('[SignalR] URL not configured. Skipping connection.');
+    if (!this.negotiateUrl) {
+      console.warn('[SignalR] NEXT_PUBLIC_SIGNALR_URL not configured. Skipping connection.');
       return;
     }
 
@@ -98,13 +127,23 @@ class SignalRService {
     }
 
     try {
+      // ✅ Get hub URL + token from backend (Managed Identity negotiate)
+      const negotiateResult = await this.negotiateWithBackend(accessToken);
+      if (!negotiateResult?.url || !negotiateResult?.accessToken) {
+        console.warn('[SignalR] Negotiate returned no result — SignalR disabled');
+        return;
+      }
+
+      const { url: hubUrl, accessToken: hubToken } = negotiateResult;
+
       const options: IHttpConnectionOptions = {
-        accessTokenFactory: () => accessToken,
-        withCredentials: true,
+        // Use the hub token (SignalR-specific), not the application JWT
+        accessTokenFactory: () => hubToken,
+        withCredentials: false,
       };
 
       this.connection = new HubConnectionBuilder()
-        .withUrl(this.url, options)
+        .withUrl(hubUrl, options)
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: (retryContext) => {
             if (retryContext.previousRetryCount >= this.maxReconnectAttempts) {

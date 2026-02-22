@@ -2,7 +2,14 @@
 // USER & AUTH TYPES
 // ===========================================
 
-export type UserRole = 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc';
+export type UserRole =
+  | 'super_admin'
+  | 'admin'
+  | 'manager'
+  | 'coordinator'
+  | 'provider'
+  | 'hotline'
+  | 'hr_poc';
 
 export interface User {
   id: string;

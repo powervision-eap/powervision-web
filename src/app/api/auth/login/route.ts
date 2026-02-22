@@ -2,23 +2,31 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
-interface BackendLoginResponse {
-  data?: {
-    accessToken: string;
-    refreshToken: string;
-    user: {
-      id: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-      role: string;
-      roleId: string;
-    };
+// The backend wraps ALL responses via TransformInterceptor: { data: <payload> }
+// For OTP flow:      { data: { requiresMfa: true, tempToken: '...' } }
+// For direct login:  { data: { accessToken, refreshToken, user } }
+// For first login:   { data: { requiresPasswordChange: true, tempToken: '...' } }
+// Error responses are NOT wrapped (returned directly by exception filter)
+interface BackendPayload {
+  accessToken?: string;
+  refreshToken?: string;
+  user?: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    roleId: string;
   };
   requiresOtp?: boolean;
   requiresMfa?: boolean;
   requiresPasswordChange?: boolean;
   tempToken?: string;
+}
+
+interface BackendLoginResponse {
+  data?: BackendPayload;
+  // Error shape (not wrapped)
   message?: string;
   statusCode?: number;
 }
@@ -52,23 +60,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OTP/MFA is required (backend returns requiresMfa, frontend uses requiresOtp)
-    if (data.requiresOtp || data.requiresMfa) {
-      return NextResponse.json({ requiresOtp: true, tempToken: data.tempToken });
+    // Unwrap the TransformInterceptor envelope: backend always returns { data: <payload> }
+    const payload = data.data ?? {};
+
+    // Check if OTP/MFA is required
+    if (payload.requiresOtp || payload.requiresMfa) {
+      const otpRes = NextResponse.json({ requiresOtp: true, tempToken: payload.tempToken });
+      // Clear any stale session cookies so the middleware doesn't block the /otp redirect.
+      const cookieClear = { maxAge: 0, path: '/' } as const;
+      otpRes.cookies.set('auth-token', '', cookieClear);
+      otpRes.cookies.set('refresh-token', '', cookieClear);
+      otpRes.cookies.set('pv-session', '', cookieClear);
+      return otpRes;
     }
 
     // Check if first login — password change required before issuing real tokens
-    if (data.requiresPasswordChange) {
+    if (payload.requiresPasswordChange) {
       return NextResponse.json({
         requiresPasswordChange: true,
-        tempToken: data.tempToken,
+        tempToken: payload.tempToken,
       });
     }
 
-    // Extract tokens and user from backend's { data: { ... } } wrapper
-    const accessToken = data.data?.accessToken;
-    const refreshToken = data.data?.refreshToken;
-    const user = data.data?.user;
+    // Extract tokens and user from unwrapped payload
+    const accessToken = payload.accessToken;
+    const refreshToken = payload.refreshToken;
+    const user = payload.user;
 
     // Build client response — return user data (tokens stay server-side in cookies)
     const res = NextResponse.json({

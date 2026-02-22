@@ -1,21 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { TextLink, CardLink } from '@/components/ui';
+import { CardLink, SimpleTooltip } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Avatar, Button } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { reportsService, DashboardReport } from '@/lib/services';
-import { casesService, Case } from '@/lib/services';
-import { getErrorMessage } from '@/lib/api';
-
-const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
-  open: 'success',
-  in_progress: 'info',
-  closed: 'secondary',
-  cancelled: 'danger',
-};
+import { useAuthStore } from '@/stores/auth-store';
+import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -47,6 +38,7 @@ const quickLinks = [
       </svg>
     ),
     color: 'bg-success-50 text-success-600 border-success-200',
+    sprint: 4,
   },
   {
     name: 'New Case',
@@ -57,6 +49,7 @@ const quickLinks = [
       </svg>
     ),
     color: 'bg-info-50 text-info-600 border-info-200',
+    sprint: 4,
   },
   {
     name: 'Schedule',
@@ -72,6 +65,7 @@ const quickLinks = [
       </svg>
     ),
     color: 'bg-violet-50 text-violet-600 border-violet-200',
+    sprint: 6,
   },
   {
     name: 'Reports',
@@ -87,75 +81,27 @@ const quickLinks = [
       </svg>
     ),
     color: 'bg-warning-50 text-warning-600 border-warning-200',
+    sprint: 7,
   },
 ];
 
 export default function DashboardPage() {
   const { addToast } = useToast();
-  const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
-  const [recentCases, setRecentCases] = useState<Case[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        const [dashboardRes, casesRes] = await Promise.all([
-          reportsService.getDashboard(),
-          casesService.list({ limit: 5, page: 1 }),
-        ]);
-        setDashboard(dashboardRes.data.data);
-        setRecentCases(casesRes.data.data);
-      } catch (err) {
-        setError(getErrorMessage(err));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'super_admin';
 
   const handleExport = () => {
     addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Dashboard data is being exported. You will be notified when ready.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Export will be available in Sprint 7.',
     });
   };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-8">
-        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="h-96 animate-pulse rounded-2xl bg-secondary-100 lg:col-span-2" />
-          <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-8 text-center">
-        <p className="mb-4 text-danger-600">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Try Again
-        </Button>
-      </div>
-    );
-  }
 
   const stats = [
     {
       label: 'Active Cases',
-      value: dashboard?.activeCases ?? 0,
+      value: 0,
       change: '',
       changeType: 'positive' as const,
       href: '/dashboard/cases?status=active',
@@ -170,10 +116,11 @@ export default function DashboardPage() {
         </svg>
       ),
       color: 'primary',
+      sprint: 4,
     },
     {
       label: 'Total Sessions',
-      value: dashboard?.totalSessions ?? 0,
+      value: 0,
       change: '',
       changeType: 'positive' as const,
       href: '/dashboard/scheduling',
@@ -188,10 +135,11 @@ export default function DashboardPage() {
         </svg>
       ),
       color: 'info',
+      sprint: 5,
     },
     {
       label: 'Utilization Rate',
-      value: `${dashboard?.utilizationRate ?? 0}%`,
+      value: '0%',
       change: '',
       changeType: 'positive' as const,
       href: '/dashboard/reports',
@@ -206,10 +154,11 @@ export default function DashboardPage() {
         </svg>
       ),
       color: 'success',
+      sprint: 7,
     },
     {
       label: 'Critical Cases',
-      value: dashboard?.criticalCases ?? 0,
+      value: 0,
       change: '',
       changeType: 'negative' as const,
       href: '/dashboard/cases?priority=critical',
@@ -224,6 +173,7 @@ export default function DashboardPage() {
         </svg>
       ),
       color: 'danger',
+      sprint: 6,
     },
   ];
 
@@ -249,19 +199,6 @@ export default function DashboardPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/hotline">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                />
-              </svg>
-              New Call
-            </Link>
-          </Button>
         </div>
       </div>
 
@@ -269,144 +206,110 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
         {stats.map((stat) => {
           const colors = colorStyles[stat.color] ?? { icon: '', text: '' };
-          return (
-            <CardLink key={stat.label} href={stat.href} padding="md">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-medium text-secondary-500 transition-colors group-hover:text-secondary-700">
-                    {stat.label}
+          const enabled = isRouteEnabled(stat.href);
+
+          const cardContent = (
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-sm font-medium text-secondary-500 transition-colors group-hover:text-secondary-700">
+                  {stat.label}
+                </p>
+                <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
+                {stat.change && (
+                  <p
+                    className={cn(
+                      'mt-1 text-sm font-semibold',
+                      stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600',
+                    )}
+                  >
+                    {stat.change}
                   </p>
-                  <p className="mt-2 text-3xl font-bold text-secondary-900">{stat.value}</p>
-                  {stat.change && (
-                    <p
-                      className={cn(
-                        'mt-1 text-sm font-semibold',
-                        stat.changeType === 'positive' ? 'text-success-600' : 'text-danger-600',
-                      )}
-                    >
-                      {stat.change}
-                    </p>
-                  )}
-                </div>
-                <div
+                )}
+              </div>
+              <div
+                className={cn(
+                  'rounded-xl p-3 transition-transform duration-200',
+                  enabled ? 'group-hover:scale-110' : '',
+                  colors.icon,
+                )}
+              >
+                {stat.icon}
+              </div>
+            </div>
+          );
+
+          return (
+            <SimpleTooltip key={stat.label} content={!enabled ? getSprintLabel(stat.sprint) : ''}>
+              {enabled ? (
+                <Link
+                  href={stat.href}
                   className={cn(
-                    'rounded-xl p-3 transition-transform duration-200 group-hover:scale-110',
-                    colors.icon,
+                    'group block rounded-2xl border-2 bg-ivory p-6 transition-all duration-200',
+                    'cursor-pointer border-secondary-100 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10',
                   )}
                 >
-                  {stat.icon}
+                  {cardContent}
+                </Link>
+              ) : (
+                <div
+                  className={cn(
+                    'group block rounded-2xl border-2 bg-ivory p-6 transition-all duration-200',
+                    'cursor-not-allowed border-secondary-100 opacity-50',
+                  )}
+                >
+                  {cardContent}
                 </div>
-              </div>
-            </CardLink>
+              )}
+            </SimpleTooltip>
           );
         })}
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Recent Cases */}
-        <Card className="overflow-hidden lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent Cases</CardTitle>
-            <TextLink href="/dashboard/cases" variant="arrow">
-              View all
-            </TextLink>
-          </CardHeader>
-          <div className="divide-y divide-secondary-100">
-            {recentCases.length > 0 ? (
-              recentCases.map((caseItem) => (
-                <div
-                  key={caseItem.id}
-                  className="flex cursor-pointer items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
-                >
-                  <div className="flex items-center gap-4">
-                    <Avatar name={caseItem.caseNumber} size="md" />
-                    <div>
-                      <p className="font-semibold text-secondary-900">{caseItem.caseNumber}</p>
-                      <p className="text-sm text-secondary-500">{caseItem.summary}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 text-right">
-                    <Badge variant={statusColors[caseItem.status] || 'secondary'} size="md">
-                      {caseItem.status.replace('_', ' ')}
-                    </Badge>
-                    <span className="text-xs font-medium text-secondary-400">
-                      {new Date(caseItem.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="px-6 py-8 text-center text-secondary-500">No recent cases found.</p>
-            )}
-          </div>
-        </Card>
-
-        {/* Summary Panel */}
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardTitle>Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-secondary-100">
-              <div className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-primary-500" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-secondary-700">Total Accounts</p>
-                    <p className="text-lg font-bold text-secondary-900">
-                      {dashboard?.totalAccounts ?? 0}
-                    </p>
-                  </div>
-                </div>
+      {/* Primary Actions — super_admin only */}
+      {isSuperAdmin && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CardLink href="/dashboard/users" padding="md" className="bg-ivory hover:bg-primary-50">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                  />
+                </svg>
               </div>
-              <div className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-info-500" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-secondary-700">Total Employees</p>
-                    <p className="text-lg font-bold text-secondary-900">
-                      {dashboard?.totalEmployees ?? 0}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-success-500" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-secondary-700">Total Cases</p>
-                    <p className="text-lg font-bold text-secondary-900">
-                      {dashboard?.totalCases ?? 0}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-warning-500" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-secondary-700">Top Account</p>
-                    <p className="text-lg font-bold text-secondary-900">
-                      {dashboard?.topAccounts?.[0]?.accountName ?? 'N/A'}
-                    </p>
-                    {dashboard?.topAccounts?.[0] && (
-                      <p className="text-xs text-secondary-500">
-                        {dashboard.topAccounts[0].caseCount} cases
-                      </p>
-                    )}
-                  </div>
-                </div>
+              <div>
+                <p className="font-semibold text-secondary-900">User Management</p>
+                <p className="text-sm text-secondary-500">Add and manage staff accounts</p>
               </div>
             </div>
-            <div className="border-t-2 border-secondary-100 bg-secondary-50/30 px-6 py-4">
-              <TextLink href="/dashboard/reports" variant="arrow">
-                View full reports
-              </TextLink>
+          </CardLink>
+          <CardLink
+            href="/dashboard/settings/roles"
+            padding="md"
+            className="bg-ivory hover:bg-primary-50"
+          >
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p className="font-semibold text-secondary-900">Role Permissions</p>
+                <p className="text-sm text-secondary-500">Configure access rights</p>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </CardLink>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <Card className="overflow-hidden">
@@ -415,26 +318,54 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent className="p-6">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {quickLinks.map((link) => (
-              <CardLink
-                key={link.name}
-                href={link.href}
-                padding="md"
-                className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
-              >
-                <div
-                  className={cn(
-                    'flex h-14 w-14 items-center justify-center rounded-2xl border-2 transition-all duration-200 group-hover:scale-110',
-                    link.color,
-                  )}
+            {quickLinks.map((link) => {
+              const enabled = isRouteEnabled(link.href);
+
+              const cardContent = (
+                <>
+                  <div
+                    className={cn(
+                      'flex h-14 w-14 items-center justify-center rounded-2xl border-2 transition-all duration-200',
+                      enabled ? 'group-hover:scale-110' : '',
+                      link.color,
+                    )}
+                  >
+                    {link.icon}
+                  </div>
+                  <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
+                    {link.name}
+                  </span>
+                </>
+              );
+
+              return (
+                <SimpleTooltip
+                  key={link.name}
+                  content={!enabled ? getSprintLabel(link.sprint) : ''}
                 >
-                  {link.icon}
-                </div>
-                <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
-                  {link.name}
-                </span>
-              </CardLink>
-            ))}
+                  {enabled ? (
+                    <Link
+                      href={link.href}
+                      className={cn(
+                        'flex flex-col items-center gap-3 rounded-2xl border-2 p-6 transition-all duration-200',
+                        'group cursor-pointer border-secondary-100 bg-ivory hover:bg-primary-50/30',
+                      )}
+                    >
+                      {cardContent}
+                    </Link>
+                  ) : (
+                    <div
+                      className={cn(
+                        'flex flex-col items-center gap-3 rounded-2xl border-2 p-6 transition-all duration-200',
+                        'cursor-not-allowed border-secondary-100 bg-ivory opacity-50',
+                      )}
+                    >
+                      {cardContent}
+                    </div>
+                  )}
+                </SimpleTooltip>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
