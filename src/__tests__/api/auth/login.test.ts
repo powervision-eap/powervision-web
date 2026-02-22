@@ -57,8 +57,9 @@ describe('POST /api/auth/login', () => {
   });
 
   it('returns OTP-required response without setting token cookies', async () => {
+    // Backend wraps all responses via TransformInterceptor: { data: <payload> }
     const mockOtpResponse = {
-      requiresOtp: true,
+      data: { requiresOtp: true },
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({

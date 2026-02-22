@@ -75,11 +75,13 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.headers.get('location')).toContain('/dashboard');
     });
 
-    it('redirects authenticated user from /otp to /dashboard', () => {
+    it('allows authenticated user to remain on /otp (OTP page has its own guard)', () => {
+      // /otp is exempted from the "redirect authenticated users away from public routes" rule.
+      // The OTP page handles its own redirect (sends to /login if OTP flow is not active).
       const middleware = getMiddleware();
       const req = createRequest('/otp', { 'pv-session': 'session' });
       const res = middleware(req);
-      expect(res.status).toBe(307);
+      expect(res.status).toBe(200);
     });
 
     it('redirects from /reset-password with auth cookie', () => {
@@ -165,9 +167,15 @@ describe('Middleware (DEV_MODE=false)', () => {
   });
 
   describe('Admin-only routes', () => {
-    it('allows authenticated user to admin route', () => {
+    // Valid JWT with role=admin for middleware JWT decode checks (signature not verified by jwtDecode)
+    const ADMIN_JWT =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
+      '.eyJyb2xlIjoiYWRtaW4iLCJzdWIiOiJ0ZXN0LWFkbWluIiwiZXhwIjo5OTk5OTk5OTk5fQ' +
+      '.test-signature';
+
+    it('allows admin user to audit-logs route', () => {
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': 'token' });
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': ADMIN_JWT });
       const res = middleware(req);
       expect(res.status).toBe(200);
     });
@@ -179,18 +187,34 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.status).toBe(307);
     });
 
-    it('allows authenticated user to email-templates admin route', () => {
+    it('blocks email-templates route (sprint-gated — not in Sprint 1)', () => {
+      // /dashboard/settings/email-templates is not in SPRINT_1_ROUTES.
+      // The sprint gate redirects to /dashboard BEFORE admin role is checked.
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/settings/email-templates', { 'auth-token': 'tok' });
+      const req = createRequest('/dashboard/settings/email-templates', {
+        'auth-token': ADMIN_JWT,
+      });
+      const res = middleware(req);
+      expect(res.status).toBe(307);
+    });
+
+    it('allows admin user to users admin route', () => {
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/users', { 'auth-token': ADMIN_JWT });
       const res = middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('allows authenticated user to users admin route', () => {
+    it('redirects non-admin authenticated user from admin route to dashboard', () => {
+      // Valid JWT with role=employee (not admin)
+      const EMPLOYEE_JWT =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
+        '.eyJyb2xlIjoiZW1wbG95ZWUiLCJzdWIiOiJ0ZXN0IiwiZXhwIjo5OTk5OTk5OTk5fQ' +
+        '.test-signature';
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/users', { 'auth-token': 'tok' });
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': EMPLOYEE_JWT });
       const res = middleware(req);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(307);
     });
   });
 
