@@ -1,17 +1,17 @@
 'use client';
 
 /**
- * PowerVision EAP — UI Kit
+ * PowerVision EAP - UI Kit
  * ─────────────────────────────────────────────────────────────
  * Single source of truth for all design tokens, components,
  * and interaction patterns used in the web application.
  *
- * Brand source:  reference/brand/DESIGN_SYSTEM.md  (v3.0)
- *                reference/brand/Brand Guidelines.pdf
- *                reference/brand/PowerVision-EAP-Brand-Kit.pdf
+ * Brand source: reference/brand/DESIGN_SYSTEM.md ()
+ * reference/brand/Brand Guidelines.pdf
+ * reference/brand/PowerVision-EAP-Brand-Kit.pdf
  *
- * Sprint:        1 of 8 — Authentication & User Management
- * Tech stack:    Next.js 14 · Tailwind CSS · Radix UI · CVA
+ * Sprint: 1 of 8 - Authentication & User Management
+ * Tech stack: Next.js 14 · Tailwind CSS · Radix UI · CVA
  * ─────────────────────────────────────────────────────────────
  */
 
@@ -111,7 +111,7 @@ import { useToast } from '@/stores/ui-store';
 // Internal helpers
 // ─────────────────────────────────────────────────
 
-/** Labelled preview card — ivory bg, white card, brand footer */
+/** Labelled preview card - ivory bg, white card, brand footer */
 function PreviewCard({
   title,
   children,
@@ -152,7 +152,7 @@ function PreviewCard({
   );
 }
 
-/** Section heading — brand compliant H2 with anchor */
+/** Section heading - brand compliant H2 with anchor */
 function SectionHeading({
   id,
   label,
@@ -292,14 +292,14 @@ export default function UIKitPage() {
   return (
     <div className="min-h-screen bg-ivory">
       {/* ═══════════════════════════════════════════
-          STICKY HEADER
-      ═══════════════════════════════════════════ */}
+ STICKY HEADER
+ ═══════════════════════════════════════════ */}
       <header className="sticky top-0 z-40 border-b-2 border-secondary-100 bg-ivory/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-600/25 sm:h-10 sm:w-10">
-              {/* PowerVision Icon — checkmark on grid */}
+              {/* PowerVision Icon - checkmark on grid */}
               <svg
                 className="h-5 w-5 text-ivory"
                 fill="none"
@@ -319,7 +319,7 @@ export default function UIKitPage() {
               <p className="font-display text-base font-bold text-primary-600 sm:text-lg">
                 PowerVision
               </p>
-              <p className="text-xs text-secondary-500">Design System &amp; Brand Guidelines</p>
+              <p className="text-xs text-secondary-500">Design and Brand Guidelines</p>
             </div>
           </div>
 
@@ -336,8 +336,8 @@ export default function UIKitPage() {
       </header>
 
       {/* ═══════════════════════════════════════════
-          TWO-COLUMN LAYOUT: SIDEBAR + CONTENT
-      ═══════════════════════════════════════════ */}
+ TWO-COLUMN LAYOUT: SIDEBAR + CONTENT
+ ═══════════════════════════════════════════ */}
       <div className="mx-auto flex max-w-[1440px]">
         {/* ─── STICKY SIDEBAR TOC ─── */}
         <aside className="hidden shrink-0 xl:block xl:w-60 2xl:w-64">
@@ -376,8 +376,8 @@ export default function UIKitPage() {
         {/* ─── MAIN CONTENT ─── */}
         <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:pr-8">
           {/* ═══════════════════════════════════════════
-              HERO — Cover page (full-bleed ranger)
-          ═══════════════════════════════════════════ */}
+ HERO - Cover page (full-bleed ranger)
+ ═══════════════════════════════════════════ */}
           <section className="-mx-4 -mt-8 mb-14 bg-ranger px-6 py-24 sm:-mx-6 sm:-mt-12 sm:mb-20 sm:px-12 sm:py-32 lg:-mx-8 lg:px-20 xl:-mr-8">
             <div className="mx-auto max-w-3xl text-center">
               {/* Logo icon mark */}
@@ -412,14 +412,14 @@ export default function UIKitPage() {
                 />
               </div>
 
-              {/* Brand tagline — Philosopher Bold, Ivory */}
+              {/* Brand tagline - Philosopher Bold, Ivory */}
               <h1 className="font-display text-3xl font-bold leading-tight text-ivory sm:text-4xl lg:text-5xl">
                 Empowering people to thrive
                 <br className="hidden sm:block" /> at work and in life.
               </h1>
 
               <p className="mt-4 font-display text-lg text-ivory/70 sm:text-xl">
-                Design System &amp; Brand Guidelines
+                Design and Brand Guidelines for Web
               </p>
               {/* Status badge */}
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -431,16 +431,6 @@ export default function UIKitPage() {
                   September 2024 Brand Kit
                 </Badge>
               </div>
-
-              {/* What this document is */}
-              <p className="mx-auto mt-10 max-w-xl text-sm leading-relaxed text-ivory/60">
-                This is the complete visual reference for PowerVision EAP — brand foundations,
-                design tokens, and UI components — built directly from the{' '}
-                <span className="font-semibold text-ivory/80">PowerVision-EAP-Brand-Kit.pdf</span>{' '}
-                and <span className="font-semibold text-ivory/80">Brand Guidelines.pdf</span> (Sept
-                2024). Every colour, typeface, and spacing decision traces back to these two
-                documents.
-              </p>
 
               {/* Scroll to explore */}
               <div className="mt-14 flex justify-center">
@@ -472,20 +462,20 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              DESIGN PRINCIPLES
-          ═══════════════════════════════════════ */}
+ DESIGN PRINCIPLES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="design-principles"
               label="Design Principles"
-              description="The 5 principles that govern every token, component, and pattern in this system — Design System v3.0 §1.2"
+              description="The 5 principles behind every design decision in PowerVision EAP"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {[
                 {
                   n: '01',
                   title: 'Compassionate Clarity',
-                  desc: "Interfaces feel calm and supportive — reflecting PowerVision's empathetic brand voice. Avoid visual noise, aggressive contrast, or anxious motion.",
+                  desc: "Interfaces feel calm and supportive - reflecting PowerVision's empathetic brand voice. Avoid visual noise, aggressive contrast, or anxious motion.",
                   icon: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
                   color: 'text-primary-600',
                   bg: 'bg-primary-50',
@@ -503,7 +493,7 @@ export default function UIKitPage() {
                 {
                   n: '03',
                   title: 'Accessible by Default',
-                  desc: 'WCAG 2.1 AA minimum on every component from day one — not an afterthought. Every color pairing, every interactive state, every focus ring.',
+                  desc: 'WCAG 2.1 AA minimum on every component from day one - not an afterthought. Every color pairing, every interactive state, every focus ring.',
                   icon: 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z',
                   color: 'text-success-600',
                   bg: 'bg-success-50',
@@ -521,7 +511,7 @@ export default function UIKitPage() {
                 {
                   n: '05',
                   title: 'Consistent but Flexible',
-                  desc: 'A strict token system with intentional escape hatches. Components are composable — not rigid. Variants exist for a reason; custom overrides should be the exception.',
+                  desc: 'A strict token system with intentional escape hatches. Components are composable - not rigid. Variants exist for a reason; custom overrides should be the exception.',
                   icon: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
                   color: 'text-plum',
                   bg: 'bg-plum/5',
@@ -562,7 +552,7 @@ export default function UIKitPage() {
               ))}
             </div>
 
-            {/* Brand Personality — Appendix A */}
+            {/* Brand Personality - Appendix A */}
             <div className="mt-8">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-bronze">
                 Brand Personality · Appendix A
@@ -639,7 +629,7 @@ export default function UIKitPage() {
                 ))}
               </div>
 
-              {/* Voice tones — 2 cards */}
+              {/* Voice tones - 2 cards */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
                   <div className="mb-3 flex items-center gap-2.5">
@@ -714,13 +704,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              BRAND COLORS
-          ═══════════════════════════════════════ */}
+ BRAND COLORS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="brand-colors"
               label="Brand Colors"
-              description="Exact hex values from the PowerVision EAP Brand Kit (Sept 30, 2024) · pages 6–8"
+              description="Colours directly from the PowerVision EAP Brand Kit (September 2024)"
             />
 
             {/* Primary palette */}
@@ -814,13 +804,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              COLOR SCALES
-          ═══════════════════════════════════════ */}
+ COLOR SCALES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="color-scales"
               label="Color Scales"
-              description="Tint/shade ramps derived from brand anchors · primary (green), accent (bronze), neutral"
+              description="Light to dark shades of each brand colour, used for backgrounds, text, and borders"
             />
             <div className="space-y-5">
               {[
@@ -900,13 +890,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              SEMANTIC COLORS
-          ═══════════════════════════════════════ */}
+ SEMANTIC COLORS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="semantic-colors"
               label="Semantic Colors"
-              description="System-intent tokens for success, warning, danger, and info states"
+              description="Colours for success, warning, error, and information states"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -989,13 +979,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              COLOR USAGE RULES
-          ═══════════════════════════════════════ */}
+ COLOR USAGE RULES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="color-usage-rules"
               label="Color Usage Rules"
-              description="When to use each color — semantic meaning prevents misuse · Brand Kit §3 · Design System v3.0"
+              description="When to use each colour and what it communicates to the user"
             />
             <div className="space-y-3">
               {[
@@ -1039,7 +1029,7 @@ export default function UIKitPage() {
                   ],
                   avoid: [
                     'Destructive actions (use Danger/Auburn)',
-                    'Body text — fails AA contrast at normal size',
+                    'Body text - fails AA contrast at normal size',
                     'Primary button backgrounds',
                   ],
                 },
@@ -1083,7 +1073,7 @@ export default function UIKitPage() {
                     'Non-primary navigation items',
                   ],
                   avoid: [
-                    'Primary actions — always use a semantic color for buttons',
+                    'Primary actions - always use a semantic color for buttons',
                     'Status indicators that need semantic meaning',
                     'Headers or headings (use brand colors)',
                   ],
@@ -1131,13 +1121,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              WCAG CONTRAST
-          ═══════════════════════════════════════ */}
+ WCAG CONTRAST
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="wcag-contrast"
               label="WCAG 2.1 AA Contrast"
-              description="All primary text/background pairings verified against 4.5:1 minimum · Bronze is decorative only"
+              description="Text and background colour combinations verified to meet accessibility contrast requirements"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -1299,7 +1289,7 @@ export default function UIKitPage() {
               </table>
             </div>
             <p className="mt-3 text-xs text-secondary-400">
-              ⚠ <strong className="text-secondary-600">Bronze (#D3863A) on Ivory = 3.2:1</strong> —
+              ⚠ <strong className="text-secondary-600">Bronze (#D3863A) on Ivory = 3.2:1</strong> -
               fails AA for normal text. Use{' '}
               <strong>only for large text (18pt+) or decorative elements</strong> (h4-h6
               subheadings, section labels). Never for body copy or interactive text.
@@ -1307,54 +1297,54 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              SURFACES & BACKGROUNDS
-          ═══════════════════════════════════════ */}
+ SURFACES & BACKGROUNDS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="surfaces"
               label="Surfaces & Backgrounds"
-              description="Layered surface hierarchy — Ivory base with warm neutral tints"
+              description="Background layers used across the app, from page base to elevated cards and modals"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
                   token: 'bg-ivory',
-                  name: 'Ivory — Base Surface',
+                  name: 'Ivory - Base Surface',
                   hex: '#FFFFF0',
                   usage: 'Page body, cards, inputs, modals',
                   cls: 'bg-ivory ring-1 ring-inset ring-secondary-200',
                 },
                 {
                   token: 'bg-secondary-50',
-                  name: 'Secondary-50 — Recessed',
+                  name: 'Secondary-50 - Recessed',
                   hex: 'bg-secondary-50',
                   usage: 'Alternating sections, table stripes, sidebar areas',
                   cls: 'bg-secondary-50',
                 },
                 {
                   token: 'bg-secondary-100',
-                  name: 'Secondary-100 — Contrast',
+                  name: 'Secondary-100 - Contrast',
                   hex: 'bg-secondary-100',
                   usage: 'Code blocks, disabled fields, hover fills',
                   cls: 'bg-secondary-100',
                 },
                 {
                   token: 'bg-primary-50',
-                  name: 'Primary-50 — Active Highlight',
+                  name: 'Primary-50 - Active Highlight',
                   hex: 'bg-primary-50',
                   usage: 'Active nav item, selected row, focus tint',
                   cls: 'bg-primary-50',
                 },
                 {
                   token: 'bg-danger-50',
-                  name: 'Danger-50 — Error Background',
+                  name: 'Danger-50 - Error Background',
                   hex: 'bg-danger-50',
                   usage: 'Error alerts, destructive action backgrounds',
                   cls: 'bg-danger-50',
                 },
                 {
                   token: 'from-secondary-50 via-ivory',
-                  name: 'Gradient — Dashboard',
+                  name: 'Gradient - Dashboard',
                   hex: 'from-secondary-50 via-ivory to-secondary-100',
                   usage: 'Main dashboard page background',
                   cls: 'bg-gradient-to-br from-secondary-50 via-ivory to-secondary-100',
@@ -1378,13 +1368,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              TYPOGRAPHY
-          ═══════════════════════════════════════ */}
+ TYPOGRAPHY
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="typography"
               label="Typography"
-              description="Philosopher (display) · Roboto (body) — Brand Kit p.9 type system"
+              description="Philosopher for headings, Roboto for body text - as specified in the Brand Kit"
             />
 
             {/* Font usage rules from brand kit */}
@@ -1430,7 +1420,7 @@ export default function UIKitPage() {
             <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
               <Card variant="default" padding="lg">
                 <p className="mb-5 text-[10px] font-semibold uppercase tracking-widest text-bronze">
-                  Philosopher — Display
+                  Philosopher - Display
                 </p>
                 <h1 className="mb-2">Heading 1</h1>
                 <h2 className="mb-2">Heading 2</h2>
@@ -1441,14 +1431,14 @@ export default function UIKitPage() {
               </Card>
               <Card variant="default" padding="lg">
                 <p className="mb-5 text-[10px] font-semibold uppercase tracking-widest text-bronze">
-                  Roboto — Body & Subhead
+                  Roboto - Body & Subhead
                 </p>
-                <h4 className="mb-1.5">Heading 4 — Roboto Medium, Bronze</h4>
-                <h5 className="mb-1.5">Heading 5 — Roboto Medium, Bronze</h5>
-                <h6 className="mb-3">Heading 6 — Roboto Medium, Bronze</h6>
-                <p className="text-base">Body — Roboto Regular 16px</p>
-                <p className="text-sm text-secondary-600">Small — Regular 14px</p>
-                <p className="caption mt-1">Caption — Roboto Light 12px, Forest</p>
+                <h4 className="mb-1.5">Heading 4 - Roboto Medium, Bronze</h4>
+                <h5 className="mb-1.5">Heading 5 - Roboto Medium, Bronze</h5>
+                <h6 className="mb-3">Heading 6 - Roboto Medium, Bronze</h6>
+                <p className="text-base">Body - Roboto Regular 16px</p>
+                <p className="text-sm text-secondary-600">Small - Regular 14px</p>
+                <p className="caption mt-1">Caption - Roboto Light 12px, Forest</p>
               </Card>
             </div>
 
@@ -1456,24 +1446,24 @@ export default function UIKitPage() {
             <div className="mt-5 overflow-hidden rounded-2xl border-2 border-secondary-100">
               <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                  CSS Utility Classes — globals.css
+                  CSS Utility Classes - globals.css
                 </p>
               </div>
               <div className="divide-y divide-secondary-100">
                 {[
                   {
                     cls: '.caption',
-                    sample: 'Caption text — Roboto Light 12px, Forest green',
+                    sample: 'Caption text - Roboto Light 12px, Forest green',
                     code: 'text-xs font-light text-forest',
                   },
                   {
                     cls: '.footnote',
-                    sample: 'Footnote text — same as caption',
+                    sample: 'Footnote text - same as caption',
                     code: 'text-xs font-light text-forest',
                   },
                   {
                     cls: '.helper-text',
-                    sample: 'Helper text — form field guidance',
+                    sample: 'Helper text - form field guidance',
                     code: 'text-xs font-light text-forest',
                   },
                   {
@@ -1538,13 +1528,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              ICONOGRAPHY
-          ═══════════════════════════════════════ */}
+ ICONOGRAPHY
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="icons"
               label="Iconography"
-              description="Lucide React — official icon library · Design System v3.0 §9"
+              description="Lucide React icons used throughout the platform - consistent stroke weight and sizing"
             />
             <div className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
               <svg
@@ -1594,7 +1584,7 @@ export default function UIKitPage() {
               </div>
             </div>
 
-            {/* Icon showcase — inline SVGs matching Lucide style */}
+            {/* Icon showcase - inline SVGs matching Lucide style */}
             <div className="rounded-2xl border-2 border-secondary-100 bg-ivory">
               <div className="grid grid-cols-4 gap-0 divide-x-0 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
                 {[
@@ -1696,10 +1686,10 @@ export default function UIKitPage() {
               </div>
             </div>
 
-            {/* Icon size scale — §9.2 */}
+            {/* Icon size scale - */}
             <div className="mt-6">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Icon Size Scale · §9.2
+                Icon Sizes
               </p>
               <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                 <table className="w-full text-left text-sm">
@@ -1743,7 +1733,7 @@ export default function UIKitPage() {
                         size: '20px',
                         tw: 'h-5 w-5',
                         cls: 'h-5 w-5',
-                        usage: 'Default — buttons, nav items',
+                        usage: 'Default - buttons, nav items',
                       },
                       {
                         token: 'icon-lg',
@@ -1804,10 +1794,10 @@ export default function UIKitPage() {
               </div>
             </div>
 
-            {/* Icon color rules — §9.3 */}
+            {/* Icon color rules - */}
             <div className="mt-6">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Icon Color Rules · §9.3
+                Icon Colours
               </p>
               <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                 <table className="w-full text-left text-sm">
@@ -1925,13 +1915,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              ICON USAGE RULES
-          ═══════════════════════════════════════ */}
+ ICON USAGE RULES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="icon-usage"
               label="Icon Usage Rules"
-              description="Best practices for icon implementation — Design System v3.0 §9.4"
+              description="How to use icons correctly across the platform"
             />
             <div className="grid gap-4 sm:grid-cols-2">
               {/* DO column */}
@@ -1954,7 +1944,7 @@ export default function UIKitPage() {
                       <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
                         strokeWidth=2
                       </code>{' '}
-                      for all Lucide icons — matches our visual weight
+                      for all Lucide icons - matches our visual weight
                     </>,
                     <>
                       Pair icons with visible text labels for accessibility (
@@ -1972,10 +1962,10 @@ export default function UIKitPage() {
                       <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
                         text-*
                       </code>{' '}
-                      classes to tint — never hardcode fill/stroke hex
+                      classes to tint - never hardcode fill/stroke hex
                     </>,
                     <>
-                      Use the size tokens from §9.2 — default is{' '}
+                      Use the size tokens from - default is{' '}
                       <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
                         icon-md (h-5 w-5)
                       </code>
@@ -2011,10 +2001,10 @@ export default function UIKitPage() {
                 </p>
                 <ul className="text-danger-800 space-y-2.5 text-xs">
                   {[
-                    <>Mix icon libraries — use Lucide React exclusively throughout the platform</>,
-                    <>Use filled icons — our system is stroke-only for visual consistency</>,
+                    <>Mix icon libraries - use Lucide React exclusively throughout the platform</>,
+                    <>Use filled icons - our system is stroke-only for visual consistency</>,
                     <>
-                      Resize icons arbitrarily — only use the 6 defined size tokens (xs through 2xl)
+                      Resize icons arbitrarily - only use the 6 defined size tokens (xs through 2xl)
                     </>,
                     <>
                       Use icons as the only means of conveying information (WCAG: no icon-only
@@ -2025,7 +2015,7 @@ export default function UIKitPage() {
                       <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
                         text-secondary-500
                       </code>{' '}
-                      on disabled icons — use{' '}
+                      on disabled icons - use{' '}
                       <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
                         text-secondary-300
                       </code>{' '}
@@ -2043,13 +2033,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              SPACING TOKENS
-          ═══════════════════════════════════════ */}
+ SPACING TOKENS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="spacing"
               label="Spacing Scale"
-              description="4px base unit · Tailwind CSS rem-based scale · consistent across all components"
+              description="Consistent spacing scale used across all components and page layouts"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -2167,13 +2157,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              SHADOWS & ELEVATION
-          ═══════════════════════════════════════ */}
+ SHADOWS & ELEVATION
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="shadows"
               label="Shadows & Elevation"
-              description="Brand-calibrated box shadows for establishing depth hierarchy"
+              description="Shadows used to create depth and separate layers in the interface"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
@@ -2242,13 +2232,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              BORDER RADIUS
-          ═══════════════════════════════════════ */}
+ BORDER RADIUS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="radius"
               label="Border Radius"
-              description="Consistent rounding scale — xl/2xl preferred for brand-aligned soft corners"
+              description="Corner rounding values used on buttons, cards, inputs, and containers"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -2330,14 +2320,14 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              ANIMATION TOKENS
-          ═══════════════════════════════════════ */}
+ ANIMATION TOKENS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <div className="mb-6 flex items-center justify-between gap-4">
               <SectionHeading
                 id="animations"
                 label="Animations & Motion"
-                description="Click ↻ on any card — or Replay All — to re-run. CSS animations via custom Tailwind keyframes."
+                description="Click ↻ on any card or Replay All to watch it again"
               />
               <button
                 onClick={replayAllAnims}
@@ -2390,7 +2380,7 @@ export default function UIKitPage() {
                   className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory"
                 >
                   <div className="relative flex h-24 items-center justify-center bg-secondary-50/50">
-                    {/* Animated element — key changes on replay, remounting restarts the CSS animation */}
+                    {/* Animated element - key changes on replay, remounting restarts the CSS animation */}
                     <div
                       key={`${anim.name}-${animKeys[anim.name] ?? 0}`}
                       className={`${anim.cls} flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-primary-200 bg-primary-50 shadow-sm`}
@@ -2451,7 +2441,7 @@ export default function UIKitPage() {
               <div className="flex flex-wrap gap-3">
                 {[
                   { token: 'duration-150', ms: '150ms', usage: 'Micro-interactions, focus rings' },
-                  { token: 'duration-200', ms: '200ms', usage: 'Default — most components' },
+                  { token: 'duration-200', ms: '200ms', usage: 'Default - most components' },
                   { token: 'duration-250', ms: '250ms', usage: 'Sidebar, drawer open/close' },
                   { token: 'duration-300', ms: '300ms', usage: 'Page transitions, modals' },
                 ].map((d) => (
@@ -2462,7 +2452,7 @@ export default function UIKitPage() {
                     <code className="font-mono text-xs text-secondary-700">{d.token}</code>
                     <span className="text-xs text-secondary-500">{d.ms}</span>
                     <span className="hidden text-[11px] text-secondary-400 sm:block">
-                      — {d.usage}
+                      - {d.usage}
                     </span>
                   </div>
                 ))}
@@ -2471,13 +2461,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              EASING FUNCTIONS
-          ═══════════════════════════════════════ */}
+ EASING FUNCTIONS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="easing-functions"
               label="Easing Functions"
-              description="Directional easing — enter with ease-out, exit with ease-in, reposition with ease-in-out · Design System v3.0 §11.3"
+              description="Controls how elements speed up and slow down when entering, exiting, or repositioning"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -2524,7 +2514,7 @@ export default function UIKitPage() {
                       bezier: 'cubic-bezier(0, 0, 1, 1)',
                       dir: 'Constant',
                       usage:
-                        'Spinner rotation, progress bars, loading animations — no deceleration',
+                        'Spinner rotation, progress bars, loading animations - no deceleration',
                     },
                   ].map((e) => (
                     <tr key={e.token} className="transition-colors hover:bg-secondary-50/50">
@@ -2583,7 +2573,7 @@ export default function UIKitPage() {
             <div className="mt-5 rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                  Live Demo — watch how each easing feels
+                  Live Demo - watch how each easing feels
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -2606,25 +2596,25 @@ export default function UIKitPage() {
                     label: 'ease-out',
                     bezier: 'cubic-bezier(0, 0, 0.2, 1)',
                     color: 'bg-primary-600',
-                    dir: 'Entering — fast start, slow end',
+                    dir: 'Entering - fast start, slow end',
                   },
                   {
                     label: 'ease-in',
                     bezier: 'cubic-bezier(0.4, 0, 1, 1)',
                     color: 'bg-danger-500',
-                    dir: 'Exiting — slow start, fast end',
+                    dir: 'Exiting - slow start, fast end',
                   },
                   {
                     label: 'ease-in-out',
                     bezier: 'cubic-bezier(0.4, 0, 0.2, 1)',
                     color: 'bg-info-600',
-                    dir: 'Repositioning — smooth both ends',
+                    dir: 'Repositioning - smooth both ends',
                   },
                   {
                     label: 'linear',
                     bezier: 'cubic-bezier(0, 0, 1, 1)',
                     color: 'bg-secondary-500',
-                    dir: 'Constant — no acceleration',
+                    dir: 'Constant - no acceleration',
                   },
                 ].map((e) => (
                   <div key={e.label} className="flex items-center gap-3">
@@ -2647,20 +2637,20 @@ export default function UIKitPage() {
                 ))}
               </div>
               <p className="mt-4 text-[11px] text-secondary-400">
-                All four balls travel the same distance in 1000ms — the easing function controls
+                All four balls travel the same distance in 1000ms - the easing function controls
                 acceleration.
               </p>
             </div>
           </section>
 
           {/* ═══════════════════════════════════════
-              BREAKPOINTS
-          ═══════════════════════════════════════ */}
+ BREAKPOINTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="breakpoints"
               label="Responsive Breakpoints"
-              description="Tailwind CSS mobile-first breakpoints · all components are fully responsive"
+              description="Screen size breakpoints - all components are designed to work from mobile through desktop"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -2771,13 +2761,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              Z-INDEX SCALE
-          ═══════════════════════════════════════ */}
+ Z-INDEX SCALE
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="z-index"
               label="Z-Index Scale"
-              description="Stacking context hierarchy — consistent layering prevents overlap bugs"
+              description="Controls which elements appear above others on the page"
             />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[
@@ -2846,13 +2836,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              INTERACTIVE STATES
-          ═══════════════════════════════════════ */}
+ INTERACTIVE STATES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="interactive-states"
               label="Interactive States"
-              description="Consistent hover · focus · active · disabled · loading across all components · WCAG 2.1 AA"
+              description="How every component looks when hovered, focused, clicked, disabled, or loading"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {/* Default */}
@@ -2978,19 +2968,19 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              DO'S & DON'TS
-          ═══════════════════════════════════════ */}
+ DO'S & DON'TS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="do-donts"
               label="Component Do's & Don'ts"
-              description="Usage rules for the most-misused components — follow these before reaching for className overrides"
+              description="Common mistakes to avoid when using components"
             />
 
             {/* ── Button Do/Don't ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Button — Variant Selection
+                Button - Variant Selection
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
@@ -3075,7 +3065,7 @@ export default function UIKitPage() {
                         </Button>
                       </div>
                       <p>
-                        <strong>Two Primary buttons side by side.</strong> Destroys hierarchy — user
+                        <strong>Two Primary buttons side by side.</strong> Destroys hierarchy - user
                         doesn&apos;t know which action to take.
                       </p>
                     </div>
@@ -3087,7 +3077,7 @@ export default function UIKitPage() {
                       </div>
                       <p>
                         <strong>Danger for reversible actions.</strong> &quot;Clear form&quot; or
-                        &quot;Reset&quot; are not destructive — use Outline.
+                        &quot;Reset&quot; are not destructive - use Outline.
                       </p>
                     </div>
                     <div className="flex items-start gap-3">
@@ -3110,7 +3100,7 @@ export default function UIKitPage() {
             {/* ── Typography Do/Don't ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Typography — Hierarchy
+                Typography - Hierarchy
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
@@ -3160,7 +3150,7 @@ export default function UIKitPage() {
                       ALL CAPS BODY COPY (never)
                     </p>
                     <p className="text-[10px] text-secondary-400">
-                      Body at 10px — below 14px minimum
+                      Body at 10px - below 14px minimum
                     </p>
                   </div>
                 </div>
@@ -3170,7 +3160,7 @@ export default function UIKitPage() {
             {/* ── Spacing Do/Don't ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Spacing & Layout — The 4px Grid Rule
+                Spacing & Layout - The 4px Grid Rule
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
@@ -3183,19 +3173,19 @@ export default function UIKitPage() {
                         d="M5 13l4 4L19 7"
                       />
                     </svg>
-                    Do — use Tailwind spacing tokens
+                    Do - use Tailwind spacing tokens
                   </p>
                   <div className="text-success-800 space-y-2 font-mono text-[11px]">
                     <p>
-                      <code className="rounded bg-success-100 px-1.5">gap-4</code> → 16px — standard
+                      <code className="rounded bg-success-100 px-1.5">gap-4</code> → 16px - standard
                       component gap
                     </p>
                     <p>
-                      <code className="rounded bg-success-100 px-1.5">p-6</code> → 24px — card
+                      <code className="rounded bg-success-100 px-1.5">p-6</code> → 24px - card
                       padding md
                     </p>
                     <p>
-                      <code className="rounded bg-success-100 px-1.5">mb-14</code> → 56px — section
+                      <code className="rounded bg-success-100 px-1.5">mb-14</code> → 56px - section
                       spacing
                     </p>
                     <p>
@@ -3214,7 +3204,7 @@ export default function UIKitPage() {
                         d="M6 18L18 6M6 6l12 12"
                       />
                     </svg>
-                    Don&apos;t — avoid magic numbers
+                    Don&apos;t - avoid magic numbers
                   </p>
                   <div className="text-danger-800 space-y-2 font-mono text-[11px]">
                     <p>
@@ -3223,7 +3213,7 @@ export default function UIKitPage() {
                     </p>
                     <p>
                       <code className="rounded bg-danger-100 px-1.5">p-[7px]</code> → not on 4px
-                      base — use p-2 (8px)
+                      base - use p-2 (8px)
                     </p>
                     <p>
                       <code className="rounded bg-danger-100 px-1.5">gap-[18px]</code> → use gap-4
@@ -3243,7 +3233,7 @@ export default function UIKitPage() {
             {/* ── Color Do/Don't ── */}
             <div>
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Color — Never Do
+                Color - Never Do
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
@@ -3259,7 +3249,7 @@ export default function UIKitPage() {
                     cls: 'text-[#e53e3e]',
                     sample: 'Error: required field',
                     verdict: 'danger',
-                    note: 'Use text-danger-600 (Auburn). Never raw hex — breaks the token system.',
+                    note: 'Use text-danger-600 (Auburn). Never raw hex - breaks the token system.',
                   },
                   {
                     label: 'Green on Green',
@@ -3273,7 +3263,7 @@ export default function UIKitPage() {
                     cls: 'text-white',
                     sample: 'Submit',
                     verdict: 'danger',
-                    note: 'Use text-ivory. Pure #FFFFFF is not a brand token — use the brand "white".',
+                    note: 'Use text-ivory. Pure #FFFFFF is not a brand token - use the brand "white".',
                   },
                 ].map((c) => (
                   <div
@@ -3296,17 +3286,17 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              FORM COMPONENTS
-          ═══════════════════════════════════════ */}
+ FORM COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="form-components"
               label="Form Controls"
-              description="Radix UI + CVA + Tailwind · WCAG 2.1 AA accessible"
+              description="All form inputs used in the platform - text fields, selects, checkboxes, and switches"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Button Variants */}
-              <PreviewCard title="Button — Variants">
+              <PreviewCard title="Button - Variants">
                 <div className="flex flex-col items-center gap-3">
                   <div className="flex items-center gap-2">
                     <Button variant="primary" size="sm">
@@ -3336,7 +3326,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Button Sizes */}
-              <PreviewCard title="Button — Sizes">
+              <PreviewCard title="Button - Sizes">
                 <div className="flex flex-wrap items-end justify-center gap-2">
                   <div className="flex flex-col items-center gap-1.5">
                     <Button size="xs">XS</Button>
@@ -3362,7 +3352,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Button States */}
-              <PreviewCard title="Button — States">
+              <PreviewCard title="Button - States">
                 <div className="flex flex-col items-center gap-3">
                   <Button variant="primary" size="sm" isLoading loadingText="Saving...">
                     Saving
@@ -3395,7 +3385,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Input states */}
-              <PreviewCard title="Input — States">
+              <PreviewCard title="Input - States">
                 <div className="w-full max-w-[220px] space-y-3">
                   <Input label="Client ID" value="EAP-001" inputSize="sm" disabled />
                   <Input
@@ -3553,8 +3543,8 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              {/* Tabs — all 3 variants */}
-              <PreviewCard title="Tabs — Default">
+              {/* Tabs - all 3 variants */}
+              <PreviewCard title="Tabs - Default">
                 <div className="w-full max-w-[250px]">
                   <Tabs defaultValue="tab1">
                     <TabsList variant="default">
@@ -3570,12 +3560,12 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="tab1" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Case overview — status, priority, and assigned counsellor.
+                        Case overview - status, priority, and assigned counsellor.
                       </p>
                     </TabsContent>
                     <TabsContent value="tab2" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Client details — contact info, referral source, and intake date.
+                        Client details - contact info, referral source, and intake date.
                       </p>
                     </TabsContent>
                     <TabsContent value="tab3" className="mt-3">
@@ -3587,7 +3577,7 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              <PreviewCard title="Tabs — Pills">
+              <PreviewCard title="Tabs - Pills">
                 <div className="w-full max-w-[250px]">
                   <Tabs defaultValue="tab1">
                     <TabsList variant="pills">
@@ -3623,8 +3613,8 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              DATA DISPLAY COMPONENTS
-          ═══════════════════════════════════════ */}
+ DATA DISPLAY COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="data-components"
@@ -3730,7 +3720,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Table Empty */}
-              <PreviewCard title="Table — Empty State">
+              <PreviewCard title="Table - Empty State">
                 <div className="w-full text-sm">
                   <Table>
                     <TableHeader>
@@ -3823,7 +3813,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Table with Footer */}
-              <PreviewCard title="Table — Footer">
+              <PreviewCard title="Table - Footer">
                 <div className="w-full text-sm">
                   <Table>
                     <TableHeader>
@@ -3855,13 +3845,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              LAYOUT COMPONENTS
-          ═══════════════════════════════════════ */}
+ LAYOUT COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="layout-components"
               label="Layout System"
-              description="Container, Grid, Stack, Flex — consistent page structure"
+              description="Layout components used to structure pages and sections"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {/* Grid */}
@@ -3894,7 +3884,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Card with padding variants */}
-              <PreviewCard title="Card — Variants">
+              <PreviewCard title="Card - Variants">
                 <div className="flex w-full max-w-[240px] flex-col gap-2">
                   <Card variant="default" padding="sm" className="text-xs text-secondary-600">
                     Default · padding sm
@@ -3998,13 +3988,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              NAVIGATION COMPONENTS
-          ═══════════════════════════════════════ */}
+ NAVIGATION COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="nav-components"
               label="Navigation"
-              description="Sidebar nav, tabs, breadcrumbs, pagination, links"
+              description="Navigation components used throughout the app"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Sidebar */}
@@ -4095,7 +4085,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Tabs */}
-              <PreviewCard title="Tabs — Underline">
+              <PreviewCard title="Tabs - Underline">
                 <div className="w-full max-w-[250px]">
                   <Tabs defaultValue="overview">
                     <TabsList variant="underline">
@@ -4111,12 +4101,12 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="overview" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Case overview — status and assigned counsellor.
+                        Case overview - status and assigned counsellor.
                       </p>
                     </TabsContent>
                     <TabsContent value="sessions" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        4 sessions scheduled — next on Friday at 2 PM.
+                        4 sessions scheduled - next on Friday at 2 PM.
                       </p>
                     </TabsContent>
                     <TabsContent value="notes" className="mt-3">
@@ -4179,7 +4169,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Text Links */}
-              <PreviewCard title="Text Links — Variants + Sizes">
+              <PreviewCard title="Text Links - Variants + Sizes">
                 <div className="flex flex-col items-start gap-3">
                   <div className="space-y-1.5">
                     <p className="font-mono text-[9px] font-semibold uppercase tracking-wider text-bronze">
@@ -4209,7 +4199,7 @@ export default function UIKitPage() {
                       Small link (sm)
                     </TextLink>
                     <TextLink href="#" variant="primary" size="md" className="block">
-                      Medium link (md — default)
+                      Medium link (md - default)
                     </TextLink>
                     <TextLink href="#" variant="primary" size="lg" className="block">
                       Large link (lg)
@@ -4219,7 +4209,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Card Link */}
-              <PreviewCard title="Card Link — default">
+              <PreviewCard title="Card Link - default">
                 <CardLink href="#" variant="default" padding="sm" className="w-full max-w-[220px]">
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-primary-50 p-2">
@@ -4245,7 +4235,7 @@ export default function UIKitPage() {
                 </CardLink>
               </PreviewCard>
 
-              <PreviewCard title="Card Link — outline + padding">
+              <PreviewCard title="Card Link - outline + padding">
                 <div className="flex w-full max-w-[220px] flex-col gap-3">
                   <CardLink href="#" variant="outline" padding="sm">
                     <p className="text-xs font-semibold text-secondary-700">outline + padding=sm</p>
@@ -4262,7 +4252,7 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              {/* NavGroup — sidebar section grouper */}
+              {/* NavGroup - sidebar section grouper */}
               <PreviewCard title="Nav Group">
                 <div className="w-full max-w-[200px] space-y-3 rounded-xl border-2 border-secondary-100 bg-ivory p-3">
                   <NavGroup label="Main">
@@ -4381,13 +4371,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              NAVLINK VARIANTS
-          ═══════════════════════════════════════ */}
+ NAVLINK VARIANTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="nav-link-variants"
-              label="NavLink — All Variants"
-              description="The actual NavLink component · 6 variants · uses usePathname() for active detection · icon + disabled + sprintLabel props"
+              label="NavLink - All Variants"
+              description="The NavLink component in all 6 styles - sidebar, top nav, tab, pill, mobile, and disabled"
             />
             {/* Usage note */}
             <div className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-primary-100 bg-primary-50/50 p-4">
@@ -4405,7 +4395,7 @@ export default function UIKitPage() {
                 />
               </svg>
               <p className="text-xs text-secondary-600">
-                <strong className="text-secondary-800">Active state is automatic</strong> —{' '}
+                <strong className="text-secondary-800">Active state is automatic</strong> -{' '}
                 <code className="rounded bg-secondary-200 px-1 py-0.5 font-mono text-[10px]">
                   NavLink
                 </code>{' '}
@@ -4427,7 +4417,7 @@ export default function UIKitPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {/* Sidebar variant */}
-              <PreviewCard title="NavLink — sidebar">
+              <PreviewCard title="NavLink - sidebar">
                 <div className="w-full max-w-[200px] space-y-1 rounded-xl border-2 border-secondary-100 bg-ivory p-2">
                   <NavLink
                     href="/ui-kit"
@@ -4499,7 +4489,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* topnav variant */}
-              <PreviewCard title="NavLink — topnav">
+              <PreviewCard title="NavLink - topnav">
                 <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2">
                   <NavLink href="/ui-kit" variant="topnav">
                     Home
@@ -4517,7 +4507,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* tab variant */}
-              <PreviewCard title="NavLink — tab">
+              <PreviewCard title="NavLink - tab">
                 <div className="flex items-center gap-1 border-b-2 border-secondary-200 pb-0">
                   <NavLink href="/ui-kit" variant="tab">
                     Overview
@@ -4532,7 +4522,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* pill variant */}
-              <PreviewCard title="NavLink — pill">
+              <PreviewCard title="NavLink - pill">
                 <div className="flex items-center gap-2 rounded-xl bg-secondary-100 p-1.5">
                   <NavLink href="/ui-kit" variant="pill">
                     All
@@ -4547,7 +4537,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* mobile variant */}
-              <PreviewCard title="NavLink — mobile">
+              <PreviewCard title="NavLink - mobile">
                 <div className="flex w-full max-w-[240px] items-center justify-around rounded-xl border-2 border-secondary-100 bg-ivory px-2 py-2">
                   <NavLink
                     href="/ui-kit"
@@ -4617,7 +4607,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* disabled + sprintLabel */}
-              <PreviewCard title="NavLink — disabled + sprintLabel">
+              <PreviewCard title="NavLink - disabled + sprintLabel">
                 <div className="w-full max-w-[200px] space-y-1 rounded-xl border-2 border-secondary-100 bg-ivory p-2">
                   <NavLink
                     href="/ui-kit"
@@ -4680,13 +4670,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              OVERLAY COMPONENTS
-          ═══════════════════════════════════════ */}
+ OVERLAY COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="overlay-components"
               label="Overlays"
-              description="Dialog, dropdown menu, tooltip — Radix UI primitives"
+              description="Dialogs, dropdown menus, and tooltips"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Dialog */}
@@ -4832,13 +4822,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              FEEDBACK COMPONENTS
-          ═══════════════════════════════════════ */}
+ FEEDBACK COMPONENTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="feedback-components"
               label="Feedback"
-              description="Loading states, toasts, empty states — user experience signals"
+              description="Loading indicators, toast notifications, and empty states"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Spinner */}
@@ -4895,11 +4885,11 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              {/* Toast — live demo using useToast() hook */}
+              {/* Toast - live demo using useToast() hook */}
               <PreviewCard title="Toast (Live)">
                 <div className="flex w-full max-w-[240px] flex-col items-center gap-2">
                   <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-bronze">
-                    useToast() — triggers real toasts
+                    useToast() - triggers real toasts
                   </p>
                   <Button
                     variant="primary"
@@ -5017,37 +5007,37 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              COMPONENT VARIANTS — DEEP DIVE
-          ═══════════════════════════════════════ */}
+ COMPONENT VARIANTS - DEEP DIVE
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="component-variants"
-              label="All Variants — Deep Dive"
-              description="Every prop, every size, every state — complete component API reference"
+              label="All Variants - Deep Dive"
+              description="All component sizes, variants, and states shown together"
             />
 
             {/* ── Input: all sizes + success + hint + required ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Input — All Sizes · Success · Hint · Required
+                Input - All Sizes · Success · Hint · Required
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                <PreviewCard title="Input — SM">
+                <PreviewCard title="Input - SM">
                   <div className="w-full max-w-[200px]">
                     <Input label="Name" placeholder="Small" inputSize="sm" />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Input — MD">
+                <PreviewCard title="Input - MD">
                   <div className="w-full max-w-[200px]">
                     <Input label="Name" placeholder="Medium (default)" inputSize="md" />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Input — LG">
+                <PreviewCard title="Input - LG">
                   <div className="w-full max-w-[200px]">
                     <Input label="Name" placeholder="Large" inputSize="lg" />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Input — Success">
+                <PreviewCard title="Input - Success">
                   <div className="w-full max-w-[200px]">
                     <Input
                       label="Email"
@@ -5058,7 +5048,7 @@ export default function UIKitPage() {
                     />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Input — Hint">
+                <PreviewCard title="Input - Hint">
                   <div className="w-full max-w-[200px]">
                     <Input
                       label="Password"
@@ -5069,7 +5059,7 @@ export default function UIKitPage() {
                     />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Input — Required">
+                <PreviewCard title="Input - Required">
                   <div className="w-full max-w-[200px]">
                     <Input label="Client Name" placeholder="Enter name" inputSize="sm" required />
                   </div>
@@ -5080,10 +5070,10 @@ export default function UIKitPage() {
             {/* ── Textarea: error + hint + charCount ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Textarea — Error · Hint · CharCount/MaxLength
+                Textarea - Error · Hint · CharCount/MaxLength
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard title="Textarea — Error">
+                <PreviewCard title="Textarea - Error">
                   <div className="w-full max-w-[240px]">
                     <Textarea
                       label="Notes"
@@ -5093,7 +5083,7 @@ export default function UIKitPage() {
                     />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Textarea — Hint">
+                <PreviewCard title="Textarea - Hint">
                   <div className="w-full max-w-[240px]">
                     <Textarea
                       label="Session Summary"
@@ -5103,7 +5093,7 @@ export default function UIKitPage() {
                     />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Textarea — CharCount">
+                <PreviewCard title="Textarea - CharCount">
                   <div className="w-full max-w-[240px]">
                     <Textarea
                       label="Closing Notes"
@@ -5121,10 +5111,10 @@ export default function UIKitPage() {
             {/* ── Select: grouped + error + hint ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Select — Grouped with SelectLabel · Error · Hint
+                Select - Grouped with SelectLabel · Error · Hint
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard title="Select — Grouped">
+                <PreviewCard title="Select - Grouped">
                   <div className="w-full max-w-[220px]">
                     <SelectField label="Category">
                       <Select>
@@ -5148,7 +5138,7 @@ export default function UIKitPage() {
                     </SelectField>
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Select — Error">
+                <PreviewCard title="Select - Error">
                   <div className="w-full max-w-[220px]">
                     <SelectField label="Provider" error="Please select a provider." required>
                       <Select>
@@ -5162,7 +5152,7 @@ export default function UIKitPage() {
                     </SelectField>
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Select — Hint">
+                <PreviewCard title="Select - Hint">
                   <div className="w-full max-w-[220px]">
                     <SelectField label="Priority" hint="Affects case queue placement.">
                       <Select defaultValue="standard">
@@ -5184,24 +5174,24 @@ export default function UIKitPage() {
             {/* ── Checkbox: variants + sizes + description ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Checkbox — Variants · Sizes · Description prop
+                Checkbox - Variants · Sizes · Description prop
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard title="Checkbox — Variants">
+                <PreviewCard title="Checkbox - Variants">
                   <div className="flex flex-col gap-3">
                     <Checkbox label="Default (checked)" variant="default" defaultChecked />
                     <Checkbox label="Success variant" variant="success" defaultChecked />
                     <Checkbox label="Danger variant" variant="danger" defaultChecked />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Checkbox — Sizes">
+                <PreviewCard title="Checkbox - Sizes">
                   <div className="flex flex-col gap-3">
                     <Checkbox label="Small (sm)" size="sm" defaultChecked />
                     <Checkbox label="Medium (md)" size="md" defaultChecked />
                     <Checkbox label="Large (lg)" size="lg" defaultChecked />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Checkbox — Description">
+                <PreviewCard title="Checkbox - Description">
                   <div className="w-full max-w-[220px] space-y-1">
                     <Checkbox
                       label="Email notifications"
@@ -5217,10 +5207,10 @@ export default function UIKitPage() {
             {/* ── Switch: variants + sizes + description ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Switch — Variants · Sizes · Description prop
+                Switch - Variants · Sizes · Description prop
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard title="Switch — Variants">
+                <PreviewCard title="Switch - Variants">
                   <div className="w-full max-w-[220px] space-y-4">
                     <Switch
                       label="Default"
@@ -5232,14 +5222,14 @@ export default function UIKitPage() {
                     <Switch label="Danger" variant="danger" defaultChecked />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Switch — Sizes">
+                <PreviewCard title="Switch - Sizes">
                   <div className="w-full max-w-[220px] space-y-4">
                     <Switch label="Small (sm)" size="sm" defaultChecked />
                     <Switch label="Medium (md, default)" size="md" defaultChecked />
                     <Switch label="Large (lg)" size="lg" defaultChecked />
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Switch — Description">
+                <PreviewCard title="Switch - Description">
                   <div className="w-full max-w-[240px] space-y-4">
                     <Switch
                       label="Two-Factor Auth"
@@ -5255,10 +5245,10 @@ export default function UIKitPage() {
             {/* ── Avatar: all sizes + image + overflow ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Avatar — All 5 Sizes · Image src · AvatarGroup max overflow
+                Avatar - All 5 Sizes · Image src · AvatarGroup max overflow
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard title="Avatar — All Sizes">
+                <PreviewCard title="Avatar - All Sizes">
                   <div className="flex items-end gap-3">
                     {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((sz) => (
                       <div key={sz} className="flex flex-col items-center gap-1.5">
@@ -5268,7 +5258,7 @@ export default function UIKitPage() {
                     ))}
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Avatar — Image src">
+                <PreviewCard title="Avatar - Image src">
                   <div className="flex items-center gap-4">
                     <div className="flex flex-col items-center gap-2">
                       <Avatar
@@ -5285,7 +5275,7 @@ export default function UIKitPage() {
                     </div>
                   </div>
                 </PreviewCard>
-                <PreviewCard title="AvatarGroup — max=3 overflow">
+                <PreviewCard title="AvatarGroup - max=3 overflow">
                   <div className="flex flex-col items-center gap-3">
                     <AvatarGroup max={3}>
                       <Avatar name="Ana Santos" size="md" />
@@ -5304,11 +5294,11 @@ export default function UIKitPage() {
             {/* ── Badge: all sizes ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Badge — SM · MD · LG sizes
+                Badge - SM · MD · LG sizes
               </p>
               <div className="grid gap-4 sm:grid-cols-3">
                 {(['sm', 'md', 'lg'] as const).map((sz) => (
-                  <PreviewCard key={sz} title={`Badge — ${sz.toUpperCase()}`}>
+                  <PreviewCard key={sz} title={`Badge - ${sz.toUpperCase()}`}>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <Badge variant="default" size={sz}>
                         Default
@@ -5334,10 +5324,10 @@ export default function UIKitPage() {
             {/* ── Button: fullWidth + icon ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Button — fullWidth · icon · icon-sm sizes
+                Button - fullWidth · icon · icon-sm sizes
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PreviewCard title="Button — fullWidth">
+                <PreviewCard title="Button - fullWidth">
                   <div className="w-full max-w-[240px] space-y-2">
                     <Button variant="primary" size="md" fullWidth>
                       Full Width Primary
@@ -5350,7 +5340,7 @@ export default function UIKitPage() {
                     </Button>
                   </div>
                 </PreviewCard>
-                <PreviewCard title="Button — Icon sizes">
+                <PreviewCard title="Button - Icon sizes">
                   <div className="flex items-center gap-3">
                     <div className="flex flex-col items-center gap-1.5">
                       <Button variant="primary" size="icon">
@@ -5414,11 +5404,11 @@ export default function UIKitPage() {
             {/* ── Dialog: all 6 sizes ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Dialog — All 6 Sizes
+                Dialog - All 6 Sizes
               </p>
               <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 {(['sm', 'md', 'lg', 'xl', '2xl', 'full'] as const).map((size) => (
-                  <PreviewCard key={size} title={`Dialog — ${size}`}>
+                  <PreviewCard key={size} title={`Dialog - ${size}`}>
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button variant="outline" size="sm">
@@ -5427,9 +5417,9 @@ export default function UIKitPage() {
                       </DialogTrigger>
                       <DialogContent size={size}>
                         <DialogHeader>
-                          <DialogTitle>Dialog — {size}</DialogTitle>
+                          <DialogTitle>Dialog - {size}</DialogTitle>
                           <DialogDescription>
-                            This dialog uses size=&quot;{size}&quot; — max width varies accordingly.
+                            This dialog uses size=&quot;{size}&quot; - max width varies accordingly.
                           </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -5450,10 +5440,10 @@ export default function UIKitPage() {
             {/* ── Table row states ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Table — isClickable · isSelected row states
+                Table - isClickable · isSelected row states
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PreviewCard title="TableRow — isClickable">
+                <PreviewCard title="TableRow - isClickable">
                   <div className="w-full text-sm">
                     <Table>
                       <TableHeader>
@@ -5489,7 +5479,7 @@ export default function UIKitPage() {
                     </Table>
                   </div>
                 </PreviewCard>
-                <PreviewCard title="TableRow — isSelected">
+                <PreviewCard title="TableRow - isSelected">
                   <div className="w-full text-sm">
                     <Table>
                       <TableHeader>
@@ -5531,9 +5521,9 @@ export default function UIKitPage() {
             {/* ── Tooltip: all 4 sides ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Tooltip — All 4 sides
+                Tooltip - All 4 sides
               </p>
-              <PreviewCard title="Tooltip — top · right · bottom · left">
+              <PreviewCard title="Tooltip - top · right · bottom · left">
                 <TooltipProvider>
                   <div className="flex items-center justify-center gap-4">
                     {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
@@ -5551,11 +5541,11 @@ export default function UIKitPage() {
             {/* ── DropdownMenu advanced ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                DropdownMenu — variant=&quot;danger&quot; · CheckboxItem · RadioItem · Shortcut ·
+                DropdownMenu - variant=&quot;danger&quot; · CheckboxItem · RadioItem · Shortcut ·
                 Submenu
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <PreviewCard title="Dropdown — danger variant">
+                <PreviewCard title="Dropdown - danger variant">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm">
@@ -5588,7 +5578,7 @@ export default function UIKitPage() {
                         View
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      {/* Use variant="danger" prop — not className override */}
+                      {/* Use variant="danger" prop - not className override */}
                       <DropdownMenuItem variant="danger">
                         <svg
                           className="mr-2 h-4 w-4"
@@ -5609,7 +5599,7 @@ export default function UIKitPage() {
                   </DropdownMenu>
                 </PreviewCard>
 
-                <PreviewCard title="Dropdown — CheckboxItem">
+                <PreviewCard title="Dropdown - CheckboxItem">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm">
@@ -5632,7 +5622,7 @@ export default function UIKitPage() {
                   </DropdownMenu>
                 </PreviewCard>
 
-                <PreviewCard title="Dropdown — RadioItem">
+                <PreviewCard title="Dropdown - RadioItem">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm">
@@ -5659,7 +5649,7 @@ export default function UIKitPage() {
                   </DropdownMenu>
                 </PreviewCard>
 
-                <PreviewCard title="Dropdown — Shortcut + Sub">
+                <PreviewCard title="Dropdown - Shortcut + Sub">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm">
@@ -5694,13 +5684,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              PAGE PATTERNS
-          ═══════════════════════════════════════ */}
+ PAGE PATTERNS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="page-patterns"
               label="Page Patterns"
-              description="Composable page-level layout patterns for the EAP dashboard"
+              description="Common page layouts used across the dashboard"
             />
             <div className="space-y-4">
               {/* Page Header */}
@@ -5762,7 +5752,7 @@ export default function UIKitPage() {
                 </p>
                 <div className="flex justify-center">
                   <div className="w-full max-w-sm overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory shadow-card">
-                    {/* Auth card header — brand gradient */}
+                    {/* Auth card header - brand gradient */}
                     <div className="bg-gradient-to-br from-primary-600 to-primary-700 p-6 text-center">
                       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-ivory/20">
                         <svg
@@ -5811,13 +5801,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              FORM PATTERN
-          ═══════════════════════════════════════ */}
+ FORM PATTERN
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="form-pattern"
               label="Form Pattern"
-              description="Full form composition — label · input · validation · submit"
+              description="A complete form with labels, inputs, validation messages, and a submit button"
             />
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Invite User */}
@@ -5937,13 +5927,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              CONFIRMATION DIALOG PATTERN
-          ═══════════════════════════════════════ */}
+ CONFIRMATION DIALOG PATTERN
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="confirmation-dialog"
               label="Confirmation Dialog Pattern"
-              description="The canonical destructive-action confirmation — the most mis-implemented pattern in enterprise apps"
+              description="The pattern to follow when asking a user to confirm a destructive action like delete or archive"
             />
             <div className="border-warning-200 mb-5 flex items-start gap-3 rounded-2xl border-2 bg-warning-50 p-4">
               <svg
@@ -5963,7 +5953,7 @@ export default function UIKitPage() {
                 <strong className="font-semibold">The rules for destructive confirmations:</strong>
                 <ol className="mt-1.5 list-inside list-decimal space-y-1">
                   <li>
-                    Title = verb + subject: <strong>&quot;Delete Case EAP-001?&quot;</strong> — not
+                    Title = verb + subject: <strong>&quot;Delete Case EAP-001?&quot;</strong> - not
                     just &quot;Are you sure?&quot;
                   </li>
                   <li>
@@ -5971,13 +5961,13 @@ export default function UIKitPage() {
                     be undone
                   </li>
                   <li>
-                    Cancel = Outline (left) · Confirm = Danger variant (right) — never swap order
+                    Cancel = Outline (left) · Confirm = Danger variant (right) - never swap order
                   </li>
                   <li>
-                    Confirm label = repeats the verb: <strong>&quot;Delete Case&quot;</strong> — not
+                    Confirm label = repeats the verb: <strong>&quot;Delete Case&quot;</strong> - not
                     &quot;Yes&quot; or &quot;Confirm&quot;
                   </li>
-                  <li>Never auto-close a destructive dialog — require explicit user action</li>
+                  <li>Never auto-close a destructive dialog - require explicit user action</li>
                 </ol>
               </div>
             </div>
@@ -6085,7 +6075,7 @@ export default function UIKitPage() {
                     {
                       n: '2',
                       label: 'DialogTitle',
-                      desc: 'Verb + Subject: "Delete [Item]?" or "Revoke [Action]?" — never just "Are you sure?"',
+                      desc: 'Verb + Subject: "Delete [Item]?" or "Revoke [Action]?" - never just "Are you sure?"',
                     },
                     {
                       n: '3',
@@ -6095,12 +6085,12 @@ export default function UIKitPage() {
                     {
                       n: '4',
                       label: 'Cancel (left)',
-                      desc: 'variant="outline" — always on the left. Allows keyboard Escape to dismiss.',
+                      desc: 'variant="outline" - always on the left. Allows keyboard Escape to dismiss.',
                     },
                     {
                       n: '5',
                       label: 'Confirm (right)',
-                      desc: 'variant="danger" or "warning" — always on the right. Label = the verb: "Delete Case" not "Yes".',
+                      desc: 'variant="danger" or "warning" - always on the right. Label = the verb: "Delete Case" not "Yes".',
                     },
                   ].map((a) => (
                     <div key={a.n} className="flex gap-3 text-xs">
@@ -6108,7 +6098,7 @@ export default function UIKitPage() {
                         {a.n}
                       </span>
                       <div>
-                        <span className="font-semibold text-secondary-800">{a.label} — </span>
+                        <span className="font-semibold text-secondary-800">{a.label} - </span>
                         <span className="text-secondary-600">{a.desc}</span>
                       </div>
                     </div>
@@ -6119,13 +6109,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              INLINE ALERTS
-          ═══════════════════════════════════════ */}
+ INLINE ALERTS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="inline-alerts"
               label="Inline Alert / Banner Pattern"
-              description="Persistent in-page feedback — distinct from Toast (transient) · use for system messages, form-level errors, status notices"
+              description="In-page alerts for errors, warnings, and status messages that the user must read"
             />
             <div className="border-info-200 mb-5 flex items-start gap-3 rounded-2xl border-2 bg-info-50 p-4">
               <svg
@@ -6283,13 +6273,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              MOBILE UX PATTERNS
-          ═══════════════════════════════════════ */}
+ MOBILE UX PATTERNS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="mobile-patterns"
               label="Mobile UX Patterns"
-              description="Touch targets · sticky CTAs · single-column forms · bottom sheet · Design System v3.0 §14"
+              description="How the design adapts for mobile screens and touch interactions"
             />
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {/* Touch target sizes */}
@@ -6318,7 +6308,7 @@ export default function UIKitPage() {
                       label: 'Too small ✗',
                       cls: 'bg-danger-100 border-danger-300',
                       pass: false,
-                      note: 'Fails WCAG — add padding or increase size',
+                      note: 'Fails WCAG - add padding or increase size',
                     },
                   ].map((t) => (
                     <div
@@ -6333,7 +6323,7 @@ export default function UIKitPage() {
                       </div>
                       <div>
                         <p className="text-xs font-semibold text-secondary-800">
-                          {t.size} — {t.label}
+                          {t.size} - {t.label}
                         </p>
                         <p className="text-[11px] text-secondary-500">{t.note}</p>
                       </div>
@@ -6429,16 +6419,16 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              DARK BACKGROUND PATTERNS
-          ═══════════════════════════════════════ */}
+ DARK BACKGROUND PATTERNS
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="dark-bg-pattern"
               label="Dark Background Patterns"
-              description="Brand Kit p.10: Dark bg → Headline=Forest · Subheading=Bronze · Body=Ivory · Footnote=Ivory"
+              description="How to use text and buttons on dark backgrounds"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {/* Ranger — darkest brand bg */}
+              {/* Ranger - darkest brand bg */}
               <div className="overflow-hidden rounded-2xl bg-ranger p-6">
                 <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/30">
                   bg-ranger #13290B
@@ -6459,7 +6449,7 @@ export default function UIKitPage() {
                 </div>
               </div>
 
-              {/* Primary-600 — brand green */}
+              {/* Primary-600 - brand green */}
               <div className="overflow-hidden rounded-2xl bg-primary-600 p-6">
                 <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/40">
                   bg-primary-600 #12722E
@@ -6477,7 +6467,7 @@ export default function UIKitPage() {
                 </div>
               </div>
 
-              {/* Lapis — data/report bg */}
+              {/* Lapis - data/report bg */}
               <div className="overflow-hidden rounded-2xl bg-lapis p-6">
                 <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/30">
                   bg-lapis #033F63
@@ -6501,13 +6491,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              DATA VIZ COLOR USAGE
-          ═══════════════════════════════════════ */}
+ DATA VIZ COLOR USAGE
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="data-viz-colors"
               label="Data Visualization Colors"
-              description="Secondary brand colors for charts, category labels, multi-series data — Brand Kit §secondary palette"
+              description="Colours used in charts, graphs, and data visualizations"
             />
 
             {/* Series order palette */}
@@ -6601,7 +6591,7 @@ export default function UIKitPage() {
             {/* Category badges */}
             <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
               <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Category Badges — using secondary brand colors
+                Category Badges - using secondary brand colors
               </p>
               <div className="flex flex-wrap gap-2">
                 {[
@@ -6668,13 +6658,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              CONTENT GUIDELINES
-          ═══════════════════════════════════════ */}
+ CONTENT GUIDELINES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="content-guidelines"
               label="Content Guidelines"
-              description="PowerVision voice: compassionate + functional · Brand voice rules from Design System v3.0 §2.4"
+              description="Writing guidelines so all copy sounds human, clear, and on-brand"
             />
             <div className="space-y-4">
               {[
@@ -6849,13 +6839,13 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
-              ACCESSIBILITY REFERENCE
-          ═══════════════════════════════════════ */}
+ ACCESSIBILITY REFERENCE
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="accessibility"
               label="Accessibility Reference"
-              description="WCAG 2.1 AA implementation checklist · keyboard navigation · ARIA patterns · Design System v3.0 §13"
+              description="Accessibility checklist covering keyboard navigation, screen readers, and colour contrast"
             />
 
             {/* Checklist */}
@@ -6873,27 +6863,27 @@ export default function UIKitPage() {
                     status: 'done',
                   },
                   {
-                    check: 'Keyboard navigation — full tab order',
+                    check: 'Keyboard navigation - full tab order',
                     impl: 'Tab = forward · Shift+Tab = backward · Arrow keys in menus/selects · Escape = close overlays · Enter = activate',
                     status: 'done',
                   },
                   {
                     check: 'Touch targets ≥ 44×44px',
-                    impl: 'Button min-h = h-8 (32px xs) — note: xs is icon-only. All primary form buttons h-9+. Use h-11+ on mobile.',
+                    impl: 'Button min-h = h-8 (32px xs) - note: xs is icon-only. All primary form buttons h-9+. Use h-11+ on mobile.',
                     status: 'partial',
                   },
                   {
-                    check: 'Form labels — visible + programmatic',
+                    check: 'Form labels - visible + programmatic',
                     impl: 'Every Input/Textarea/Select has htmlFor ↔ id linkage via the label prop. Error and hint text is aria-describedby.',
                     status: 'done',
                   },
                   {
-                    check: 'Error identification — not color alone',
+                    check: 'Error identification - not color alone',
                     impl: 'Error state = red border + error icon + error text. Never only a red border.',
                     status: 'done',
                   },
                   {
-                    check: 'Color contrast — normal text ≥ 4.5:1',
+                    check: 'Color contrast - normal text ≥ 4.5:1',
                     impl: 'Ranger on Ivory = 16.8:1 · Green on Ivory = 7.2:1 · Bronze = large text only (3.2:1)',
                     status: 'done',
                   },
@@ -6903,7 +6893,7 @@ export default function UIKitPage() {
                     status: 'done',
                   },
                   {
-                    check: 'Screen reader support — live regions',
+                    check: 'Screen reader support - live regions',
                     impl: 'Toasts use role="status" aria-live="polite". Error messages use role="alert" aria-live="assertive".',
                     status: 'done',
                   },
@@ -6914,12 +6904,12 @@ export default function UIKitPage() {
                   },
                   {
                     check: 'prefers-reduced-motion support',
-                    impl: 'Implemented in globals.css — @media (prefers-reduced-motion: reduce) disables animation-duration, animation-iteration-count, transition-duration, and scroll-behavior for all elements including ::before and ::after.',
+                    impl: 'Implemented in globals.css - @media (prefers-reduced-motion: reduce) disables animation-duration, animation-iteration-count, transition-duration, and scroll-behavior for all elements including ::before and ::after.',
                     status: 'done',
                   },
                   {
                     check: 'Text resizable to 200% without loss',
-                    impl: 'All sizes in rem. No fixed heights on text containers. Layout reflows — never overflow: hidden on text blocks.',
+                    impl: 'All sizes in rem. No fixed heights on text containers. Layout reflows - never overflow: hidden on text blocks.',
                     status: 'done',
                   },
                   {
@@ -7025,7 +7015,7 @@ export default function UIKitPage() {
               </div>
             </div>
 
-            {/* prefers-reduced-motion — DONE ✓ */}
+            {/* prefers-reduced-motion - DONE ✓ */}
             <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -7036,7 +7026,7 @@ export default function UIKitPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                Implemented — prefers-reduced-motion (DONE)
+                Implemented - prefers-reduced-motion (DONE)
               </p>
               <p className="text-success-800 mb-3 text-xs">
                 The{' '}
@@ -7048,29 +7038,29 @@ export default function UIKitPage() {
                   globals.css
                 </code>{' '}
                 (lines 5–18). All animations, transitions, and scroll-behavior are disabled for
-                users with vestibular disorders. WCAG 2.1 §2.3.3 (Animation from Interactions —
-                Level AAA) compliant.
+                users with vestibular disorders. WCAG 2.1 (Animation from Interactions - Level AAA)
+                compliant.
               </p>
               <pre className="overflow-x-auto rounded-xl bg-ranger/90 p-4 font-mono text-[11px] leading-relaxed text-ivory">{`/* ─── globals.css (lines 5–18) ─── ACTIVE ✓ ─── */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+ *,
+ ::before,
+ ::after {
+ animation-duration: 0.01ms !important;
+ animation-iteration-count: 1 !important;
+ transition-duration: 0.01ms !important;
+ scroll-behavior: auto !important;
+ }
 }`}</pre>
             </div>
           </section>
 
           {/* ═══════════════════════════════════════════════════════════════
-              FOR DEVELOPERS
-              ─────────────────────────────────────────────────────────────────
-              Everything below is for the engineering team.
-              Clients reviewing this document can stop here.
-          ═══════════════════════════════════════════════════════════════════ */}
+ FOR DEVELOPERS
+ ─────────────────────────────────────────────────────────────────
+ Everything below is for the engineering team.
+ Clients reviewing this document can stop here.
+ ═══════════════════════════════════════════════════════════════════ */}
           <section className="-mx-4 mb-14 bg-secondary-950 px-6 py-12 sm:-mx-6 sm:mb-20 sm:px-12 lg:-mx-8 lg:px-20 xl:-mr-8">
             <div className="mx-auto max-w-5xl">
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -7116,19 +7106,19 @@ export default function UIKitPage() {
               </div>
               <p className="mt-5 max-w-2xl text-sm leading-relaxed text-secondary-400">
                 Component import patterns, React hooks, CSS custom properties, and implementation
-                notes. Design guidelines above — code reference below.
+                notes. Design guidelines above - code reference below.
               </p>
             </div>
           </section>
 
           {/* ═══════════════════════════════════════
-              GETTING STARTED
-          ═══════════════════════════════════════ */}
+ GETTING STARTED
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="getting-started"
               label="Getting Started"
-              description="Everything a new developer needs to be productive in 5 minutes · PowerVision EAP Web — Next.js 14"
+              description="What you need to know to start building features in this codebase"
             />
 
             {/* Step checklist */}
@@ -7144,7 +7134,7 @@ export default function UIKitPage() {
                   step: '02',
                   title: 'Use Tailwind design tokens',
                   code: 'text-primary-600, bg-ivory, border-secondary-100',
-                  desc: "Never use raw hex values. Always use the Tailwind token. If the token doesn't exist — add it to tailwind.config.ts.",
+                  desc: "Never use raw hex values. Always use the Tailwind token. If the token doesn't exist - add it to tailwind.config.ts.",
                 },
                 {
                   step: '03',
@@ -7182,43 +7172,43 @@ export default function UIKitPage() {
               <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                 <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                    Project File Structure — Design System v3.0 §16.4
+                    Project File Structure -
                   </p>
                 </div>
                 <pre className="overflow-x-auto bg-ranger/90 p-5 font-mono text-[11px] leading-relaxed text-ivory">{`src/
 ├── app/
-│   ├── globals.css          ← Tailwind base + global rules
-│   ├── layout.tsx           ← Font loading (Philosopher + Roboto)
-│   └── ui-kit/page.tsx      ← This file (design system showcase)
+│ ├── globals.css ← Tailwind base + global rules
+│ ├── layout.tsx ← Font loading (Philosopher + Roboto)
+│ └── ui-kit/page.tsx ← This file (design system showcase)
 ├── components/
-│   └── ui/                  ← All design system primitives
-│       ├── avatar.tsx        Avatar, AvatarGroup
-│       ├── badge.tsx         Badge, StatusBadge, PriorityBadge
-│       ├── button.tsx        Button (8 variants, CVA)
-│       ├── card.tsx          Card, CardHeader, CardTitle…
-│       ├── checkbox.tsx      Checkbox, CheckboxGroup
-│       ├── container.tsx     Container, Section, Grid, Flex…
-│       ├── dialog.tsx        Dialog + sub-components (Radix)
-│       ├── dropdown-menu.tsx DropdownMenu + sub-components
-│       ├── input.tsx         Input, InputField
-│       ├── link.tsx          TextLink, CardLink
-│       ├── loading.tsx       Spinner, Skeleton, SkeletonCard…
-│       ├── nav-link.tsx      NavLink, NavGroup, Breadcrumbs
-│       ├── page-header.tsx   PageHeader, PageSection, StatCard
-│       ├── select.tsx        Select + sub-components (Radix)
-│       ├── switch.tsx        Switch
-│       ├── table.tsx         Table + sub-components
-│       ├── tabs.tsx          Tabs (3 variants, Radix)
-│       ├── textarea.tsx      Textarea
-│       ├── toast.tsx         Toast, ToastContainer
-│       ├── tooltip.tsx       Tooltip, SimpleTooltip
-│       └── index.ts          ← Barrel export (always import from here)
-├── hooks/                   ← Custom React hooks
+│ └── ui/ ← All design system primitives
+│ ├── avatar.tsx Avatar, AvatarGroup
+│ ├── badge.tsx Badge, StatusBadge, PriorityBadge
+│ ├── button.tsx Button (8 variants, CVA)
+│ ├── card.tsx Card, CardHeader, CardTitle…
+│ ├── checkbox.tsx Checkbox, CheckboxGroup
+│ ├── container.tsx Container, Section, Grid, Flex…
+│ ├── dialog.tsx Dialog + sub-components (Radix)
+│ ├── dropdown-menu.tsx DropdownMenu + sub-components
+│ ├── input.tsx Input, InputField
+│ ├── link.tsx TextLink, CardLink
+│ ├── loading.tsx Spinner, Skeleton, SkeletonCard…
+│ ├── nav-link.tsx NavLink, NavGroup, Breadcrumbs
+│ ├── page-header.tsx PageHeader, PageSection, StatCard
+│ ├── select.tsx Select + sub-components (Radix)
+│ ├── switch.tsx Switch
+│ ├── table.tsx Table + sub-components
+│ ├── tabs.tsx Tabs (3 variants, Radix)
+│ ├── textarea.tsx Textarea
+│ ├── toast.tsx Toast, ToastContainer
+│ ├── tooltip.tsx Tooltip, SimpleTooltip
+│ └── index.ts ← Barrel export (always import from here)
+├── hooks/ ← Custom React hooks
 ├── lib/
-│   ├── cn.ts                ← clsx + tailwind-merge
-│   └── sprint-config.ts     ← Route gating by sprint
+│ ├── cn.ts ← clsx + tailwind-merge
+│ └── sprint-config.ts ← Route gating by sprint
 └── stores/
-    └── ui-store.ts          ← Zustand (toast, auth, UI state)`}</pre>
+ └── ui-store.ts ← Zustand (toast, auth, UI state)`}</pre>
               </div>
 
               <div className="space-y-4">
@@ -7226,17 +7216,17 @@ export default function UIKitPage() {
                 <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                   <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                      Font Loading — next/font/google · layout.tsx §16.2
+                      Font Loading - next/font/google · layout.tsx
                     </p>
                   </div>
                   <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto, Roboto_Mono }
-  from 'next/font/google'
+ from 'next/font/google'
 
 const philosopher = Philosopher({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-philosopher',
-  display: 'swap',
+ subsets: ['latin'],
+ weight: ['400', '700'],
+ variable: '--font-philosopher',
+ display: 'swap',
 })
 // Pass .variable to <html className=…>`}</pre>
                 </div>
@@ -7253,8 +7243,8 @@ const philosopher = Philosopher({
                       { rule: 'font-display', what: 'Philosopher (H1–H3 only)' },
                       { rule: 'font-sans', what: 'Roboto (body, labels, buttons)' },
                       { rule: 'font-mono', what: 'Roboto Mono (code, tokens, ids)' },
-                      { rule: 'bg-ivory', what: 'Brand "white" — never bg-white on pages' },
-                      { rule: 'text-ranger', what: 'Brand "black" — never text-black on body' },
+                      { rule: 'bg-ivory', what: 'Brand "white" - never bg-white on pages' },
+                      { rule: 'text-ranger', what: 'Brand "black" - never text-black on body' },
                       { rule: 'rounded-xl', what: 'Buttons, inputs (16px radius)' },
                       { rule: 'rounded-2xl', what: 'Cards, modals, panels (24px radius)' },
                     ].map((r) => (
@@ -7272,13 +7262,13 @@ const philosopher = Philosopher({
           </section>
 
           {/* ═══════════════════════════════════════
-              CSS CUSTOM PROPERTIES
-          ═══════════════════════════════════════ */}
+ CSS CUSTOM PROPERTIES
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="css-custom-props"
               label="CSS Custom Properties"
-              description="Native CSS variables defined in :root — use alongside Tailwind tokens in custom CSS · globals.css + Design System §15.3"
+              description="CSS variables available for custom styles that go beyond Tailwind"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
@@ -7288,28 +7278,28 @@ const philosopher = Philosopher({
               </div>
               <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
                 {[
-                  { var: '--color-green', value: '#12722E', usage: 'Brand primary — CTAs, links' },
+                  { var: '--color-green', value: '#12722E', usage: 'Brand primary - CTAs, links' },
                   {
                     var: '--color-ivory',
                     value: '#FFFFF0',
-                    usage: 'Brand "white" — page + card bg',
+                    usage: 'Brand "white" - page + card bg',
                   },
-                  { var: '--color-bronze', value: '#D3863A', usage: 'Accent — subheads, labels' },
-                  { var: '--color-ranger', value: '#13290B', usage: 'Brand "black" — body text' },
+                  { var: '--color-bronze', value: '#D3863A', usage: 'Accent - subheads, labels' },
+                  { var: '--color-ranger', value: '#13290B', usage: 'Brand "black" - body text' },
                   {
                     var: '--color-forest',
                     value: '#229944',
-                    usage: 'Mid-green — success, footnotes',
+                    usage: 'Mid-green - success, footnotes',
                   },
-                  { var: '--color-moonstone', value: '#5C9EAD', usage: 'Cool blue — info, charts' },
-                  { var: '--color-lapis', value: '#033F63', usage: 'Deep blue — dark panels' },
+                  { var: '--color-moonstone', value: '#5C9EAD', usage: 'Cool blue - info, charts' },
+                  { var: '--color-lapis', value: '#033F63', usage: 'Deep blue - dark panels' },
                   {
                     var: '--color-eggplant',
                     value: '#420217',
-                    usage: 'Deep maroon — critical severity',
+                    usage: 'Deep maroon - critical severity',
                   },
-                  { var: '--color-plum', value: '#8D3B72', usage: 'Purple — category badges' },
-                  { var: '--color-auburn', value: '#AB2133', usage: 'Red — danger, destructive' },
+                  { var: '--color-plum', value: '#8D3B72', usage: 'Purple - category badges' },
+                  { var: '--color-auburn', value: '#AB2133', usage: 'Red - danger, destructive' },
                   {
                     var: '--surface-page',
                     value: 'var(--color-ivory)',
@@ -7348,13 +7338,13 @@ const philosopher = Philosopher({
           </section>
 
           {/* ═══════════════════════════════════════
-              HOOKS REFERENCE
-          ═══════════════════════════════════════ */}
+ HOOKS REFERENCE
+ ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
             <SectionHeading
               id="hooks-reference"
               label="Hooks Reference"
-              description="Custom React hooks in src/hooks/ · import from @/hooks · all are client-side ('use client')"
+              description="Reusable hooks for auth, pagination, debounce, media queries, and real-time data"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -7384,7 +7374,7 @@ const philosopher = Philosopher({
                       hook: 'useDebounce<T>(value: T, delay: number)',
                       returns: 'T (debounced value)',
                       usage:
-                        'Debounce any rapidly-changing value — search inputs, filter state. Typical delay: 300ms.',
+                        'Debounce any rapidly-changing value - search inputs, filter state. Typical delay: 300ms.',
                     },
                     {
                       hook: 'useLocalStorage<T>(key: string, initialValue: T)',
@@ -7414,7 +7404,7 @@ const philosopher = Philosopher({
                       hook: 'useSignalR()',
                       returns: '{ connection, isConnected, lastMessage }',
                       usage:
-                        'Manage the SignalR hub connection for real-time notifications. Sprint 1 — mounted in layout.',
+                        'Manage the SignalR hub connection for real-time notifications. Sprint 1 - mounted in layout.',
                     },
                     {
                       hook: 'useAppInsights()',
@@ -7449,10 +7439,10 @@ const philosopher = Philosopher({
                   usePagination example
                 </p>
                 <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const { page, totalPages, nextPage,
-  prevPage, setPage, hasNextPage,
-  hasPrevPage } = usePagination({
-  totalItems: cases.length,
-  initialPageSize: 20,
+ prevPage, setPage, hasNextPage,
+ hasPrevPage } = usePagination({
+ totalItems: cases.length,
+ initialPageSize: 20,
 });`}</pre>
               </div>
               <div className="rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
@@ -7461,7 +7451,7 @@ const philosopher = Philosopher({
                 </p>
                 <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const [search, setSearch] = useState('');
 const debouncedSearch = useDebounce(
-  search, 300
+ search, 300
 );
 // Use debouncedSearch for API calls`}</pre>
               </div>
@@ -7471,8 +7461,8 @@ const debouncedSearch = useDebounce(
       </div>
 
       {/* ═══════════════════════════════════════════
-          FOOTER
-      ═══════════════════════════════════════════ */}
+ FOOTER
+ ═══════════════════════════════════════════ */}
       <footer className="border-t-2 border-secondary-100 bg-gradient-to-br from-ranger to-secondary-950">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
@@ -7497,7 +7487,7 @@ const debouncedSearch = useDebounce(
                 <div>
                   {/* Brand Kit: dark bg = Philosopher Bold, Forest Green for headline */}
                   <p className="font-display text-base font-bold text-forest">PowerVision EAP</p>
-                  <p className="text-xs text-ivory/50">Design System v3.0</p>
+                  <p className="text-xs text-ivory/50"></p>
                 </div>
               </div>
               <p className="mt-4 max-w-xs text-xs leading-relaxed text-ivory/50">
@@ -7546,7 +7536,7 @@ const debouncedSearch = useDebounce(
 
           {/* Bottom bar */}
           <div className="mt-8 flex flex-col gap-2 border-t border-ivory/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-ivory/30">© 2026 PowerVision EAP · Design System v3.0</p>
+            <p className="text-xs text-ivory/30">© 2026 PowerVision EAP</p>
             <div className="flex items-center gap-3">
               <span className="rounded-xl border border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
                 WCAG 2.1 AA
