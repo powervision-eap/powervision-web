@@ -136,7 +136,7 @@ function PreviewCard({
       {isDisabled && (
         <div className="absolute right-3 top-3 z-10">
           <span className="rounded-xl border border-secondary-200 bg-secondary-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary-500">
-            Sprint {sprint}
+            Upcoming
           </span>
         </div>
       )}
@@ -146,14 +146,7 @@ function PreviewCard({
         {children}
       </div>
       <div className="border-t-2 border-secondary-100 bg-secondary-50/50 px-5 py-3 sm:px-6">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-secondary-900">{title}</p>
-          {!isDisabled && (
-            <span className="rounded-xl border border-primary-100 bg-primary-50 px-2 py-0.5 text-[10px] font-semibold text-primary-700">
-              Sprint {sprint}
-            </span>
-          )}
-        </div>
+        <p className="text-sm font-semibold text-secondary-900">{title}</p>
       </div>
     </div>
   );
@@ -3456,7 +3449,17 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="tab1" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Default (pill container) variant.
+                        Case overview — status, priority, and assigned counsellor.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="tab2" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        Client details — contact info, referral source, and intake date.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="tab3" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        Session notes and follow-up actions from the last appointment.
                       </p>
                     </TabsContent>
                   </Tabs>
@@ -3479,7 +3482,17 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="tab1" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Pill variant — active = primary-600.
+                        15 cases total across all statuses.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="tab2" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        8 active cases currently in progress.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="tab3" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        7 cases resolved and closed this quarter.
                       </p>
                     </TabsContent>
                   </Tabs>
@@ -3918,7 +3931,7 @@ export default function UIKitPage() {
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                       />
                     </svg>
-                    <span>Reports · Sprint 2</span>
+                    <span>Reports · Upcoming</span>
                   </div>
                 </div>
               </PreviewCard>
@@ -3955,7 +3968,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Tabs */}
-              <PreviewCard title="Tabs">
+              <PreviewCard title="Tabs — Underline">
                 <div className="w-full max-w-[250px]">
                   <Tabs defaultValue="overview">
                     <TabsList variant="underline">
@@ -3970,7 +3983,19 @@ export default function UIKitPage() {
                       </TabsTrigger>
                     </TabsList>
                     <TabsContent value="overview" className="mt-3">
-                      <p className="text-sm text-secondary-600">Case overview content goes here.</p>
+                      <p className="text-sm text-secondary-600">
+                        Case overview — status and assigned counsellor.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="sessions" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        4 sessions scheduled — next on Friday at 2 PM.
+                      </p>
+                    </TabsContent>
+                    <TabsContent value="notes" className="mt-3">
+                      <p className="text-sm text-secondary-600">
+                        Last note added 2 days ago by Dr. Santos.
+                      </p>
                     </TabsContent>
                   </Tabs>
                 </div>
@@ -4329,7 +4354,7 @@ export default function UIKitPage() {
                     href="/dashboard/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Available in Sprint 2"
+                    sprintLabel="Coming Soon"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -4490,7 +4515,7 @@ export default function UIKitPage() {
                     href="/analytics"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Available in Sprint 3"
+                    sprintLabel="Coming Soon"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -4508,7 +4533,7 @@ export default function UIKitPage() {
                     href="/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Available in Sprint 2"
+                    sprintLabel="Coming Soon"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -5668,7 +5693,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="form-pattern"
               label="Form Pattern"
-              description="Full form composition — label · input · validation · submit — Sprint 1 standard pattern"
+              description="Full form composition — label · input · validation · submit"
             />
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Invite User */}
@@ -6344,7 +6369,7 @@ export default function UIKitPage() {
                     Active
                   </Badge>
                   <Badge size="sm" className="border border-ivory/30 bg-transparent text-ivory">
-                    Sprint 1
+                    In Review
                   </Badge>
                 </div>
               </div>
