@@ -214,7 +214,6 @@ const TOC = [
   { id: 'content-guidelines', label: 'Content Guidelines', group: 'Patterns' },
   { id: 'accessibility', label: 'Accessibility', group: 'Patterns' },
   { id: 'hooks-reference', label: 'Hooks Reference', group: 'For Developers' },
-  { id: 'sprint2-features', label: 'Sprint 2+ Features', group: 'Roadmap' },
 ];
 
 const TOC_GROUPS = [
@@ -238,6 +237,21 @@ export default function UIKitPage() {
   const toast = useToast();
   const [dropdownChecked, setDropdownChecked] = useState(false);
   const [dropdownRadio, setDropdownRadio] = useState('date-created');
+  const [animKeys, setAnimKeys] = useState<Record<string, number>>({});
+  const replayAnim = (name: string) => setAnimKeys((p) => ({ ...p, [name]: (p[name] ?? 0) + 1 }));
+  const replayAllAnims = () =>
+    setAnimKeys((p) => {
+      const next = { ...p };
+      ['fade-in', 'fade-out', 'slide-in', 'slide-out', 'scale-in', 'spin-slow'].forEach(
+        (n) => (next[n] = (p[n] ?? 0) + 1),
+      );
+      return next;
+    });
+  const [easingActive, setEasingActive] = useState(false);
+  const runEasingDemo = () => {
+    setEasingActive(false);
+    setTimeout(() => setEasingActive(true), 30);
+  };
   const isScrolling = useRef(false);
 
   // ── Scroll-spy: highlight active TOC item as user scrolls ──
@@ -2319,11 +2333,19 @@ export default function UIKitPage() {
               ANIMATION TOKENS
           ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
-            <SectionHeading
-              id="animations"
-              label="Animations & Motion"
-              description="Custom Tailwind animation keyframes · prefer reduced-motion safe · 200ms default"
-            />
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <SectionHeading
+                id="animations"
+                label="Animations & Motion"
+                description="Click ↻ on any card — or Replay All — to re-run. CSS animations via custom Tailwind keyframes."
+              />
+              <button
+                onClick={replayAllAnims}
+                className="shrink-0 rounded-xl border-2 border-primary-200 bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700 transition-all hover:border-primary-300 hover:bg-primary-100 active:scale-95"
+              >
+                ↻ Replay All
+              </button>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
@@ -2367,24 +2389,50 @@ export default function UIKitPage() {
                   key={anim.name}
                   className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory"
                 >
-                  <div className="flex h-20 items-center justify-center bg-secondary-50/50">
+                  <div className="relative flex h-24 items-center justify-center bg-secondary-50/50">
+                    {/* Animated element — key changes on replay, remounting restarts the CSS animation */}
                     <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 border-primary-200 bg-primary-50 ${anim.name === 'spin-slow' ? anim.cls : ''}`}
+                      key={`${anim.name}-${animKeys[anim.name] ?? 0}`}
+                      className={`${anim.cls} flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-primary-200 bg-primary-50 shadow-sm`}
                     >
-                      <svg
-                        className="h-5 w-5 text-primary-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
+                      {anim.name === 'spin-slow' ? (
+                        <svg
+                          className="h-6 w-6 text-primary-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                          />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="h-6 w-6 text-primary-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      )}
                     </div>
+                    {/* Per-card replay button */}
+                    <button
+                      onClick={() => replayAnim(anim.name)}
+                      className="absolute right-2 top-2 rounded-lg border border-secondary-200 bg-ivory px-2 py-1 text-[10px] font-semibold text-secondary-500 transition-all hover:border-primary-300 hover:text-primary-600 active:scale-95"
+                      aria-label={`Replay ${anim.name}`}
+                    >
+                      ↻
+                    </button>
                   </div>
                   <div className="border-t-2 border-secondary-100 p-4">
                     <code className="block font-mono text-xs font-semibold text-secondary-800">
@@ -2529,6 +2577,79 @@ export default function UIKitPage() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* ── Live easing demo ── */}
+            <div className="mt-5 rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Live Demo — watch how each easing feels
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={runEasingDemo}
+                    className="rounded-xl bg-primary-600 px-3 py-1.5 text-xs font-semibold text-ivory transition-all hover:bg-primary-700 active:scale-95"
+                  >
+                    ▶ Run
+                  </button>
+                  <button
+                    onClick={() => setEasingActive(false)}
+                    className="rounded-xl border-2 border-secondary-200 px-3 py-1.5 text-xs font-semibold text-secondary-600 transition-all hover:border-secondary-300 active:scale-95"
+                  >
+                    ↺ Reset
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-4">
+                {[
+                  {
+                    label: 'ease-out',
+                    bezier: 'cubic-bezier(0, 0, 0.2, 1)',
+                    color: 'bg-primary-600',
+                    dir: 'Entering — fast start, slow end',
+                  },
+                  {
+                    label: 'ease-in',
+                    bezier: 'cubic-bezier(0.4, 0, 1, 1)',
+                    color: 'bg-danger-500',
+                    dir: 'Exiting — slow start, fast end',
+                  },
+                  {
+                    label: 'ease-in-out',
+                    bezier: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                    color: 'bg-info-600',
+                    dir: 'Repositioning — smooth both ends',
+                  },
+                  {
+                    label: 'linear',
+                    bezier: 'cubic-bezier(0, 0, 1, 1)',
+                    color: 'bg-secondary-500',
+                    dir: 'Constant — no acceleration',
+                  },
+                ].map((e) => (
+                  <div key={e.label} className="flex items-center gap-3">
+                    <code className="w-[7.5rem] shrink-0 rounded-lg bg-secondary-100 px-2 py-1 font-mono text-[10px] font-semibold text-secondary-700">
+                      {e.label}
+                    </code>
+                    <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-secondary-100">
+                      <div
+                        className={`absolute top-1.5 h-4 w-4 rounded-full ${e.color} shadow-md`}
+                        style={{
+                          left: easingActive ? 'calc(100% - 1.25rem)' : '0.25rem',
+                          transition: `left 1000ms ${e.bezier}`,
+                        }}
+                      />
+                    </div>
+                    <span className="hidden w-44 shrink-0 text-[10px] text-secondary-400 sm:block">
+                      {e.dir}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-[11px] text-secondary-400">
+                All four balls travel the same distance in 1000ms — the easing function controls
+                acceleration.
+              </p>
             </div>
           </section>
 
@@ -3938,31 +4059,37 @@ export default function UIKitPage() {
 
               {/* Navbar */}
               <PreviewCard title="Top Navbar">
-                <div className="w-full space-y-2 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary-600">
-                      <svg
-                        className="h-3.5 w-3.5 text-ivory"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2.5}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
+                <div className="w-full rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary-600">
+                        <svg
+                          className="h-3.5 w-3.5 text-ivory"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2.5}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </div>
+                      <span className="font-display text-sm font-bold text-primary-600">
+                        PowerVision
+                      </span>
                     </div>
-                    <span className="font-display text-sm font-bold text-primary-600">
-                      PowerVision
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 pl-8 text-xs text-secondary-500">
-                    <span className="font-semibold text-primary-600">Home</span>
-                    <span className="cursor-pointer hover:text-secondary-700">Cases</span>
-                    <span className="cursor-pointer hover:text-secondary-700">Reports</span>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="font-semibold text-primary-600">Home</span>
+                      <span className="cursor-pointer text-secondary-500 hover:text-secondary-700">
+                        Cases
+                      </span>
+                      <span className="cursor-pointer text-secondary-500 hover:text-secondary-700">
+                        Reports
+                      </span>
+                    </div>
                   </div>
                 </div>
               </PreviewCard>
@@ -4373,15 +4500,15 @@ export default function UIKitPage() {
 
               {/* topnav variant */}
               <PreviewCard title="NavLink — topnav">
-                <div className="flex items-center gap-1 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2">
+                <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2">
                   <NavLink href="/ui-kit" variant="topnav">
-                    UI Kit
+                    Home
                   </NavLink>
                   <NavLink href="/dashboard" variant="topnav">
-                    Dashboard
+                    Cases
                   </NavLink>
                   <NavLink href="/dashboard/cases" variant="topnav">
-                    Cases
+                    Reports
                   </NavLink>
                   <NavLink href="/dashboard/users" variant="topnav">
                     Users
@@ -4415,9 +4542,6 @@ export default function UIKitPage() {
                   </NavLink>
                   <NavLink href="/dashboard/cases" variant="pill">
                     Closed
-                  </NavLink>
-                  <NavLink href="/dashboard/users" variant="pill">
-                    Pending
                   </NavLink>
                 </div>
               </PreviewCard>
@@ -5148,8 +5272,8 @@ export default function UIKitPage() {
                   <div className="flex items-center gap-4">
                     <div className="flex flex-col items-center gap-2">
                       <Avatar
-                        src="https://api.dicebear.com/7.x/initials/svg?seed=PV&backgroundColor=12722e&textColor=fffff0"
-                        name="PowerVision"
+                        src="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2040%22%3E%3Ccircle%20cx=%2220%22%20cy=%2220%22%20r=%2220%22%20fill=%22%2312722E%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2214%22%20r=%228%22%20fill=%22%23FFFFF0%22/%3E%3Cpath%20d=%22M3%2040c0-9.4%207.6-17%2017-17s17%207.6%2017%2017%22%20fill=%22%23FFFFF0%22/%3E%3C/svg%3E"
+                        name="Ana Santos"
                         size="lg"
                         status="online"
                       />
@@ -7341,173 +7465,6 @@ const debouncedSearch = useDebounce(
 );
 // Use debouncedSearch for API calls`}</pre>
               </div>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════
-              SPRINT 2+ FEATURES
-          ═══════════════════════════════════════ */}
-          <section className="mb-14 sm:mb-20">
-            <SectionHeading
-              id="sprint2-features"
-              label="Sprint 2–8 Features"
-              description="Routes and modules disabled in the current sprint — components are built and ready"
-            />
-
-            <div className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
-              <svg
-                className="mt-0.5 h-4 w-4 shrink-0 text-bronze"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <p className="text-xs text-secondary-600">
-                The following routes are gated by{' '}
-                <code className="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-[11px]">
-                  isRouteEnabled(href)
-                </code>{' '}
-                in{' '}
-                <code className="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-[11px]">
-                  NavLink
-                </code>{' '}
-                (renders as disabled div with tooltip) and in the dashboard sidebar. Increment{' '}
-                <code className="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-[11px]">
-                  SPRINT
-                </code>{' '}
-                in{' '}
-                <code className="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-[11px]">
-                  sprint-config.ts
-                </code>{' '}
-                to enable.
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  sprint: 2,
-                  routes: ['/dashboard/cases', '/dashboard/cases/new', '/dashboard/cases/[id]'],
-                  label: 'Case Management',
-                  desc: 'Create, view, and manage EAP cases',
-                },
-                {
-                  sprint: 2,
-                  routes: ['/dashboard/hotline', '/dashboard/hotline/call-log'],
-                  label: 'Hotline Module',
-                  desc: 'Call logging, quick booking, exceptions',
-                },
-                {
-                  sprint: 2,
-                  routes: ['/dashboard/employees', '/dashboard/employees/bulk-upload'],
-                  label: 'Employee Management',
-                  desc: 'Employee directory & bulk upload',
-                },
-                {
-                  sprint: 3,
-                  routes: ['/dashboard/providers', '/dashboard/providers/schedule'],
-                  label: 'Provider Management',
-                  desc: 'Provider profiles, scheduling, sessions',
-                },
-                {
-                  sprint: 3,
-                  routes: ['/dashboard/scheduling'],
-                  label: 'Scheduling',
-                  desc: 'Session scheduling & assignment',
-                },
-                {
-                  sprint: 4,
-                  routes: ['/dashboard/reports', '/dashboard/reports/utilization'],
-                  label: 'Reports & Analytics',
-                  desc: 'Utilization, engagement, survey results',
-                },
-                {
-                  sprint: 4,
-                  routes: ['/dashboard/accounts'],
-                  label: 'Account Management',
-                  desc: 'Corporate accounts, POCs, contracts',
-                },
-                {
-                  sprint: 5,
-                  routes: ['/dashboard/critical-cases'],
-                  label: 'Critical Cases',
-                  desc: 'Critical case workflow & assessment',
-                },
-                {
-                  sprint: 5,
-                  routes: ['/dashboard/service-orders'],
-                  label: 'Service Orders',
-                  desc: 'Service order creation & processing',
-                },
-                {
-                  sprint: 6,
-                  routes: ['/dashboard/settings/email-templates'],
-                  label: 'Email Templates',
-                  desc: 'Email notification templates',
-                },
-                {
-                  sprint: 6,
-                  routes: ['/dashboard/settings/assessments'],
-                  label: 'Assessments',
-                  desc: 'Assessment configuration & management',
-                },
-                {
-                  sprint: 7,
-                  routes: ['/dashboard/settings/branding'],
-                  label: 'Branding Settings',
-                  desc: 'White-label branding controls',
-                },
-              ].map((feature) => (
-                <div
-                  key={feature.label}
-                  className="relative overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory p-4 opacity-70"
-                >
-                  {/* Lock overlay indicator */}
-                  <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-xl bg-secondary-100">
-                    <svg
-                      className="h-3.5 w-3.5 text-secondary-500"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                      />
-                    </svg>
-                  </div>
-                  <div className="mb-2 flex items-center gap-2">
-                    <Badge variant="secondary" size="sm">
-                      Sprint {feature.sprint}
-                    </Badge>
-                    <p className="text-sm font-semibold text-secondary-700">{feature.label}</p>
-                  </div>
-                  <p className="mb-2 text-xs text-secondary-500">{feature.desc}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {feature.routes.slice(0, 2).map((r) => (
-                      <code
-                        key={r}
-                        className="rounded-lg bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-600"
-                      >
-                        {r}
-                      </code>
-                    ))}
-                    {feature.routes.length > 2 && (
-                      <span className="rounded-lg bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-500">
-                        +{feature.routes.length - 2} more
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
           </section>
         </main>
