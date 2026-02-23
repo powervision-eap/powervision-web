@@ -17,6 +17,7 @@
 
 import * as React from 'react';
 import { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import {
   Button,
   Input,
@@ -304,7 +305,7 @@ export default function UIKitPage() {
               <p className="font-display text-base font-bold text-primary-600 sm:text-lg">
                 PowerVision
               </p>
-              <p className="text-xs text-secondary-500">UI Kit · Design System v3.0</p>
+              <p className="text-xs text-secondary-500">Design System &amp; Brand Guidelines</p>
             </div>
           </div>
 
@@ -363,6 +364,113 @@ export default function UIKitPage() {
 
         {/* ─── MAIN CONTENT ─── */}
         <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:pr-8">
+          {/* ═══════════════════════════════════════════
+              HERO — Cover page (full-bleed ranger)
+          ═══════════════════════════════════════════ */}
+          <section className="-mx-4 -mt-8 mb-14 bg-ranger px-6 py-24 sm:-mx-6 sm:-mt-12 sm:mb-20 sm:px-12 sm:py-32 lg:-mx-8 lg:px-20 xl:-mr-8">
+            <div className="mx-auto max-w-3xl text-center">
+              {/* Logo icon mark */}
+              <div className="mb-8 flex justify-center">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary-600/20 ring-2 ring-ivory/10">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-xl shadow-primary-900/30">
+                    <svg
+                      className="h-8 w-8 text-ivory"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2.5}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              {/* Brand wordmark */}
+              <div className="mb-6 flex justify-center">
+                <Image
+                  src="/images/logo.png"
+                  alt="PowerVision EAP"
+                  width={220}
+                  height={60}
+                  className="h-auto w-44 object-contain opacity-90 sm:w-52"
+                />
+              </div>
+
+              {/* Brand tagline — Philosopher Bold, Ivory */}
+              <h1 className="font-display text-3xl font-bold leading-tight text-ivory sm:text-4xl lg:text-5xl">
+                Empowering people to thrive
+                <br className="hidden sm:block" /> at work and in life.
+              </h1>
+
+              <p className="mt-4 font-display text-lg text-ivory/70 sm:text-xl">
+                Design System &amp; Brand Guidelines
+              </p>
+              <p className="mt-3 text-base text-ivory/50 sm:text-lg">
+                PowerVision EAP · Sprint 1 of 8
+              </p>
+
+              {/* Status badges */}
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Badge
+                  variant="outline"
+                  size="sm"
+                  className="border-ivory/20 bg-transparent px-4 py-1.5 text-ivory/70"
+                >
+                  September 2024 Brand Kit
+                </Badge>
+                <Badge
+                  variant="outline"
+                  size="sm"
+                  className="border-primary-400/40 bg-primary-600/20 px-4 py-1.5 text-primary-300"
+                >
+                  Phase 1 of 8 · In Progress
+                </Badge>
+              </div>
+
+              {/* What this document is */}
+              <p className="mx-auto mt-10 max-w-xl text-sm leading-relaxed text-ivory/60">
+                This is the complete visual reference for PowerVision EAP — brand foundations,
+                design tokens, and UI components — built directly from the{' '}
+                <span className="font-semibold text-ivory/80">PowerVision-EAP-Brand-Kit.pdf</span>{' '}
+                and <span className="font-semibold text-ivory/80">Brand Guidelines.pdf</span> (Sept
+                2024). Every colour, typeface, and spacing decision traces back to these two
+                documents.
+              </p>
+
+              {/* Scroll to explore */}
+              <div className="mt-14 flex justify-center">
+                <Button
+                  variant="ghost"
+                  onClick={() => scrollTo('brand-colors')}
+                  className="flex flex-col items-center gap-2 text-ivory/40 hover:bg-transparent hover:text-ivory/70"
+                  aria-label="Scroll to Brand Colours"
+                >
+                  <span className="text-xs font-medium uppercase tracking-widest">
+                    Scroll to explore
+                  </span>
+                  <svg
+                    className="h-5 w-5 animate-bounce"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </Button>
+              </div>
+            </div>
+          </section>
+
           {/* ═══════════════════════════════════════
               GETTING STARTED
           ═══════════════════════════════════════ */}

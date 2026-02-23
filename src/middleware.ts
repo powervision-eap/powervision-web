@@ -23,7 +23,6 @@ const publicRoutes = [
   '/reset-password',
   '/first-login',
   '/ui-kit',
-  '/brand-review',
 ];
 
 // Routes that require authentication
