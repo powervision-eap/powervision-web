@@ -6430,15 +6430,15 @@ export default function UIKitPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {/* Ranger - darkest brand bg */}
               <div className="overflow-hidden rounded-2xl bg-ranger p-6">
-                <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/30">
-                  bg-ranger #13290B
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ivory/40">
+                  Ranger - Darkest Green
                 </p>
-                <h2 className="font-display text-xl font-bold text-forest">Forest Headline</h2>
-                <h5 className="mt-1 text-sm font-semibold text-bronze">Bronze Subheading</h5>
+                <h2 className="font-display text-xl font-bold text-forest">Page Headline</h2>
+                <h5 className="mt-1 text-sm font-semibold text-bronze">Section Subheading</h5>
                 <p className="mt-3 text-sm text-ivory">
-                  Body copy in Ivory (#FFFFF0) on dark backgrounds for warmth and WCAG AA+ contrast.
+                  Body copy in Ivory on dark backgrounds — warmth and strong WCAG AA+ contrast.
                 </p>
-                <p className="mt-2 text-xs text-ivory/60">Footnote · Ivory/60 on Ranger</p>
+                <p className="mt-2 text-xs text-ivory/60">Footnote in Ivory at 60% opacity</p>
                 <div className="mt-4 flex gap-2">
                   <Button variant="primary" size="sm">
                     Primary CTA
@@ -6451,15 +6451,15 @@ export default function UIKitPage() {
 
               {/* Primary-600 - brand green */}
               <div className="overflow-hidden rounded-2xl bg-primary-600 p-6">
-                <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/40">
-                  bg-primary-600 #12722E
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ivory/50">
+                  Brand Green
                 </p>
-                <h2 className="font-display text-xl font-bold text-forest">Forest Headline</h2>
-                <h5 className="mt-1 text-sm font-semibold text-bronze">Bronze Subheading</h5>
+                <h2 className="font-display text-xl font-bold text-ivory">Page Headline</h2>
+                <h5 className="mt-1 text-sm font-semibold text-ivory/75">Section Subheading</h5>
                 <p className="mt-3 text-sm text-ivory">
-                  Auth headers, hero banners, and call-to-action panels use brand green backgrounds.
+                  Used for hero banners, auth headers, and call-to-action panels.
                 </p>
-                <p className="mt-2 text-xs text-ivory/60">Footnote · Ivory/60 on Green</p>
+                <p className="mt-2 text-xs text-ivory/60">Footnote in Ivory at 60% opacity</p>
                 <div className="mt-4">
                   <Button size="sm" className="bg-ivory text-primary-700 hover:bg-ivory/90">
                     Sign In
@@ -6469,15 +6469,15 @@ export default function UIKitPage() {
 
               {/* Lapis - data/report bg */}
               <div className="overflow-hidden rounded-2xl bg-lapis p-6">
-                <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-widest text-ivory/30">
-                  bg-lapis #033F63
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ivory/40">
+                  Lapis Blue
                 </p>
-                <h2 className="font-display text-xl font-bold text-forest">Forest Headline</h2>
-                <h5 className="mt-1 text-sm font-semibold text-bronze">Bronze Subheading</h5>
+                <h2 className="font-display text-xl font-bold text-ivory">Page Headline</h2>
+                <h5 className="mt-1 text-sm font-semibold text-bronze">Section Subheading</h5>
                 <p className="mt-3 text-sm text-ivory">
-                  Lapis used for data-heavy sidebars and secondary panels in generated reports.
+                  Used for data-heavy sidebars and secondary panels in reports.
                 </p>
-                <p className="mt-2 text-xs text-ivory/60">Footnote · Ivory/60 on Lapis</p>
+                <p className="mt-2 text-xs text-ivory/60">Footnote in Ivory at 60% opacity</p>
                 <div className="mt-4 flex gap-2">
                   <Badge variant="default" size="sm">
                     Active
