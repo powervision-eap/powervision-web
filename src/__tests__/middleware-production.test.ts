@@ -3,8 +3,24 @@
  *
  * Tests for middleware with DEV_MODE=false (production-like auth checks).
  * Uses jest.isolateModules to re-import middleware with different env.
+ *
+ * Admin-route tests use `jose` SignJWT to produce properly signed tokens,
+ * matching the real HS256 verification path introduced in Step 2 of the
+ * middleware security hardening (jwtDecode → jwtVerify).
  */
 import { NextRequest } from 'next/server';
+import { SignJWT } from 'jose';
+
+const TEST_JWT_SECRET = 'test-jwt-secret-32-chars-long-ok!';
+const TEST_SECRET_BYTES = new TextEncoder().encode(TEST_JWT_SECRET);
+
+/** Sign a JWT with the test secret (HS256). */
+async function signTestJwt(payload: Record<string, unknown>): Promise<string> {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('1h')
+    .sign(TEST_SECRET_BYTES);
+}
 
 function createRequest(path: string, cookies?: Record<string, string>): NextRequest {
   const req = new NextRequest(new URL(path, 'http://localhost'));
@@ -17,17 +33,24 @@ function createRequest(path: string, cookies?: Record<string, string>): NextRequ
 }
 
 describe('Middleware (DEV_MODE=false)', () => {
-  const origEnv = process.env.NEXT_PUBLIC_DEV_MODE;
+  const origDevMode = process.env.NEXT_PUBLIC_DEV_MODE;
+  const origJwtSecret = process.env.JWT_SECRET;
 
   beforeAll(() => {
     process.env.NEXT_PUBLIC_DEV_MODE = 'false';
+    process.env.JWT_SECRET = TEST_JWT_SECRET;
   });
 
   afterAll(() => {
-    if (origEnv !== undefined) {
-      process.env.NEXT_PUBLIC_DEV_MODE = origEnv;
+    if (origDevMode !== undefined) {
+      process.env.NEXT_PUBLIC_DEV_MODE = origDevMode;
     } else {
       delete process.env.NEXT_PUBLIC_DEV_MODE;
+    }
+    if (origJwtSecret !== undefined) {
+      process.env.JWT_SECRET = origJwtSecret;
+    } else {
+      delete process.env.JWT_SECRET;
     }
   });
 
@@ -44,185 +67,249 @@ describe('Middleware (DEV_MODE=false)', () => {
   }
 
   describe('Public routes without session → allow through', () => {
-    it('allows unauthenticated user to /login', () => {
+    it('allows unauthenticated user to /login', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/login');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('allows unauthenticated user to /ui-kit', () => {
+    it('allows unauthenticated user to /ui-kit', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/ui-kit');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('allows unauthenticated user to /forgot-password', () => {
+    it('allows unauthenticated user to /forgot-password', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/forgot-password');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
   });
 
   describe('Public routes with session → redirect to dashboard', () => {
-    it('redirects authenticated user from /login to /dashboard', () => {
+    it('redirects authenticated user from /login to /dashboard', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/login', { 'auth-token': 'token' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toContain('/dashboard');
     });
 
-    it('allows authenticated user to remain on /otp (OTP page has its own guard)', () => {
+    it('allows authenticated user to remain on /otp (OTP page has its own guard)', async () => {
       // /otp is exempted from the "redirect authenticated users away from public routes" rule.
       // The OTP page handles its own redirect (sends to /login if OTP flow is not active).
       const middleware = getMiddleware();
       const req = createRequest('/otp', { 'pv-session': 'session' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('redirects from /reset-password with auth cookie', () => {
+    it('redirects from /reset-password with auth cookie', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/reset-password', { 'auth-token': 'tok' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
 
-    it('redirects from /login/callback (sub-route)', () => {
+    it('redirects from /login/callback (sub-route)', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/login/callback', { 'auth-token': 'tok' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
   });
 
   describe('Protected routes without session → redirect to login', () => {
-    it('redirects unauthenticated user from /dashboard (no redirect param)', () => {
+    it('redirects unauthenticated user from /dashboard (no redirect param)', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/dashboard');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
       const location = res.headers.get('location') ?? '';
       expect(location).toContain('/login');
       expect(location).not.toContain('redirect=');
     });
 
-    it('redirects unauthenticated user from /accounts with redirect param', () => {
+    it('redirects unauthenticated user from /accounts with redirect param', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/accounts');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
       const location = res.headers.get('location') ?? '';
       expect(location).toContain('/login');
       expect(location).toContain('redirect=%2Faccounts');
     });
 
-    it('redirects from /employees with redirect param', () => {
+    it('redirects from /employees with redirect param', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/employees');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toContain('redirect=%2Femployees');
     });
 
-    it('redirects from /cases', () => {
+    it('redirects from /cases', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/cases');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
 
-    it('redirects from /settings', () => {
+    it('redirects from /settings', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/settings');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
 
-    it('redirects from /reports', () => {
+    it('redirects from /reports', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/reports');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
   });
 
   describe('Protected routes with session → allow through', () => {
-    it('allows authenticated user to /dashboard', () => {
+    it('allows authenticated user to /dashboard', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/dashboard', { 'auth-token': 'token' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('allows with pv-session cookie', () => {
+    it('allows with pv-session cookie', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/accounts', { 'pv-session': 'sess' });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
   });
 
   describe('Admin-only routes', () => {
-    // Valid JWT with role=admin for middleware JWT decode checks (signature not verified by jwtDecode)
-    const ADMIN_JWT =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
-      '.eyJyb2xlIjoiYWRtaW4iLCJzdWIiOiJ0ZXN0LWFkbWluIiwiZXhwIjo5OTk5OTk5OTk5fQ' +
-      '.test-signature';
-
-    it('allows admin user to audit-logs route', () => {
+    it('allows admin user to audit-logs route with valid signed JWT', async () => {
+      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': ADMIN_JWT });
-      const res = middleware(req);
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('redirects unauthenticated user from admin route to login', () => {
+    it('allows super_admin user to audit-logs route', async () => {
+      const superAdminJwt = await signTestJwt({ role: 'super_admin', sub: 'test-superadmin' });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': superAdminJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+    });
+
+    it('redirects unauthenticated user from admin route to login', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
 
-    it('blocks email-templates route (sprint-gated — not in Sprint 1)', () => {
+    it('blocks email-templates route (sprint-gated — not in Sprint 1)', async () => {
       // /dashboard/settings/email-templates is not in SPRINT_1_ROUTES.
       // The sprint gate redirects to /dashboard BEFORE admin role is checked.
+      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/email-templates', {
-        'auth-token': ADMIN_JWT,
+        'auth-token': adminJwt,
       });
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(307);
     });
 
-    it('allows admin user to users admin route', () => {
+    it('allows admin user to users admin route', async () => {
+      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/users', { 'auth-token': ADMIN_JWT });
-      const res = middleware(req);
+      const req = createRequest('/dashboard/users', { 'auth-token': adminJwt });
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('redirects non-admin authenticated user from admin route to dashboard', () => {
-      // Valid JWT with role=employee (not admin)
-      const EMPLOYEE_JWT =
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
-        '.eyJyb2xlIjoiZW1wbG95ZWUiLCJzdWIiOiJ0ZXN0IiwiZXhwIjo5OTk5OTk5OTk5fQ' +
-        '.test-signature';
+    it('redirects non-admin authenticated user from admin route to dashboard', async () => {
+      const employeeJwt = await signTestJwt({ role: 'employee', sub: 'test-employee' });
       const middleware = getMiddleware();
-      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': EMPLOYEE_JWT });
-      const res = middleware(req);
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': employeeJwt });
+      const res = await middleware(req);
       expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
+    });
+
+    it('redirects to login when JWT has invalid signature (tampered token)', async () => {
+      const middleware = getMiddleware();
+      // Craft a token with a bad signature
+      const tamperedJwt =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
+        '.eyJyb2xlIjoiYWRtaW4iLCJzdWIiOiJhdHRhY2tlciIsImV4cCI6OTk5OTk5OTk5OX0' +
+        '.bad-signature';
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': tamperedJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/login');
+    });
+
+    it('redirects to /dashboard (not /login) when admin route has pv-session but no auth-token', async () => {
+      // User has a session cookie but no JWT — role cannot be verified, redirect to dashboard
+      // (not login, since they do have a session)
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/audit-logs', { 'pv-session': 'active' });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      const location = res.headers.get('location') ?? '';
+      expect(location).toContain('/dashboard');
+      expect(location).not.toContain('/login');
+    });
+
+    it('redirects to /login with redirect param when JWT_SECRET is not set (fail-closed)', async () => {
+      // Save and delete JWT_SECRET before isolateModules so the re-imported module
+      // has the env var missing at both module-load and request-handler time.
+      const savedSecret = process.env.JWT_SECRET;
+
+      let res!: Awaited<ReturnType<typeof import('@/middleware').middleware>>;
+
+      try {
+        delete process.env.JWT_SECRET;
+
+        let middlewareFn!: (
+          req: NextRequest,
+        ) => ReturnType<typeof import('@/middleware').middleware>;
+        jest.isolateModules(() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+          const mod = require('@/middleware') as typeof import('@/middleware');
+          middlewareFn = mod.middleware;
+        });
+
+        const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
+        const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
+        res = await middlewareFn(req);
+      } finally {
+        // Always restore — even if the test body throws, subsequent tests stay intact
+        if (savedSecret !== undefined) {
+          process.env.JWT_SECRET = savedSecret;
+        } else {
+          delete process.env.JWT_SECRET;
+        }
+      }
+
+      expect(res.status).toBe(307);
+      const location = res.headers.get('location') ?? '';
+      expect(location).toContain('/login');
+      expect(location).toContain('redirect=');
     });
   });
 
   describe('Security headers still present', () => {
-    it('adds security headers on allowed routes', () => {
+    it('adds security headers on allowed routes', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/login');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('X-Frame-Options')).toBe('DENY');
       expect(res.headers.get('X-XSS-Protection')).toBe('1; mode=block');
@@ -230,10 +317,10 @@ describe('Middleware (DEV_MODE=false)', () => {
   });
 
   describe('Non-matching routes', () => {
-    it('passes through unknown routes', () => {
+    it('passes through unknown routes', async () => {
       const middleware = getMiddleware();
       const req = createRequest('/unknown');
-      const res = middleware(req);
+      const res = await middleware(req);
       expect(res.status).toBe(200);
     });
   });

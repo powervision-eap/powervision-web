@@ -91,26 +91,26 @@ Full endpoint docs: `../powervision-backend/docs/API/endpoints.md`
 
 Key endpoint groups the CMS frontend consumes:
 
-| Module | Base Path | # Endpoints | Frontend Pages |
-|--------|-----------|-------------|----------------|
-| Auth | `/auth/*` | 11 | Login, OTP, forgot/reset password |
-| Users | `/users/*` | 5 | User management |
-| Accounts | `/accounts/*` | 11 | Account CRUD, contracts, POCs, headcount |
-| Employees | `/employees/*` | 8 | Employee directory, approval, bulk upload |
-| Cases | `/cases/*` | 10 | Case management, notes |
-| Sessions | `/sessions/*` | 13 | Scheduling, provider assignment |
-| Providers | `/providers/*` | 7 | Counselor profiles, availability |
-| Hotline | `/hotline/*` | 12 | Call logging, search, booking |
-| Critical Cases | `/critical-cases/*` | 15 | Risk flagging, safety plans, dashboard |
-| Assessments | `/assessments/*` | 7 | Config, templates, results |
-| Reports | `/reports/*` | 8 | Dashboards, utilization, exports |
-| Roles | `/roles/*` | 7 | RBAC configuration |
-| Import | `/import/*` | 3 | Bulk employee upload |
-| Export | `/export/*` | 3 | CSV/XLSX/PDF downloads |
-| Audit | `/audit-logs` | 1 | Audit trail viewer |
-| Email Templates | `/email-templates/*` | 5 | Template editor |
-| Surveys | `/surveys/*` | 3 | Satisfaction surveys |
-| Content | `/content/*` | 6 | FAQs, EAP scope |
+| Module          | Base Path            | # Endpoints | Frontend Pages                            |
+| --------------- | -------------------- | ----------- | ----------------------------------------- |
+| Auth            | `/auth/*`            | 11          | Login, OTP, forgot/reset password         |
+| Users           | `/users/*`           | 5           | User management                           |
+| Accounts        | `/accounts/*`        | 11          | Account CRUD, contracts, POCs, headcount  |
+| Employees       | `/employees/*`       | 8           | Employee directory, approval, bulk upload |
+| Cases           | `/cases/*`           | 10          | Case management, notes                    |
+| Sessions        | `/sessions/*`        | 13          | Scheduling, provider assignment           |
+| Providers       | `/providers/*`       | 7           | Counselor profiles, availability          |
+| Hotline         | `/hotline/*`         | 12          | Call logging, search, booking             |
+| Critical Cases  | `/critical-cases/*`  | 15          | Risk flagging, safety plans, dashboard    |
+| Assessments     | `/assessments/*`     | 7           | Config, templates, results                |
+| Reports         | `/reports/*`         | 8           | Dashboards, utilization, exports          |
+| Roles           | `/roles/*`           | 7           | RBAC configuration                        |
+| Import          | `/import/*`          | 3           | Bulk employee upload                      |
+| Export          | `/export/*`          | 3           | CSV/XLSX/PDF downloads                    |
+| Audit           | `/audit-logs`        | 1           | Audit trail viewer                        |
+| Email Templates | `/email-templates/*` | 5           | Template editor                           |
+| Surveys         | `/surveys/*`         | 3           | Satisfaction surveys                      |
+| Content         | `/content/*`         | 6           | FAQs, EAP scope                           |
 
 ### Authentication Flow
 
@@ -134,13 +134,13 @@ Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
 
 ### Services Used by Frontend
 
-| Azure Service | Frontend Usage | Status |
-|---------------|---------------|--------|
-| App Service / AKS | Deployment target | Ready (Docker standalone) |
-| Blob Storage | Image URLs for logos/avatars (`*.blob.core.windows.net`) | Ready (next.config remote patterns) |
-| SignalR | Real-time chat/notifications | **TODO**: Install `@microsoft/signalr` client |
-| Application Insights | Frontend telemetry | **TODO**: Install `@microsoft/applicationinsights-web` |
-| Entra ID | SSO login button + callback | **TODO**: Wire SSO flow |
+| Azure Service        | Frontend Usage                                           | Status                                                 |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| App Service / AKS    | Deployment target                                        | Ready (Docker standalone)                              |
+| Blob Storage         | Image URLs for logos/avatars (`*.blob.core.windows.net`) | Ready (next.config remote patterns)                    |
+| SignalR              | Real-time chat/notifications                             | **TODO**: Install `@microsoft/signalr` client          |
+| Application Insights | Frontend telemetry                                       | **TODO**: Install `@microsoft/applicationinsights-web` |
+| Entra ID             | SSO login button + callback                              | **TODO**: Wire SSO flow                                |
 
 ### Services Used Indirectly (Backend Handles)
 
@@ -168,6 +168,7 @@ AZURE_AD_TENANT_ID=
 ### Environment Segregation (SOC 2)
 
 Three separate environments with different `.env` files:
+
 - **Development**: Local backend, mock Azure services
 - **Staging**: Azure staging resources, test data only
 - **Production**: Azure production, real data, CI/CD pipeline required
@@ -175,6 +176,8 @@ Three separate environments with different `.env` files:
 ## Critical Rules
 
 ### NEVER do these:
+
+- **NEVER commit agent work artifacts** — audit reports, review summaries, verify scripts, change logs, or any file generated as an agent session side-effect. Delete them before committing. If documentation is worth keeping, write it to `docs/sessions/YYYY-MM-DD-description.md` or use a detailed git commit message instead. See `.claude/rules/agent-artifacts.md` for the full list and guidance.
 - **NEVER use `gray-*`** — use `secondary-*` for all neutral colors
 - **NEVER use `border`** — use `border-2` (standard width)
 - **NEVER use `rounded-md`** — use `rounded-xl` (16px) or `rounded-2xl` (24px)
@@ -185,6 +188,7 @@ Three separate environments with different `.env` files:
 - **NEVER skip error handling** — catch API errors, show user-friendly messages
 
 ### ALWAYS do these:
+
 - **ALWAYS use design system tokens** (see Design System section below)
 - **ALWAYS validate forms with Zod** before submission
 - **ALWAYS use typed API responses** — parse with Zod schemas
@@ -267,40 +271,39 @@ Navigation (goes to URL)?
 ```tsx
 <div className="space-y-8">
   {/* Header */}
-  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Title</h1>
+      <h1 className="text-2xl font-bold text-secondary-900 sm:text-3xl">Title</h1>
       <p className="mt-1 text-secondary-500">Description</p>
     </div>
     <div className="flex gap-3">{actions}</div>
   </div>
 
   {/* Stats Grid */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-    {statCards}
-  </div>
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">{statCards}</div>
 
   {/* Content */}
-  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-    {content}
-  </div>
+  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">{content}</div>
 </div>
 ```
 
 ## Coding Standards
 
 ### TypeScript
+
 - Strict mode enabled, no `any`
 - Zod for runtime validation, infer types with `z.infer<>`
 - Named exports for components
 - Props interface above component in same file
 
 ### Components
+
 - Server Components by default
 - `'use client'` only for: useState, useEffect, event handlers, browser APIs
 - Named function components (not arrow)
 
 ### Data Fetching
+
 - Server Components: `async function` with direct API calls
 - Client Components: Zustand stores or `useEffect` with API client
 - Always show loading/error states

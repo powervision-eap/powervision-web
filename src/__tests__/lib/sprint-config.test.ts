@@ -1,0 +1,109 @@
+import {
+  SPRINT,
+  SPRINT_1_ROUTES,
+  isRouteEnabled,
+  getSprintLabel,
+  SPRINT_LABELS,
+} from '@/lib/sprint-config';
+
+describe('sprint-config', () => {
+  describe('constants', () => {
+    it('SPRINT equals 1', () => {
+      expect(SPRINT).toBe(1);
+    });
+
+    it('SPRINT_1_ROUTES is a Set', () => {
+      expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
+    });
+
+    it('SPRINT_1_ROUTES has exactly 9 routes (immutable manifest check)', () => {
+      // This assertion acts as a guard: if a route is accidentally added to or
+      // removed from Sprint 1, this test will fail immediately — even before
+      // a feature-specific isRouteEnabled() test would catch it.
+      //
+      // The 9 expected Sprint 1 routes (update this list when bumping the count):
+      //   1. /brand-review
+      //   2. /dashboard
+      //   3. /dashboard/users
+      //   4. /dashboard/users/invite
+      //   5. /dashboard/settings
+      //   6. /dashboard/settings/profile
+      //   7. /dashboard/settings/change-password
+      //   8. /dashboard/settings/roles
+      //   9. /dashboard/settings/audit-logs
+      expect(SPRINT_1_ROUTES.size).toBe(9);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/users', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/users')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/settings/audit-logs', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/audit-logs')).toBe(true);
+    });
+  });
+
+  describe('isRouteEnabled', () => {
+    it('returns true for exact Sprint 1 route /dashboard', () => {
+      expect(isRouteEnabled('/dashboard')).toBe(true);
+    });
+
+    it('returns true for exact Sprint 1 route /dashboard/users', () => {
+      expect(isRouteEnabled('/dashboard/users')).toBe(true);
+    });
+
+    it('returns true for dynamic user route /dashboard/users/abc-123', () => {
+      expect(isRouteEnabled('/dashboard/users/abc-123')).toBe(true);
+    });
+
+    it('returns true for nested dynamic user route /dashboard/users/abc-123/edit', () => {
+      expect(isRouteEnabled('/dashboard/users/abc-123/edit')).toBe(true);
+    });
+
+    it('returns false for a route not in Sprint 1 — /dashboard/cases', () => {
+      expect(isRouteEnabled('/dashboard/cases')).toBe(false);
+    });
+
+    it('returns false for /accounts (not in any Sprint 1 route)', () => {
+      expect(isRouteEnabled('/accounts')).toBe(false);
+    });
+
+    it('returns false for /dashboard/settings/email-templates (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/settings/email-templates')).toBe(false);
+    });
+
+    it('returns false for completely unknown route', () => {
+      expect(isRouteEnabled('/some/random/path')).toBe(false);
+    });
+  });
+
+  describe('getSprintLabel', () => {
+    it('returns the label for Sprint 2', () => {
+      expect(getSprintLabel(2)).toBe('Coming Soon · Sprint 2');
+    });
+
+    it('returns the label for Sprint 3', () => {
+      expect(getSprintLabel(3)).toBe('Coming Soon · Sprint 3');
+    });
+
+    it('returns a fallback template string for an unknown sprint number (e.g., 99)', () => {
+      expect(getSprintLabel(99)).toBe('Coming Soon · Sprint 99');
+    });
+
+    it('returns a fallback template string for sprint 0', () => {
+      expect(getSprintLabel(0)).toBe('Coming Soon · Sprint 0');
+    });
+  });
+
+  describe('SPRINT_LABELS', () => {
+    it('has labels for sprints 2 through 8', () => {
+      for (let s = 2; s <= 8; s++) {
+        expect(SPRINT_LABELS[s]).toBe(`Coming Soon · Sprint ${s}`);
+      }
+    });
+  });
+});

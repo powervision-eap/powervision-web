@@ -11,8 +11,6 @@ import { cn } from '@/lib/cn';
 
 const MAX_RESENDS = 5;
 
-const DEV_MODE = false;
-
 export default function OtpPage() {
   const router = useRouter();
   const { pendingEmail, otpRequired, isLoading, error, verifyOtp, resendOtp, clearError } =
@@ -25,7 +23,7 @@ export default function OtpPage() {
   const [mounted, setMounted] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const displayEmail = pendingEmail || (DEV_MODE ? 'demo@powervision.com' : null);
+  const displayEmail = pendingEmail;
 
   // Wait one tick before checking guard — ensures Zustand store has propagated
   // from the login page navigation before we decide to redirect back.
@@ -35,7 +33,7 @@ export default function OtpPage() {
 
   useEffect(() => {
     if (!mounted) return;
-    if (!DEV_MODE && (!otpRequired || !pendingEmail)) {
+    if (!otpRequired || !pendingEmail) {
       router.replace('/login');
     }
   }, [mounted, otpRequired, pendingEmail, router]);

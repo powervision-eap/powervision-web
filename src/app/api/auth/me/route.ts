@@ -31,6 +31,9 @@ export async function GET(request: NextRequest) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
+      // 4 s internal deadline — slightly under the 5 s loopback budget in server-auth.ts.
+      // Prevents zombie connections accumulating in the BFF worker when the backend is slow.
+      signal: AbortSignal.timeout(4000),
     });
 
     const text = await response.text();
@@ -43,7 +46,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Backend returns { data: user }, pass through as-is
+    // Backend returns { user: { id, email, firstName, lastName, role } }.
+    // Pass through as-is; server-auth.ts handles multiple response shapes via data.user.
     return NextResponse.json(data);
   } catch (error) {
     console.error('Get user proxy error:', error);

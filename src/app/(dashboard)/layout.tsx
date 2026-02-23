@@ -196,6 +196,7 @@ const bottomNavigation: NavItem[] = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [countdown, setCountdown] = useState(300);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const router = useRouter();
   const {
     user,
@@ -262,6 +263,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => clearInterval(timer);
   }, [showSessionWarning, sessionTimeoutMinutes, lastActivity, logout, router]);
 
+  // Dismiss logout confirmation dialog on Escape key
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowLogoutConfirm(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showLogoutConfirm]);
+
   // Close sidebar when navigating on mobile
   const handleNavClick = () => {
     if (window.innerWidth < 1024) {
@@ -289,6 +300,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     countdownMinutes > 0
       ? `${countdownMinutes}:${String(countdownSeconds).padStart(2, '0')}`
       : `${countdownSeconds}s`;
+  // Human-readable version for screen readers – avoids "one colon thirty" vocalisation
+  const countdownDisplaySR =
+    countdownMinutes > 0 && countdownSeconds > 0
+      ? `${countdownMinutes} minute${countdownMinutes !== 1 ? 's' : ''} ${countdownSeconds} second${countdownSeconds !== 1 ? 's' : ''}`
+      : countdownMinutes > 0
+        ? `${countdownMinutes} minute${countdownMinutes !== 1 ? 's' : ''}`
+        : `${countdownSeconds} second${countdownSeconds !== 1 ? 's' : ''}`;
 
   // Check if header quick actions are enabled
   const searchEnabled = isRouteEnabled('/dashboard/search');
@@ -307,7 +325,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Session timeout warning dialog */}
       {showSessionWarning && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-secondary-950/60 backdrop-blur-sm">
-          <div className="mx-4 w-full max-w-sm rounded-2xl border-2 border-amber-200 bg-ivory p-6 shadow-2xl">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="session-warning-dialog-title"
+            aria-describedby="session-warning-dialog-desc"
+            className="mx-4 w-full max-w-sm rounded-2xl border-2 border-amber-200 bg-ivory p-6 shadow-2xl"
+          >
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100">
                 <svg
@@ -325,12 +349,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </svg>
               </div>
               <div>
-                <h3 className="font-semibold text-secondary-900">Session expiring soon</h3>
-                <p className="text-sm text-amber-600">{countdownDisplay} remaining</p>
+                <h3 id="session-warning-dialog-title" className="font-semibold text-secondary-900">
+                  Session expiring soon
+                </h3>
+                <p className="text-sm text-amber-600">
+                  <span aria-hidden="true">{countdownDisplay}</span>
+                  <span className="sr-only">{countdownDisplaySR}</span> remaining
+                </p>
               </div>
             </div>
-            <p className="mb-6 text-sm text-secondary-600">
-              Your session will expire in 5 minutes due to inactivity. Click below to continue your
+            <p id="session-warning-dialog-desc" className="mb-6 text-sm text-secondary-600">
+              Your session will expire due to inactivity. Time remaining:{' '}
+              <span aria-hidden="true">{countdownDisplay}</span>
+              <span className="sr-only">{countdownDisplaySR}</span>. Click below to continue your
               session.
             </p>
             <div className="flex gap-3">
@@ -344,6 +375,69 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Button>
               <Button size="sm" className="flex-1" onClick={() => extendSession()}>
                 Stay Logged In
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Logout confirmation dialog (Req 5.1) */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-secondary-950/60 backdrop-blur-sm"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-dialog-title"
+            aria-describedby="logout-dialog-desc"
+            className="mx-4 w-full max-w-sm rounded-2xl border-2 border-secondary-200 bg-ivory p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-secondary-100">
+                <svg
+                  className="h-5 w-5 text-secondary-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h3 id="logout-dialog-title" className="font-semibold text-secondary-900">
+                  Sign out
+                </h3>
+                <p id="logout-dialog-desc" className="text-sm text-secondary-500">
+                  Are you sure you want to log out?
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={() => setShowLogoutConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                className="flex-1"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  void handleLogout();
+                }}
+              >
+                Log Out
               </Button>
             </div>
           </div>
@@ -441,7 +535,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Button
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => void handleLogout()}
+                onClick={() => setShowLogoutConfirm(true)}
                 aria-label="Sign out"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -11,9 +11,6 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 
-// Dev mode flag — set to false for real API integration
-const DEV_MODE = false;
-
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
   password: z.string().min(1, 'Password is required'),
@@ -37,7 +34,6 @@ export default function LoginPage() {
     login,
     clearError,
   } = useAuthStore();
-  const [devLoading, setDevLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -76,15 +72,6 @@ export default function LoginPage() {
   }, [clearError]);
 
   async function onSubmit(data: LoginForm) {
-    // Dev mode - bypass authentication and go straight to dashboard
-    if (DEV_MODE) {
-      setDevLoading(true);
-      setTimeout(() => {
-        router.push('/dashboard');
-      }, 800);
-      return;
-    }
-
     const success = await login(data.email, data.password);
     if (!success) return; // error already set in store
 
@@ -175,7 +162,7 @@ export default function LoginPage() {
       )}
 
       {/* Account lockout warning — shown after 3 failed attempts */}
-      {loginAttempts >= 3 && !DEV_MODE && (
+      {loginAttempts >= 3 && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
@@ -197,29 +184,8 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Dev mode banner */}
-      {DEV_MODE && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-primary-200 bg-primary-50 p-4">
-          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary-500">
-            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-primary-800">Development Mode</p>
-            <p className="mt-0.5 text-sm text-primary-700">
-              Authentication bypassed. Click Sign In to continue.
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Error message */}
-      {error && !DEV_MODE && (
+      {error && (
         <div className="border-danger-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-danger-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
@@ -357,7 +323,7 @@ export default function LoginPage() {
           size="lg"
           fullWidth
           disabled={!emailVal || !passwordVal}
-          isLoading={isLoading || devLoading}
+          isLoading={isLoading}
           loadingText="Signing in..."
         >
           Sign In

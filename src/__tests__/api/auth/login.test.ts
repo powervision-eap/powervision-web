@@ -185,4 +185,34 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(500);
     expect(data.message).toBe('Authentication failed');
   });
+
+  it('returns requiresPasswordChange and tempToken when backend requires first-login password change', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () =>
+        Promise.resolve(
+          JSON.stringify({
+            data: { requiresPasswordChange: true, tempToken: 'temp-abc-first-login' },
+          }),
+        ),
+    });
+
+    const request = createLoginRequest({
+      email: 'newuser@test.com',
+      password: 'initialpass',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect(data.requiresPasswordChange).toBe(true);
+    expect(data.tempToken).toBe('temp-abc-first-login');
+    // No token cookies should be set for first-login flow
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+    expect(cookieString).not.toContain('auth-token=');
+    expect(cookieString).not.toContain('refresh-token=');
+  });
 });

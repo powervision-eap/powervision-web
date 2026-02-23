@@ -89,6 +89,7 @@ import {
 
 describe('SignalRService', () => {
   const originalEnv = process.env.NEXT_PUBLIC_SIGNALR_URL;
+  const originalFetch = global.fetch;
   const logSpy = jest.spyOn(console, 'log').mockImplementation();
   const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
   const errorSpy = jest.spyOn(console, 'error').mockImplementation();
@@ -118,6 +119,7 @@ describe('SignalRService', () => {
 
   afterAll(() => {
     process.env.NEXT_PUBLIC_SIGNALR_URL = originalEnv;
+    global.fetch = originalFetch;
     logSpy.mockRestore();
     warnSpy.mockRestore();
     errorSpy.mockRestore();
@@ -220,6 +222,65 @@ describe('SignalRService', () => {
       await signalRService.connect('test-token');
       onCloseCallback!();
       expect(closedCb).toHaveBeenCalled();
+    });
+
+    it('returns early (warns) when negotiateWithBackend returns null due to non-ok response', async () => {
+      // Override fetch to simulate a failed negotiate response (e.g., 401)
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: jest.fn().mockResolvedValue({}),
+      });
+
+      await signalRService.connect('test-token');
+
+      // Should warn and not start the connection
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SignalR] Negotiate returned no result'),
+      );
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('returns early (warns) when negotiateWithBackend throws (network error)', async () => {
+      // Override fetch to throw a network error during negotiate
+      global.fetch = jest.fn().mockRejectedValueOnce(new Error('Network error during negotiate'));
+
+      await signalRService.connect('test-token');
+
+      // negotiateWithBackend catch block logs via console.error first
+      expect(errorSpy).toHaveBeenCalledWith('[SignalR] Negotiate error:', expect.any(Error));
+      // Then the outer connect() function warns when it gets null back
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SignalR] Negotiate returned no result'),
+      );
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('returns early (warns) when negotiateWithBackend returns empty url and token', async () => {
+      // Simulate a negotiate response with empty url/accessToken
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ url: '', accessToken: '' }),
+      });
+
+      await signalRService.connect('test-token');
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SignalR] Negotiate returned no result'),
+      );
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('negotiateWithBackend returns null immediately when negotiateUrl is not set', async () => {
+      // connect() has its own early-exit for empty negotiateUrl, so it never reaches
+      // negotiateWithBackend(). Call the private method directly to cover line 94.
+      (signalRService as any).negotiateUrl = null;
+
+      const result = await (signalRService as any).negotiateWithBackend('test-token');
+
+      expect(result).toBeNull();
+      // fetch must NOT have been called — the guard fires before any network request
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 

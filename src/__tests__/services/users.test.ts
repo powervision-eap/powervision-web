@@ -64,4 +64,10 @@ describe('usersService', () => {
     mockApi.get.mockRejectedValue(new Error('Unauthorized'));
     await expect(usersService.getById('bad-id')).rejects.toThrow('Unauthorized');
   });
+
+  it('unlock calls POST /api/v1/users/:id/unlock', async () => {
+    mockApi.post.mockResolvedValue({ data: { data: {} } });
+    await usersService.unlock('user-123');
+    expect(mockApi.post).toHaveBeenCalledWith('/api/v1/users/user-123/unlock');
+  });
 });

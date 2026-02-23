@@ -11,6 +11,7 @@ jest.mock('@/lib/api', () => ({
     forgotPassword: jest.fn(),
     resetPassword: jest.fn(),
     changePassword: jest.fn(),
+    setInitialPassword: jest.fn(),
     getMe: jest.fn(),
   },
   getErrorMessage: jest.fn((error: unknown) => {
@@ -37,8 +38,14 @@ const initialState = {
   error: null,
   pendingEmail: null,
   otpRequired: false,
+  tempToken: null,
+  firstLoginTempToken: null,
+  firstLoginRequired: false,
+  loginAttempts: 0,
   lastActivity: Date.now(),
+  sessionStartTime: Date.now(),
   sessionTimeoutMinutes: 15,
+  showSessionWarning: false,
 };
 
 beforeEach(() => {
@@ -323,7 +330,8 @@ describe('auth-store', () => {
   });
 
   describe('updateLastActivity', () => {
-    it('should update lastActivity to current time', () => {
+    it('should update lastActivity to current time and clear showSessionWarning', () => {
+      useAuthStore.setState({ showSessionWarning: true });
       const before = Date.now();
 
       useAuthStore.getState().updateLastActivity();
@@ -331,6 +339,8 @@ describe('auth-store', () => {
       const state = useAuthStore.getState();
       expect(state.lastActivity).toBeGreaterThanOrEqual(before);
       expect(state.lastActivity).toBeLessThanOrEqual(Date.now());
+      // updateLastActivity also clears the session-warning banner
+      expect(state.showSessionWarning).toBe(false);
     });
   });
 
@@ -386,6 +396,184 @@ describe('auth-store', () => {
 
       expect(useAuthStore.getState().user).toBeNull();
       expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+  });
+
+  describe('login — requiresPasswordChange branch', () => {
+    it('sets firstLoginRequired and firstLoginTempToken when backend requires password change', async () => {
+      authApi.login.mockResolvedValue({
+        data: { requiresPasswordChange: true, tempToken: 'temp-first-login-123' },
+      });
+
+      const result = await useAuthStore.getState().login('user@example.com', 'password123');
+
+      const state = useAuthStore.getState();
+      expect(result).toBe(true);
+      expect(state.firstLoginRequired).toBe(true);
+      expect(state.firstLoginTempToken).toBe('temp-first-login-123');
+      expect(state.isLoading).toBe(false);
+      expect(state.isAuthenticated).toBe(false);
+    });
+
+    it('sets firstLoginTempToken to null when backend omits tempToken', async () => {
+      // Covers the `tempToken ?? null` right-side branch — backend returns
+      // requiresPasswordChange but no tempToken in the response.
+      authApi.login.mockResolvedValue({
+        data: { requiresPasswordChange: true /* no tempToken */ },
+      });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      expect(useAuthStore.getState().firstLoginRequired).toBe(true);
+      expect(useAuthStore.getState().firstLoginTempToken).toBeNull();
+    });
+  });
+
+  describe('setInitialPassword', () => {
+    it('returns false and sets error when firstLoginTempToken is missing', async () => {
+      useAuthStore.setState({
+        firstLoginTempToken: null,
+        firstLoginRequired: false,
+      });
+
+      const result = await useAuthStore.getState().setInitialPassword('NewPassword123!');
+
+      expect(result).toBe(false);
+      expect(useAuthStore.getState().error).toBe('Session expired. Please log in again.');
+      expect(authApi.setInitialPassword).not.toHaveBeenCalled();
+    });
+
+    it('completes first login on success: sets user, isAuthenticated, clears first-login state', async () => {
+      useAuthStore.setState({
+        firstLoginTempToken: 'first-login-token-abc',
+        firstLoginRequired: true,
+      });
+      authApi.setInitialPassword.mockResolvedValue({
+        data: { data: { user: mockUser } },
+      });
+
+      const result = await useAuthStore.getState().setInitialPassword('NewPassword123!');
+
+      const state = useAuthStore.getState();
+      expect(result).toBe(true);
+      expect(state.user).toEqual(mockUser);
+      expect(state.isAuthenticated).toBe(true);
+      expect(state.firstLoginTempToken).toBeNull();
+      expect(state.firstLoginRequired).toBe(false);
+      expect(state.isLoading).toBe(false);
+      expect(authApi.setInitialPassword).toHaveBeenCalledWith(
+        'first-login-token-abc',
+        'NewPassword123!',
+      );
+    });
+
+    it('sets error and returns false when API call fails', async () => {
+      useAuthStore.setState({
+        firstLoginTempToken: 'first-login-token-abc',
+        firstLoginRequired: true,
+      });
+      authApi.setInitialPassword.mockRejectedValue(new Error('Password too weak'));
+      getErrorMessage.mockReturnValue('Password too weak');
+
+      const result = await useAuthStore.getState().setInitialPassword('weak');
+
+      const state = useAuthStore.getState();
+      expect(result).toBe(false);
+      expect(state.error).toBe('Password too weak');
+      expect(state.isLoading).toBe(false);
+      expect(state.isAuthenticated).toBe(false);
+    });
+
+    it('sets isLoading to true during the API call', async () => {
+      useAuthStore.setState({
+        firstLoginTempToken: 'first-login-token-abc',
+        firstLoginRequired: true,
+      });
+
+      let resolveApi!: (value: unknown) => void;
+      authApi.setInitialPassword.mockReturnValue(
+        new Promise((resolve) => {
+          resolveApi = resolve;
+        }),
+      );
+
+      const apiPromise = useAuthStore.getState().setInitialPassword('NewPassword123!');
+      expect(useAuthStore.getState().isLoading).toBe(true);
+
+      resolveApi({ data: { data: { user: mockUser } } });
+      await apiPromise;
+
+      expect(useAuthStore.getState().isLoading).toBe(false);
+    });
+  });
+
+  describe('checkSessionTimeout — additional edge cases', () => {
+    it('returns true (and triggers logout) when absolute 8-hour session limit is exceeded', async () => {
+      const nineHoursAgo = Date.now() - 9 * 60 * 60 * 1000;
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: mockUser,
+        sessionStartTime: nineHoursAgo,
+        lastActivity: Date.now(), // recently active — would NOT trigger inactivity timeout
+        sessionTimeoutMinutes: 30,
+        showSessionWarning: false,
+      });
+      authApi.logout.mockResolvedValue({});
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(true);
+    });
+
+    it('sets showSessionWarning to true when session is within the 5-minute warning window', () => {
+      // Place lastActivity 13 min ago with a 15-min timeout → 2 min left < 5-min warning threshold
+      const thirteenMinutesAgo = Date.now() - 13 * 60 * 1000;
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: mockUser,
+        sessionStartTime: Date.now(),
+        lastActivity: thirteenMinutesAgo,
+        sessionTimeoutMinutes: 15,
+        showSessionWarning: false, // warning not yet shown
+      });
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(false); // not expired yet
+      expect(useAuthStore.getState().showSessionWarning).toBe(true); // warning now triggered
+    });
+
+    it('clears showSessionWarning when user is well within timeout', () => {
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: mockUser,
+        sessionStartTime: Date.now(),
+        lastActivity: Date.now(), // just now — timeout is far away
+        sessionTimeoutMinutes: 30,
+        showSessionWarning: true, // currently showing a warning
+      });
+
+      const result = useAuthStore.getState().checkSessionTimeout();
+
+      expect(result).toBe(false);
+      expect(useAuthStore.getState().showSessionWarning).toBe(false);
+    });
+  });
+
+  describe('extendSession', () => {
+    it('updates lastActivity to now and clears showSessionWarning', () => {
+      useAuthStore.setState({
+        showSessionWarning: true,
+        lastActivity: Date.now() - 10 * 60 * 1000, // 10 minutes ago
+      });
+
+      const before = Date.now();
+      useAuthStore.getState().extendSession();
+
+      const state = useAuthStore.getState();
+      expect(state.showSessionWarning).toBe(false);
+      expect(state.lastActivity).toBeGreaterThanOrEqual(before);
+      expect(state.lastActivity).toBeLessThanOrEqual(Date.now());
     });
   });
 });

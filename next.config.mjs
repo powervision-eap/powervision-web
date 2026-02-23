@@ -32,6 +32,13 @@ const nextConfig = {
   // Security headers
   async headers() {
     return [
+      // Prevent search-engine indexing of the redirect-only stub route.
+      // metadata.robots on a redirect page is never rendered, so the HTTP
+      // response header is the only reliable mechanism.
+      {
+        source: '/dashboard/users/new',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
       {
         source: '/:path*',
         headers: [

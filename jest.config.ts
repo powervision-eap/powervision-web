@@ -36,4 +36,20 @@ const config: Config = {
   },
 };
 
-export default createJestConfig(config);
+// next/jest sets its own transformIgnorePatterns internally, so we must patch
+// the resolved config rather than passing the option directly. This allows Jest
+// to transform `jose` (ESM-only) while keeping Next.js defaults for everything else.
+export default async () => {
+  const resolved = await createJestConfig(config)();
+  return {
+    ...resolved,
+    transformIgnorePatterns: [
+      // Transform jose (ESM-only package) — keep all other node_modules ignored
+      '/node_modules/(?!(jose)/)',
+      // Preserve next/jest's CSS module pattern if present
+      ...(resolved.transformIgnorePatterns ?? []).filter(
+        (p) => typeof p === 'string' && !p.includes('node_modules'),
+      ),
+    ],
+  };
+};
