@@ -2,6 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── prefers-reduced-motion ─────────────────────────────────────────────────
+   Design System v3.0 §13.3 — Required for WCAG 2.1 Level AAA (§2.3.3) compliance.
+   Users with vestibular disorders are harmed by animation. Disable everything.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer base {
   :root {
     /* Brand Kit (Sept 2024) — Primary Colors */

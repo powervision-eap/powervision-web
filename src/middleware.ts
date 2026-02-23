@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtDecode } from 'jwt-decode';
+import { jwtVerify } from 'jose';
 import { isRouteEnabled } from '@/lib/sprint-config';
+
+// Encode the JWT secret once at module load (Edge Runtime-safe).
+// Named `jwtSecretKey` (Uint8Array) to distinguish from the raw
+// `process.env.JWT_SECRET` string used in the guard below.
+const jwtSecretKey = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
 
 // ===========================================
 // DEVELOPMENT MODE - Auth checks disabled
@@ -18,6 +23,7 @@ const publicRoutes = [
   '/reset-password',
   '/first-login',
   '/ui-kit',
+  '/brand-review',
 ];
 
 // Routes that require authentication
@@ -48,14 +54,19 @@ const adminOnlyRoutes = [
   '/dashboard/users',
 ];
 
-export function middleware(request: NextRequest) {
+/** Apply the three standard security headers to any NextResponse. */
+function withSecurityHeaders(res: NextResponse): NextResponse {
+  res.headers.set('X-Content-Type-Options', 'nosniff');
+  res.headers.set('X-Frame-Options', 'DENY');
+  res.headers.set('X-XSS-Protection', '1; mode=block');
+  return res;
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Add security headers to all responses
-  const response = NextResponse.next();
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('X-XSS-Protection', '1; mode=block');
+  const response = withSecurityHeaders(NextResponse.next());
 
   // ===========================================
   // SPRINT GATE: Check if route is enabled in current sprint
@@ -64,11 +75,7 @@ export function middleware(request: NextRequest) {
   // ===========================================
   if (pathname.startsWith('/dashboard') || pathname === '/design-system') {
     if (!isRouteEnabled(pathname)) {
-      const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
-      redirect.headers.set('X-Content-Type-Options', 'nosniff');
-      redirect.headers.set('X-Frame-Options', 'DENY');
-      redirect.headers.set('X-XSS-Protection', '1; mode=block');
-      return redirect;
+      return withSecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)));
     }
   }
 
@@ -96,11 +103,7 @@ export function middleware(request: NextRequest) {
   // the OTP page has its own guard (redirects to /login if otpRequired is false in store).
   const isOtpRoute = pathname === '/otp' || pathname.startsWith('/otp/');
   if (isPublicRoute && hasSession && !isOtpRoute) {
-    const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
-    redirect.headers.set('X-Content-Type-Options', 'nosniff');
-    redirect.headers.set('X-Frame-Options', 'DENY');
-    redirect.headers.set('X-XSS-Protection', '1; mode=block');
-    return redirect;
+    return withSecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)));
   }
 
   // Redirect unauthenticated users to login
@@ -109,11 +112,7 @@ export function middleware(request: NextRequest) {
     if (pathname !== '/dashboard') {
       loginUrl.searchParams.set('redirect', pathname);
     }
-    const redirect = NextResponse.redirect(loginUrl);
-    redirect.headers.set('X-Content-Type-Options', 'nosniff');
-    redirect.headers.set('X-Frame-Options', 'DENY');
-    redirect.headers.set('X-XSS-Protection', '1; mode=block');
-    return redirect;
+    return withSecurityHeaders(NextResponse.redirect(loginUrl));
   }
 
   // Check admin-only routes with server-side JWT role verification
@@ -121,31 +120,43 @@ export function middleware(request: NextRequest) {
     (route) => pathname === route || pathname.startsWith(route + '/'),
   );
 
-  if (isAdminRoute && hasSession && authToken) {
+  // hasSession is guaranteed truthy here — the !hasSession branch above already
+  // redirected unauthenticated requests before we reach this point.
+  if (isAdminRoute && hasSession) {
+    // Users with only a pv-session cookie (no auth-token) cannot have their JWT
+    // role verified here — redirect to dashboard to let assertAdminRole() handle it.
+    if (!authToken) {
+      return withSecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)));
+    }
+
+    // Fail-closed: if JWT_SECRET is not configured, deny access
+    if (!process.env.JWT_SECRET) {
+      console.error(
+        '[Middleware] JWT_SECRET is not set — denying admin route access (fail-closed)',
+      );
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return withSecurityHeaders(NextResponse.redirect(loginUrl));
+    }
+
     try {
-      // Decode JWT and verify admin role
-      const decoded = jwtDecode<{ role: string }>(authToken);
+      // Cryptographically verify JWT signature and expiry, then check admin role.
+      // Algorithm pinned to HS256 to prevent algorithm-confusion attacks.
+      const { payload } = await jwtVerify(authToken, jwtSecretKey, { algorithms: ['HS256'] });
+      const decoded = payload as { role?: string };
       if (!decoded.role || !['admin', 'super_admin'].includes(decoded.role)) {
         // User doesn't have admin role - redirect to dashboard
-        const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
-        redirect.headers.set('X-Content-Type-Options', 'nosniff');
-        redirect.headers.set('X-Frame-Options', 'DENY');
-        redirect.headers.set('X-XSS-Protection', '1; mode=block');
-        return redirect;
+        return withSecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)));
       }
     } catch (error) {
-      // Invalid or expired token - redirect to login
-      console.error('[Middleware] JWT decode failed:', {
+      // Invalid signature, expired token, or other verification failure — redirect to login
+      console.error('[Middleware] JWT verification failed:', {
         error: error instanceof Error ? error.message : String(error),
         path: pathname,
       });
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
-      const redirect = NextResponse.redirect(loginUrl);
-      redirect.headers.set('X-Content-Type-Options', 'nosniff');
-      redirect.headers.set('X-Frame-Options', 'DENY');
-      redirect.headers.set('X-XSS-Protection', '1; mode=block');
-      return redirect;
+      return withSecurityHeaders(NextResponse.redirect(loginUrl));
     }
   }
 

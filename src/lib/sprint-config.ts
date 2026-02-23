@@ -11,6 +11,7 @@ export const SPRINT = 1;
  * Sprint 1 enabled routes
  */
 export const SPRINT_1_ROUTES = new Set([
+  '/brand-review',
   '/dashboard',
   '/dashboard/users',
   '/dashboard/users/invite',
