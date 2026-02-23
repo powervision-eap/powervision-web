@@ -182,7 +182,7 @@ function SectionHeading({
 // Sidebar TOC items
 // ─────────────────────────────────────────────────
 const TOC = [
-  { id: 'getting-started', label: 'Getting Started', group: 'Overview' },
+  { id: 'getting-started', label: 'Getting Started', group: 'For Developers' },
   { id: 'design-principles', label: 'Design Principles', group: 'Overview' },
   { id: 'sprint-status', label: 'Sprint Status', group: 'Overview' },
   { id: 'brand-colors', label: 'Brand Colors', group: 'Foundation' },
@@ -201,7 +201,7 @@ const TOC = [
   { id: 'easing-functions', label: 'Easing Functions', group: 'Tokens' },
   { id: 'breakpoints', label: 'Breakpoints', group: 'Tokens' },
   { id: 'z-index', label: 'Z-Index Scale', group: 'Tokens' },
-  { id: 'css-custom-props', label: 'CSS Variables', group: 'Tokens' },
+  { id: 'css-custom-props', label: 'CSS Variables', group: 'For Developers' },
   { id: 'interactive-states', label: 'Interactive States', group: 'Tokens' },
   { id: 'do-donts', label: "Do's & Don'ts", group: 'Components' },
   { id: 'form-components', label: 'Form Controls', group: 'Components' },
@@ -221,11 +221,19 @@ const TOC = [
   { id: 'data-viz-colors', label: 'Data Viz Colors', group: 'Patterns' },
   { id: 'content-guidelines', label: 'Content Guidelines', group: 'Patterns' },
   { id: 'accessibility', label: 'Accessibility', group: 'Patterns' },
-  { id: 'hooks-reference', label: 'Hooks Reference', group: 'Patterns' },
+  { id: 'hooks-reference', label: 'Hooks Reference', group: 'For Developers' },
   { id: 'sprint2-features', label: 'Sprint 2+ Features', group: 'Roadmap' },
 ];
 
-const TOC_GROUPS = ['Overview', 'Foundation', 'Tokens', 'Components', 'Patterns', 'Roadmap'];
+const TOC_GROUPS = [
+  'Overview',
+  'Foundation',
+  'Tokens',
+  'Components',
+  'Patterns',
+  'For Developers',
+  'Roadmap',
+];
 
 // ─────────────────────────────────────────────────
 // Main Page
@@ -467,156 +475,6 @@ export default function UIKitPage() {
                     />
                   </svg>
                 </Button>
-              </div>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════
-              GETTING STARTED
-          ═══════════════════════════════════════ */}
-          <section className="mb-14 sm:mb-20">
-            <SectionHeading
-              id="getting-started"
-              label="Getting Started"
-              description="Everything a new developer needs to be productive in 5 minutes · PowerVision EAP Web — Next.js 14"
-            />
-
-            {/* Step checklist */}
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  step: '01',
-                  title: 'Import from the barrel',
-                  code: "import { Button, Input } from '@/components/ui'",
-                  desc: 'All UI primitives export from one barrel. Never import from individual component files.',
-                },
-                {
-                  step: '02',
-                  title: 'Use Tailwind design tokens',
-                  code: 'text-primary-600, bg-ivory, border-secondary-100',
-                  desc: "Never use raw hex values. Always use the Tailwind token. If the token doesn't exist — add it to tailwind.config.ts.",
-                },
-                {
-                  step: '03',
-                  title: 'Follow the 4px grid',
-                  code: 'p-4, gap-6, mb-14, px-5 py-3',
-                  desc: 'All spacing is multiples of 4px. No magic numbers. No arbitrary values unless critically necessary.',
-                },
-                {
-                  step: '04',
-                  title: 'Use PageHeader + PageSection',
-                  code: '<PageHeader title="…" />\n<PageSection title="…">',
-                  desc: 'Every dashboard page uses PageHeader for the h1 and PageSection for h2-level sections. Never raw h1/h2 tags in pages.',
-                },
-              ].map((s) => (
-                <div
-                  key={s.step}
-                  className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5"
-                >
-                  <div className="mb-3 flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary-600 font-mono text-xs font-bold text-ivory">
-                      {s.step}
-                    </span>
-                    <p className="text-sm font-semibold text-secondary-900">{s.title}</p>
-                  </div>
-                  <pre className="mb-2 overflow-x-auto rounded-xl bg-ranger/90 px-3 py-2 font-mono text-[10px] leading-relaxed text-ivory">
-                    {s.code}
-                  </pre>
-                  <p className="text-xs text-secondary-500">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Project architecture */}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
-                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                    Project File Structure — Design System v3.0 §16.4
-                  </p>
-                </div>
-                <pre className="overflow-x-auto bg-ranger/90 p-5 font-mono text-[11px] leading-relaxed text-ivory">{`src/
-├── app/
-│   ├── globals.css          ← Tailwind base + global rules
-│   ├── layout.tsx           ← Font loading (Philosopher + Roboto)
-│   └── ui-kit/page.tsx      ← This file (design system showcase)
-├── components/
-│   └── ui/                  ← All design system primitives
-│       ├── avatar.tsx        Avatar, AvatarGroup
-│       ├── badge.tsx         Badge, StatusBadge, PriorityBadge
-│       ├── button.tsx        Button (8 variants, CVA)
-│       ├── card.tsx          Card, CardHeader, CardTitle…
-│       ├── checkbox.tsx      Checkbox, CheckboxGroup
-│       ├── container.tsx     Container, Section, Grid, Flex…
-│       ├── dialog.tsx        Dialog + sub-components (Radix)
-│       ├── dropdown-menu.tsx DropdownMenu + sub-components
-│       ├── input.tsx         Input, InputField
-│       ├── link.tsx          TextLink, CardLink
-│       ├── loading.tsx       Spinner, Skeleton, SkeletonCard…
-│       ├── nav-link.tsx      NavLink, NavGroup, Breadcrumbs
-│       ├── page-header.tsx   PageHeader, PageSection, StatCard
-│       ├── select.tsx        Select + sub-components (Radix)
-│       ├── switch.tsx        Switch
-│       ├── table.tsx         Table + sub-components
-│       ├── tabs.tsx          Tabs (3 variants, Radix)
-│       ├── textarea.tsx      Textarea
-│       ├── toast.tsx         Toast, ToastContainer
-│       ├── tooltip.tsx       Tooltip, SimpleTooltip
-│       └── index.ts          ← Barrel export (always import from here)
-├── hooks/                   ← Custom React hooks
-├── lib/
-│   ├── cn.ts                ← clsx + tailwind-merge
-│   └── sprint-config.ts     ← Route gating by sprint
-└── stores/
-    └── ui-store.ts          ← Zustand (toast, auth, UI state)`}</pre>
-              </div>
-
-              <div className="space-y-4">
-                {/* Font setup */}
-                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
-                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                      Font Loading — next/font/google · layout.tsx §16.2
-                    </p>
-                  </div>
-                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto, Roboto_Mono }
-  from 'next/font/google'
-
-const philosopher = Philosopher({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-philosopher',
-  display: 'swap',
-})
-// Pass .variable to <html className=…>`}</pre>
-                </div>
-
-                {/* Quick rules */}
-                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
-                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                      Quick Rules
-                    </p>
-                  </div>
-                  <div className="divide-y divide-secondary-100">
-                    {[
-                      { rule: 'font-display', what: 'Philosopher (H1–H3 only)' },
-                      { rule: 'font-sans', what: 'Roboto (body, labels, buttons)' },
-                      { rule: 'font-mono', what: 'Roboto Mono (code, tokens, ids)' },
-                      { rule: 'bg-ivory', what: 'Brand "white" — never bg-white on pages' },
-                      { rule: 'text-ranger', what: 'Brand "black" — never text-black on body' },
-                      { rule: 'rounded-xl', what: 'Buttons, inputs (16px radius)' },
-                      { rule: 'rounded-2xl', what: 'Cards, modals, panels (24px radius)' },
-                    ].map((r) => (
-                      <div key={r.rule} className="flex items-center gap-3 px-4 py-2.5">
-                        <code className="shrink-0 rounded-lg bg-secondary-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-secondary-800">
-                          {r.rule}
-                        </code>
-                        <span className="text-xs text-secondary-500">{r.what}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
           </section>
@@ -3027,82 +2885,6 @@ const philosopher = Philosopher({
                   </div>
                 </div>
               ))}
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════
-              CSS CUSTOM PROPERTIES
-          ═══════════════════════════════════════ */}
-          <section className="mb-14 sm:mb-20">
-            <SectionHeading
-              id="css-custom-props"
-              label="CSS Custom Properties"
-              description="Native CSS variables defined in :root — use alongside Tailwind tokens in custom CSS · globals.css + Design System §15.3"
-            />
-            <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
-              <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
-                <p className="font-mono text-xs text-secondary-500">
-                  src/app/globals.css → :root &#123; &#125;
-                </p>
-              </div>
-              <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  { var: '--color-green', value: '#12722E', usage: 'Brand primary — CTAs, links' },
-                  {
-                    var: '--color-ivory',
-                    value: '#FFFFF0',
-                    usage: 'Brand "white" — page + card bg',
-                  },
-                  { var: '--color-bronze', value: '#D3863A', usage: 'Accent — subheads, labels' },
-                  { var: '--color-ranger', value: '#13290B', usage: 'Brand "black" — body text' },
-                  {
-                    var: '--color-forest',
-                    value: '#229944',
-                    usage: 'Mid-green — success, footnotes',
-                  },
-                  { var: '--color-moonstone', value: '#5C9EAD', usage: 'Cool blue — info, charts' },
-                  { var: '--color-lapis', value: '#033F63', usage: 'Deep blue — dark panels' },
-                  {
-                    var: '--color-eggplant',
-                    value: '#420217',
-                    usage: 'Deep maroon — critical severity',
-                  },
-                  { var: '--color-plum', value: '#8D3B72', usage: 'Purple — category badges' },
-                  { var: '--color-auburn', value: '#AB2133', usage: 'Red — danger, destructive' },
-                  {
-                    var: '--surface-page',
-                    value: 'var(--color-ivory)',
-                    usage: 'Page background token',
-                  },
-                  {
-                    var: '--ring-focus',
-                    value: '0 0 0 4px rgba(18,114,46,0.2)',
-                    usage: 'Global focus ring style',
-                  },
-                ].map((p) => (
-                  <div
-                    key={p.var}
-                    className="flex items-center gap-3 border-b border-r border-secondary-100 px-4 py-3"
-                  >
-                    <code className="min-w-0 flex-1 break-all font-mono text-[10px] font-semibold text-primary-700">
-                      {p.var}
-                    </code>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded border border-secondary-200 bg-secondary-100 px-1.5 py-0.5 font-mono text-[9px] text-secondary-600">
-                        {p.value}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
-                <p className="font-mono text-[11px] text-secondary-500">
-                  Usage:{' '}
-                  <code className="rounded bg-secondary-200 px-1">color: var(--color-green)</code> ·
-                  or via Tailwind:{' '}
-                  <code className="rounded bg-secondary-200 px-1">text-primary-600</code>
-                </p>
-              </div>
             </div>
           </section>
 
@@ -6894,127 +6676,6 @@ const philosopher = Philosopher({
           </section>
 
           {/* ═══════════════════════════════════════
-              HOOKS REFERENCE
-          ═══════════════════════════════════════ */}
-          <section className="mb-14 sm:mb-20">
-            <SectionHeading
-              id="hooks-reference"
-              label="Hooks Reference"
-              description="Custom React hooks in src/hooks/ · import from @/hooks · all are client-side ('use client')"
-            />
-            <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
-                  <tr>
-                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500">
-                      Hook
-                    </th>
-                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 sm:table-cell">
-                      Returns
-                    </th>
-                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 lg:table-cell">
-                      Usage
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-secondary-100">
-                  {[
-                    {
-                      hook: 'usePagination({ totalItems, initialPage?, initialPageSize? })',
-                      returns:
-                        '{ page, pageSize, totalPages, startIndex, endIndex, hasNextPage, hasPrevPage, setPage, setPageSize, nextPage, prevPage, firstPage, lastPage }',
-                      usage:
-                        'Client-side pagination state. Pass totalItems; hook computes all derived values.',
-                    },
-                    {
-                      hook: 'useDebounce<T>(value: T, delay: number)',
-                      returns: 'T (debounced value)',
-                      usage:
-                        'Debounce any rapidly-changing value — search inputs, filter state. Typical delay: 300ms.',
-                    },
-                    {
-                      hook: 'useLocalStorage<T>(key: string, initialValue: T)',
-                      returns: '[value, setValue]',
-                      usage:
-                        'useState-compatible local storage persistence. Handles SSR safely (returns initialValue on server).',
-                    },
-                    {
-                      hook: 'useMediaQuery(query: string)',
-                      returns: 'boolean',
-                      usage:
-                        'Reactive CSS media query. E.g. useMediaQuery("(min-width: 1024px)") to detect lg breakpoint.',
-                    },
-                    {
-                      hook: 'useAuth()',
-                      returns: '{ user, isLoading, isAuthenticated, logout, hasRole(role) }',
-                      usage:
-                        'Access the authenticated user, check roles, and trigger logout. Reads from the auth Zustand store.',
-                    },
-                    {
-                      hook: 'useToast()',
-                      returns: '{ success, error, warning, info, dismiss }',
-                      usage:
-                        'Import from @/stores/ui-store. Trigger toasts from any client component. See Feedback section.',
-                    },
-                    {
-                      hook: 'useSignalR()',
-                      returns: '{ connection, isConnected, lastMessage }',
-                      usage:
-                        'Manage the SignalR hub connection for real-time notifications. Sprint 1 — mounted in layout.',
-                    },
-                    {
-                      hook: 'useAppInsights()',
-                      returns: '{ trackEvent, trackException, trackPageView }',
-                      usage:
-                        'Azure Application Insights telemetry helpers. Use trackEvent() for user actions, trackException() for errors.',
-                    },
-                  ].map((row) => (
-                    <tr key={row.hook} className="transition-colors hover:bg-secondary-50/50">
-                      <td className="px-4 py-3">
-                        <code className="break-all font-mono text-xs font-semibold text-secondary-800">
-                          {row.hook}
-                        </code>
-                      </td>
-                      <td className="hidden px-4 py-3 sm:table-cell">
-                        <code className="break-all font-mono text-xs text-secondary-500">
-                          {row.returns}
-                        </code>
-                      </td>
-                      <td className="hidden px-4 py-3 text-xs text-secondary-600 lg:table-cell">
-                        {row.usage}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* Code snippet */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
-                <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-bronze">
-                  usePagination example
-                </p>
-                <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const { page, totalPages, nextPage,
-  prevPage, setPage, hasNextPage,
-  hasPrevPage } = usePagination({
-  totalItems: cases.length,
-  initialPageSize: 20,
-});`}</pre>
-              </div>
-              <div className="rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
-                <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-bronze">
-                  useDebounce example
-                </p>
-                <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const [search, setSearch] = useState('');
-const debouncedSearch = useDebounce(
-  search, 300
-);
-// Use debouncedSearch for API calls`}</pre>
-              </div>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════
               CONTENT GUIDELINES
           ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
@@ -7409,6 +7070,409 @@ const debouncedSearch = useDebounce(
     scroll-behavior: auto !important;
   }
 }`}</pre>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════
+              FOR DEVELOPERS
+              ─────────────────────────────────────────────────────────────────
+              Everything below is for the engineering team.
+              Clients reviewing this document can stop here.
+          ═══════════════════════════════════════════════════════════════════ */}
+          <section className="-mx-4 mb-14 bg-secondary-950 px-6 py-12 sm:-mx-6 sm:mb-20 sm:px-12 lg:-mx-8 lg:px-20 xl:-mr-8">
+            <div className="mx-auto max-w-5xl">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-secondary-800 ring-2 ring-secondary-700">
+                    <svg
+                      className="h-6 w-6 text-secondary-300"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs font-semibold uppercase tracking-widest text-secondary-500">
+                      Developer Reference
+                    </p>
+                    <h2 className="mt-0.5 font-display text-xl font-bold text-ivory sm:text-2xl">
+                      For the Engineering Team
+                    </h2>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                    Next.js 14
+                  </span>
+                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                    Tailwind CSS
+                  </span>
+                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                    Radix UI
+                  </span>
+                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                    TypeScript
+                  </span>
+                </div>
+              </div>
+              <p className="mt-5 max-w-2xl text-sm leading-relaxed text-secondary-400">
+                Component import patterns, React hooks, CSS custom properties, and implementation
+                notes. Design guidelines above — code reference below.
+              </p>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+              GETTING STARTED
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="getting-started"
+              label="Getting Started"
+              description="Everything a new developer needs to be productive in 5 minutes · PowerVision EAP Web — Next.js 14"
+            />
+
+            {/* Step checklist */}
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  step: '01',
+                  title: 'Import from the barrel',
+                  code: "import { Button, Input } from '@/components/ui'",
+                  desc: 'All UI primitives export from one barrel. Never import from individual component files.',
+                },
+                {
+                  step: '02',
+                  title: 'Use Tailwind design tokens',
+                  code: 'text-primary-600, bg-ivory, border-secondary-100',
+                  desc: "Never use raw hex values. Always use the Tailwind token. If the token doesn't exist — add it to tailwind.config.ts.",
+                },
+                {
+                  step: '03',
+                  title: 'Follow the 4px grid',
+                  code: 'p-4, gap-6, mb-14, px-5 py-3',
+                  desc: 'All spacing is multiples of 4px. No magic numbers. No arbitrary values unless critically necessary.',
+                },
+                {
+                  step: '04',
+                  title: 'Use PageHeader + PageSection',
+                  code: '<PageHeader title="…" />\n<PageSection title="…">',
+                  desc: 'Every dashboard page uses PageHeader for the h1 and PageSection for h2-level sections. Never raw h1/h2 tags in pages.',
+                },
+              ].map((s) => (
+                <div
+                  key={s.step}
+                  className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5"
+                >
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary-600 font-mono text-xs font-bold text-ivory">
+                      {s.step}
+                    </span>
+                    <p className="text-sm font-semibold text-secondary-900">{s.title}</p>
+                  </div>
+                  <pre className="mb-2 overflow-x-auto rounded-xl bg-ranger/90 px-3 py-2 font-mono text-[10px] leading-relaxed text-ivory">
+                    {s.code}
+                  </pre>
+                  <p className="text-xs text-secondary-500">{s.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Project architecture */}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    Project File Structure — Design System v3.0 §16.4
+                  </p>
+                </div>
+                <pre className="overflow-x-auto bg-ranger/90 p-5 font-mono text-[11px] leading-relaxed text-ivory">{`src/
+├── app/
+│   ├── globals.css          ← Tailwind base + global rules
+│   ├── layout.tsx           ← Font loading (Philosopher + Roboto)
+│   └── ui-kit/page.tsx      ← This file (design system showcase)
+├── components/
+│   └── ui/                  ← All design system primitives
+│       ├── avatar.tsx        Avatar, AvatarGroup
+│       ├── badge.tsx         Badge, StatusBadge, PriorityBadge
+│       ├── button.tsx        Button (8 variants, CVA)
+│       ├── card.tsx          Card, CardHeader, CardTitle…
+│       ├── checkbox.tsx      Checkbox, CheckboxGroup
+│       ├── container.tsx     Container, Section, Grid, Flex…
+│       ├── dialog.tsx        Dialog + sub-components (Radix)
+│       ├── dropdown-menu.tsx DropdownMenu + sub-components
+│       ├── input.tsx         Input, InputField
+│       ├── link.tsx          TextLink, CardLink
+│       ├── loading.tsx       Spinner, Skeleton, SkeletonCard…
+│       ├── nav-link.tsx      NavLink, NavGroup, Breadcrumbs
+│       ├── page-header.tsx   PageHeader, PageSection, StatCard
+│       ├── select.tsx        Select + sub-components (Radix)
+│       ├── switch.tsx        Switch
+│       ├── table.tsx         Table + sub-components
+│       ├── tabs.tsx          Tabs (3 variants, Radix)
+│       ├── textarea.tsx      Textarea
+│       ├── toast.tsx         Toast, ToastContainer
+│       ├── tooltip.tsx       Tooltip, SimpleTooltip
+│       └── index.ts          ← Barrel export (always import from here)
+├── hooks/                   ← Custom React hooks
+├── lib/
+│   ├── cn.ts                ← clsx + tailwind-merge
+│   └── sprint-config.ts     ← Route gating by sprint
+└── stores/
+    └── ui-store.ts          ← Zustand (toast, auth, UI state)`}</pre>
+              </div>
+
+              <div className="space-y-4">
+                {/* Font setup */}
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                      Font Loading — next/font/google · layout.tsx §16.2
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto, Roboto_Mono }
+  from 'next/font/google'
+
+const philosopher = Philosopher({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-philosopher',
+  display: 'swap',
+})
+// Pass .variable to <html className=…>`}</pre>
+                </div>
+
+                {/* Quick rules */}
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                      Quick Rules
+                    </p>
+                  </div>
+                  <div className="divide-y divide-secondary-100">
+                    {[
+                      { rule: 'font-display', what: 'Philosopher (H1–H3 only)' },
+                      { rule: 'font-sans', what: 'Roboto (body, labels, buttons)' },
+                      { rule: 'font-mono', what: 'Roboto Mono (code, tokens, ids)' },
+                      { rule: 'bg-ivory', what: 'Brand "white" — never bg-white on pages' },
+                      { rule: 'text-ranger', what: 'Brand "black" — never text-black on body' },
+                      { rule: 'rounded-xl', what: 'Buttons, inputs (16px radius)' },
+                      { rule: 'rounded-2xl', what: 'Cards, modals, panels (24px radius)' },
+                    ].map((r) => (
+                      <div key={r.rule} className="flex items-center gap-3 px-4 py-2.5">
+                        <code className="shrink-0 rounded-lg bg-secondary-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-secondary-800">
+                          {r.rule}
+                        </code>
+                        <span className="text-xs text-secondary-500">{r.what}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+              CSS CUSTOM PROPERTIES
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="css-custom-props"
+              label="CSS Custom Properties"
+              description="Native CSS variables defined in :root — use alongside Tailwind tokens in custom CSS · globals.css + Design System §15.3"
+            />
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+              <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                <p className="font-mono text-xs text-secondary-500">
+                  src/app/globals.css → :root &#123; &#125;
+                </p>
+              </div>
+              <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  { var: '--color-green', value: '#12722E', usage: 'Brand primary — CTAs, links' },
+                  {
+                    var: '--color-ivory',
+                    value: '#FFFFF0',
+                    usage: 'Brand "white" — page + card bg',
+                  },
+                  { var: '--color-bronze', value: '#D3863A', usage: 'Accent — subheads, labels' },
+                  { var: '--color-ranger', value: '#13290B', usage: 'Brand "black" — body text' },
+                  {
+                    var: '--color-forest',
+                    value: '#229944',
+                    usage: 'Mid-green — success, footnotes',
+                  },
+                  { var: '--color-moonstone', value: '#5C9EAD', usage: 'Cool blue — info, charts' },
+                  { var: '--color-lapis', value: '#033F63', usage: 'Deep blue — dark panels' },
+                  {
+                    var: '--color-eggplant',
+                    value: '#420217',
+                    usage: 'Deep maroon — critical severity',
+                  },
+                  { var: '--color-plum', value: '#8D3B72', usage: 'Purple — category badges' },
+                  { var: '--color-auburn', value: '#AB2133', usage: 'Red — danger, destructive' },
+                  {
+                    var: '--surface-page',
+                    value: 'var(--color-ivory)',
+                    usage: 'Page background token',
+                  },
+                  {
+                    var: '--ring-focus',
+                    value: '0 0 0 4px rgba(18,114,46,0.2)',
+                    usage: 'Global focus ring style',
+                  },
+                ].map((p) => (
+                  <div
+                    key={p.var}
+                    className="flex items-center gap-3 border-b border-r border-secondary-100 px-4 py-3"
+                  >
+                    <code className="min-w-0 flex-1 break-all font-mono text-[10px] font-semibold text-primary-700">
+                      {p.var}
+                    </code>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="rounded border border-secondary-200 bg-secondary-100 px-1.5 py-0.5 font-mono text-[9px] text-secondary-600">
+                        {p.value}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                <p className="font-mono text-[11px] text-secondary-500">
+                  Usage:{' '}
+                  <code className="rounded bg-secondary-200 px-1">color: var(--color-green)</code> ·
+                  or via Tailwind:{' '}
+                  <code className="rounded bg-secondary-200 px-1">text-primary-600</code>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+              HOOKS REFERENCE
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="hooks-reference"
+              label="Hooks Reference"
+              description="Custom React hooks in src/hooks/ · import from @/hooks · all are client-side ('use client')"
+            />
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                  <tr>
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500">
+                      Hook
+                    </th>
+                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 sm:table-cell">
+                      Returns
+                    </th>
+                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 lg:table-cell">
+                      Usage
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-secondary-100">
+                  {[
+                    {
+                      hook: 'usePagination({ totalItems, initialPage?, initialPageSize? })',
+                      returns:
+                        '{ page, pageSize, totalPages, startIndex, endIndex, hasNextPage, hasPrevPage, setPage, setPageSize, nextPage, prevPage, firstPage, lastPage }',
+                      usage:
+                        'Client-side pagination state. Pass totalItems; hook computes all derived values.',
+                    },
+                    {
+                      hook: 'useDebounce<T>(value: T, delay: number)',
+                      returns: 'T (debounced value)',
+                      usage:
+                        'Debounce any rapidly-changing value — search inputs, filter state. Typical delay: 300ms.',
+                    },
+                    {
+                      hook: 'useLocalStorage<T>(key: string, initialValue: T)',
+                      returns: '[value, setValue]',
+                      usage:
+                        'useState-compatible local storage persistence. Handles SSR safely (returns initialValue on server).',
+                    },
+                    {
+                      hook: 'useMediaQuery(query: string)',
+                      returns: 'boolean',
+                      usage:
+                        'Reactive CSS media query. E.g. useMediaQuery("(min-width: 1024px)") to detect lg breakpoint.',
+                    },
+                    {
+                      hook: 'useAuth()',
+                      returns: '{ user, isLoading, isAuthenticated, logout, hasRole(role) }',
+                      usage:
+                        'Access the authenticated user, check roles, and trigger logout. Reads from the auth Zustand store.',
+                    },
+                    {
+                      hook: 'useToast()',
+                      returns: '{ success, error, warning, info, dismiss }',
+                      usage:
+                        'Import from @/stores/ui-store. Trigger toasts from any client component. See Feedback section.',
+                    },
+                    {
+                      hook: 'useSignalR()',
+                      returns: '{ connection, isConnected, lastMessage }',
+                      usage:
+                        'Manage the SignalR hub connection for real-time notifications. Sprint 1 — mounted in layout.',
+                    },
+                    {
+                      hook: 'useAppInsights()',
+                      returns: '{ trackEvent, trackException, trackPageView }',
+                      usage:
+                        'Azure Application Insights telemetry helpers. Use trackEvent() for user actions, trackException() for errors.',
+                    },
+                  ].map((row) => (
+                    <tr key={row.hook} className="transition-colors hover:bg-secondary-50/50">
+                      <td className="px-4 py-3">
+                        <code className="break-all font-mono text-xs font-semibold text-secondary-800">
+                          {row.hook}
+                        </code>
+                      </td>
+                      <td className="hidden px-4 py-3 sm:table-cell">
+                        <code className="break-all font-mono text-xs text-secondary-500">
+                          {row.returns}
+                        </code>
+                      </td>
+                      <td className="hidden px-4 py-3 text-xs text-secondary-600 lg:table-cell">
+                        {row.usage}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {/* Code snippet */}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
+                <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-bronze">
+                  usePagination example
+                </p>
+                <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const { page, totalPages, nextPage,
+  prevPage, setPage, hasNextPage,
+  hasPrevPage } = usePagination({
+  totalItems: cases.length,
+  initialPageSize: 20,
+});`}</pre>
+              </div>
+              <div className="rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-4">
+                <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-bronze">
+                  useDebounce example
+                </p>
+                <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">{`const [search, setSearch] = useState('');
+const debouncedSearch = useDebounce(
+  search, 300
+);
+// Use debouncedSearch for API calls`}</pre>
+              </div>
             </div>
           </section>
 
