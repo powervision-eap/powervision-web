@@ -1948,49 +1948,51 @@ export default function UIKitPage() {
                   Do
                 </p>
                 <ul className="text-success-800 space-y-2.5 text-xs">
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
-                    Use{' '}
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      strokeWidth=2
-                    </code>{' '}
-                    for all Lucide icons — matches our visual weight
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
-                    Pair icons with visible text labels for accessibility (
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      aria-hidden=&quot;true&quot;
-                    </code>{' '}
-                    on the icon)
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
-                    Use{' '}
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      currentColor
-                    </code>{' '}
-                    and Tailwind{' '}
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      text-*
-                    </code>{' '}
-                    classes to tint — never hardcode fill/stroke hex
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
-                    Use the size tokens from §9.2 — default is{' '}
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      icon-md (h-5 w-5)
-                    </code>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
-                    Add{' '}
-                    <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
-                      aria-label
-                    </code>{' '}
-                    on icon-only buttons (no visible text)
-                  </li>
+                  {[
+                    <>
+                      Use{' '}
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        strokeWidth=2
+                      </code>{' '}
+                      for all Lucide icons — matches our visual weight
+                    </>,
+                    <>
+                      Pair icons with visible text labels for accessibility (
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        aria-hidden=&quot;true&quot;
+                      </code>{' '}
+                      on the icon)
+                    </>,
+                    <>
+                      Use{' '}
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        currentColor
+                      </code>{' '}
+                      and Tailwind{' '}
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        text-*
+                      </code>{' '}
+                      classes to tint — never hardcode fill/stroke hex
+                    </>,
+                    <>
+                      Use the size tokens from §9.2 — default is{' '}
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        icon-md (h-5 w-5)
+                      </code>
+                    </>,
+                    <>
+                      Add{' '}
+                      <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
+                        aria-label
+                      </code>{' '}
+                      on icon-only buttons (no visible text)
+                    </>,
+                  ].map((text, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" />
+                      <span>{text}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -2008,35 +2010,33 @@ export default function UIKitPage() {
                   Don&apos;t
                 </p>
                 <ul className="text-danger-800 space-y-2.5 text-xs">
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                    Mix icon libraries — use Lucide React exclusively throughout the platform
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                    Use filled icons — our system is stroke-only for visual consistency
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                    Resize icons arbitrarily — only use the 6 defined size tokens (xs through 2xl)
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                    Use icons as the only means of conveying information (WCAG: no icon-only
-                    meaning)
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                    Use{' '}
-                    <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
-                      text-secondary-500
-                    </code>{' '}
-                    on disabled icons — use{' '}
-                    <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
-                      text-secondary-300
-                    </code>{' '}
-                    instead
-                  </li>
+                  {[
+                    <>Mix icon libraries — use Lucide React exclusively throughout the platform</>,
+                    <>Use filled icons — our system is stroke-only for visual consistency</>,
+                    <>
+                      Resize icons arbitrarily — only use the 6 defined size tokens (xs through 2xl)
+                    </>,
+                    <>
+                      Use icons as the only means of conveying information (WCAG: no icon-only
+                      meaning)
+                    </>,
+                    <>
+                      Use{' '}
+                      <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
+                        text-secondary-500
+                      </code>{' '}
+                      on disabled icons — use{' '}
+                      <code className="rounded bg-danger-100 px-1 font-mono text-[11px]">
+                        text-secondary-300
+                      </code>{' '}
+                      instead
+                    </>,
+                  ].map((text, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
+                      <span>{text}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
@@ -7546,9 +7546,7 @@ const debouncedSearch = useDebounce(
 
           {/* Bottom bar */}
           <div className="mt-8 flex flex-col gap-2 border-t border-ivory/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-ivory/30">
-              © 2026 PowerVision EAP · Internal Use Only · Confidential
-            </p>
+            <p className="text-xs text-ivory/30">© 2026 PowerVision EAP · Design System v3.0</p>
             <div className="flex items-center gap-3">
               <span className="rounded-xl border border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
                 WCAG 2.1 AA
