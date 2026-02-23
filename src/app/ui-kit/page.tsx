@@ -3621,7 +3621,7 @@ export default function UIKitPage() {
               label="Data Display"
               description="Badges, tables, avatars, stat cards"
             />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {/* Badge variants */}
               <PreviewCard title="Badge">
                 <div className="flex flex-wrap items-center justify-center gap-2">
@@ -3748,7 +3748,7 @@ export default function UIKitPage() {
 
               {/* Stat Card */}
               <PreviewCard title="Stat Card">
-                <div className="w-full max-w-[240px]">
+                <div className="w-full">
                   <StatCard
                     label="Active Cases"
                     value={142}
@@ -3775,7 +3775,7 @@ export default function UIKitPage() {
 
               {/* Description List */}
               <PreviewCard title="Description List">
-                <div className="w-full max-w-[220px] divide-y divide-secondary-100 text-sm">
+                <div className="w-full divide-y divide-secondary-100 text-sm">
                   {[
                     ['Client', 'John Doe'],
                     ['Case Type', 'Counseling'],
@@ -3792,7 +3792,7 @@ export default function UIKitPage() {
 
               {/* Card component */}
               <PreviewCard title="Card">
-                <Card variant="default" hover className="w-full max-w-[240px]">
+                <Card variant="default" hover className="w-full">
                   <CardHeader>
                     <div>
                       <CardTitle className="text-sm">Session Summary</CardTitle>
@@ -4538,7 +4538,7 @@ export default function UIKitPage() {
 
               {/* mobile variant */}
               <PreviewCard title="NavLink - mobile">
-                <div className="flex w-full max-w-[240px] items-center justify-around rounded-xl border-2 border-secondary-100 bg-ivory px-2 py-2">
+                <div className="flex w-full items-center justify-around border-t-2 border-secondary-100 bg-ivory pt-3">
                   <NavLink
                     href="/ui-kit"
                     variant="mobile"
@@ -5021,47 +5021,47 @@ export default function UIKitPage() {
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
                 Input - All Sizes · Success · Hint · Required
               </p>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <PreviewCard title="Input - SM">
-                  <div className="w-full max-w-[200px]">
+                  <div className="w-full">
                     <Input label="Name" placeholder="Small" inputSize="sm" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - MD">
-                  <div className="w-full max-w-[200px]">
+                  <div className="w-full">
                     <Input label="Name" placeholder="Medium (default)" inputSize="md" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - LG">
-                  <div className="w-full max-w-[200px]">
+                  <div className="w-full">
                     <Input label="Name" placeholder="Large" inputSize="lg" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - Success">
-                  <div className="w-full max-w-[200px]">
+                  <div className="w-full">
                     <Input
                       label="Email"
                       value="user@powervision.ph"
-                      inputSize="sm"
+                      inputSize="md"
                       variant="success"
                       readOnly
                     />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - Hint">
-                  <div className="w-full max-w-[200px]">
+                  <div className="w-full">
                     <Input
                       label="Password"
-                      placeholder="Min 8 chars"
-                      inputSize="sm"
+                      placeholder="Min 8 characters"
+                      inputSize="md"
                       type="password"
                       hint="Uppercase + number + symbol required."
                     />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - Required">
-                  <div className="w-full max-w-[200px]">
-                    <Input label="Client Name" placeholder="Enter name" inputSize="sm" required />
+                  <div className="w-full">
+                    <Input label="Client Name" placeholder="Enter name" inputSize="md" required />
                   </div>
                 </PreviewCard>
               </div>
@@ -5074,7 +5074,7 @@ export default function UIKitPage() {
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <PreviewCard title="Textarea - Error">
-                  <div className="w-full max-w-[240px]">
+                  <div className="w-full">
                     <Textarea
                       label="Notes"
                       placeholder="Write here…"
@@ -5084,7 +5084,7 @@ export default function UIKitPage() {
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Textarea - Hint">
-                  <div className="w-full max-w-[240px]">
+                  <div className="w-full">
                     <Textarea
                       label="Session Summary"
                       placeholder="Summarize…"
@@ -5094,7 +5094,7 @@ export default function UIKitPage() {
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Textarea - CharCount">
-                  <div className="w-full max-w-[240px]">
+                  <div className="w-full">
                     <Textarea
                       label="Closing Notes"
                       value="Sample note for session."
@@ -6305,7 +6305,7 @@ export default function UIKitPage() {
                     },
                     {
                       size: '32×32px',
-                      label: 'Too small ✗',
+                      label: 'Too small',
                       cls: 'bg-danger-100 border-danger-300',
                       pass: false,
                       note: 'Fails WCAG - add padding or increase size',
