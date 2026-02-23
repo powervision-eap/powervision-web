@@ -184,7 +184,6 @@ function SectionHeading({
 const TOC = [
   { id: 'getting-started', label: 'Getting Started', group: 'For Developers' },
   { id: 'design-principles', label: 'Design Principles', group: 'Overview' },
-  { id: 'sprint-status', label: 'Sprint Status', group: 'Overview' },
   { id: 'brand-colors', label: 'Brand Colors', group: 'Foundation' },
   { id: 'color-scales', label: 'Color Scales', group: 'Foundation' },
   { id: 'semantic-colors', label: 'Semantic Colors', group: 'Foundation' },
@@ -319,9 +318,6 @@ export default function UIKitPage() {
 
           {/* Meta badges */}
           <div className="flex items-center gap-2">
-            <Badge variant="default" size="sm">
-              Sprint {SPRINT} Active
-            </Badge>
             <Badge variant="success" size="sm" dot>
               Brand Aligned
             </Badge>
@@ -418,11 +414,7 @@ export default function UIKitPage() {
               <p className="mt-4 font-display text-lg text-ivory/70 sm:text-xl">
                 Design System &amp; Brand Guidelines
               </p>
-              <p className="mt-3 text-base text-ivory/50 sm:text-lg">
-                PowerVision EAP · Sprint 1 of 8
-              </p>
-
-              {/* Status badges */}
+              {/* Status badge */}
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Badge
                   variant="outline"
@@ -430,13 +422,6 @@ export default function UIKitPage() {
                   className="border-ivory/20 bg-transparent px-4 py-1.5 text-ivory/70"
                 >
                   September 2024 Brand Kit
-                </Badge>
-                <Badge
-                  variant="outline"
-                  size="sm"
-                  className="border-primary-400/40 bg-primary-600/20 px-4 py-1.5 text-primary-300"
-                >
-                  Phase 1 of 8 · In Progress
                 </Badge>
               </div>
 
@@ -718,148 +703,6 @@ export default function UIKitPage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════
-              SPRINT STATUS
-          ═══════════════════════════════════════ */}
-          <section id="sprint-status" className="mb-14 scroll-mt-20 sm:mb-20">
-            {/* Hero intro */}
-            <div className="mb-8 overflow-hidden rounded-2xl border-2 border-primary-100 bg-gradient-to-br from-primary-50 via-ivory to-secondary-50 p-6 sm:p-8">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  {/* H1: Philosopher Bold, Green — Brand Kit p.10 */}
-                  <h1 className="font-display text-2xl font-bold text-primary-600 sm:text-3xl">
-                    PowerVision UI Kit
-                  </h1>
-                  <p className="mt-2 max-w-lg text-sm text-secondary-600">
-                    Complete design system for the PowerVision EAP web platform. All tokens,
-                    components, and patterns — aligned to the{' '}
-                    <strong className="text-secondary-800">Brand Kit (Sept 2024)</strong> and Design
-                    System v3.0.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-1.5 text-xs font-medium text-secondary-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
-                      Next.js 14 · App Router
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-1.5 text-xs font-medium text-secondary-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-accent-500" />
-                      Tailwind CSS 3
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-1.5 text-xs font-medium text-secondary-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-moonstone" />
-                      Radix UI Primitives
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-1.5 text-xs font-medium text-secondary-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-lapis" />
-                      CVA + TypeScript
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:shrink-0 sm:items-end">
-                  <div className="rounded-2xl border-2 border-primary-200 bg-ivory px-4 py-3 text-center">
-                    <p className="font-display text-3xl font-bold text-primary-600">Sprint 1</p>
-                    <p className="mt-0.5 text-xs font-medium text-secondary-500">
-                      Currently Active
-                    </p>
-                  </div>
-                  <p className="text-xs text-secondary-400 sm:text-right">of 8 total sprints</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Sprint 1 features */}
-            <h3 className="mb-3 font-display text-base font-normal text-primary-600">
-              Sprint 1 — Enabled Features
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { route: '/dashboard', label: 'Dashboard', desc: 'Overview & analytics' },
-                {
-                  route: '/dashboard/users',
-                  label: 'User Management',
-                  desc: 'Invite & manage users',
-                },
-                {
-                  route: '/dashboard/settings/roles',
-                  label: 'Roles & Permissions',
-                  desc: 'Role assignment',
-                },
-                {
-                  route: '/dashboard/settings/audit-logs',
-                  label: 'Audit Logs',
-                  desc: 'Activity tracking',
-                },
-                {
-                  route: '/dashboard/settings/profile',
-                  label: 'Profile Settings',
-                  desc: 'User profile',
-                },
-                {
-                  route: '/dashboard/settings/change-password',
-                  label: 'Change Password',
-                  desc: 'Security',
-                },
-                { route: '(auth) Login / OTP', label: 'Authentication', desc: 'Login & 2FA flows' },
-                { route: '(auth) Forgot / Reset', label: 'Password Reset', desc: 'Recovery flows' },
-              ].map((f) => (
-                <div
-                  key={f.route}
-                  className="flex items-start gap-3 rounded-xl border-2 border-secondary-100 bg-ivory p-3"
-                >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-100">
-                    <svg
-                      className="h-3 w-3 text-primary-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2.5}
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-secondary-900">{f.label}</p>
-                    <p className="text-[11px] text-secondary-500">{f.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Sprint 2+ locked notice */}
-            <div className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 px-4 py-3">
-              <svg
-                className="h-4 w-4 shrink-0 text-secondary-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
-              <p className="text-xs text-secondary-600">
-                <strong className="text-secondary-800">Sprint 2–8 routes are disabled.</strong>{' '}
-                Components are built and documented below but are rendered in a locked state in the
-                application. Use{' '}
-                <code className="rounded bg-secondary-200 px-1 font-mono text-[11px]">
-                  isRouteEnabled(href)
-                </code>{' '}
-                from{' '}
-                <code className="rounded bg-secondary-200 px-1 font-mono text-[11px]">
-                  @/lib/sprint-config
-                </code>
-                .
-              </p>
             </div>
           </section>
 
@@ -3345,7 +3188,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="form-components"
               label="Form Controls"
-              description="Sprint 1 · Radix UI + CVA + Tailwind · WCAG 2.1 AA accessible"
+              description="Radix UI + CVA + Tailwind · WCAG 2.1 AA accessible"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Button Variants */}
@@ -3652,7 +3495,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="data-components"
               label="Data Display"
-              description="Sprint 1 · Badges, tables, avatars, stat cards"
+              description="Badges, tables, avatars, stat cards"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Badge variants */}
@@ -3884,7 +3727,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="layout-components"
               label="Layout System"
-              description="Sprint 1 · Container, Grid, Stack, Flex — consistent page structure"
+              description="Container, Grid, Stack, Flex — consistent page structure"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {/* Grid */}
@@ -4027,7 +3870,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="nav-components"
               label="Navigation"
-              description="Sprint 1 · Sidebar nav, tabs, breadcrumbs, pagination, links"
+              description="Sidebar nav, tabs, breadcrumbs, pagination, links"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Sidebar */}
@@ -4694,7 +4537,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="overlay-components"
               label="Overlays"
-              description="Sprint 1 · Dialog, dropdown menu, tooltip — Radix UI primitives"
+              description="Dialog, dropdown menu, tooltip — Radix UI primitives"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Dialog */}
@@ -4846,7 +4689,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="feedback-components"
               label="Feedback"
-              description="Sprint 1 · Loading states, toasts, empty states — user experience signals"
+              description="Loading states, toasts, empty states — user experience signals"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Spinner */}
@@ -5708,7 +5551,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="page-patterns"
               label="Page Patterns"
-              description="Sprint 1 · Composable page-level layout patterns for the EAP dashboard"
+              description="Composable page-level layout patterns for the EAP dashboard"
             />
             <div className="space-y-4">
               {/* Page Header */}
@@ -7725,9 +7568,6 @@ const debouncedSearch = useDebounce(
               © 2026 PowerVision EAP · Internal Use Only · Confidential
             </p>
             <div className="flex items-center gap-3">
-              <span className="rounded-xl border border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
-                Sprint {SPRINT} of 8
-              </span>
               <span className="rounded-xl border border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
                 WCAG 2.1 AA
               </span>
