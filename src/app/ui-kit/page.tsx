@@ -1270,7 +1270,7 @@ export default function UIKitPage() {
                       </td>
                       <td className="hidden px-4 py-3 lg:table-cell">
                         <div
-                          className={`inline-flex items-center justify-center rounded-xl border px-3 py-1.5 text-xs font-semibold ${row.bgCls} ${row.fgCls} ${row.border}`}
+                          className={`inline-flex items-center justify-center rounded-xl border-2 px-3 py-1.5 text-xs font-semibold ${row.bgCls} ${row.fgCls} ${row.border}`}
                         >
                           Aa
                         </div>
@@ -6692,7 +6692,7 @@ export default function UIKitPage() {
                 ].map((cat) => (
                   <span
                     key={cat.label}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${cat.bg} ${cat.text} ${cat.border}`}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-medium ${cat.bg} ${cat.text} ${cat.border}`}
                   >
                     <span className={`h-2 w-2 rounded-full ${cat.dot}`} />
                     {cat.label}
