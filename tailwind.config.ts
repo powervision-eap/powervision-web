@@ -83,13 +83,15 @@ const config: Config = {
           200: '#C4E6C8',
           400: '#3BAF5E',
           500: '#229944', // Forest (brand kit page 7)
-          600: '#1B7F38', // Distinct from primary-600 (#12722E)
+          600: '#1B7F38', // Fixed: was #12722E (= primary-600); now distinct
           700: '#1C6C2D',
         },
         // Warning from Bronze #D3863A
         warning: {
           50: '#FDF9E7',
           100: '#FAF0DA',
+          200: '#F9DFB2',
+          400: '#E0A95A',
           500: '#D3863A', // Bronze (brand kit page 7)
           600: '#A36F2E',
           700: '#7D5C25',
@@ -108,6 +110,8 @@ const config: Config = {
         info: {
           50: '#F7FAED',
           100: '#EBF3E8',
+          200: '#C3DBE5',
+          400: '#7DB9C7',
           500: '#5C9EAD', // Moonstone (brand kit page 8)
           600: '#467B7C',
           700: '#033F63', // Lapis (brand kit page 8)

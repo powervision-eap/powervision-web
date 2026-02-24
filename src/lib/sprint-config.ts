@@ -1,7 +1,7 @@
 /**
- * Sprint Feature Gating Configuration
+ * Phase Feature Gating Configuration
  *
- * Controls which routes are enabled based on current sprint.
+ * Controls which routes are enabled based on the current phase.
  * Update SPRINT constant as development progresses.
  */
 
@@ -11,6 +11,7 @@ export const SPRINT = 1;
  * Sprint 1 enabled routes
  */
 export const SPRINT_1_ROUTES = new Set([
+  '/brand-review',
   '/dashboard',
   '/dashboard/users',
   '/dashboard/users/invite',
@@ -22,7 +23,7 @@ export const SPRINT_1_ROUTES = new Set([
 ]);
 
 /**
- * Check if a route is enabled in current sprint
+ * Check if a route is enabled in the current phase
  *
  * Uses exact match for defined routes + prefix match for dynamic user routes
  */
@@ -40,7 +41,7 @@ export function isRouteEnabled(href: string): boolean {
 }
 
 /**
- * Sprint labels for disabled features
+ * Phase labels for disabled features
  */
 export const SPRINT_LABELS: Record<number, string> = {
   2: 'Coming Soon · Phase 2',

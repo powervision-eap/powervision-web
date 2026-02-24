@@ -5,12 +5,12 @@ import { cn } from '@/lib/cn';
 const badgeVariants = cva('inline-flex items-center font-medium transition-all duration-200', {
   variants: {
     variant: {
-      default: 'bg-primary-100 text-primary-700 border border-primary-200',
-      secondary: 'bg-secondary-100 text-secondary-700 border border-secondary-200',
-      success: 'bg-success-50 text-success-700 border border-success-200',
-      warning: 'bg-warning-50 text-warning-700 border border-warning-200',
-      danger: 'bg-danger-50 text-danger-700 border border-danger-200',
-      info: 'bg-info-50 text-info-700 border border-info-200',
+      default: 'bg-primary-100 text-primary-700 border-2 border-primary-200',
+      secondary: 'bg-secondary-100 text-secondary-700 border-2 border-secondary-200',
+      success: 'bg-success-50 text-success-700 border-2 border-success-200',
+      warning: 'bg-warning-50 text-warning-700 border-2 border-warning-200',
+      danger: 'bg-danger-50 text-danger-700 border-2 border-danger-200',
+      info: 'bg-info-50 text-info-700 border-2 border-info-200',
       outline: 'border-2 border-secondary-200 text-secondary-700 bg-ivory',
       gradient: 'bg-gradient-to-r from-primary-500 to-primary-600 text-ivory border-0',
     },

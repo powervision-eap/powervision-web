@@ -4087,6 +4087,13 @@ export default function UIKitPage() {
                 <div className="w-full max-w-[220px] space-y-3">
                   <Input label="Client ID" value="EAP-001" inputSize="sm" disabled />
                   <Input
+                    label="Email"
+                    value="bad-email"
+                    inputSize="sm"
+                    variant="error"
+                    error="Invalid email address."
+                  />
+                  <Input
                     label="Email Verified"
                     value="ana@powervision.ph"
                     inputSize="sm"
@@ -6040,7 +6047,7 @@ export default function UIKitPage() {
                   <div className="w-full">
                     <Input
                       label="Email"
-                      value="user@powervision.ph"
+                      value="ana@powervision.ph"
                       inputSize="md"
                       variant="success"
                       readOnly
@@ -6071,19 +6078,28 @@ export default function UIKitPage() {
               </div>
             </div>
 
-            {/* ── Textarea: error + hint + charCount ── */}
+            {/* ── Textarea: default + error + hint + charCount ── */}
             <div className="mb-8">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Textarea - Error · Hint · CharCount/MaxLength
+                Textarea - Default · Error · Hint · CharCount/MaxLength
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <PreviewCard title="Textarea - Default">
+                  <div className="w-full">
+                    <Textarea
+                      label="Case Summary"
+                      placeholder="e.g. Brief description of the presenting concern..."
+                      textareaSize="sm"
+                    />
+                  </div>
+                </PreviewCard>
                 <PreviewCard title="Textarea - Error">
                   <div className="w-full">
                     <Textarea
-                      label="Notes"
+                      label="Case Summary"
                       placeholder="e.g. Client reported difficulty concentrating at work..."
                       textareaSize="sm"
-                      error="Notes cannot be empty."
+                      error="Case summary is required."
                     />
                   </div>
                 </PreviewCard>
@@ -6113,7 +6129,7 @@ export default function UIKitPage() {
                   <div className="w-full">
                     <Textarea
                       label="Session Notes"
-                      value="Session completed. Notes are locked after 48 hours and cannot be edited."
+                      value="Closed by Dr. Reyes"
                       textareaSize="sm"
                       disabled
                     />
@@ -6920,7 +6936,7 @@ export default function UIKitPage() {
                   </p>
                 </div>
                 <div className="flex flex-col items-center px-6 py-10 text-center">
-                  <div className="border-warning-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-warning-50">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-warning-200 bg-warning-50">
                     <svg
                       className="h-7 w-7 text-warning-500"
                       fill="none"
@@ -7309,7 +7325,7 @@ export default function UIKitPage() {
               label="Confirmation Dialog Pattern"
               description="The pattern to follow when asking a user to confirm a destructive action like delete or archive"
             />
-            <div className="border-warning-200 mb-5 flex items-start gap-3 rounded-2xl border-2 bg-warning-50 p-4">
+            <div className="mb-5 flex items-start gap-3 rounded-2xl border-2 border-warning-200 bg-warning-50 p-4">
               <svg
                 className="mt-0.5 h-4 w-4 shrink-0 text-warning-600"
                 fill="none"
@@ -7491,7 +7507,7 @@ export default function UIKitPage() {
               label="Inline Alert / Banner Pattern"
               description="In-page alerts for errors, warnings, and status messages that the user must read"
             />
-            <div className="border-info-200 mb-5 flex items-start gap-3 rounded-2xl border-2 bg-info-50 p-4">
+            <div className="mb-5 flex items-start gap-3 rounded-2xl border-2 border-info-200 bg-info-50 p-4">
               <svg
                 className="mt-0.5 h-4 w-4 shrink-0 text-info-600"
                 fill="none"
@@ -8688,6 +8704,33 @@ export default function UIKitPage() {
   <Shield aria-hidden="true" />
   Critical Risk Flagged
 </span>`}</pre>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Dialog + aria-modal (Radix)
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`// Radix DialogContent sets aria-modal="true"
+// and manages focus trap automatically.
+// Verify in DevTools:
+//   <div role="dialog"
+//        aria-modal="true"
+//        aria-labelledby="dlg-title"
+//        aria-describedby="dlg-desc">
+
+<DialogContent
+  aria-labelledby="dlg-title"
+  aria-describedby="dlg-desc"
+>
+  <DialogTitle id="dlg-title">
+    Archive Case
+  </DialogTitle>
+  <DialogDescription id="dlg-desc">
+    This action cannot be undone.
+  </DialogDescription>
+</DialogContent>`}</pre>
                 </div>
               </div>
             </div>
