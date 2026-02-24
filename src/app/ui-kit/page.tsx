@@ -135,7 +135,7 @@ function PreviewCard({
     >
       {isDisabled && (
         <div className="absolute right-3 top-3 z-10">
-          <span className="rounded-xl border border-secondary-200 bg-secondary-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary-500">
+          <span className="rounded-xl border-2 border-secondary-200 bg-secondary-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary-500">
             Upcoming
           </span>
         </div>
@@ -945,7 +945,7 @@ export default function UIKitPage() {
                   swatches: [
                     { token: 'info-50', bg: 'bg-info-50', light: true },
                     { token: 'info-500', bg: 'bg-info-500', light: false },
-                    { token: 'info-700', bg: 'bg-info-700', light: false },
+                    { token: 'info-600', bg: 'bg-info-600', light: false },
                   ],
                   badge: (
                     <Badge variant="info" size="sm">
@@ -1520,7 +1520,7 @@ export default function UIKitPage() {
                   className="overflow-hidden rounded-2xl border-2 border-secondary-200"
                 >
                   <div className={`h-24 sm:h-28 ${s.cls}`} />
-                  <div className="border-t border-secondary-200 bg-ivory p-4">
+                  <div className="border-t-2 border-secondary-200 bg-ivory p-4">
                     <p className="text-sm font-semibold text-secondary-900">{s.name}</p>
                     <code className="mt-0.5 block font-mono text-xs text-secondary-500">
                       {s.token}
@@ -1618,17 +1618,17 @@ export default function UIKitPage() {
                 {[
                   {
                     cls: '.caption',
-                    sample: 'Caption text - Roboto Light 12px, Forest green',
+                    sample: 'Caption — image credit, table note, or media label',
                     code: 'text-xs font-light text-forest',
                   },
                   {
                     cls: '.footnote',
-                    sample: 'Footnote text - same as caption',
+                    sample: 'Footnote — citation, legal reference, or source attribution',
                     code: 'text-xs font-light text-forest',
                   },
                   {
                     cls: '.helper-text',
-                    sample: 'Helper text - form field guidance',
+                    sample: 'Helper text — form field guidance shown below an input',
                     code: 'text-xs font-light text-forest',
                   },
                   {
@@ -2837,7 +2837,7 @@ export default function UIKitPage() {
                     {/* Per-card replay button */}
                     <button
                       onClick={() => replayAnim(anim.name)}
-                      className="absolute right-2 top-2 rounded-lg border border-secondary-200 bg-ivory px-2 py-1 text-[10px] font-semibold text-secondary-500 transition-all hover:border-primary-300 hover:text-primary-600 active:scale-95"
+                      className="absolute right-2 top-2 rounded-lg border-2 border-secondary-200 bg-ivory px-2 py-1 text-[10px] font-semibold text-secondary-500 transition-all hover:border-primary-300 hover:text-primary-600 active:scale-95"
                       aria-label={`Replay ${anim.name}`}
                     >
                       ↻
@@ -2887,7 +2887,7 @@ export default function UIKitPage() {
                 <table className="w-full text-sm">
                   <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
                     <tr>
-                      {['Animation', 'Duration', 'Easing', 'Apply to'].map((h) => (
+                      {['Animation', 'Duration', 'Easing', 'Apply to / Class'].map((h) => (
                         <th
                           key={h}
                           className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
@@ -2921,13 +2921,13 @@ export default function UIKitPage() {
                         name: 'Slide in - bottom',
                         dur: '300ms',
                         ease: 'ease-out',
-                        use: 'Mobile bottom sheets, drawer panels',
+                        use: 'Mobile bottom sheets, drawer panels · CSS-only (translate-y)',
                       },
                       {
                         name: 'Slide in - right',
                         dur: '300ms',
                         ease: 'ease-out',
-                        use: 'Slide-over panels, detail drawers',
+                        use: 'Slide-over panels, detail drawers · CSS-only (translate-x)',
                       },
                       {
                         name: 'Scale in',
@@ -2939,7 +2939,7 @@ export default function UIKitPage() {
                         name: 'Skeleton pulse',
                         dur: '2s loop',
                         ease: 'ease-in-out',
-                        use: 'Loading skeletons while data fetches',
+                        use: 'Loading skeletons · use <Skeleton /> component (animate-pulse built-in)',
                       },
                       {
                         name: 'Spinner',
@@ -3095,7 +3095,7 @@ export default function UIKitPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={runEasingDemo}
-                    className="rounded-xl bg-primary-600 px-3 py-1.5 text-xs font-semibold text-ivory transition-all hover:bg-primary-700 active:scale-95"
+                    className="rounded-xl border-2 border-primary-600 bg-primary-600 px-3 py-1.5 text-xs font-semibold text-ivory transition-all hover:border-primary-700 hover:bg-primary-700 active:scale-95"
                   >
                     ▶ Run
                   </button>
@@ -4880,7 +4880,7 @@ export default function UIKitPage() {
               {/* Sidebar */}
               <PreviewCard title="Sidebar Nav">
                 <div className="w-full max-w-[200px] space-y-1 rounded-xl border-2 border-secondary-100 bg-ivory p-3">
-                  <div className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
+                  <div className="flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-primary-100 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -5174,7 +5174,7 @@ export default function UIKitPage() {
               <PreviewCard title="Nav Group">
                 <div className="w-full max-w-[200px] space-y-3 rounded-xl border-2 border-secondary-100 bg-ivory p-3">
                   <NavGroup label="Main">
-                    <div className="flex items-center gap-2.5 rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
+                    <div className="flex items-center gap-2.5 rounded-xl border-2 border-primary-100 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
                       <svg
                         className="h-4 w-4"
                         fill="none"
@@ -7675,12 +7675,13 @@ export default function UIKitPage() {
               {/* Touch target sizes */}
               <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
                 <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-bronze">
-                  Touch Target Sizes (WCAG 2.1)
+                  Touch Target Sizes (WCAG 2.2)
                 </p>
                 <div className="space-y-3">
                   {[
                     {
                       size: '44×44px',
+                      px: 44,
                       label: 'Minimum',
                       cls: 'bg-success-100 border-success-300',
                       pass: true,
@@ -7688,6 +7689,7 @@ export default function UIKitPage() {
                     },
                     {
                       size: '48×48px',
+                      px: 48,
                       label: 'Recommended',
                       cls: 'bg-primary-100 border-primary-300',
                       pass: true,
@@ -7695,10 +7697,11 @@ export default function UIKitPage() {
                     },
                     {
                       size: '32×32px',
+                      px: 32,
                       label: 'Too small',
                       cls: 'bg-danger-100 border-danger-300',
                       pass: false,
-                      note: 'Fails WCAG - add padding or increase size',
+                      note: 'Fails WCAG — add padding or increase size',
                     },
                   ].map((t) => (
                     <div
@@ -7707,7 +7710,7 @@ export default function UIKitPage() {
                     >
                       <div
                         className={`flex shrink-0 items-center justify-center rounded-xl text-[10px] font-bold ${t.pass ? 'bg-primary-600 text-ivory' : 'bg-danger-600 text-ivory'}`}
-                        style={{ width: t.pass ? 48 : 32, height: t.pass ? 48 : 32 }}
+                        style={{ width: t.px, height: t.px }}
                       >
                         {t.pass ? '✓' : '✗'}
                       </div>
@@ -7787,7 +7790,7 @@ export default function UIKitPage() {
                     },
                     {
                       rule: '8px min gap between tap targets',
-                      reason: 'WCAG 2.1 success criterion 2.5.8',
+                      reason: 'WCAG 2.2 success criterion 2.5.8',
                       cls: 'text-danger-700',
                     },
                   ].map((r, i) => (
@@ -7919,7 +7922,7 @@ export default function UIKitPage() {
                   <Badge variant="default" size="sm">
                     Active
                   </Badge>
-                  <Badge size="sm" className="border border-ivory/30 bg-transparent text-ivory">
+                  <Badge size="sm" className="border-2 border-ivory/30 bg-transparent text-ivory">
                     In Review
                   </Badge>
                 </div>
@@ -8573,7 +8576,7 @@ export default function UIKitPage() {
                     <div className="space-y-1.5">
                       {nav.keys.map(([key, action]) => (
                         <div key={key} className="flex items-center gap-2">
-                          <kbd className="shrink-0 rounded-lg border border-secondary-300 bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-secondary-700">
+                          <kbd className="shrink-0 rounded-lg border-2 border-secondary-300 bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-secondary-700">
                             {key}
                           </kbd>
                           <span className="text-[11px] text-secondary-500">{action}</span>
@@ -8771,16 +8774,16 @@ export default function UIKitPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                  <span className="rounded-lg border-2 border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
                     Next.js 14
                   </span>
-                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                  <span className="rounded-lg border-2 border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
                     Tailwind CSS
                   </span>
-                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                  <span className="rounded-lg border-2 border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
                     Radix UI
                   </span>
-                  <span className="rounded-lg border border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
+                  <span className="rounded-lg border-2 border-secondary-700 bg-secondary-800 px-3 py-1 font-mono text-xs text-secondary-400">
                     TypeScript
                   </span>
                 </div>
@@ -9038,8 +9041,9 @@ const robotoMono = Roboto_Mono({
                   },
                   {
                     var: '--surface-card',
-                    value: '#FFFFFF',
-                    usage: 'Elevated card surface (used in dark mode mapping)',
+                    value: 'bg-ivory (#FEFDF8)',
+                    usage:
+                      'Elevated card surface — use bg-ivory in code; #FFFFFF only in dark-mode CSS inversion maps',
                   },
                   {
                     var: '--surface-overlay',
@@ -9454,13 +9458,13 @@ const debouncedSearch = useDebounce(
           </div>
 
           {/* Bottom bar */}
-          <div className="mt-8 flex flex-col gap-2 border-t border-ivory/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-2 border-t-2 border-ivory/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-ivory/30">© 2026 PowerVision EAP</p>
             <div className="flex items-center gap-3">
-              <span className="rounded-xl border border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
+              <span className="rounded-xl border-2 border-ivory/20 px-2.5 py-1 font-mono text-[10px] text-ivory/40">
                 WCAG 2.1 AA
               </span>
-              <span className="rounded-xl border border-primary-700 bg-primary-950 px-2.5 py-1 font-mono text-[10px] text-primary-400">
+              <span className="rounded-xl border-2 border-primary-700 bg-primary-950 px-2.5 py-1 font-mono text-[10px] text-primary-400">
                 Brand Aligned ✓
               </span>
             </div>
