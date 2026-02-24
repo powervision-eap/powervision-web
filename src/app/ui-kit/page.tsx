@@ -3839,6 +3839,25 @@ export default function UIKitPage() {
                       Link
                     </Button>
                   </div>
+                  <p className="max-w-[200px] text-center text-[10px] leading-relaxed text-secondary-500">
+                    Use <span className="font-semibold text-primary-600">link</span> variant inline:{' '}
+                    &ldquo;Session saved.{' '}
+                    <Button variant="link" size="sm" className="inline h-auto p-0 text-[10px]">
+                      View case
+                    </Button>
+                    &rdquo;
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button variant="success" size="sm">
+                      Success
+                    </Button>
+                    <Button variant="warning" size="sm">
+                      Warning
+                    </Button>
+                  </div>
+                  <p className="text-center font-mono text-[9px] text-secondary-400">
+                    8 variants total · link = inline prose action
+                  </p>
                 </div>
               </PreviewCard>
 
@@ -4180,6 +4199,7 @@ export default function UIKitPage() {
                   <PriorityBadge priority="critical" />
                   <PriorityBadge priority="high" />
                   <PriorityBadge priority="medium" />
+                  <PriorityBadge priority="low" />
                 </div>
               </PreviewCard>
 
@@ -4266,8 +4286,8 @@ export default function UIKitPage() {
                 </AvatarGroup>
               </PreviewCard>
 
-              {/* Stat Card */}
-              <PreviewCard title="Stat Card">
+              {/* Stat Card - positive */}
+              <PreviewCard title="Stat Card - Positive">
                 <div className="w-full">
                   <StatCard
                     label="Active Cases"
@@ -4286,6 +4306,33 @@ export default function UIKitPage() {
                           strokeLinejoin="round"
                           strokeWidth={2}
                           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                    }
+                  />
+                </div>
+              </PreviewCard>
+
+              {/* Stat Card - negative */}
+              <PreviewCard title="Stat Card - Negative">
+                <div className="w-full">
+                  <StatCard
+                    label="Missed Sessions"
+                    value={8}
+                    change="-3 this week"
+                    changeType="negative"
+                    icon={
+                      <svg
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
                         />
                       </svg>
                     }
@@ -5553,23 +5600,35 @@ export default function UIKitPage() {
 
               {/* Loading Page */}
               <PreviewCard title="Loading Page">
-                <div className="w-full max-w-[240px]">
+                <div className="w-full">
+                  {/* Visual simulation - LoadingPage is position:fixed and cannot nest in a card */}
                   <div
                     className="relative overflow-hidden rounded-2xl border-2 border-secondary-100 bg-secondary-50"
-                    style={{ height: '120px' }}
+                    style={{ height: '140px' }}
                   >
                     <div className="absolute inset-0 flex items-center justify-center bg-ivory/80 backdrop-blur-sm">
                       <div className="flex flex-col items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
                           <Spinner size="md" color="white" />
                         </div>
                         <p className="text-xs font-medium text-secondary-600">Loading dashboard…</p>
                       </div>
                     </div>
                   </div>
-                  <p className="mt-2 text-center font-mono text-[10px] text-secondary-400">
-                    LoadingPage · fixed inset-0 · z-50
-                  </p>
+                  <div className="mt-3 rounded-xl border-2 border-secondary-100 bg-secondary-50/50 p-3">
+                    <p className="font-mono text-[10px] text-secondary-500">
+                      <span className="font-semibold text-primary-700">import</span>{' '}
+                      {'{ LoadingPage }'}{' '}
+                      <span className="font-semibold text-primary-700">from</span>{' '}
+                      <span className="text-bronze">&apos;@/components/ui&apos;</span>
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] text-secondary-500">
+                      {'<LoadingPage message="Loading dashboard…" />'}
+                    </p>
+                    <p className="mt-1.5 text-[10px] text-secondary-400">
+                      Renders fixed inset-0 z-50 · backdrop-blur · accepts optional message prop
+                    </p>
+                  </div>
                 </div>
               </PreviewCard>
 
@@ -5723,6 +5782,16 @@ export default function UIKitPage() {
                       charCount
                       maxLength={200}
                       onChange={() => {}}
+                    />
+                  </div>
+                </PreviewCard>
+                <PreviewCard title="Textarea - Disabled">
+                  <div className="w-full">
+                    <Textarea
+                      label="Session Notes"
+                      value="Session completed. Notes are locked after 48 hours and cannot be edited."
+                      textareaSize="sm"
+                      disabled
                     />
                   </div>
                 </PreviewCard>
@@ -7853,6 +7922,26 @@ export default function UIKitPage() {
                   ],
                 },
                 {
+                  category: 'Confirmations',
+                  rules: [
+                    {
+                      do: "Are you sure you'd like to archive this case?",
+                      dont: 'Delete?',
+                      why: 'State what will happen in plain language. The user should not need to re-read context to understand the consequence.',
+                    },
+                    {
+                      do: 'Archive Case EAP-2024-0391',
+                      dont: 'Confirm Action',
+                      why: 'Include the specific item being acted on. Ambiguous confirmations lead to accidental destructive actions.',
+                    },
+                    {
+                      do: 'This cannot be undone.',
+                      dont: 'Are you sure?',
+                      why: 'Tell the user the consequence directly. "Are you sure?" adds friction without information.',
+                    },
+                  ],
+                },
+                {
                   category: 'Form Labels & Placeholders',
                   rules: [
                     {
@@ -8404,6 +8493,31 @@ const philosopher = Philosopher({
                     value: '0 0 0 4px rgba(18,114,46,0.2)',
                     usage: 'Global focus ring style',
                   },
+                  {
+                    var: '--font-display',
+                    value: 'var(--font-philosopher)',
+                    usage: 'Philosopher — H1 through H3 headings only',
+                  },
+                  {
+                    var: '--font-body',
+                    value: 'var(--font-roboto)',
+                    usage: 'Roboto — body text, labels, UI elements',
+                  },
+                  {
+                    var: '--font-mono',
+                    value: 'var(--font-roboto-mono)',
+                    usage: 'Roboto Mono — code blocks, tokens, IDs',
+                  },
+                  {
+                    var: '--surface-card',
+                    value: '#FFFFFF',
+                    usage: 'Elevated card surface (used in dark mode mapping)',
+                  },
+                  {
+                    var: '--surface-overlay',
+                    value: 'rgba(19,41,11,0.5)',
+                    usage: 'Modal overlay backdrop — ranger at 50% opacity',
+                  },
                 ].map((p) => (
                   <div
                     key={p.var}
@@ -8501,6 +8615,31 @@ const philosopher = Philosopher({
                         from: '@/components/ui',
                         use: 'Rendering toast-style UI outside the toast system (e.g. inline banners that share toast colour semantics)',
                       },
+                      {
+                        name: 'containerVariants',
+                        from: '@/components/ui',
+                        use: 'Custom wrapper needing standard max-width and horizontal padding without the Container component',
+                      },
+                      {
+                        name: 'sectionVariants',
+                        from: '@/components/ui',
+                        use: 'Custom section needing standard vertical spacing rhythm outside of PageSection',
+                      },
+                      {
+                        name: 'gridVariants',
+                        from: '@/components/ui',
+                        use: 'Custom grid needing responsive column counts and gap tokens from the design system',
+                      },
+                      {
+                        name: 'stackVariants',
+                        from: '@/components/ui',
+                        use: 'Custom vertical stack needing standardised gap spacing without the Stack component',
+                      },
+                      {
+                        name: 'flexVariants',
+                        from: '@/components/ui',
+                        use: 'Custom flex row needing standard alignment and gap combinations from the token set',
+                      },
                     ].map((row) => (
                       <tr key={row.name} className="hover:bg-secondary-50/50">
                         <td className="px-4 py-3">
@@ -8586,6 +8725,9 @@ const philosopher = Philosopher({
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500">
                       Hook
                     </th>
+                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 md:table-cell">
+                      Import from
+                    </th>
                     <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-secondary-500 sm:table-cell">
                       Returns
                     </th>
@@ -8598,6 +8740,7 @@ const philosopher = Philosopher({
                   {[
                     {
                       hook: 'usePagination({ totalItems, initialPage?, initialPageSize? })',
+                      from: '@/hooks/use-pagination',
                       returns:
                         '{ page, pageSize, totalPages, startIndex, endIndex, hasNextPage, hasPrevPage, setPage, setPageSize, nextPage, prevPage, firstPage, lastPage }',
                       usage:
@@ -8605,42 +8748,49 @@ const philosopher = Philosopher({
                     },
                     {
                       hook: 'useDebounce<T>(value: T, delay: number)',
+                      from: '@/hooks/use-debounce',
                       returns: 'T (debounced value)',
                       usage:
                         'Debounce any rapidly-changing value - search inputs, filter state. Typical delay: 300ms.',
                     },
                     {
                       hook: 'useLocalStorage<T>(key: string, initialValue: T)',
+                      from: '@/hooks/use-local-storage',
                       returns: '[value, setValue]',
                       usage:
                         'useState-compatible local storage persistence. Handles SSR safely (returns initialValue on server).',
                     },
                     {
                       hook: 'useMediaQuery(query: string)',
+                      from: '@/hooks/use-media-query',
                       returns: 'boolean',
                       usage:
                         'Reactive CSS media query. E.g. useMediaQuery("(min-width: 1024px)") to detect lg breakpoint.',
                     },
                     {
                       hook: 'useAuth()',
+                      from: '@/hooks/use-auth',
                       returns: '{ user, isLoading, isAuthenticated, logout, hasRole(role) }',
                       usage:
                         'Access the authenticated user, check roles, and trigger logout. Reads from the auth Zustand store.',
                     },
                     {
                       hook: 'useToast()',
+                      from: '@/stores/ui-store',
                       returns: '{ success, error, warning, info, dismiss }',
                       usage:
                         'Import from @/stores/ui-store. Trigger toasts from any client component. See Feedback section.',
                     },
                     {
-                      hook: 'useSignalR()',
+                      hook: 'useSignalR() — Coming Soon',
+                      from: '@/hooks/use-signal-r',
                       returns: '{ connection, isConnected, lastMessage }',
                       usage:
                         'Manage the SignalR hub connection for real-time notifications. Sprint 1 - mounted in layout.',
                     },
                     {
-                      hook: 'useAppInsights()',
+                      hook: 'useAppInsights() — Coming Soon',
+                      from: '@/hooks/use-app-insights',
                       returns: '{ trackEvent, trackException, trackPageView }',
                       usage:
                         'Azure Application Insights telemetry helpers. Use trackEvent() for user actions, trackException() for errors.',
@@ -8651,6 +8801,9 @@ const philosopher = Philosopher({
                         <code className="break-all font-mono text-xs font-semibold text-secondary-800">
                           {row.hook}
                         </code>
+                      </td>
+                      <td className="hidden px-4 py-3 md:table-cell">
+                        <code className="font-mono text-[11px] text-primary-600">{row.from}</code>
                       </td>
                       <td className="hidden px-4 py-3 sm:table-cell">
                         <code className="break-all font-mono text-xs text-secondary-500">
