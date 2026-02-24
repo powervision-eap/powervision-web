@@ -128,17 +128,33 @@ export function ToastContainer() {
 
   if (toasts.length === 0) return null;
 
+  const politeToasts = toasts.filter((t) => t.type !== 'error');
+  const assertiveToasts = toasts.filter((t) => t.type === 'error');
+
+  const containerClass =
+    'pointer-events-none fixed inset-0 z-50 flex items-end px-4 py-6 sm:items-start sm:p-6';
+  const listClass = 'flex w-full flex-col items-center space-y-4 sm:items-end';
+
   return (
-    <div
-      aria-live="assertive"
-      className="pointer-events-none fixed inset-0 z-50 flex items-end px-4 py-6 sm:items-start sm:p-6"
-    >
-      <div className="flex w-full flex-col items-center space-y-4 sm:items-end">
-        {toasts.map((toast) => (
-          <ToastItem key={toast.id} {...toast} onClose={() => removeToast(toast.id)} />
-        ))}
+    <>
+      {/* success / info / warning — wait for silence before announcing */}
+      <div aria-live="polite" aria-atomic="false" className={containerClass}>
+        <div className={listClass}>
+          {politeToasts.map((toast) => (
+            <ToastItem key={toast.id} {...toast} onClose={() => removeToast(toast.id)} />
+          ))}
+        </div>
       </div>
-    </div>
+
+      {/* error — interrupt immediately */}
+      <div aria-live="assertive" aria-atomic="false" className={containerClass}>
+        <div className={listClass}>
+          {assertiveToasts.map((toast) => (
+            <ToastItem key={toast.id} {...toast} onClose={() => removeToast(toast.id)} />
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 

@@ -3803,9 +3803,17 @@ export default function UIKitPage() {
 
             {/* Component States Do/Don't */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border-2 border-success-100 bg-success-50 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-success-700">
-                  ✓ Component States
+              <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  Component States
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3832,9 +3840,17 @@ export default function UIKitPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-2xl border-2 border-danger-100 bg-danger-50 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-danger-700">
-                  ✗ Component States
+              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-danger-700">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  Component States
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3865,9 +3881,17 @@ export default function UIKitPage() {
 
             {/* Component Anatomy Do/Don't */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border-2 border-success-100 bg-success-50 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-success-700">
-                  ✓ Component Anatomy
+              <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  Component Anatomy
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3894,9 +3918,17 @@ export default function UIKitPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-2xl border-2 border-danger-100 bg-danger-50 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-danger-700">
-                  ✗ Component Anatomy
+              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-danger-700">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  Component Anatomy
                 </p>
                 <div className="space-y-2">
                   {[
@@ -5807,11 +5839,15 @@ export default function UIKitPage() {
                   <div className="mt-2 w-full rounded-xl border-2 border-secondary-100 bg-ivory">
                     <div className="divide-y divide-secondary-100 text-[10px]">
                       {[
-                        { prop: 'Position', value: 'Bottom-right (fixed)' },
+                        { prop: 'Position', value: 'Top-right (desktop) · Bottom-center (mobile)' },
                         { prop: 'Duration', value: '5 000 ms auto-dismiss' },
-                        { prop: 'Max width', value: '420 px' },
+                        { prop: 'Max width', value: '384 px (max-w-sm)' },
                         { prop: 'Mount', value: '<ToastContainer /> in root layout' },
-                        { prop: 'ARIA', value: 'role="status" aria-live="polite"' },
+                        {
+                          prop: 'ARIA',
+                          value:
+                            'aria-live="polite" (success/info/warning) · aria-live="assertive" (error)',
+                        },
                       ].map((r) => (
                         <div key={r.prop} className="flex items-center gap-2 px-2.5 py-1.5">
                           <span className="w-16 shrink-0 font-semibold text-secondary-700">
@@ -7706,7 +7742,7 @@ export default function UIKitPage() {
                       action: 'Primary action (open case, submit form)',
                     },
                     {
-                      icon: '👆⏱',
+                      icon: '⏱',
                       gesture: 'Long press',
                       action: 'Context menu for secondary actions (archive, reassign)',
                     },
@@ -7716,12 +7752,12 @@ export default function UIKitPage() {
                       action: 'Quick actions on list items (archive case, delete draft)',
                     },
                     {
-                      icon: '👇↻',
+                      icon: '↻',
                       gesture: 'Pull down',
                       action: 'Refresh content (reload case list, sync sessions)',
                     },
                     {
-                      icon: '👇⤓',
+                      icon: '↓',
                       gesture: 'Swipe down on sheet',
                       action: 'Dismiss bottom sheet (close filters, close detail panel)',
                     },
@@ -8351,7 +8387,7 @@ export default function UIKitPage() {
                   },
                   {
                     check: 'Screen reader support - live regions',
-                    impl: 'Toasts use role="status" aria-live="polite". Error messages use role="alert" aria-live="assertive".',
+                    impl: 'Toasts use aria-live="polite" (success/info/warning) and aria-live="assertive" (error only). Error messages use role="alert" aria-live="assertive".',
                     status: 'done',
                   },
                   {
@@ -8541,12 +8577,14 @@ export default function UIKitPage() {
                       Icon Button + aria-label
                     </p>
                   </div>
-                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<Button
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Archive } from 'lucide-react'
+
+<Button
   variant="ghost"
   size="icon"
   aria-label="Archive case #1042"
 >
-  <ArchiveIcon aria-hidden="true" />
+  <Archive aria-hidden="true" />
 </Button>`}</pre>
                 </div>
 
@@ -8583,8 +8621,10 @@ export default function UIKitPage() {
                       Decorative Icon + aria-hidden
                     </p>
                   </div>
-                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<span className="flex items-center gap-2">
-  <ShieldIcon aria-hidden="true" />
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Shield } from 'lucide-react'
+
+<span className="flex items-center gap-2">
+  <Shield aria-hidden="true" />
   Critical Risk Flagged
 </span>`}</pre>
                 </div>
@@ -8659,7 +8699,7 @@ export default function UIKitPage() {
             />
 
             {/* Step checklist */}
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
               {[
                 {
                   step: '01',
