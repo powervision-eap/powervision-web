@@ -4066,6 +4066,20 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* Input states */}
+              <PreviewCard title="Input - Focus">
+                <div className="w-full max-w-[220px]">
+                  <Input
+                    label="Email Address"
+                    placeholder="ana@powervision.ph"
+                    inputSize="sm"
+                    className="border-primary-500 ring-4 ring-primary-500/10"
+                  />
+                  <p className="mt-2 font-mono text-[10px] text-secondary-400">
+                    border-primary-500 + ring-4 ring-primary-500/10
+                  </p>
+                </div>
+              </PreviewCard>
+
               <PreviewCard title="Input - States">
                 <div className="w-full max-w-[220px] space-y-3">
                   <Input label="Client ID" value="EAP-001" inputSize="sm" disabled />
@@ -5278,7 +5292,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="nav-link-variants"
               label="NavLink - All Variants"
-              description="NavLink auto-activates based on the current route - six variants for sidebar, top nav, tabs, pills, mobile, and disabled states"
+              description="NavLink auto-activates based on the current route - five variants for sidebar, top nav, tabs, pills, and mobile. Pass disabled to suppress navigation on restricted routes."
             />
             {/* Usage note */}
             <div className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-primary-100 bg-primary-50/50 p-4">
@@ -6200,10 +6214,21 @@ export default function UIKitPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <PreviewCard title="Avatar - All Sizes">
                   <div className="flex items-end gap-3">
-                    {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                    {(
+                      [
+                        { sz: 'xs', px: '24px' },
+                        { sz: 'sm', px: '32px' },
+                        { sz: 'md', px: '40px' },
+                        { sz: 'lg', px: '48px' },
+                        { sz: 'xl', px: '64px' },
+                      ] as { sz: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; px: string }[]
+                    ).map(({ sz, px }) => (
                       <div key={sz} className="flex flex-col items-center gap-1.5">
                         <Avatar name="Ana Santos" size={sz} status="online" />
-                        <span className="font-mono text-[9px] text-secondary-400">{sz}</span>
+                        <span className="font-mono text-[9px] font-semibold text-secondary-600">
+                          {sz}
+                        </span>
+                        <span className="font-mono text-[9px] text-secondary-400">{px}</span>
                       </div>
                     ))}
                   </div>
@@ -7796,7 +7821,7 @@ export default function UIKitPage() {
                 <h2 className="font-display text-xl font-bold text-forest">Page Headline</h2>
                 <h5 className="mt-1 text-sm font-semibold text-bronze">Section Subheading</h5>
                 <p className="mt-3 text-sm text-ivory">
-                  Body copy in Ivory on dark backgrounds — warmth and strong WCAG AA+ contrast.
+                  Body copy in Ivory on dark backgrounds - warmth and strong WCAG AA+ contrast.
                 </p>
                 <p className="mt-2 text-xs text-ivory/60">Footnote in Ivory at 60% opacity</p>
                 <div className="mt-4 flex gap-2">
@@ -7857,7 +7882,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="dark-mode-tokens"
               label="Dark Mode Tokens"
-              description="Planned token swaps for a full dark theme - reserved for a future phase, not yet active in the platform"
+              description="Token mapping for reference - documents the planned CSS variable swaps for a dark theme, not currently active in the platform"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-4">
@@ -7878,8 +7903,8 @@ export default function UIKitPage() {
                     </svg>
                   </div>
                   <p className="text-xs font-semibold text-secondary-700">
-                    Not yet implemented - this mapping defines the target state when dark mode is
-                    activated
+                    Dark mode is not currently active - this table documents the planned token swaps
+                    for reference
                   </p>
                 </div>
               </div>
