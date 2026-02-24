@@ -216,15 +216,7 @@ const TOC = [
   { id: 'hooks-reference', label: 'Hooks Reference', group: 'For Developers' },
 ];
 
-const TOC_GROUPS = [
-  'Overview',
-  'Foundation',
-  'Tokens',
-  'Components',
-  'Patterns',
-  'For Developers',
-  'Roadmap',
-];
+const TOC_GROUPS = ['Overview', 'Foundation', 'Tokens', 'Components', 'Patterns', 'For Developers'];
 
 // ─────────────────────────────────────────────────
 // Main Page
@@ -428,7 +420,7 @@ export default function UIKitPage() {
                   size="sm"
                   className="border-ivory/20 bg-transparent px-4 py-1.5 text-ivory/70"
                 >
-                  September 2024 Brand Kit
+                  Brand Kit
                 </Badge>
               </div>
 
@@ -438,7 +430,7 @@ export default function UIKitPage() {
                   variant="ghost"
                   onClick={() => scrollTo('brand-colors')}
                   className="flex flex-col items-center gap-2 text-ivory/40 hover:bg-transparent hover:text-ivory/70"
-                  aria-label="Scroll to Brand Colours"
+                  aria-label="Scroll to Brand Colors"
                 >
                   <span className="text-xs font-medium uppercase tracking-widest">
                     Scroll to explore
@@ -468,7 +460,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="design-principles"
               label="Design Principles"
-              description="The 5 principles behind every design decision in PowerVision EAP"
+              description="Five principles that guide every interface in PowerVision EAP"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {[
@@ -710,7 +702,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="brand-colors"
               label="Brand Colors"
-              description="Colours directly from the PowerVision EAP Brand Kit (September 2024)"
+              description="Colors directly from the PowerVision EAP Brand Kit"
             />
 
             {/* Primary palette */}
@@ -810,7 +802,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="color-scales"
               label="Color Scales"
-              description="Light to dark shades of each brand colour, used for backgrounds, text, and borders"
+              description="Light to dark shades of each brand color, used for backgrounds, text, and borders"
             />
             <div className="space-y-5">
               {[
@@ -896,7 +888,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="semantic-colors"
               label="Semantic Colors"
-              description="Colours for success, warning, error, and information states"
+              description="Colors for success, warning, error, and information states"
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -985,7 +977,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="color-usage-rules"
               label="Color Usage Rules"
-              description="When to use each colour and what it communicates to the user"
+              description="When to use each color and what it communicates to the user"
             />
             <div className="space-y-3">
               {[
@@ -1127,7 +1119,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="wcag-contrast"
               label="WCAG 2.1 AA Contrast"
-              description="Text and background colour combinations verified to meet accessibility contrast requirements"
+              description="Text and background color combinations verified to meet accessibility contrast requirements"
             />
             <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
               <table className="w-full text-left text-sm">
@@ -1422,9 +1414,9 @@ export default function UIKitPage() {
                 <p className="mb-5 text-[10px] font-semibold uppercase tracking-widest text-bronze">
                   Philosopher - Display
                 </p>
-                <h1 className="mb-2">Heading 1</h1>
-                <h2 className="mb-2">Heading 2</h2>
-                <h3>Heading 3</h3>
+                <h1 className="mb-2">Empowering people to thrive</h1>
+                <h2 className="mb-2">Case Management Dashboard</h2>
+                <h3>Active Sessions</h3>
                 <p className="mt-4 font-mono text-xs text-secondary-400">
                   font-display · text-primary-600 · tracking-tight
                 </p>
@@ -1433,12 +1425,12 @@ export default function UIKitPage() {
                 <p className="mb-5 text-[10px] font-semibold uppercase tracking-widest text-bronze">
                   Roboto - Body & Subhead
                 </p>
-                <h4 className="mb-1.5">Heading 4 - Roboto Medium, Bronze</h4>
-                <h5 className="mb-1.5">Heading 5 - Roboto Medium, Bronze</h5>
-                <h6 className="mb-3">Heading 6 - Roboto Medium, Bronze</h6>
-                <p className="text-base">Body - Roboto Regular 16px</p>
-                <p className="text-sm text-secondary-600">Small - Regular 14px</p>
-                <p className="caption mt-1">Caption - Roboto Light 12px, Forest</p>
+                <h4 className="mb-1.5">Provider Assignment</h4>
+                <h5 className="mb-1.5">Session Schedule</h5>
+                <h6 className="mb-3">Intake Notes</h6>
+                <p className="text-base">Dr. Santos is scheduled for 3 sessions this week.</p>
+                <p className="text-sm text-secondary-600">Last updated 5 minutes ago</p>
+                <p className="caption mt-1">EAP-2024-0042 - Created Feb 17, 2026</p>
               </Card>
             </div>
 
@@ -1797,7 +1789,7 @@ export default function UIKitPage() {
             {/* Icon color rules - */}
             <div className="mt-6">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                Icon Colours
+                Icon Colors
               </p>
               <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                 <table className="w-full text-left text-sm">
@@ -1965,7 +1957,7 @@ export default function UIKitPage() {
                       classes to tint - never hardcode fill/stroke hex
                     </>,
                     <>
-                      Use the size tokens from - default is{' '}
+                      Use the size tokens below - default is{' '}
                       <code className="rounded bg-success-100 px-1 font-mono text-[11px]">
                         icon-md (h-5 w-5)
                       </code>
@@ -2959,7 +2951,7 @@ export default function UIKitPage() {
                   <div
                     className={`rounded-xl border-2 bg-ivory px-3 py-2 text-sm text-secondary-500 ${s.cls}`}
                   >
-                    input field
+                    ana@powervision.ph
                   </div>
                   <p className="mt-1.5 font-mono text-[10px] text-secondary-400">{s.desc}</p>
                 </div>
@@ -3292,7 +3284,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="form-components"
               label="Form Controls"
-              description="All form inputs used in the platform - text fields, selects, checkboxes, and switches"
+              description="Form controls follow a consistent label, input, hint, error hierarchy - all states are keyboard-accessible"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Button Variants */}
@@ -3374,10 +3366,10 @@ export default function UIKitPage() {
               {/* Input */}
               <PreviewCard title="Input">
                 <div className="w-full max-w-[220px] space-y-3">
-                  <Input label="Full Name" placeholder="Enter name" inputSize="sm" />
+                  <Input label="Full Name" placeholder="e.g. Ana Santos" inputSize="sm" />
                   <Input
                     label="Email"
-                    placeholder="email@example.com"
+                    placeholder="e.g. ana@powervision.ph"
                     inputSize="sm"
                     error="Invalid email address"
                   />
@@ -3516,7 +3508,7 @@ export default function UIKitPage() {
                     <input
                       id="demo-input"
                       className="input input-sm mt-1 h-10 w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 text-sm placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none"
-                      placeholder="Enter name"
+                      placeholder="e.g. Ana Santos"
                     />
                   </div>
                   <div>
@@ -3560,7 +3552,7 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="tab1" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Case overview - status, priority, and assigned counsellor.
+                        Case overview - status, priority, and assigned counselor.
                       </p>
                     </TabsContent>
                     <TabsContent value="tab2" className="mt-3">
@@ -3619,7 +3611,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="data-components"
               label="Data Display"
-              description="Badges, tables, avatars, stat cards"
+              description="Components for presenting case data, user profiles, and status indicators"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {/* Badge variants */}
@@ -3682,8 +3674,8 @@ export default function UIKitPage() {
                         <TableCell className="font-medium">EAP-001</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Avatar name="John Doe" size="xs" />
-                            <span>John Doe</span>
+                            <Avatar name="Ana Santos" size="xs" />
+                            <span>Ana Santos</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -3777,7 +3769,7 @@ export default function UIKitPage() {
               <PreviewCard title="Description List">
                 <div className="w-full divide-y divide-secondary-100 text-sm">
                   {[
-                    ['Client', 'John Doe'],
+                    ['Client', 'Ana Santos'],
                     ['Case Type', 'Counseling'],
                     ['Sessions', '6 of 8'],
                     ['Status', 'Active'],
@@ -3851,7 +3843,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="layout-components"
               label="Layout System"
-              description="Layout components used to structure pages and sections"
+              description="Structural primitives for page grids, content stacking, and section spacing"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {/* Grid */}
@@ -3872,13 +3864,13 @@ export default function UIKitPage() {
               <PreviewCard title="Stack Layout">
                 <Stack gap="sm" className="w-full max-w-[240px]">
                   <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 px-4 py-2 text-xs text-secondary-600">
-                    Top item
+                    Patient intake form
                   </div>
                   <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 px-4 py-2 text-xs text-secondary-600">
-                    Middle item
+                    Session notes
                   </div>
                   <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 px-4 py-2 text-xs text-secondary-600">
-                    Bottom item
+                    Provider assignment
                   </div>
                 </Stack>
               </PreviewCard>
@@ -3887,13 +3879,18 @@ export default function UIKitPage() {
               <PreviewCard title="Card - Variants">
                 <div className="flex w-full max-w-[240px] flex-col gap-2">
                   <Card variant="default" padding="sm" className="text-xs text-secondary-600">
-                    Default · padding sm
+                    <span className="font-semibold text-secondary-900">12 Active Cases</span>
+                    <span className="mt-0.5 block text-secondary-400">Updated 5 min ago</span>
                   </Card>
                   <Card variant="outlined" padding="sm" className="text-xs text-secondary-600">
-                    Outlined variant
+                    <span className="font-semibold text-secondary-900">3 Pending Reviews</span>
+                    <span className="mt-0.5 block text-secondary-400">
+                      Requires manager approval
+                    </span>
                   </Card>
                   <Card variant="elevated" padding="sm" className="text-xs text-secondary-600">
-                    Elevated variant
+                    <span className="font-semibold text-secondary-900">1 Critical Case</span>
+                    <span className="mt-0.5 block text-danger-500">Immediate attention needed</span>
                   </Card>
                 </div>
               </PreviewCard>
@@ -3905,7 +3902,7 @@ export default function UIKitPage() {
                     <Container key={size} size={size} className="rounded-lg bg-primary-50 px-0">
                       <div className="flex h-6 items-center justify-center">
                         <span className="font-mono text-[10px] font-semibold text-primary-700">
-                          size=&quot;{size}&quot;
+                          {size}
                         </span>
                       </div>
                     </Container>
@@ -3971,16 +3968,16 @@ export default function UIKitPage() {
               {/* Divider & Spacer */}
               <PreviewCard title="Divider & Spacer">
                 <div className="w-full max-w-[220px]">
-                  <p className="text-xs text-secondary-600">Section A content</p>
+                  <p className="text-xs text-secondary-600">Account details</p>
                   <Divider className="my-3" />
-                  <p className="text-xs text-secondary-600">Section B content</p>
+                  <p className="text-xs text-secondary-600">Emergency contacts</p>
                   <Spacer size="sm" />
                   <div className="rounded-xl bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
-                    After spacer sm
+                    Notification preferences
                   </div>
                   <Spacer size="md" />
                   <div className="rounded-xl bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
-                    After spacer md
+                    Billing information
                   </div>
                 </div>
               </PreviewCard>
@@ -4042,7 +4039,7 @@ export default function UIKitPage() {
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                       />
                     </svg>
-                    <span>Reports · Upcoming</span>
+                    <span>Reports</span>
                   </div>
                 </div>
               </PreviewCard>
@@ -4101,7 +4098,7 @@ export default function UIKitPage() {
                     </TabsList>
                     <TabsContent value="overview" className="mt-3">
                       <p className="text-sm text-secondary-600">
-                        Case overview - status and assigned counsellor.
+                        Case overview - status and assigned counselor.
                       </p>
                     </TabsContent>
                     <TabsContent value="sessions" className="mt-3">
@@ -4238,16 +4235,16 @@ export default function UIKitPage() {
               <PreviewCard title="Card Link - outline + padding">
                 <div className="flex w-full max-w-[220px] flex-col gap-3">
                   <CardLink href="#" variant="outline" padding="sm">
-                    <p className="text-xs font-semibold text-secondary-700">outline + padding=sm</p>
-                    <p className="text-[11px] text-secondary-400">hover → border-primary-300</p>
+                    <p className="text-xs font-semibold text-secondary-700">View All Cases</p>
+                    <p className="text-[11px] text-secondary-400">12 active, 3 pending review</p>
                   </CardLink>
                   <CardLink href="#" variant="default" padding="lg">
-                    <p className="text-xs font-semibold text-secondary-700">default + padding=lg</p>
-                    <p className="text-[11px] text-secondary-400">p-8 · extra spacious</p>
+                    <p className="text-xs font-semibold text-secondary-700">Session Schedule</p>
+                    <p className="text-[11px] text-secondary-400">Next session: Friday at 2 PM</p>
                   </CardLink>
                   <CardLink href="#" variant="default" padding="none" className="border-dashed p-3">
-                    <p className="text-xs font-semibold text-secondary-700">padding=none</p>
-                    <p className="text-[11px] text-secondary-400">custom padding via className</p>
+                    <p className="text-xs font-semibold text-secondary-700">Provider Roster</p>
+                    <p className="text-[11px] text-secondary-400">8 counselors available today</p>
                   </CardLink>
                 </div>
               </PreviewCard>
@@ -4377,7 +4374,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="nav-link-variants"
               label="NavLink - All Variants"
-              description="The NavLink component in all 6 styles - sidebar, top nav, tab, pill, mobile, and disabled"
+              description="NavLink auto-activates based on the current route - six variants for sidebar, top nav, tabs, pills, mobile, and disabled states"
             />
             {/* Usage note */}
             <div className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-primary-100 bg-primary-50/50 p-4">
@@ -4471,7 +4468,7 @@ export default function UIKitPage() {
                     href="/dashboard/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Coming Soon"
+                    sprintLabel="Phase 2"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -4629,7 +4626,7 @@ export default function UIKitPage() {
                     href="/analytics"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Coming Soon"
+                    sprintLabel="Phase 2"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -4647,7 +4644,7 @@ export default function UIKitPage() {
                     href="/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Coming Soon"
+                    sprintLabel="Phase 2"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -5024,17 +5021,17 @@ export default function UIKitPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <PreviewCard title="Input - SM">
                   <div className="w-full">
-                    <Input label="Name" placeholder="Small" inputSize="sm" />
+                    <Input label="Full Name" placeholder="e.g. Ana Santos" inputSize="sm" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - MD">
                   <div className="w-full">
-                    <Input label="Name" placeholder="Medium (default)" inputSize="md" />
+                    <Input label="Full Name" placeholder="e.g. Ana Santos" inputSize="md" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - LG">
                   <div className="w-full">
-                    <Input label="Name" placeholder="Large" inputSize="lg" />
+                    <Input label="Full Name" placeholder="e.g. Ana Santos" inputSize="lg" />
                   </div>
                 </PreviewCard>
                 <PreviewCard title="Input - Success">
@@ -5061,7 +5058,12 @@ export default function UIKitPage() {
                 </PreviewCard>
                 <PreviewCard title="Input - Required">
                   <div className="w-full">
-                    <Input label="Client Name" placeholder="Enter name" inputSize="md" required />
+                    <Input
+                      label="Client Name"
+                      placeholder="e.g. Ana Santos"
+                      inputSize="md"
+                      required
+                    />
                   </div>
                 </PreviewCard>
               </div>
@@ -5077,7 +5079,7 @@ export default function UIKitPage() {
                   <div className="w-full">
                     <Textarea
                       label="Notes"
-                      placeholder="Write here…"
+                      placeholder="e.g. Client reported difficulty concentrating at work..."
                       textareaSize="sm"
                       error="Notes cannot be empty."
                     />
@@ -5087,7 +5089,7 @@ export default function UIKitPage() {
                   <div className="w-full">
                     <Textarea
                       label="Session Summary"
-                      placeholder="Summarize…"
+                      placeholder="e.g. Brief summary of session outcomes and next steps..."
                       textareaSize="sm"
                       hint="Visible to assigned provider only."
                     />
@@ -5097,7 +5099,7 @@ export default function UIKitPage() {
                   <div className="w-full">
                     <Textarea
                       label="Closing Notes"
-                      value="Sample note for session."
+                      value="Client expressed interest in follow-up counseling for workplace stress management."
                       textareaSize="sm"
                       charCount
                       maxLength={200}
@@ -5267,11 +5269,11 @@ export default function UIKitPage() {
                         size="lg"
                         status="online"
                       />
-                      <span className="text-xs text-secondary-500">With src</span>
+                      <span className="text-xs text-secondary-500">Photo uploaded</span>
                     </div>
                     <div className="flex flex-col items-center gap-2">
                       <Avatar name="David Tan" size="lg" status="away" />
-                      <span className="text-xs text-secondary-500">Initials fallback</span>
+                      <span className="text-xs text-secondary-500">No photo available</span>
                     </div>
                   </div>
                 </PreviewCard>
@@ -5419,7 +5421,8 @@ export default function UIKitPage() {
                         <DialogHeader>
                           <DialogTitle>Dialog - {size}</DialogTitle>
                           <DialogDescription>
-                            This dialog uses size=&quot;{size}&quot; - max width varies accordingly.
+                            Are you sure you want to archive this case? You can restore it from the
+                            Archives section at any time.
                           </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -5456,14 +5459,14 @@ export default function UIKitPage() {
                       <TableBody>
                         <TableRow isClickable>
                           <TableCell className="font-medium">EAP-001</TableCell>
-                          <TableCell>John Doe</TableCell>
+                          <TableCell>Ana Santos</TableCell>
                           <TableCell>
                             <StatusBadge status="active" />
                           </TableCell>
                         </TableRow>
                         <TableRow isClickable>
                           <TableCell className="font-medium">EAP-002</TableCell>
-                          <TableCell>Jane Cruz</TableCell>
+                          <TableCell>Marco Reyes</TableCell>
                           <TableCell>
                             <StatusBadge status="in_progress" />
                           </TableCell>
@@ -5492,14 +5495,14 @@ export default function UIKitPage() {
                       <TableBody>
                         <TableRow isClickable>
                           <TableCell className="font-medium">EAP-001</TableCell>
-                          <TableCell>John Doe</TableCell>
+                          <TableCell>Ana Santos</TableCell>
                           <TableCell>
                             <StatusBadge status="active" />
                           </TableCell>
                         </TableRow>
                         <TableRow isClickable isSelected>
                           <TableCell className="font-medium">EAP-002</TableCell>
-                          <TableCell>Jane Cruz</TableCell>
+                          <TableCell>Marco Reyes</TableCell>
                           <TableCell>
                             <StatusBadge status="in_progress" />
                           </TableCell>
@@ -5740,7 +5743,7 @@ export default function UIKitPage() {
                   }
                 >
                   <div className="flex items-center gap-3 rounded-xl bg-secondary-50/50 px-4 py-3 text-sm text-secondary-500">
-                    Section content goes here
+                    3 active users with admin-level access across 2 accounts.
                   </div>
                 </PageSection>
               </div>
@@ -5781,7 +5784,7 @@ export default function UIKitPage() {
                       />
                       <Input
                         label="Password"
-                        placeholder="Enter password"
+                        placeholder="Min 8 characters"
                         inputSize="sm"
                         type="password"
                       />
@@ -5877,7 +5880,7 @@ export default function UIKitPage() {
                 <div className="space-y-5 p-6">
                   <Input
                     label="Current Password"
-                    placeholder="Enter current password"
+                    placeholder="••••••••"
                     inputSize="sm"
                     type="password"
                     required
@@ -6497,7 +6500,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="data-viz-colors"
               label="Data Visualization Colors"
-              description="Colours used in charts, graphs, and data visualizations"
+              description="Colors used in charts, graphs, and data visualizations"
             />
 
             {/* Series order palette */}
@@ -6845,7 +6848,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="accessibility"
               label="Accessibility Reference"
-              description="Accessibility checklist covering keyboard navigation, screen readers, and colour contrast"
+              description="Accessibility checklist covering keyboard navigation, screen readers, and color contrast"
             />
 
             {/* Checklist */}
@@ -6869,7 +6872,7 @@ export default function UIKitPage() {
                   },
                   {
                     check: 'Touch targets ≥ 44×44px',
-                    impl: 'Button min-h = h-8 (32px xs) - note: xs is icon-only. All primary form buttons h-9+. Use h-11+ on mobile.',
+                    impl: 'Button min-h = h-8 (32px xs) - note: xs is icon-only. All primary form buttons h-9+. Mobile targets use h-11+ (44px). Compact variants pending review.',
                     status: 'partial',
                   },
                   {
@@ -7172,7 +7175,7 @@ export default function UIKitPage() {
               <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
                 <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                    Project File Structure -
+                    Project File Structure
                   </p>
                 </div>
                 <pre className="overflow-x-auto bg-ranger/90 p-5 font-mono text-[11px] leading-relaxed text-ivory">{`src/
@@ -7219,7 +7222,7 @@ export default function UIKitPage() {
                       Font Loading - next/font/google · layout.tsx
                     </p>
                   </div>
-                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto, Roboto_Mono }
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto }
  from 'next/font/google'
 
 const philosopher = Philosopher({
@@ -7487,12 +7490,12 @@ const debouncedSearch = useDebounce(
                 <div>
                   {/* Brand Kit: dark bg = Philosopher Bold, Forest Green for headline */}
                   <p className="font-display text-base font-bold text-forest">PowerVision EAP</p>
-                  <p className="text-xs text-ivory/50"></p>
+                  <p className="text-xs text-ivory/50">Design and Brand Guidelines</p>
                 </div>
               </div>
               <p className="mt-4 max-w-xs text-xs leading-relaxed text-ivory/50">
                 Compassionate. Clear. Consistent. Every component aligns with the PowerVision Brand
-                Kit (Sept 2024) and WCAG 2.1 AA accessibility standards.
+                Kit and WCAG 2.1 AA accessibility standards.
               </p>
             </div>
 
