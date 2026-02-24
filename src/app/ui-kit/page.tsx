@@ -158,7 +158,7 @@ function SectionHeading({
   label,
   description,
 }: {
-  id: string;
+  id?: string;
   label: string;
   description?: string;
 }) {
@@ -2314,10 +2314,9 @@ export default function UIKitPage() {
           {/* ═══════════════════════════════════════
  ANIMATION TOKENS
  ═══════════════════════════════════════ */}
-          <section className="mb-14 sm:mb-20">
+          <section id="animations" className="mb-14 scroll-mt-20 sm:mb-20">
             <div className="mb-6 flex items-center justify-between gap-4">
               <SectionHeading
-                id="animations"
                 label="Animations & Motion"
                 description="Click ↻ on any card or Replay All to watch it again"
               />
@@ -4282,7 +4281,10 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              {/* NavGroup - sidebar section grouper */}
+              {/* NavGroup - sidebar section grouper.
+                  NOTE: This demo intentionally shows Dashboard + Users in the sidebar,
+                  while the mobile nav demo above shows Dashboard + Cases + Providers + Settings.
+                  They demonstrate different nav contexts — do not "align" them. */}
               <PreviewCard title="Nav Group">
                 <div className="w-full max-w-[200px] space-y-3 rounded-xl border-2 border-secondary-100 bg-ivory p-3">
                   <NavGroup label="Main">
@@ -4602,7 +4604,7 @@ export default function UIKitPage() {
                     Cases
                   </NavLink>
                   <NavLink
-                    href="/dashboard/users"
+                    href="/dashboard/providers"
                     variant="mobile"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -6795,7 +6797,7 @@ export default function UIKitPage() {
                       why: 'State what was saved. Avoids vague system-speak.',
                     },
                     {
-                      do: 'Sending invitation to ana@company.ph…',
+                      do: 'Sending invitation to ana@powervision.ph…',
                       dont: 'Processing...',
                       why: 'Active voice, specific subject. User sees what the system is doing.',
                     },
@@ -6810,7 +6812,7 @@ export default function UIKitPage() {
                       why: 'Labels are nouns, not instructions. No colon. No "Enter your". Title case.',
                     },
                     {
-                      do: 'e.g. ana@company.ph',
+                      do: 'e.g. ana@powervision.ph',
                       dont: 'Enter email',
                       why: 'Placeholders show the format, not the instruction (that\'s the label\'s job). Use "e.g." for examples.',
                     },
