@@ -5389,7 +5389,7 @@ export default function UIKitPage() {
                     href="/dashboard/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Phase 2"
+                    sprintLabel="Upcoming"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -5525,7 +5525,7 @@ export default function UIKitPage() {
               </PreviewCard>
 
               {/* disabled + sprintLabel */}
-              <PreviewCard title="NavLink - disabled + sprintLabel">
+              <PreviewCard title="NavLink - Disabled">
                 <div className="w-full max-w-[200px] space-y-1 rounded-xl border-2 border-secondary-100 bg-ivory p-2">
                   <NavLink
                     href="/ui-kit"
@@ -5547,7 +5547,7 @@ export default function UIKitPage() {
                     href="/analytics"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Phase 2"
+                    sprintLabel="Upcoming"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -5565,7 +5565,7 @@ export default function UIKitPage() {
                     href="/reports"
                     variant="sidebar"
                     disabled
-                    sprintLabel="Phase 2"
+                    sprintLabel="Upcoming"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -8911,7 +8911,7 @@ export default function UIKitPage() {
 │ ├── auth.ts ← Session management, RBAC checks
 │ ├── cn.ts ← clsx + tailwind-merge
 │ ├── validators.ts ← Zod schemas for all entities
-│ └── sprint-config.ts ← Route gating by sprint
+│ └── route-config.ts  ← Feature flag and route availability
 └── stores/
  └── ui-store.ts ← Zustand (toast, auth, UI state)`}</pre>
               </div>
@@ -9317,20 +9317,6 @@ const robotoMono = Roboto_Mono({
                       returns: '{ success, error, warning, info, dismiss }',
                       usage:
                         'Import from @/stores/ui-store. Trigger toasts from any client component. See Feedback section.',
-                    },
-                    {
-                      hook: 'useSignalR() — Coming Soon',
-                      from: '@/hooks/use-signal-r',
-                      returns: '{ connection, isConnected, lastMessage }',
-                      usage:
-                        'Manage the SignalR hub connection for real-time notifications. Sprint 1 - mounted in layout.',
-                    },
-                    {
-                      hook: 'useAppInsights() — Coming Soon',
-                      from: '@/hooks/use-app-insights',
-                      returns: '{ trackEvent, trackException, trackPageView }',
-                      usage:
-                        'Azure Application Insights telemetry helpers. Use trackEvent() for user actions, trackException() for errors.',
                     },
                   ].map((row) => (
                     <tr key={row.hook} className="transition-colors hover:bg-secondary-50/50">
