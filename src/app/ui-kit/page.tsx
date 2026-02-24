@@ -6,11 +6,11 @@
  * Single source of truth for all design tokens, components,
  * and interaction patterns used in the web application.
  *
- * Brand source: reference/brand/DESIGN_SYSTEM.md ()
+ * Brand source: reference/brand/DESIGN_SYSTEM.md
  * reference/brand/Brand Guidelines.pdf
  * reference/brand/PowerVision-EAP-Brand-Kit.pdf
  *
- * Sprint: 1 of 8 - Authentication & User Management
+ * All Sprints – Complete Design System
  * Tech stack: Next.js 14 · Tailwind CSS · Radix UI · CVA
  * ─────────────────────────────────────────────────────────────
  */
@@ -3686,12 +3686,15 @@ export default function UIKitPage() {
                         <TableCell className="font-medium">EAP-002</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Avatar name="Jane Cruz" size="xs" />
-                            <span>Jane Cruz</span>
+                            <Avatar name="Marco Reyes" size="xs" />
+                            <span>Marco Reyes</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <StatusBadge status="in_progress" />
+                          <div className="flex items-center gap-1.5">
+                            <StatusBadge status="in_progress" />
+                            <PriorityBadge priority="high" />
+                          </div>
                         </TableCell>
                       </TableRow>
                       <TableRow>
@@ -3849,12 +3852,12 @@ export default function UIKitPage() {
               {/* Grid */}
               <PreviewCard title="Grid Layout">
                 <Grid cols={3} className="w-full max-w-[260px] gap-2">
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                  {['EAP-001', 'EAP-002', 'EAP-003', 'EAP-004', 'EAP-005', 'EAP-006'].map((id) => (
                     <div
-                      key={n}
+                      key={id}
                       className="flex h-10 items-center justify-center rounded-xl bg-primary-50 text-xs font-semibold text-primary-700"
                     >
-                      {n}
+                      {id}
                     </div>
                   ))}
                 </Grid>
@@ -3956,7 +3959,7 @@ export default function UIKitPage() {
                     wrap
                     className="rounded-xl border-2 border-secondary-100 px-3 py-2"
                   >
-                    {['React', 'TS', 'Tailwind'].map((t) => (
+                    {['Counseling', 'Crisis', 'Coaching'].map((t) => (
                       <Badge key={t} variant="secondary" size="sm">
                         {t}
                       </Badge>
@@ -4008,27 +4011,57 @@ export default function UIKitPage() {
                     </svg>
                     Dashboard
                   </div>
-                  {['Cases', 'Hotline', 'Employees'].map((item) => (
-                    <div
-                      key={item}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-secondary-600 hover:bg-secondary-50"
+                  {/* Cases */}
+                  <div className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-secondary-600 hover:bg-secondary-50">
+                    <svg
+                      className="h-4 w-4 text-secondary-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
-                      <svg
-                        className="h-4 w-4 text-secondary-400"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                      </svg>
-                      {item}
-                    </div>
-                  ))}
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                    Cases
+                  </div>
+                  {/* Hotline — phone icon */}
+                  <div className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-secondary-600 hover:bg-secondary-50">
+                    <svg
+                      className="h-4 w-4 text-secondary-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                      />
+                    </svg>
+                    Hotline
+                  </div>
+                  {/* Employees — people icon */}
+                  <div className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-secondary-600 hover:bg-secondary-50">
+                    <svg
+                      className="h-4 w-4 text-secondary-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                    Employees
+                  </div>
                   {/* Disabled/future sprint item */}
                   <div className="flex cursor-not-allowed items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-secondary-300 opacity-50">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4069,7 +4102,7 @@ export default function UIKitPage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="font-semibold text-primary-600">Home</span>
+                      <span className="font-semibold text-primary-600">Dashboard</span>
                       <span className="cursor-pointer text-secondary-500 hover:text-secondary-700">
                         Cases
                       </span>
@@ -4317,7 +4350,7 @@ export default function UIKitPage() {
                     <div className="flex items-center justify-around border-t-2 border-secondary-100 bg-ivory px-2 py-2">
                       {[
                         {
-                          label: 'Home',
+                          label: 'Dashboard',
                           icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4',
                           active: true,
                         },
@@ -4327,7 +4360,7 @@ export default function UIKitPage() {
                           active: false,
                         },
                         {
-                          label: 'Users',
+                          label: 'Providers',
                           icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
                           active: false,
                         },
@@ -4489,16 +4522,16 @@ export default function UIKitPage() {
               <PreviewCard title="NavLink - topnav">
                 <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border-2 border-secondary-100 bg-ivory px-3 py-2">
                   <NavLink href="/ui-kit" variant="topnav">
-                    Home
-                  </NavLink>
-                  <NavLink href="/dashboard" variant="topnav">
-                    Cases
+                    Dashboard
                   </NavLink>
                   <NavLink href="/dashboard/cases" variant="topnav">
+                    Cases
+                  </NavLink>
+                  <NavLink href="/dashboard/reports" variant="topnav">
                     Reports
                   </NavLink>
-                  <NavLink href="/dashboard/users" variant="topnav">
-                    Users
+                  <NavLink href="/dashboard/providers" variant="topnav">
+                    Providers
                   </NavLink>
                 </div>
               </PreviewCard>
@@ -4550,7 +4583,7 @@ export default function UIKitPage() {
                       </svg>
                     }
                   >
-                    Home
+                    Dashboard
                   </NavLink>
                   <NavLink
                     href="/dashboard/cases"
@@ -4582,7 +4615,7 @@ export default function UIKitPage() {
                       </svg>
                     }
                   >
-                    Users
+                    Providers
                   </NavLink>
                   <NavLink
                     href="/dashboard/settings"
@@ -4673,7 +4706,7 @@ export default function UIKitPage() {
             <SectionHeading
               id="overlay-components"
               label="Overlays"
-              description="Dialogs, dropdown menus, and tooltips"
+              description="Dialogs block the viewport and require explicit action. Dropdowns and tooltips are non-blocking. Never use a dialog for a simple success confirmation."
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Dialog */}
@@ -5529,8 +5562,15 @@ export default function UIKitPage() {
               <PreviewCard title="Tooltip - top · right · bottom · left">
                 <TooltipProvider>
                   <div className="flex items-center justify-center gap-4">
-                    {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
-                      <SimpleTooltip key={side} content={`Tooltip on ${side}`} side={side}>
+                    {(
+                      [
+                        { side: 'top', content: 'View session history' },
+                        { side: 'right', content: 'Mark as critical' },
+                        { side: 'bottom', content: 'Download report' },
+                        { side: 'left', content: 'Assign provider' },
+                      ] as { side: 'top' | 'right' | 'bottom' | 'left'; content: string }[]
+                    ).map(({ side, content }) => (
+                      <SimpleTooltip key={side} content={content} side={side}>
                         <Button variant="outline" size="sm">
                           {side}
                         </Button>
@@ -5778,7 +5818,7 @@ export default function UIKitPage() {
                     <div className="space-y-4 p-6">
                       <Input
                         label="Email address"
-                        placeholder="name@company.com"
+                        placeholder="e.g. ana@powervision.ph"
                         inputSize="sm"
                         type="email"
                       />
@@ -5830,7 +5870,7 @@ export default function UIKitPage() {
                   </div>
                   <Input
                     label="Email Address"
-                    placeholder="ana@company.ph"
+                    placeholder="e.g. ana@powervision.ph"
                     inputSize="sm"
                     type="email"
                     required
