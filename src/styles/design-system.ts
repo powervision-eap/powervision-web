@@ -135,7 +135,7 @@ export const typography = {
     // Brand Guidelines: "Roboto is the only approved typeface"
     sans: 'var(--font-roboto), Helvetica Neue, Arial, sans-serif',
     // Brand Kit page 9: Only Philosopher and Roboto approved
-    mono: 'var(--font-roboto), ui-monospace, SFMono-Regular, monospace',
+    mono: 'var(--font-roboto-mono), ui-monospace, SFMono-Regular, monospace',
   },
 
   // Font Sizes (rem)

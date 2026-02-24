@@ -82,27 +82,27 @@ describe('sprint-config', () => {
   });
 
   describe('getSprintLabel', () => {
-    it('returns the label for Sprint 2', () => {
-      expect(getSprintLabel(2)).toBe('Coming Soon · Sprint 2');
+    it('returns the label for Phase 2', () => {
+      expect(getSprintLabel(2)).toBe('Coming Soon · Phase 2');
     });
 
-    it('returns the label for Sprint 3', () => {
-      expect(getSprintLabel(3)).toBe('Coming Soon · Sprint 3');
+    it('returns the label for Phase 3', () => {
+      expect(getSprintLabel(3)).toBe('Coming Soon · Phase 3');
     });
 
-    it('returns a fallback template string for an unknown sprint number (e.g., 99)', () => {
-      expect(getSprintLabel(99)).toBe('Coming Soon · Sprint 99');
+    it('returns a fallback template string for an unknown phase number (e.g., 99)', () => {
+      expect(getSprintLabel(99)).toBe('Coming Soon · Phase 99');
     });
 
-    it('returns a fallback template string for sprint 0', () => {
-      expect(getSprintLabel(0)).toBe('Coming Soon · Sprint 0');
+    it('returns a fallback template string for phase 0', () => {
+      expect(getSprintLabel(0)).toBe('Coming Soon · Phase 0');
     });
   });
 
   describe('SPRINT_LABELS', () => {
-    it('has labels for sprints 2 through 8', () => {
+    it('has labels for phases 2 through 8', () => {
       for (let s = 2; s <= 8; s++) {
-        expect(SPRINT_LABELS[s]).toBe(`Coming Soon · Sprint ${s}`);
+        expect(SPRINT_LABELS[s]).toBe(`Coming Soon · Phase ${s}`);
       }
     });
   });

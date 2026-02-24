@@ -17,16 +17,16 @@ const config: Config = {
         // Brand Named Colors (exact names from brand kit pages 6-8)
         // Primary (page 6-7)
         'brand-green': '#12722E', // Primary brand color (avoids Tailwind default 'green' conflict)
-        ivory: '#FFFFF0',     // "Use Ivory as white when possible"
-        bronze: '#D3863A',    // Subheads, accent elements
-        ranger: '#13290B',    // "Use Ranger as black when possible"
-        forest: '#229944',    // Footnotes, lighter green UI
+        ivory: '#FFFFF0', // "Use Ivory as white when possible"
+        bronze: '#D3863A', // Subheads, accent elements
+        ranger: '#13290B', // "Use Ranger as black when possible"
+        forest: '#229944', // Footnotes, lighter green UI
         // Secondary (page 8)
         moonstone: '#5C9EAD', // Icons, stats, data viz
-        lapis: '#033F63',     // Deep blue accent
-        eggplant: '#420217',  // Critical/severe
-        plum: '#8D3B72',      // Category badges
-        auburn: '#AB2133',    // Danger/destructive
+        lapis: '#033F63', // Deep blue accent
+        eggplant: '#420217', // Critical/severe
+        plum: '#8D3B72', // Category badges
+        auburn: '#AB2133', // Danger/destructive
 
         // Primary scale — tints toward Ivory, shades toward Ranger
         // Anchored on Green #12722E (page 6) + Forest #229944 (page 7)
@@ -36,8 +36,8 @@ const config: Config = {
           200: '#C4DCC0',
           300: '#A0C7A2',
           400: '#71AA7C',
-          500: '#229944',   // Forest (brand kit page 7)
-          600: '#12722E',   // Green (brand kit page 6)
+          500: '#229944', // Forest (brand kit page 7)
+          600: '#12722E', // Green (brand kit page 6)
           700: '#125C24',
           800: '#134A1B',
           900: '#133B14',
@@ -57,7 +57,7 @@ const config: Config = {
           700: '#47583D',
           800: '#2F4326',
           900: '#1F3416',
-          950: '#13290B',   // Ranger (brand kit page 7)
+          950: '#13290B', // Ranger (brand kit page 7)
         },
 
         // Accent scale — tints toward Ivory, shades toward Ranger
@@ -68,7 +68,7 @@ const config: Config = {
           200: '#F4E1C3',
           300: '#EBC99E',
           400: '#E0AA71',
-          500: '#D3863A',   // Bronze (brand kit page 7)
+          500: '#D3863A', // Bronze (brand kit page 7)
           600: '#A36F2E',
           700: '#7D5C25',
           800: '#564A1B',
@@ -80,15 +80,17 @@ const config: Config = {
         success: {
           50: '#F4FAE7',
           100: '#E4F3DB',
-          500: '#229944',   // Forest (brand kit page 7)
-          600: '#12722E',   // Green (brand kit page 6)
+          200: '#C4E6C8',
+          400: '#3BAF5E',
+          500: '#229944', // Forest (brand kit page 7)
+          600: '#1B7F38', // Distinct from primary-600 (#12722E)
           700: '#1C6C2D',
         },
         // Warning from Bronze #D3863A
         warning: {
           50: '#FDF9E7',
           100: '#FAF0DA',
-          500: '#D3863A',   // Bronze (brand kit page 7)
+          500: '#D3863A', // Bronze (brand kit page 7)
           600: '#A36F2E',
           700: '#7D5C25',
         },
@@ -96,17 +98,19 @@ const config: Config = {
         danger: {
           50: '#FBF4E7',
           100: '#F5E4D9',
-          500: '#BC4D59',
-          600: '#AB2133',   // Auburn (brand kit page 8)
+          200: '#F0C5C1',
+          400: '#D4505A',
+          500: '#C43842', // Auburn-derived midtone (between spec and auburn)
+          600: '#AB2133', // Auburn (brand kit page 8)
           700: '#762425',
         },
         // Info from Moonstone #5C9EAD + Lapis #033F63
         info: {
           50: '#F7FAED',
           100: '#EBF3E8',
-          500: '#5C9EAD',   // Moonstone (brand kit page 8)
+          500: '#5C9EAD', // Moonstone (brand kit page 8)
           600: '#467B7C',
-          700: '#033F63',   // Lapis (brand kit page 8)
+          700: '#033F63', // Lapis (brand kit page 8)
         },
 
         // Surface — derived from Ivory #FFFFF0 shaded toward Ranger
@@ -120,7 +124,7 @@ const config: Config = {
         border: {
           DEFAULT: '#DCDFCE',
           secondary: '#C6CCB9',
-          focus: '#12722E',   // Green (brand kit page 6)
+          focus: '#12722E', // Green (brand kit page 6)
         },
       },
 
@@ -130,15 +134,15 @@ const config: Config = {
         // Brand Guidelines: "Roboto is the only approved typeface"
         sans: ['var(--font-roboto)', 'Helvetica Neue', 'Arial', 'sans-serif'],
         // Brand Kit page 9: Only Philosopher and Roboto approved
-        mono: ['var(--font-roboto)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        mono: ['var(--font-roboto-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
 
       fontSize: {
-        'xs': ['0.75rem', { lineHeight: '1rem' }],
-        'sm': ['0.875rem', { lineHeight: '1.25rem' }],
-        'base': ['1rem', { lineHeight: '1.5rem' }],
-        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
-        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+        lg: ['1.125rem', { lineHeight: '1.75rem' }],
+        xl: ['1.25rem', { lineHeight: '1.75rem' }],
         '2xl': ['1.5rem', { lineHeight: '2rem' }],
         '3xl': ['1.875rem', { lineHeight: '2.25rem' }],
         '4xl': ['2.25rem', { lineHeight: '2.5rem' }],
@@ -152,24 +156,24 @@ const config: Config = {
         '88': '22rem',
       },
       borderRadius: {
-        'xs': '0.125rem',
-        'sm': '0.25rem',
-        'DEFAULT': '0.375rem',
-        'md': '0.5rem',
-        'lg': '0.75rem',
-        'xl': '1rem',
+        xs: '0.125rem',
+        sm: '0.25rem',
+        DEFAULT: '0.375rem',
+        md: '0.5rem',
+        lg: '0.75rem',
+        xl: '1rem',
         '2xl': '1.5rem',
       },
       boxShadow: {
-        'xs': '0 1px 2px 0 rgb(0 0 0 / 0.05)',
-        'sm': '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        'DEFAULT': '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
-        'md': '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
-        'lg': '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
-        'xl': '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-        'card': '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        sm: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        DEFAULT: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+        md: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+        lg: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+        xl: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
+        card: '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
         'card-hover': '0 4px 12px 0 rgb(0 0 0 / 0.08)',
-        'dropdown': '0 4px 12px 0 rgb(0 0 0 / 0.15)',
+        dropdown: '0 4px 12px 0 rgb(0 0 0 / 0.15)',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

@@ -43,18 +43,18 @@ export function isRouteEnabled(href: string): boolean {
  * Sprint labels for disabled features
  */
 export const SPRINT_LABELS: Record<number, string> = {
-  2: 'Coming Soon · Sprint 2',
-  3: 'Coming Soon · Sprint 3',
-  4: 'Coming Soon · Sprint 4',
-  5: 'Coming Soon · Sprint 5',
-  6: 'Coming Soon · Sprint 6',
-  7: 'Coming Soon · Sprint 7',
-  8: 'Coming Soon · Sprint 8',
+  2: 'Coming Soon · Phase 2',
+  3: 'Coming Soon · Phase 3',
+  4: 'Coming Soon · Phase 4',
+  5: 'Coming Soon · Phase 5',
+  6: 'Coming Soon · Phase 6',
+  7: 'Coming Soon · Phase 7',
+  8: 'Coming Soon · Phase 8',
 };
 
 /**
  * Get sprint label for display
  */
 export function getSprintLabel(sprint: number): string {
-  return SPRINT_LABELS[sprint] || `Coming Soon · Sprint ${sprint}`;
+  return SPRINT_LABELS[sprint] || `Coming Soon · Phase ${sprint}`;
 }

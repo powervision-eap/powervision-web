@@ -325,7 +325,7 @@ export default function UIKitPage() {
             <Badge variant="success" size="sm" dot>
               Brand Aligned
             </Badge>
-            <span className="hidden rounded-xl border border-secondary-200 bg-secondary-50 px-3 py-1 font-mono text-xs text-secondary-600 sm:inline">
+            <span className="hidden rounded-xl border-2 border-secondary-200 bg-secondary-50 px-3 py-1 font-mono text-xs text-secondary-600 sm:inline">
               WCAG 2.1 AA
             </span>
           </div>
@@ -1105,7 +1105,7 @@ export default function UIKitPage() {
                       <ul className="space-y-1">
                         {rule.avoid.map((a, i) => (
                           <li key={i} className="flex items-start gap-2 text-xs text-secondary-500">
-                            <span className="bg-danger-400 mt-1 h-1 w-1 shrink-0 rounded-full" />
+                            <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-danger-400" />
                             {a}
                           </li>
                         ))}
@@ -1166,8 +1166,8 @@ export default function UIKitPage() {
                       pair: 'Green on Ivory',
                       fg: '#12722E',
                       bg: '#FFFFF0',
-                      ratio: '7.2:1',
-                      level: 'AAA',
+                      ratio: '6.2:1',
+                      level: 'AA',
                       fgCls: 'text-primary-600',
                       bgCls: 'bg-ivory',
                       border: 'border-secondary-200',
@@ -1176,8 +1176,8 @@ export default function UIKitPage() {
                       pair: 'Ivory on Green',
                       fg: '#FFFFF0',
                       bg: '#12722E',
-                      ratio: '7.2:1',
-                      level: 'AAA',
+                      ratio: '6.2:1',
+                      level: 'AA',
                       fgCls: 'text-ivory',
                       bgCls: 'bg-primary-600',
                       border: 'border-transparent',
@@ -2345,7 +2345,7 @@ export default function UIKitPage() {
             />
             <div className="grid gap-4 sm:grid-cols-2">
               {/* DO column */}
-              <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
+              <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-5">
                 <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -2407,7 +2407,7 @@ export default function UIKitPage() {
               </div>
 
               {/* DON'T column */}
-              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-5">
+              <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-5">
                 <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-danger-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -3500,7 +3500,7 @@ export default function UIKitPage() {
                 Button - Variant Selection
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
+                <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3559,7 +3559,7 @@ export default function UIKitPage() {
                     </div>
                   </div>
                 </div>
-                <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-5">
+                <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3620,7 +3620,7 @@ export default function UIKitPage() {
                 Typography - Hierarchy
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
+                <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3644,7 +3644,7 @@ export default function UIKitPage() {
                     <p className="caption">Footnote / caption in Forest</p>
                   </div>
                 </div>
-                <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-5">
+                <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3680,7 +3680,7 @@ export default function UIKitPage() {
                 Spacing & Layout - The 4px Grid Rule
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
+                <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3711,7 +3711,7 @@ export default function UIKitPage() {
                     </p>
                   </div>
                 </div>
-                <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-5">
+                <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-5">
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -3803,17 +3803,17 @@ export default function UIKitPage() {
 
             {/* Component States Do/Don't */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-4">
-                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
+              <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth={2}
+                      strokeWidth={2.5}
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Component States
+                  Do
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3840,8 +3840,8 @@ export default function UIKitPage() {
                   ))}
                 </div>
               </div>
-              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
-                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-danger-700">
+              <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -3850,7 +3850,7 @@ export default function UIKitPage() {
                       d="M6 18L18 6M6 6l12 12"
                     />
                   </svg>
-                  Component States
+                  Don&apos;t
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3881,17 +3881,17 @@ export default function UIKitPage() {
 
             {/* Component Anatomy Do/Don't */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-4">
-                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
+              <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth={2}
+                      strokeWidth={2.5}
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Component Anatomy
+                  Do
                 </p>
                 <div className="space-y-2">
                   {[
@@ -3918,8 +3918,8 @@ export default function UIKitPage() {
                   ))}
                 </div>
               </div>
-              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
-                <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-danger-700">
+              <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
+                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-700">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -3928,7 +3928,7 @@ export default function UIKitPage() {
                       d="M6 18L18 6M6 6l12 12"
                     />
                   </svg>
-                  Component Anatomy
+                  Don&apos;t
                 </p>
                 <div className="space-y-2">
                   {[
@@ -4023,6 +4023,9 @@ export default function UIKitPage() {
                   <div className="flex flex-col items-center gap-1.5">
                     <Button size="xs">XS</Button>
                     <span className="font-mono text-[9px] text-secondary-400">h-8</span>
+                    <span className="text-[8px] font-semibold text-danger-600">
+                      Not for mobile*
+                    </span>
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <Button size="sm">SM</Button>
@@ -4041,6 +4044,9 @@ export default function UIKitPage() {
                     <span className="font-mono text-[9px] text-secondary-400">h-14</span>
                   </div>
                 </div>
+                <p className="mt-2 text-center text-[9px] text-danger-600">
+                  * xs (32px) fails WCAG 2.5.5 touch target (44px min). Desktop only.
+                </p>
               </PreviewCard>
 
               {/* Button States */}
@@ -4081,6 +4087,12 @@ export default function UIKitPage() {
                 <div className="w-full max-w-[220px] space-y-3">
                   <Input label="Client ID" value="EAP-001" inputSize="sm" disabled />
                   <Input
+                    label="Email Verified"
+                    value="ana@powervision.ph"
+                    inputSize="sm"
+                    variant="success"
+                  />
+                  <Input
                     label="With Icon"
                     placeholder="Search…"
                     inputSize="sm"
@@ -4105,12 +4117,26 @@ export default function UIKitPage() {
 
               {/* Textarea */}
               <PreviewCard title="Textarea">
-                <div className="w-full max-w-[240px]">
+                <div className="w-full max-w-[240px] space-y-3">
                   <Textarea
                     label="Session Notes"
                     placeholder="Write observations…"
                     textareaSize="sm"
-                    className="min-h-[72px]"
+                    className="min-h-[60px]"
+                  />
+                  <Textarea
+                    label="Case Summary"
+                    placeholder="Required field"
+                    textareaSize="sm"
+                    className="min-h-[50px]"
+                    error="Case summary is required"
+                  />
+                  <Textarea
+                    label="Archived Notes"
+                    value="Closed by Dr. Reyes"
+                    textareaSize="sm"
+                    className="min-h-[50px]"
+                    disabled
                   />
                 </div>
               </PreviewCard>
@@ -4341,6 +4367,36 @@ export default function UIKitPage() {
                   <Badge variant="gradient" size="sm">
                     Gradient
                   </Badge>
+                </div>
+              </PreviewCard>
+
+              <PreviewCard title="Badge - Sizes">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" size="sm">
+                      Small
+                    </Badge>
+                    <Badge variant="default" size="md">
+                      Medium
+                    </Badge>
+                    <Badge variant="default" size="lg">
+                      Large
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="success" size="sm" dot>
+                      Active
+                    </Badge>
+                    <Badge variant="success" size="md" dot>
+                      Active
+                    </Badge>
+                    <Badge variant="success" size="lg" dot>
+                      Active
+                    </Badge>
+                  </div>
+                  <p className="text-center font-mono text-[9px] text-secondary-400">
+                    sm (default) · md · lg
+                  </p>
                 </div>
               </PreviewCard>
 
@@ -4965,8 +5021,8 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
 
-              {/* Pagination */}
-              <PreviewCard title="Pagination">
+              {/* Pagination (pattern, not a component) */}
+              <PreviewCard title="Pagination (Pattern)">
                 <div className="flex items-center gap-1">
                   <button className="flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-sm text-secondary-500 transition-colors hover:bg-secondary-100 hover:text-secondary-700">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -5000,6 +5056,11 @@ export default function UIKitPage() {
                     </svg>
                   </button>
                 </div>
+                <p className="mt-2 text-center text-[9px] text-secondary-500">
+                  Pattern only - use{' '}
+                  <code className="rounded bg-secondary-100 px-1 font-mono">usePagination</code>{' '}
+                  hook + these styles. Not an importable component.
+                </p>
               </PreviewCard>
 
               {/* Breadcrumbs */}
@@ -6819,7 +6880,7 @@ export default function UIKitPage() {
                   </p>
                 </div>
                 <div className="flex flex-col items-center px-6 py-10 text-center">
-                  <div className="border-danger-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-danger-50">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-danger-200 bg-danger-50">
                     <svg
                       className="h-7 w-7 text-danger-500"
                       fill="none"
@@ -6878,7 +6939,7 @@ export default function UIKitPage() {
                     Your session has expired
                   </p>
                   <p className="mt-1.5 text-xs text-secondary-500">
-                    For your security, you have been signed out after 30 minutes of inactivity.
+                    For your security, you have been signed out due to inactivity.
                   </p>
                   <div className="mt-5">
                     <Button variant="primary" size="sm">
@@ -6985,7 +7046,7 @@ export default function UIKitPage() {
                     </svg>
                     <input
                       type="search"
-                      defaultValue="johnson"
+                      defaultValue="santos"
                       className="w-full rounded-xl border-2 border-primary-600 bg-ivory py-2 pl-9 pr-3 text-sm text-secondary-800 outline-none"
                       readOnly
                     />
@@ -7011,13 +7072,13 @@ export default function UIKitPage() {
                 <div className="p-5">
                   <p className="mb-2 text-[10px] text-secondary-400">
                     3 results for{' '}
-                    <span className="font-semibold text-secondary-700">&ldquo;johnson&rdquo;</span>
+                    <span className="font-semibold text-secondary-700">&ldquo;santos&rdquo;</span>
                   </p>
                   <div className="divide-y divide-secondary-100 rounded-xl border-2 border-secondary-100">
                     {[
-                      { name: 'Maria Johnson', id: 'EAP-2024-0391', status: 'Active' },
-                      { name: 'Tom Johnson', id: 'EAP-2024-0204', status: 'Closed' },
-                      { name: 'Amy Johnston', id: 'EAP-2024-0187', status: 'Active' },
+                      { name: 'Maria Santos', id: 'EAP-2024-0391', status: 'Active' },
+                      { name: 'Tomas Santos', id: 'EAP-2024-0204', status: 'Closed' },
+                      { name: 'Ana Marie Santos', id: 'EAP-2024-0187', status: 'Active' },
                     ].map((r) => (
                       <div
                         key={r.id}
@@ -7558,7 +7619,7 @@ export default function UIKitPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-bronze">
                 Form-Level Error (above submit)
               </p>
-              <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 px-5 py-4">
+              <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <svg
                     className="h-4 w-4 shrink-0 text-danger-600"
@@ -8200,7 +8261,7 @@ export default function UIKitPage() {
                       why: 'Empathetic opening. Acknowledges the state, then invites action.',
                     },
                     {
-                      do: 'No results for "johnson". Try a different search term.',
+                      do: 'No results for "santos". Try a different search term.',
                       dont: 'No records match your search.',
                       why: 'Echo the search term. Make the user feel heard, then guide them.',
                     },
@@ -8304,7 +8365,7 @@ export default function UIKitPage() {
                         </div>
                         <div className="flex items-center gap-2 border-b border-secondary-100 px-4 py-3 sm:border-b-0 sm:border-r sm:border-secondary-100">
                           <svg
-                            className="text-danger-400 h-3.5 w-3.5 shrink-0"
+                            className="h-3.5 w-3.5 shrink-0 text-danger-400"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -8377,7 +8438,7 @@ export default function UIKitPage() {
                   },
                   {
                     check: 'Color contrast - normal text ≥ 4.5:1',
-                    impl: 'Ranger on Ivory = 16.8:1 · Green on Ivory = 7.2:1 · Bronze = large text only (3.2:1)',
+                    impl: 'Ranger on Ivory = 16.8:1 · Green on Ivory = 6.2:1 (AA) · Bronze = large text only (3.2:1)',
                     status: 'done',
                   },
                   {
@@ -8509,7 +8570,7 @@ export default function UIKitPage() {
             </div>
 
             {/* prefers-reduced-motion - DONE ✓ */}
-            <div className="border-success-200 rounded-2xl border-2 bg-success-50 p-5">
+            <div className="rounded-2xl border-2 border-success-200 bg-success-50 p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-success-700">
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -8785,8 +8846,7 @@ export default function UIKitPage() {
 │ ├── container.tsx Container, Section, Grid, Flex…
 │ ├── dialog.tsx Dialog + sub-components (Radix)
 │ ├── dropdown-menu.tsx DropdownMenu + sub-components
-│ ├── input.tsx Input, InputField, Label
-│ ├── label.tsx Label (standalone)
+│ ├── input.tsx Input, Label, InputField
 │ ├── link.tsx TextLink, CardLink
 │ ├── loading.tsx Spinner, Skeleton, SkeletonCard…
 │ ├── nav-link.tsx NavLink, NavGroup, Breadcrumbs
@@ -8818,13 +8878,18 @@ export default function UIKitPage() {
                       Font Loading - next/font/google · layout.tsx
                     </p>
                   </div>
-                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto }
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`import { Philosopher, Roboto, Roboto_Mono }
  from 'next/font/google'
 
 const philosopher = Philosopher({
  subsets: ['latin'],
  weight: ['400', '700'],
  variable: '--font-philosopher',
+ display: 'swap',
+})
+const robotoMono = Roboto_Mono({
+ subsets: ['latin'],
+ variable: '--font-roboto-mono',
  display: 'swap',
 })
 // Pass .variable to <html className=…>`}</pre>
@@ -8842,6 +8907,10 @@ const philosopher = Philosopher({
                       { rule: 'font-display', what: 'Philosopher (H1–H3 only)' },
                       { rule: 'font-sans', what: 'Roboto (body, labels, buttons)' },
                       { rule: 'font-mono', what: 'Roboto Mono (code, tokens, ids)' },
+                      {
+                        rule: "import from '@/components/ui'",
+                        what: 'Barrel export - always import from index, never direct files',
+                      },
                       { rule: 'bg-ivory', what: 'Brand "white" - never bg-white on pages' },
                       { rule: 'text-ranger', what: 'Brand "black" - never text-black on body' },
                       { rule: 'rounded-xl', what: 'Buttons, inputs (16px radius)' },
@@ -8937,13 +9006,13 @@ const philosopher = Philosopher({
                 ].map((p) => (
                   <div
                     key={p.var}
-                    className="flex items-center gap-3 border-b border-r border-secondary-100 px-4 py-3"
+                    className="flex items-center gap-3 border-b-2 border-r-2 border-secondary-100 px-4 py-3"
                   >
                     <code className="min-w-0 flex-1 break-all font-mono text-[10px] font-semibold text-primary-700">
                       {p.var}
                     </code>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded border border-secondary-200 bg-secondary-100 px-1.5 py-0.5 font-mono text-[9px] text-secondary-600">
+                      <span className="rounded border-2 border-secondary-200 bg-secondary-100 px-1.5 py-0.5 font-mono text-[9px] text-secondary-600">
                         {p.value}
                       </span>
                     </div>
