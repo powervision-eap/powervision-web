@@ -1688,6 +1688,261 @@ export default function UIKitPage() {
                 ))}
               </div>
             </div>
+
+            {/* ── Type Scale Reference (DS §4.2) ── */}
+            <div className="mt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                Type Scale
+              </p>
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <table className="w-full text-sm">
+                  <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                    <tr>
+                      {['Token', 'Size', 'Line Height', 'Weight', 'Font', 'Used for'].map((h) => (
+                        <th
+                          key={h}
+                          className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-secondary-100">
+                    {[
+                      {
+                        token: 'display',
+                        size: '3rem · 48px',
+                        lh: '1.1',
+                        wt: '700',
+                        font: 'Philosopher',
+                        usage: 'Hero headlines, landing pages',
+                      },
+                      {
+                        token: 'h1',
+                        size: '2.25rem · 36px',
+                        lh: '1.2',
+                        wt: '700',
+                        font: 'Philosopher',
+                        usage: 'Page titles',
+                      },
+                      {
+                        token: 'h2',
+                        size: '1.875rem · 30px',
+                        lh: '1.25',
+                        wt: '700',
+                        font: 'Philosopher',
+                        usage: 'Section headers',
+                      },
+                      {
+                        token: 'h3',
+                        size: '1.5rem · 24px',
+                        lh: '1.3',
+                        wt: '400',
+                        font: 'Philosopher',
+                        usage: 'Sub-section headers',
+                      },
+                      {
+                        token: 'h4',
+                        size: '1.25rem · 20px',
+                        lh: '1.4',
+                        wt: '500',
+                        font: 'Roboto Medium',
+                        usage: 'Card titles, sidebar headers',
+                      },
+                      {
+                        token: 'h5',
+                        size: '1.125rem · 18px',
+                        lh: '1.4',
+                        wt: '500',
+                        font: 'Roboto Medium',
+                        usage: 'Group labels',
+                      },
+                      {
+                        token: 'h6',
+                        size: '1rem · 16px',
+                        lh: '1.5',
+                        wt: '500',
+                        font: 'Roboto Medium',
+                        usage: 'Small headers, list group titles',
+                      },
+                      {
+                        token: 'body-lg',
+                        size: '1.125rem · 18px',
+                        lh: '1.6',
+                        wt: '400',
+                        font: 'Roboto',
+                        usage: 'Lead paragraphs',
+                      },
+                      {
+                        token: 'body',
+                        size: '1rem · 16px',
+                        lh: '1.5',
+                        wt: '400',
+                        font: 'Roboto',
+                        usage: 'Default body text',
+                      },
+                      {
+                        token: 'body-sm',
+                        size: '0.875rem · 14px',
+                        lh: '1.4',
+                        wt: '400',
+                        font: 'Roboto',
+                        usage: 'Secondary text, table cells',
+                      },
+                      {
+                        token: 'caption',
+                        size: '0.75rem · 12px',
+                        lh: '1.3',
+                        wt: '300',
+                        font: 'Roboto Light',
+                        usage: 'Timestamps, helper text, footnotes',
+                      },
+                      {
+                        token: 'overline',
+                        size: '0.6875rem · 11px',
+                        lh: '1.5',
+                        wt: '500',
+                        font: 'Roboto Medium',
+                        usage: 'All-caps category labels, section tags',
+                      },
+                    ].map((row) => (
+                      <tr key={row.token} className="hover:bg-secondary-50/40">
+                        <td className="px-4 py-2.5">
+                          <code className="rounded bg-secondary-100 px-1.5 py-0.5 font-mono text-[11px] text-secondary-800">
+                            {row.token}
+                          </code>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-secondary-600">
+                          {row.size}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-secondary-500">
+                          {row.lh}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-secondary-500">
+                          {row.wt}
+                        </td>
+                        <td className="px-4 py-2.5 text-xs text-secondary-600">{row.font}</td>
+                        <td className="px-4 py-2.5 text-xs text-secondary-500">{row.usage}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* ── Font Weight + Letter Spacing (DS §4.3–4.4) ── */}
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {/* Font weights */}
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Font Weights
+                </p>
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <table className="w-full text-sm">
+                    <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                      <tr>
+                        {['Weight', 'Roboto', 'Philosopher', 'Used for'].map((h) => (
+                          <th
+                            key={h}
+                            className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-secondary-100">
+                      {[
+                        {
+                          weight: '300',
+                          roboto: 'Light',
+                          phil: '-',
+                          usage: 'Captions, footnotes, timestamps',
+                        },
+                        {
+                          weight: '400',
+                          roboto: 'Regular',
+                          phil: 'Regular',
+                          usage: 'Body text, H3',
+                        },
+                        {
+                          weight: '500',
+                          roboto: 'Medium',
+                          phil: '-',
+                          usage: 'Labels, nav items, subheadings',
+                        },
+                        {
+                          weight: '700',
+                          roboto: 'Bold',
+                          phil: 'Bold',
+                          usage: 'H1–H2, emphasis, strong',
+                        },
+                      ].map((row) => (
+                        <tr key={row.weight} className="hover:bg-secondary-50/40">
+                          <td className="px-4 py-2.5">
+                            <code className="rounded bg-secondary-100 px-1.5 py-0.5 font-mono text-[11px] text-secondary-800">
+                              {row.weight}
+                            </code>
+                          </td>
+                          <td className="px-4 py-2.5 text-xs text-secondary-700">{row.roboto}</td>
+                          <td className="px-4 py-2.5 text-xs text-secondary-500">{row.phil}</td>
+                          <td className="px-4 py-2.5 text-xs text-secondary-500">{row.usage}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {/* Letter spacing */}
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Letter Spacing
+                </p>
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <table className="w-full text-sm">
+                    <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                      <tr>
+                        {['Token', 'Value', 'Used for'].map((h) => (
+                          <th
+                            key={h}
+                            className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-secondary-100">
+                      {[
+                        { token: 'tracking-tighter', value: '-0.05em', usage: 'Display headings' },
+                        { token: 'tracking-tight', value: '-0.025em', usage: 'H1, H2' },
+                        { token: 'tracking-normal', value: '0', usage: 'Body text' },
+                        { token: 'tracking-wide', value: '0.025em', usage: 'Button labels' },
+                        { token: 'tracking-wider', value: '0.05em', usage: 'Overline text' },
+                        {
+                          token: 'tracking-widest',
+                          value: '0.1em',
+                          usage: 'All-caps small labels',
+                        },
+                      ].map((row) => (
+                        <tr key={row.token} className="hover:bg-secondary-50/40">
+                          <td className="px-4 py-2.5">
+                            <code className="rounded bg-secondary-100 px-1.5 py-0.5 font-mono text-[11px] text-secondary-800">
+                              {row.token}
+                            </code>
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-[11px] text-secondary-600">
+                            {row.value}
+                          </td>
+                          <td className="px-4 py-2.5 text-xs text-secondary-500">{row.usage}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* ═══════════════════════════════════════
@@ -2618,6 +2873,104 @@ export default function UIKitPage() {
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* ── Animation Patterns Reference (DS §11.4) ── */}
+            <div className="mt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                When to Use Each Animation
+              </p>
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <table className="w-full text-sm">
+                  <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                    <tr>
+                      {['Animation', 'Duration', 'Easing', 'Apply to'].map((h) => (
+                        <th
+                          key={h}
+                          className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-secondary-100">
+                    {[
+                      {
+                        name: 'Fade in',
+                        dur: '200ms',
+                        ease: 'ease-out',
+                        use: 'Modals, tooltips, toasts appearing',
+                      },
+                      {
+                        name: 'Fade out',
+                        dur: '200ms',
+                        ease: 'ease-in',
+                        use: 'Modals, tooltips, toasts dismissing',
+                      },
+                      {
+                        name: 'Slide in - top',
+                        dur: '200ms',
+                        ease: 'ease-out',
+                        use: 'Dropdowns, notifications from top',
+                      },
+                      {
+                        name: 'Slide in - bottom',
+                        dur: '300ms',
+                        ease: 'ease-out',
+                        use: 'Mobile bottom sheets, drawer panels',
+                      },
+                      {
+                        name: 'Slide in - right',
+                        dur: '300ms',
+                        ease: 'ease-out',
+                        use: 'Slide-over panels, detail drawers',
+                      },
+                      {
+                        name: 'Scale in',
+                        dur: '150ms',
+                        ease: 'ease-out',
+                        use: 'Popovers, context menus, tooltips',
+                      },
+                      {
+                        name: 'Skeleton pulse',
+                        dur: '2s loop',
+                        ease: 'ease-in-out',
+                        use: 'Loading skeletons while data fetches',
+                      },
+                      {
+                        name: 'Spinner',
+                        dur: '1s loop',
+                        ease: 'linear',
+                        use: 'Button loading state, page load',
+                      },
+                      {
+                        name: 'Button press',
+                        dur: '100ms',
+                        ease: 'ease-out',
+                        use: 'scale(0.98) on active - all primary buttons',
+                      },
+                    ].map((row) => (
+                      <tr key={row.name} className="hover:bg-secondary-50/40">
+                        <td className="px-4 py-2.5 text-xs font-medium text-secondary-800">
+                          {row.name}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <code className="rounded bg-secondary-100 px-1.5 py-0.5 font-mono text-[11px] text-secondary-700">
+                            {row.dur}
+                          </code>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <code className="rounded bg-primary-50 px-1.5 py-0.5 font-mono text-[11px] text-primary-700">
+                            {row.ease}
+                          </code>
+                        </td>
+                        <td className="px-4 py-2.5 text-xs text-secondary-500">{row.use}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </section>
