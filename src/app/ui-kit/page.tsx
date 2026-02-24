@@ -104,7 +104,6 @@ import {
   Stack,
   Grid,
 } from '@/components/ui';
-import { SPRINT } from '@/lib/sprint-config';
 import { useToast } from '@/stores/ui-store';
 
 // ─────────────────────────────────────────────────
@@ -115,34 +114,18 @@ import { useToast } from '@/stores/ui-store';
 function PreviewCard({
   title,
   children,
-  sprint = 1,
   id,
 }: {
   title: string;
   children: React.ReactNode;
-  sprint?: number;
   id?: string;
 }) {
-  const isDisabled = sprint > SPRINT;
   return (
     <div
       id={id}
-      className={`group relative overflow-hidden rounded-2xl border-2 transition-all duration-200 ${
-        isDisabled
-          ? 'border-secondary-100 opacity-60'
-          : 'border-secondary-100 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5'
-      } bg-ivory`}
+      className="group relative overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory transition-all duration-200 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5"
     >
-      {isDisabled && (
-        <div className="absolute right-3 top-3 z-10">
-          <span className="rounded-xl border-2 border-secondary-200 bg-secondary-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary-500">
-            Upcoming
-          </span>
-        </div>
-      )}
-      <div
-        className={`flex min-h-[180px] items-center justify-center overflow-hidden p-4 sm:min-h-[200px] sm:p-6 ${isDisabled ? 'pointer-events-none select-none' : ''}`}
-      >
+      <div className="flex min-h-[180px] items-center justify-center overflow-hidden p-4 sm:min-h-[200px] sm:p-6">
         {children}
       </div>
       <div className="border-t-2 border-secondary-100 bg-secondary-50/50 px-5 py-3 sm:px-6">
@@ -5388,8 +5371,6 @@ export default function UIKitPage() {
                   <NavLink
                     href="/dashboard/reports"
                     variant="sidebar"
-                    disabled
-                    sprintLabel="Upcoming"
                     icon={
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -5521,67 +5502,6 @@ export default function UIKitPage() {
                   >
                     Settings
                   </NavLink>
-                </div>
-              </PreviewCard>
-
-              {/* disabled + sprintLabel */}
-              <PreviewCard title="NavLink - Disabled">
-                <div className="w-full max-w-[200px] space-y-1 rounded-xl border-2 border-secondary-100 bg-ivory p-2">
-                  <NavLink
-                    href="/ui-kit"
-                    variant="sidebar"
-                    icon={
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"
-                        />
-                      </svg>
-                    }
-                  >
-                    Dashboard
-                  </NavLink>
-                  <NavLink
-                    href="/analytics"
-                    variant="sidebar"
-                    disabled
-                    sprintLabel="Upcoming"
-                    icon={
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                        />
-                      </svg>
-                    }
-                  >
-                    Analytics
-                  </NavLink>
-                  <NavLink
-                    href="/reports"
-                    variant="sidebar"
-                    disabled
-                    sprintLabel="Upcoming"
-                    icon={
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                      </svg>
-                    }
-                  >
-                    Reports
-                  </NavLink>
-                  <p className="mt-2 px-1 text-[10px] text-secondary-400">
-                    Hover disabled items to see tooltip
-                  </p>
                 </div>
               </PreviewCard>
             </div>
@@ -8911,7 +8831,6 @@ export default function UIKitPage() {
 │ ├── auth.ts ← Session management, RBAC checks
 │ ├── cn.ts ← clsx + tailwind-merge
 │ ├── validators.ts ← Zod schemas for all entities
-│ └── route-config.ts  ← Feature flag and route availability
 └── stores/
  └── ui-store.ts ← Zustand (toast, auth, UI state)`}</pre>
               </div>
