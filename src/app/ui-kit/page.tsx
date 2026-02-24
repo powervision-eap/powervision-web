@@ -182,6 +182,7 @@ const TOC = [
   { id: 'semantic-colors', label: 'Semantic Colors', group: 'Foundation' },
   { id: 'color-usage-rules', label: 'Color Usage', group: 'Foundation' },
   { id: 'wcag-contrast', label: 'WCAG Contrast', group: 'Foundation' },
+  { id: 'font-color-combos', label: 'Font Color Combos', group: 'Foundation' },
   { id: 'surfaces', label: 'Surfaces', group: 'Foundation' },
   { id: 'typography', label: 'Typography', group: 'Foundation' },
   { id: 'icons', label: 'Iconography', group: 'Foundation' },
@@ -210,9 +211,11 @@ const TOC = [
   { id: 'inline-alerts', label: 'Inline Alerts', group: 'Patterns' },
   { id: 'mobile-patterns', label: 'Mobile Patterns', group: 'Patterns' },
   { id: 'dark-bg-pattern', label: 'Dark Backgrounds', group: 'Patterns' },
+  { id: 'dark-mode-tokens', label: 'Dark Mode Tokens', group: 'Patterns' },
   { id: 'data-viz-colors', label: 'Data Viz Colors', group: 'Patterns' },
   { id: 'content-guidelines', label: 'Content Guidelines', group: 'Patterns' },
   { id: 'accessibility', label: 'Accessibility', group: 'Patterns' },
+  { id: 'component-api', label: 'Component API', group: 'For Developers' },
   { id: 'hooks-reference', label: 'Hooks Reference', group: 'For Developers' },
 ];
 
@@ -1286,6 +1289,174 @@ export default function UIKitPage() {
               <strong>only for large text (18pt+) or decorative elements</strong> (h4-h6
               subheadings, section labels). Never for body copy or interactive text.
             </p>
+          </section>
+
+          {/* ═══════════════════════════════════════
+              FONT COLOR COMBINATIONS
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="font-color-combos"
+              label="Font Color Combinations"
+              description="Exactly which colour goes on which element - approved pairings from the Brand Kit for light and dark backgrounds"
+            />
+            <div className="grid gap-6 sm:grid-cols-2">
+              {/* Light */}
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Light Backgrounds - Ivory
+                </p>
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <table className="w-full text-sm">
+                    <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                      <tr>
+                        {['Element', 'Typeface', 'Colour', 'Preview'].map((h) => (
+                          <th
+                            key={h}
+                            className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-secondary-100">
+                      {[
+                        {
+                          el: 'Headline',
+                          face: 'Philosopher Bold',
+                          hex: 'Green #12722E',
+                          preview: (
+                            <span className="font-display text-lg font-bold text-primary-600">
+                              Aa
+                            </span>
+                          ),
+                        },
+                        {
+                          el: 'Subheading',
+                          face: 'Roboto Medium',
+                          hex: 'Bronze #D3863A',
+                          preview: <span className="text-lg font-semibold text-bronze">Aa</span>,
+                        },
+                        {
+                          el: 'Body copy',
+                          face: 'Roboto Regular',
+                          hex: 'Ranger #13290B',
+                          preview: <span className="text-lg text-secondary-900">Aa</span>,
+                        },
+                        {
+                          el: 'Footnote',
+                          face: 'Roboto Light',
+                          hex: 'Forest #229944',
+                          preview: <span className="text-lg font-light text-forest">Aa</span>,
+                        },
+                      ].map((row) => (
+                        <tr key={row.el}>
+                          <td className="px-4 py-3 text-xs font-medium text-secondary-800">
+                            {row.el}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-secondary-500">{row.face}</td>
+                          <td className="px-4 py-3 text-xs text-secondary-500">{row.hex}</td>
+                          <td className="px-4 py-3">{row.preview}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {/* Dark */}
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Dark Backgrounds - Ranger / Brand Green
+                </p>
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <table className="w-full text-sm">
+                    <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                      <tr>
+                        {['Element', 'Typeface', 'Colour', 'Preview'].map((h) => (
+                          <th
+                            key={h}
+                            className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-secondary-100">
+                      {[
+                        {
+                          el: 'Headline',
+                          face: 'Philosopher Bold',
+                          hex: 'Forest #229944',
+                          preview: (
+                            <span className="font-display text-lg font-bold text-forest">Aa</span>
+                          ),
+                          bg: 'bg-ranger',
+                        },
+                        {
+                          el: 'Subheading',
+                          face: 'Roboto Medium',
+                          hex: 'Bronze #D3863A',
+                          preview: <span className="text-lg font-semibold text-bronze">Aa</span>,
+                          bg: 'bg-ranger',
+                        },
+                        {
+                          el: 'Body copy',
+                          face: 'Roboto Regular',
+                          hex: 'Ivory #FFFFF0',
+                          preview: <span className="text-lg text-ivory">Aa</span>,
+                          bg: 'bg-ranger',
+                        },
+                        {
+                          el: 'Footnote',
+                          face: 'Roboto Light',
+                          hex: 'Ivory #FFFFF0',
+                          preview: <span className="text-lg font-light text-ivory/60">Aa</span>,
+                          bg: 'bg-ranger',
+                        },
+                      ].map((row) => (
+                        <tr key={row.el}>
+                          <td className="px-4 py-3 text-xs font-medium text-secondary-800">
+                            {row.el}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-secondary-500">{row.face}</td>
+                          <td className="px-4 py-3 text-xs text-secondary-500">{row.hex}</td>
+                          <td className={`px-4 py-3 ${row.bg} m-1.5 rounded-lg`}>{row.preview}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            {/* Live side-by-side preview */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6">
+                <h2 className="font-display text-2xl font-bold text-primary-600">
+                  Session Overview
+                </h2>
+                <h5 className="mt-1 text-sm font-semibold text-bronze">
+                  Week of 17 - 21 February 2026
+                </h5>
+                <p className="mt-3 text-sm text-secondary-900">
+                  Three counselling sessions completed across two active cases. All notes submitted
+                  for review.
+                </p>
+                <p className="mt-2 text-xs font-light text-forest">Last updated by Ana Santos</p>
+              </div>
+              <div className="rounded-2xl bg-ranger p-6">
+                <h2 className="font-display text-2xl font-bold text-forest">Session Overview</h2>
+                <h5 className="mt-1 text-sm font-semibold text-bronze">
+                  Week of 17 - 21 February 2026
+                </h5>
+                <p className="mt-3 text-sm text-ivory">
+                  Three counselling sessions completed across two active cases. All notes submitted
+                  for review.
+                </p>
+                <p className="mt-2 text-xs font-light text-ivory/60">Last updated by Ana Santos</p>
+              </div>
+            </div>
           </section>
 
           {/* ═══════════════════════════════════════
@@ -3984,6 +4155,64 @@ export default function UIKitPage() {
                 </div>
               </PreviewCard>
             </div>
+
+            {/* ── Responsive 12-column grid ── */}
+            <div className="mt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                12-Column Responsive Grid
+              </p>
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                  <p className="text-xs text-secondary-500">
+                    Columns collapse from 12 on desktop to 8 on tablet to 4 on mobile. All layout
+                    decisions snap to this grid.
+                  </p>
+                </div>
+                {[
+                  { label: 'Desktop', breakpoint: 'xl 1280px+', cols: 12, active: 12 },
+                  { label: 'Laptop', breakpoint: 'lg 1024px', cols: 12, active: 8 },
+                  { label: 'Tablet', breakpoint: 'md 768px', cols: 8, active: 6 },
+                  { label: 'Mobile', breakpoint: 'sm 640px', cols: 4, active: 4 },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center gap-4 border-b border-secondary-100 px-5 py-3 last:border-0"
+                  >
+                    <div className="w-20 shrink-0">
+                      <p className="text-xs font-semibold text-secondary-800">{row.label}</p>
+                      <p className="text-[10px] text-secondary-400">{row.breakpoint}</p>
+                    </div>
+                    <div className="flex flex-1 gap-0.5">
+                      {Array.from({ length: row.cols }).map((_, i) => (
+                        <div
+                          key={i}
+                          className={`h-5 flex-1 rounded-sm ${i < row.active ? 'bg-primary-500' : 'bg-secondary-100'}`}
+                        />
+                      ))}
+                    </div>
+                    <p className="w-10 shrink-0 text-right text-xs font-semibold text-secondary-500">
+                      {row.active} col
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {/* Common layout patterns */}
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {[
+                  { pattern: 'App Shell', structure: 'Sidebar 256px + fluid main content area' },
+                  { pattern: 'Detail Page', structure: '8-col content + 4-col sidebar panel' },
+                  { pattern: 'Form Layout', structure: 'Single column, max 640px, centred' },
+                ].map((p) => (
+                  <div
+                    key={p.pattern}
+                    className="rounded-xl border-2 border-secondary-100 bg-secondary-50/50 p-4"
+                  >
+                    <p className="text-xs font-semibold text-secondary-800">{p.pattern}</p>
+                    <p className="mt-1 text-[11px] text-secondary-500">{p.structure}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </section>
 
           {/* ═══════════════════════════════════════
@@ -6536,6 +6765,119 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
+              DARK MODE TOKENS
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="dark-mode-tokens"
+              label="Dark Mode Tokens"
+              description="Planned token swaps for a full dark theme - reserved for a future phase, not yet active in the platform"
+            />
+            <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+              <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-warning-100">
+                    <svg
+                      className="h-3 w-3 text-warning-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-xs font-semibold text-secondary-700">
+                    Not yet implemented - this mapping defines the target state when dark mode is
+                    activated
+                  </p>
+                </div>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="border-b-2 border-secondary-100 bg-secondary-50/30">
+                  <tr>
+                    {['Token', 'Light Mode', 'Dark Mode Equivalent', 'Reason'].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-secondary-100">
+                  {[
+                    {
+                      token: 'Page background',
+                      light: 'ivory #FFFFF0',
+                      dark: 'ranger #13290B',
+                      reason: 'Invert base surface to darkest brand green',
+                    },
+                    {
+                      token: 'Card background',
+                      light: 'secondary-50',
+                      dark: 'secondary-900',
+                      reason: 'Elevated surface on dark page background',
+                    },
+                    {
+                      token: 'Body text',
+                      light: 'ranger #13290B',
+                      dark: 'ivory #FFFFF0',
+                      reason: 'Invert text/background relationship',
+                    },
+                    {
+                      token: 'Primary action',
+                      light: 'primary-600 #12722E',
+                      dark: 'primary-400 #34D399',
+                      reason: 'Lighter green for AA contrast on dark bg',
+                    },
+                    {
+                      token: 'Accent / subhead',
+                      light: 'bronze #D3863A',
+                      dark: 'accent-400 #DCA050',
+                      reason: 'Slightly lighter bronze for dark surfaces',
+                    },
+                    {
+                      token: 'Border',
+                      light: 'secondary-100',
+                      dark: 'secondary-800',
+                      reason: 'Subtle border visible on dark background',
+                    },
+                    {
+                      token: 'Muted text',
+                      light: 'secondary-500',
+                      dark: 'secondary-400',
+                      reason: 'Maintain readable muted text on dark bg',
+                    },
+                  ].map((row) => (
+                    <tr key={row.token} className="hover:bg-secondary-50/50">
+                      <td className="px-4 py-3 text-xs font-semibold text-secondary-800">
+                        {row.token}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-lg border-2 border-secondary-100 bg-ivory px-2 py-1 font-mono text-[10px] text-secondary-700">
+                          {row.light}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-lg bg-ranger px-2 py-1 font-mono text-[10px] text-ivory/80">
+                          {row.dark}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-secondary-500">{row.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
  DATA VIZ COLOR USAGE
  ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
@@ -7378,6 +7720,145 @@ const philosopher = Philosopher({
                   or via Tailwind:{' '}
                   <code className="rounded bg-secondary-200 px-1">text-primary-600</code>
                 </p>
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+              COMPONENT API REFERENCE
+          ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="component-api"
+              label="Component API Reference"
+              description="CVA variant functions and key component props - import these to extend or compose new components without breaking the design system"
+            />
+            {/* CVA variant exports */}
+            <div className="mb-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                CVA Variant Exports
+              </p>
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <table className="w-full text-sm">
+                  <thead className="border-b-2 border-secondary-100 bg-secondary-50/50">
+                    <tr>
+                      {['Export', 'Import from', 'Use when'].map((h) => (
+                        <th
+                          key={h}
+                          className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-secondary-500"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-secondary-100">
+                    {[
+                      {
+                        name: 'buttonVariants',
+                        from: '@/components/ui',
+                        use: 'Building a custom element that needs button sizing/styling without the <Button> wrapper (e.g. <Link> styled as a button)',
+                      },
+                      {
+                        name: 'badgeVariants',
+                        from: '@/components/ui',
+                        use: 'Applying badge colour variants to non-<Badge> elements such as table cells or custom chips',
+                      },
+                      {
+                        name: 'inputVariants',
+                        from: '@/components/ui',
+                        use: 'Styling a third-party input component to match the platform input spec',
+                      },
+                      {
+                        name: 'navLinkVariants',
+                        from: '@/components/ui',
+                        use: 'Creating a custom navigation item that follows the same visual rules as NavLink without its routing logic',
+                      },
+                      {
+                        name: 'cardLinkVariants',
+                        from: '@/components/ui',
+                        use: 'Turning a card into a full-surface clickable element with the correct hover state',
+                      },
+                      {
+                        name: 'textLinkVariants',
+                        from: '@/components/ui',
+                        use: 'Inline prose links that need the green underline treatment without the TextLink component',
+                      },
+                      {
+                        name: 'pageHeaderVariants',
+                        from: '@/components/ui',
+                        use: 'Custom page-level header layouts that deviate from the standard PageHeader structure',
+                      },
+                      {
+                        name: 'toastVariants',
+                        from: '@/components/ui',
+                        use: 'Rendering toast-style UI outside the toast system (e.g. inline banners that share toast colour semantics)',
+                      },
+                    ].map((row) => (
+                      <tr key={row.name} className="hover:bg-secondary-50/50">
+                        <td className="px-4 py-3">
+                          <code className="rounded-lg bg-secondary-100 px-2 py-1 font-mono text-[11px] text-secondary-800">
+                            {row.name}
+                          </code>
+                        </td>
+                        <td className="px-4 py-3">
+                          <code className="font-mono text-[11px] text-primary-600">{row.from}</code>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-secondary-500">{row.use}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* MobileNav */}
+            <div>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                MobileNav Component
+              </p>
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-5 py-3">
+                  <p className="text-xs text-secondary-600">
+                    <code className="rounded bg-secondary-200 px-1 font-mono">MobileNav</code>{' '}
+                    renders a{' '}
+                    <code className="rounded bg-secondary-200 px-1 font-mono">position: fixed</code>{' '}
+                    bottom bar — it cannot be previewed inside a card. Mount it once in the mobile
+                    layout shell, conditionally via{' '}
+                    <code className="rounded bg-secondary-200 px-1 font-mono">useMediaQuery</code>.
+                  </p>
+                </div>
+                <div className="grid divide-y divide-secondary-100 sm:grid-cols-1">
+                  {[
+                    { label: 'Import', value: "import { MobileNav } from '@/components/ui'" },
+                    {
+                      label: 'Position',
+                      value: 'Fixed to viewport bottom — sits above all content (z-index: z-40)',
+                    },
+                    {
+                      label: 'Mount',
+                      value:
+                        'Place once in the app shell layout, hidden on md: and above (md:hidden)',
+                    },
+                    {
+                      label: 'Children',
+                      value:
+                        'Pass NavLink variant="mobile" items as children - max 5 items recommended',
+                    },
+                    {
+                      label: 'Safe area',
+                      value:
+                        'Adds padding-bottom: env(safe-area-inset-bottom) for notched iOS devices automatically',
+                    },
+                  ].map((row) => (
+                    <div key={row.label} className="flex gap-4 px-5 py-3">
+                      <p className="w-24 shrink-0 text-xs font-semibold text-secondary-500">
+                        {row.label}
+                      </p>
+                      <p className="text-xs text-secondary-700">{row.value}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
