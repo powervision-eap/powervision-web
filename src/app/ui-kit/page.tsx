@@ -3800,6 +3800,130 @@ export default function UIKitPage() {
                 ))}
               </div>
             </div>
+
+            {/* Component States Do/Don't */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border-2 border-success-100 bg-success-50 p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-success-700">
+                  ✓ Component States
+                </p>
+                <div className="space-y-2">
+                  {[
+                    {
+                      code: '<Skeleton className="h-4 w-full" />',
+                      note: 'Show skeleton loaders while data fetches',
+                    },
+                    {
+                      code: '<EmptyState icon={…} title="No cases" />',
+                      note: 'Show empty state with action when list is empty',
+                    },
+                    {
+                      code: 'toast.error(title, message)',
+                      note: 'Show error toast when an API call fails',
+                    },
+                  ].map((d) => (
+                    <div
+                      key={d.code}
+                      className="rounded-xl border-2 border-success-100 bg-ivory px-3 py-2"
+                    >
+                      <code className="text-success-800 block font-mono text-[10px]">{d.code}</code>
+                      <p className="mt-0.5 text-[11px] text-success-600">{d.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-2xl border-2 border-danger-100 bg-danger-50 p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-danger-700">
+                  ✗ Component States
+                </p>
+                <div className="space-y-2">
+                  {[
+                    {
+                      code: '<div className="h-4" />',
+                      note: 'Never use empty divs as loading placeholders',
+                    },
+                    {
+                      code: '{data && <Table ... />}',
+                      note: 'Never render nothing when data is absent - show empty state',
+                    },
+                    {
+                      code: 'catch (e) { console.log(e) }',
+                      note: 'Never swallow errors silently - always notify the user',
+                    },
+                  ].map((d) => (
+                    <div
+                      key={d.code}
+                      className="rounded-xl border-2 border-danger-100 bg-ivory px-3 py-2"
+                    >
+                      <code className="text-danger-800 block font-mono text-[10px]">{d.code}</code>
+                      <p className="mt-0.5 text-[11px] text-danger-600">{d.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Component Anatomy Do/Don't */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border-2 border-success-100 bg-success-50 p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-success-700">
+                  ✓ Component Anatomy
+                </p>
+                <div className="space-y-2">
+                  {[
+                    {
+                      code: 'border-2 border-secondary-100',
+                      note: 'Always use border-2 for standard width',
+                    },
+                    {
+                      code: 'rounded-xl (buttons, inputs)',
+                      note: 'Use rounded-xl (16px) for interactive controls',
+                    },
+                    {
+                      code: 'rounded-2xl (cards, dialogs)',
+                      note: 'Use rounded-2xl (24px) for container elements',
+                    },
+                  ].map((d) => (
+                    <div
+                      key={d.code}
+                      className="rounded-xl border-2 border-success-100 bg-ivory px-3 py-2"
+                    >
+                      <code className="text-success-800 block font-mono text-[10px]">{d.code}</code>
+                      <p className="mt-0.5 text-[11px] text-success-600">{d.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-2xl border-2 border-danger-100 bg-danger-50 p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-danger-700">
+                  ✗ Component Anatomy
+                </p>
+                <div className="space-y-2">
+                  {[
+                    {
+                      code: 'border border-gray-200',
+                      note: 'Never use border (1px) or gray-* tokens',
+                    },
+                    {
+                      code: 'rounded-md',
+                      note: 'Never use rounded-md - use rounded-xl or rounded-2xl',
+                    },
+                    {
+                      code: 'bg-white',
+                      note: 'Never use bg-white - use bg-ivory for brand warmth',
+                    },
+                  ].map((d) => (
+                    <div
+                      key={d.code}
+                      className="rounded-xl border-2 border-danger-100 bg-ivory px-3 py-2"
+                    >
+                      <code className="text-danger-800 block font-mono text-[10px]">{d.code}</code>
+                      <p className="mt-0.5 text-[11px] text-danger-600">{d.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* ═══════════════════════════════════════
@@ -4278,12 +4402,37 @@ export default function UIKitPage() {
 
               {/* Avatar */}
               <PreviewCard title="Avatar">
-                <AvatarGroup>
-                  <Avatar name="Ana Santos" size="md" status="online" />
-                  <Avatar name="Ben Cruz" size="md" status="away" />
-                  <Avatar name="Carla Lim" size="md" status="busy" />
-                  <Avatar name="David Tan" size="md" status="offline" />
-                </AvatarGroup>
+                <div className="flex items-end gap-4">
+                  {[
+                    {
+                      size: 'xs' as const,
+                      name: 'Ana Santos',
+                      status: 'online' as const,
+                      px: '24px',
+                    },
+                    { size: 'sm' as const, name: 'Ben Cruz', status: 'away' as const, px: '32px' },
+                    { size: 'md' as const, name: 'Carla Lim', status: 'busy' as const, px: '40px' },
+                    {
+                      size: 'lg' as const,
+                      name: 'David Tan',
+                      status: 'offline' as const,
+                      px: '48px',
+                    },
+                    {
+                      size: 'xl' as const,
+                      name: 'Elena Reyes',
+                      status: 'online' as const,
+                      px: '64px',
+                    },
+                  ].map((a) => (
+                    <div key={a.size} className="flex flex-col items-center gap-1.5">
+                      <Avatar name={a.name} size={a.size} status={a.status} />
+                      <span className="font-mono text-[10px] text-secondary-400">
+                        {a.size} {a.px}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </PreviewCard>
 
               {/* Stat Card - positive */}
@@ -4467,6 +4616,12 @@ export default function UIKitPage() {
                     <span className="font-semibold text-secondary-900">1 Critical Case</span>
                     <span className="mt-0.5 block text-danger-500">Immediate attention needed</span>
                   </Card>
+                  <Card variant="gradient" padding="sm" className="text-xs text-secondary-600">
+                    <span className="font-semibold text-secondary-900">Weekly Utilization</span>
+                    <span className="mt-0.5 block text-secondary-400">
+                      87% of sessions completed this week
+                    </span>
+                  </Card>
                 </div>
               </PreviewCard>
 
@@ -4572,8 +4727,8 @@ export default function UIKitPage() {
                 </div>
                 {[
                   { label: 'Desktop', breakpoint: 'xl 1280px+', cols: 12, active: 12 },
-                  { label: 'Laptop', breakpoint: 'lg 1024px', cols: 12, active: 8 },
-                  { label: 'Tablet', breakpoint: 'md 768px', cols: 8, active: 6 },
+                  { label: 'Laptop', breakpoint: 'lg 1024px', cols: 12, active: 12 },
+                  { label: 'Tablet', breakpoint: 'md 768px', cols: 12, active: 8 },
                   { label: 'Mobile', breakpoint: 'sm 640px', cols: 4, active: 4 },
                 ].map((row) => (
                   <div
@@ -5350,7 +5505,7 @@ export default function UIKitPage() {
                       Open Dialog
                     </Button>
                   </DialogTrigger>
-                  <DialogContent size="sm">
+                  <DialogContent size="md">
                     <DialogHeader>
                       <DialogTitle>Archive Case</DialogTitle>
                       <DialogDescription>
@@ -5367,6 +5522,21 @@ export default function UIKitPage() {
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
+                <div className="mt-3 w-full">
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-bronze">
+                    Available Sizes
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['sm', 'md', 'lg', 'xl', '2xl', 'full'] as const).map((s) => (
+                      <span
+                        key={s}
+                        className="rounded-lg bg-secondary-100 px-2 py-0.5 font-mono text-[10px] text-secondary-600"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </PreviewCard>
 
               {/* Dropdown Menu */}
@@ -5496,13 +5666,44 @@ export default function UIKitPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Spinner */}
               <PreviewCard title="Spinner">
-                <div className="flex items-center gap-6">
-                  {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
-                    <div key={size} className="flex flex-col items-center gap-2">
-                      <Spinner size={size} color="primary" />
-                      <span className="font-mono text-[10px] text-secondary-400">{size}</span>
+                <div className="space-y-4">
+                  <div>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-bronze">
+                      Sizes
+                    </p>
+                    <div className="flex items-center gap-6">
+                      {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+                        <div key={size} className="flex flex-col items-center gap-2">
+                          <Spinner size={size} color="primary" />
+                          <span className="font-mono text-[10px] text-secondary-400">{size}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  </div>
+                  <div>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-bronze">
+                      Colors
+                    </p>
+                    <div className="flex items-center gap-6">
+                      {[
+                        { color: 'primary' as const, label: 'primary', bg: 'bg-ivory' },
+                        { color: 'white' as const, label: 'white', bg: 'bg-ranger' },
+                        { color: 'secondary' as const, label: 'secondary', bg: 'bg-ivory' },
+                        { color: 'current' as const, label: 'current', bg: 'bg-ivory' },
+                      ].map((c) => (
+                        <div key={c.label} className="flex flex-col items-center gap-2">
+                          <div
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl ${c.bg}`}
+                          >
+                            <Spinner size="md" color={c.color} />
+                          </div>
+                          <span className="font-mono text-[10px] text-secondary-400">
+                            {c.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </PreviewCard>
 
@@ -5590,11 +5791,37 @@ export default function UIKitPage() {
                   >
                     ℹ Info Toast
                   </Button>
-                  <code className="mt-1 block w-full rounded-xl bg-secondary-100 px-2 py-1.5 font-mono text-[10px] text-secondary-600">
+                  <code className="mt-1 block w-full rounded-xl bg-secondary-100 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-secondary-600">
                     const toast = useToast()
                     <br />
-                    toast.success(title, message)
+                    toast.success(title, msg)
+                    <br />
+                    toast.error(title, msg)
+                    <br />
+                    toast.warning(title, msg)
+                    <br />
+                    toast.info(title, msg)
+                    <br />
+                    toast.dismiss()
                   </code>
+                  <div className="mt-2 w-full rounded-xl border-2 border-secondary-100 bg-ivory">
+                    <div className="divide-y divide-secondary-100 text-[10px]">
+                      {[
+                        { prop: 'Position', value: 'Bottom-right (fixed)' },
+                        { prop: 'Duration', value: '5 000 ms auto-dismiss' },
+                        { prop: 'Max width', value: '420 px' },
+                        { prop: 'Mount', value: '<ToastContainer /> in root layout' },
+                        { prop: 'ARIA', value: 'role="status" aria-live="polite"' },
+                      ].map((r) => (
+                        <div key={r.prop} className="flex items-center gap-2 px-2.5 py-1.5">
+                          <span className="w-16 shrink-0 font-semibold text-secondary-700">
+                            {r.prop}
+                          </span>
+                          <span className="text-secondary-500">{r.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </PreviewCard>
 
@@ -7465,6 +7692,53 @@ export default function UIKitPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Gesture support */}
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-5">
+                <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-bronze">
+                  Gesture Support
+                </p>
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      icon: '👆',
+                      gesture: 'Tap',
+                      action: 'Primary action (open case, submit form)',
+                    },
+                    {
+                      icon: '👆⏱',
+                      gesture: 'Long press',
+                      action: 'Context menu for secondary actions (archive, reassign)',
+                    },
+                    {
+                      icon: '👈👉',
+                      gesture: 'Swipe left / right',
+                      action: 'Quick actions on list items (archive case, delete draft)',
+                    },
+                    {
+                      icon: '👇↻',
+                      gesture: 'Pull down',
+                      action: 'Refresh content (reload case list, sync sessions)',
+                    },
+                    {
+                      icon: '👇⤓',
+                      gesture: 'Swipe down on sheet',
+                      action: 'Dismiss bottom sheet (close filters, close detail panel)',
+                    },
+                  ].map((g) => (
+                    <div
+                      key={g.gesture}
+                      className="flex items-start gap-3 rounded-xl bg-secondary-50/50 px-3 py-2"
+                    >
+                      <span className="mt-0.5 text-sm">{g.icon}</span>
+                      <div>
+                        <p className="text-xs font-semibold text-secondary-800">{g.gesture}</p>
+                        <p className="text-[11px] text-secondary-400">{g.action}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -8236,6 +8510,86 @@ export default function UIKitPage() {
  }
 }`}</pre>
             </div>
+
+            {/* ARIA Patterns - Code Examples */}
+            <div className="mt-6">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-bronze">
+                ARIA Patterns - Copy-Paste Code Examples
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Form Field + aria-describedby
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<label htmlFor="case-notes">
+  Session Notes
+</label>
+<textarea
+  id="case-notes"
+  aria-describedby="case-notes-hint"
+/>
+<p id="case-notes-hint">
+  Include counselor observations
+</p>`}</pre>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Icon Button + aria-label
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<Button
+  variant="ghost"
+  size="icon"
+  aria-label="Archive case #1042"
+>
+  <ArchiveIcon aria-hidden="true" />
+</Button>`}</pre>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Error Message + role=&quot;alert&quot;
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<div role="alert">
+  <p className="text-danger-600">
+    Failed to save session notes.
+    Please try again.
+  </p>
+</div>`}</pre>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Live Region + aria-live
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<div aria-live="polite">
+  {isLoading
+    ? 'Loading cases...'
+    : \`\${cases.length} cases found\`}
+</div>`}</pre>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+                  <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                    <p className="text-[11px] font-semibold text-secondary-800">
+                      Decorative Icon + aria-hidden
+                    </p>
+                  </div>
+                  <pre className="overflow-x-auto bg-ranger/90 p-4 font-mono text-[10px] leading-relaxed text-ivory">{`<span className="flex items-center gap-2">
+  <ShieldIcon aria-hidden="true" />
+  Critical Risk Flagged
+</span>`}</pre>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* ═══════════════════════════════════════════════════════════════
@@ -8305,7 +8659,7 @@ export default function UIKitPage() {
             />
 
             {/* Step checklist */}
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
               {[
                 {
                   step: '01',
@@ -8330,6 +8684,24 @@ export default function UIKitPage() {
                   title: 'Use PageHeader + PageSection',
                   code: '<PageHeader title="…" />\n<PageSection title="…">',
                   desc: 'Every dashboard page uses PageHeader for the h1 and PageSection for h2-level sections. Never raw h1/h2 tags in pages.',
+                },
+                {
+                  step: '05',
+                  title: 'Validate forms with Zod',
+                  code: "import { caseSchema } from '@/lib/validators'\nconst data = caseSchema.parse(formValues)",
+                  desc: 'Every form submission must be validated with a Zod schema before calling the API. Infer TypeScript types with z.infer<>.',
+                },
+                {
+                  step: '06',
+                  title: 'Use the API client',
+                  code: "import { api } from '@/lib/api'\nconst res = await api.get('/cases')",
+                  desc: 'All backend calls go through the Axios client in api.ts. It handles auth tokens, refresh, and error interceptors automatically.',
+                },
+                {
+                  step: '07',
+                  title: 'Guard routes with RBAC',
+                  code: "import { useAuth } from '@/hooks/use-auth'\nconst { hasPermission } = useAuth()",
+                  desc: 'Check user role and permissions before rendering protected pages or action buttons. middleware.ts handles route-level gating.',
                 },
               ].map((s) => (
                 <div
@@ -8373,7 +8745,8 @@ export default function UIKitPage() {
 │ ├── container.tsx Container, Section, Grid, Flex…
 │ ├── dialog.tsx Dialog + sub-components (Radix)
 │ ├── dropdown-menu.tsx DropdownMenu + sub-components
-│ ├── input.tsx Input, InputField
+│ ├── input.tsx Input, InputField, Label
+│ ├── label.tsx Label (standalone)
 │ ├── link.tsx TextLink, CardLink
 │ ├── loading.tsx Spinner, Skeleton, SkeletonCard…
 │ ├── nav-link.tsx NavLink, NavGroup, Breadcrumbs
@@ -8388,7 +8761,10 @@ export default function UIKitPage() {
 │ └── index.ts ← Barrel export (always import from here)
 ├── hooks/ ← Custom React hooks
 ├── lib/
+│ ├── api.ts ← Axios client (auth, refresh, interceptors)
+│ ├── auth.ts ← Session management, RBAC checks
 │ ├── cn.ts ← clsx + tailwind-merge
+│ ├── validators.ts ← Zod schemas for all entities
 │ └── sprint-config.ts ← Route gating by sprint
 └── stores/
  └── ui-store.ts ← Zustand (toast, auth, UI state)`}</pre>
@@ -8589,6 +8965,11 @@ const philosopher = Philosopher({
                         name: 'inputVariants',
                         from: '@/components/ui',
                         use: 'Styling a third-party input component to match the platform input spec',
+                      },
+                      {
+                        name: 'labelVariants',
+                        from: '@/components/ui',
+                        use: 'Styling a custom label element to match the platform label spec (font-size, weight, color) without the Label component',
                       },
                       {
                         name: 'navLinkVariants',
