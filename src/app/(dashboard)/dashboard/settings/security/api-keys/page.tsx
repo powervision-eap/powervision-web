@@ -71,7 +71,7 @@ export default function APIKeysPage() {
       />
 
       {/* Warning */}
-      <div className="border-warning-200 mb-6 rounded-xl border-2 bg-warning-50 p-4">
+      <div className="mb-6 rounded-xl border-2 border-warning-200 bg-warning-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning-600"
@@ -224,7 +224,7 @@ export default function APIKeysPage() {
       </Card>
 
       {/* Documentation Link */}
-      <div className="border-info-200 mt-6 rounded-xl border-2 bg-info-50 p-4">
+      <div className="mt-6 rounded-xl border-2 border-info-200 bg-info-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-info-600"

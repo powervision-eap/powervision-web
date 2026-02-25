@@ -80,7 +80,7 @@ export default function NewAppointmentPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, []);
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId);
@@ -146,7 +146,7 @@ export default function NewAppointmentPage() {
       />
 
       {error && (
-        <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4">
+        <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}

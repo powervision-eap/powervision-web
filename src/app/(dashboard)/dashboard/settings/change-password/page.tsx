@@ -96,7 +96,7 @@ export default function ChangePasswordPage() {
         <CardContent>
           {/* Success message */}
           {isSuccess && (
-            <div className="border-success-200 mb-6 flex items-center gap-2 rounded-xl border-2 bg-success-50 p-4 text-sm text-success-700">
+            <div className="mb-6 flex items-center gap-2 rounded-xl border-2 border-success-200 bg-success-50 p-4 text-sm text-success-700">
               <svg
                 className="h-5 w-5 text-success-600"
                 fill="none"
@@ -116,7 +116,7 @@ export default function ChangePasswordPage() {
 
           {/* Error message */}
           {error && (
-            <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4 text-sm text-danger-700">
+            <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4 text-sm text-danger-700">
               {error}
             </div>
           )}
@@ -196,7 +196,7 @@ export default function ChangePasswordPage() {
       </Card>
 
       {/* Security note */}
-      <div className="border-info-200 mt-6 rounded-xl border-2 bg-info-50 p-4">
+      <div className="mt-6 rounded-xl border-2 border-info-200 bg-info-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-info-600"

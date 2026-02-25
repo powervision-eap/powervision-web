@@ -69,7 +69,7 @@ export default function CriticalCasesPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page]);
 
   const handleTakeAction = (caseId: string) => {
@@ -133,7 +133,7 @@ export default function CriticalCasesPage() {
 
       {/* Alert Banner */}
       {criticalCases.some((c) => c.riskLevel === 'critical') && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <div className="flex items-center gap-3">
             <svg
               className="h-6 w-6 text-danger-500"

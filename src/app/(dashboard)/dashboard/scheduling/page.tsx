@@ -134,7 +134,7 @@ export default function SchedulingPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, []);
 
   const today = new Date().toISOString().split('T')[0] || '';
@@ -394,7 +394,7 @@ export default function SchedulingPage() {
               padding="md"
               className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
             >
-              <div className="border-success-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -413,7 +413,7 @@ export default function SchedulingPage() {
               padding="md"
               className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
             >
-              <div className="border-info-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-info-50 text-info-600 transition-all duration-200 group-hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-info-200 bg-info-50 text-info-600 transition-all duration-200 group-hover:scale-110">
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -432,7 +432,7 @@ export default function SchedulingPage() {
               padding="md"
               className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
             >
-              <div className="border-warning-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-warning-50 text-warning-600 transition-all duration-200 group-hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-warning-200 bg-warning-50 text-warning-600 transition-all duration-200 group-hover:scale-110">
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"

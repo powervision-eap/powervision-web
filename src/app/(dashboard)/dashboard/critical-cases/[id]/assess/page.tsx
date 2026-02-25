@@ -72,7 +72,7 @@ export default function AssessCriticalCasePage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [criticalCaseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -256,7 +256,7 @@ export default function AssessCriticalCasePage() {
               </Button>
               <Button
                 variant="outline"
-                className="border-danger-200 justify-start text-danger-600 hover:bg-danger-50"
+                className="justify-start border-danger-200 text-danger-600 hover:bg-danger-50"
               >
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path

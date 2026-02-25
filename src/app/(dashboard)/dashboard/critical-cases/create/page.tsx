@@ -66,7 +66,7 @@ export default function CreateCriticalCasePage() {
       />
 
       {/* Warning Banner */}
-      <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+      <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
         <div className="flex items-start gap-3">
           <svg
             className="mt-0.5 h-6 w-6 flex-shrink-0 text-danger-500"
@@ -92,7 +92,7 @@ export default function CreateCriticalCasePage() {
       </div>
 
       {error && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}

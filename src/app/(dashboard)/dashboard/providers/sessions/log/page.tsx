@@ -56,7 +56,7 @@ export default function SessionLogPage() {
           setIsLoadingCase(false);
         }
       };
-      fetchCase();
+      void fetchCase();
     }
   }, [caseIdParam]);
 
@@ -139,7 +139,7 @@ export default function SessionLogPage() {
       />
 
       {error && (
-        <div className="border-danger-200 rounded-xl border-2 bg-danger-50 p-4">
+        <div className="rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
