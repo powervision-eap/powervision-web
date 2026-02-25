@@ -9534,6 +9534,36 @@ const debouncedSearch = useDebounce(
                     <span>Input Focus Ring card showing primary-600 focus states</span>
                   </li>
                 </ul>
+                <p className="mb-3 mt-5 text-sm font-semibold text-secondary-900">Changed</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>Avatar size demos now include pixel dimensions (24px through 64px)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      NavLink section updated to document 5 active variants (sidebar, topnav, tab,
+                      pill, mobile)
+                    </span>
+                  </li>
+                </ul>
+                <p className="mb-3 mt-5 text-sm font-semibold text-secondary-900">Fixed</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      12-column grid table now shows correct active column counts per breakpoint
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      Dark background patterns use text-ivory for headlines (was text-forest, failed
+                      WCAG)
+                    </span>
+                  </li>
+                </ul>
               </div>
 
               {/* v0.2.9 - Previous Release */}
@@ -9603,6 +9633,16 @@ const debouncedSearch = useDebounce(
                   <li className="flex items-start gap-2 text-sm text-secondary-700">
                     <span className="text-secondary-400">•</span>
                     <span>CSS Custom Properties section for runtime theming</span>
+                  </li>
+                </ul>
+                <p className="mb-3 mt-5 text-sm font-semibold text-secondary-900">Fixed</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Bare border violations corrected to border-2 on reference chips and
+                      interactive elements
+                    </span>
                   </li>
                 </ul>
               </div>
@@ -9780,6 +9820,17 @@ const debouncedSearch = useDebounce(
                     <li className="flex items-start gap-1.5">
                       <span className="text-success-600">✓</span>
                       <span>0 ESLint warnings, 0 TypeScript errors</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>
+                        Run <code>npm run build</code> and <code>npm run lint</code> with zero
+                        errors
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>Tested in all 3 breakpoints (mobile, tablet, desktop)</span>
                     </li>
                     <li className="flex items-start gap-1.5">
                       <span className="text-success-600">✓</span>
