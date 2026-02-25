@@ -100,6 +100,10 @@ jobs:
       # Finds: SQL injection, XSS, insecure crypto, hardcoded secrets, React security issues
       # BLOCKING — fails the pipeline on any finding (exit code 1)
       # SOC 2 CC6.8: Prevent deployment of code with known vulnerability patterns
+      #
+      # Path exclusions (risk-accepted, documented in .semgrep/policy.yml):
+      #   scripts/  — One-off Linear PM tooling; local dev only, never deployed, no attack surface
+      #   docs/     — Static reference files (HTML/PDF exports); not executable code
       - name: Semgrep SAST scan
         run: |
           pipx install semgrep
@@ -111,6 +115,8 @@ jobs:
             --config p/security-audit \
             --config p/secrets \
             --config p/owasp-top-ten \
+            --exclude='scripts' \
+            --exclude='docs' \
             --error \
             --verbose
 

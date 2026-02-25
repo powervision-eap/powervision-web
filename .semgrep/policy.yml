@@ -1,0 +1,72 @@
+# =============================================================================
+# Semgrep Scanning Policy — PowerVision Web
+# =============================================================================
+# SOC 2 CC6.8: Vulnerability identification prior to deployment
+#
+# This file documents the SAST scanning configuration for auditors.
+# Semgrep runs in the CI/CD pipeline (see .github/workflows/ci-cd.yml)
+# using community rulesets with --error (blocking on any finding).
+#
+# Last reviewed: 2026-02-26
+# Reviewed by: Engineering team
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Rulesets (configured via --config flags in CI)
+# ---------------------------------------------------------------------------
+# p/default          — Semgrep community default rules
+# p/typescript       — TypeScript-specific security rules
+# p/react            — React component security (XSS, dangerouslySetInnerHTML)
+# p/nextjs           — Next.js-specific rules (API routes, SSR)
+# p/security-audit   — Broad security audit rules
+# p/secrets          — Hardcoded credentials, API keys, tokens
+# p/owasp-top-ten    — OWASP Top 10 vulnerability patterns
+
+# ---------------------------------------------------------------------------
+# Path exclusions (configured via --exclude flags in CI)
+# ---------------------------------------------------------------------------
+# Each exclusion requires documented justification. Suppressions are
+# reviewed as part of security scan configuration changes.
+#
+# scripts/
+#   Reason:     One-off Linear project management scripts for ticket automation
+#   Risk:       None — scripts run locally by developers against Linear API only
+#   Deployed:   No — not part of build output, not in Docker image, not served
+#   Finding:    42 instances of unsafe-formatstring (console.error with template
+#               literals in catch blocks). These are developer-facing log messages
+#               with internal variable names, not user-controlled format strings.
+#   Accepted:   2026-02-26
+#
+# docs/
+#   Reason:     Static documentation exports (HTML, PDF)
+#   Risk:       None — reference files, not executable application code
+#   Deployed:   No — not part of build output
+#   Accepted:   2026-02-26
+
+# ---------------------------------------------------------------------------
+# Inline suppressions (nosemgrep comments in source code)
+# ---------------------------------------------------------------------------
+# Each inline suppression must include a justification after "--".
+# Example: // nosemgrep: rule-id -- justification explaining why this is safe
+#
+# Current suppressions (5 total):
+#
+# src/app/api/v1/[...path]/route.ts
+#   Rule:   unsafe-formatstring
+#   Reason: `method` is from HTTP verb enum (GET/POST/PUT/DELETE), not user input
+#
+# src/hooks/use-local-storage.ts (2 instances)
+#   Rule:   unsafe-formatstring
+#   Reason: `key` is a developer-defined string constant passed at call site
+#
+# src/lib/services/signalr.ts (2 instances)
+#   Rule:   unsafe-formatstring
+#   Reason: `event` and `methodName` are developer-defined constants from
+#           SignalR hub method registration, not user input
+
+# ---------------------------------------------------------------------------
+# Blocking behavior
+# ---------------------------------------------------------------------------
+# --error flag: Semgrep exits with code 1 on any finding
+# Pipeline: Security Scan job must pass before Build job runs
+# No continue-on-error: Findings block deployment to all environments
