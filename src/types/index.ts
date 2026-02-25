@@ -2,14 +2,27 @@
 // USER & AUTH TYPES
 // ===========================================
 
+/**
+ * PV system security role names — match the seed and PV Account Matrix.
+ * String fallback keeps it open to custom roles created via the admin UI.
+ */
 export type UserRole =
-  | 'super_admin'
-  | 'admin'
-  | 'manager'
-  | 'coordinator'
-  | 'provider'
-  | 'hotline'
-  | 'hr_poc';
+  | 'Super_Admin'
+  | 'InformationSystems_Admin'
+  | 'SystemsMaintenance_Admin'
+  | 'AccountManagement_Admin'
+  | 'EAPCounseling_Manager'
+  | 'EAPCounseling_Counselor'
+  | 'EAPIntakeSupport_Manager'
+  | 'EAPIntakeSupport_Staff'
+  | 'AccountManagement_Manager'
+  | 'AccountManagement_Staff'
+  | 'TrainingServices_Manager'
+  | 'TrainingServices_Staff'
+  | 'Accounting_Manager'
+  | 'Accounting_Staff'
+  | 'Regular_User'
+  | (string & Record<string, never>); // allow custom roles without losing autocomplete
 
 export interface User {
   id: string;
@@ -17,6 +30,8 @@ export interface User {
   firstName: string;
   lastName: string;
   role: UserRole;
+  /** UUID of the linked Role entity — used to load dynamic module permissions */
+  roleId?: string;
   department: string;
   avatarUrl?: string;
   createdAt: string;

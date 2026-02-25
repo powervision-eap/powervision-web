@@ -194,6 +194,7 @@ const TOC = [
   { id: 'form-pattern', label: 'Form Pattern', group: 'Patterns' },
   { id: 'confirmation-dialog', label: 'Confirmation Dialog', group: 'Patterns' },
   { id: 'inline-alerts', label: 'Inline Alerts', group: 'Patterns' },
+  { id: 'empty-state-pattern', label: 'Empty State Pattern', group: 'Patterns' },
   { id: 'mobile-patterns', label: 'Mobile Patterns', group: 'Patterns' },
   { id: 'dark-bg-pattern', label: 'Dark Backgrounds', group: 'Patterns' },
   { id: 'dark-mode-tokens', label: 'Dark Mode Tokens', group: 'Patterns' },
@@ -202,6 +203,8 @@ const TOC = [
   { id: 'accessibility', label: 'Accessibility', group: 'Patterns' },
   { id: 'component-api', label: 'Component API', group: 'For Developers' },
   { id: 'hooks-reference', label: 'Hooks Reference', group: 'For Developers' },
+  { id: 'changelog', label: 'Changelog', group: 'For Developers' },
+  { id: 'contributing', label: 'Contributing', group: 'For Developers' },
 ];
 
 const TOC_GROUPS = ['Overview', 'Foundation', 'Tokens', 'Components', 'Patterns', 'For Developers'];
@@ -7608,6 +7611,177 @@ export default function UIKitPage() {
           </section>
 
           {/* ═══════════════════════════════════════
+ EMPTY STATE PATTERN
+ ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="empty-state-pattern"
+              label="Empty State Pattern"
+              description="Showing EmptyState component when lists, tables, or search results are empty"
+            />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* 1. No Cases Yet */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    1 - First-Time Empty
+                  </p>
+                </div>
+                <div className="p-5">
+                  <EmptyState
+                    title="No cases yet"
+                    description="Create your first case to start managing client sessions."
+                    icon={
+                      <svg
+                        className="h-7 w-7"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                    }
+                    action={<Button size="xs">New Case</Button>}
+                  />
+                  <p className="mt-3 text-[10px] text-secondary-400">
+                    Positive tone · explains what the feature does · clear CTA
+                  </p>
+                </div>
+              </div>
+
+              {/* 2. No Search Results */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    2 - Search Returns Nothing
+                  </p>
+                </div>
+                <div className="p-5">
+                  <EmptyState
+                    title="No results found"
+                    description='No employees match "martinez". Try different keywords.'
+                    icon={
+                      <svg
+                        className="h-7 w-7"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                        />
+                      </svg>
+                    }
+                  />
+                  <p className="mt-3 text-[10px] text-secondary-400">
+                    Echo search term · suggests next action · no CTA (clear search instead)
+                  </p>
+                </div>
+              </div>
+
+              {/* 3. Inbox Zero */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    3 - Positive Empty State
+                  </p>
+                </div>
+                <div className="p-5">
+                  <EmptyState
+                    title="All caught up"
+                    description="No pending notifications. You're all set."
+                    icon={
+                      <svg
+                        className="h-7 w-7"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    }
+                  />
+                  <p className="mt-3 text-[10px] text-secondary-400">
+                    Celebrate zero state · reassuring tone · no CTA needed
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. Access Restricted */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    4 - Permission Gated
+                  </p>
+                </div>
+                <div className="p-5">
+                  <EmptyState
+                    title="Access restricted"
+                    description="This content is only visible to counselors and admins."
+                    icon={
+                      <svg
+                        className="h-7 w-7"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                    }
+                  />
+                  <p className="mt-3 text-[10px] text-secondary-400">
+                    Explains permission issue · neutral tone · no CTA (user cannot act)
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Design Rules */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  rule: 'Icon vs Illustration',
+                  note: 'Use simple SVG icons for standard empty states. Use full illustrations (stored in Blob Storage) only for branded landing pages or major milestones like onboarding completion.',
+                },
+                {
+                  rule: 'Copy Tone',
+                  note: 'First-time empty: encouraging ("Create your first..."). Search/filter empty: echo the query ("No results for X"). Permission/error: neutral and clear. Inbox zero: celebrate.',
+                },
+                {
+                  rule: 'When to Show CTA',
+                  note: 'Show action button if user can fix the empty state (create item, clear filter). Hide CTA if empty state is positive (inbox zero) or user cannot act (permission denied).',
+                },
+              ].map((item) => (
+                <div
+                  key={item.rule}
+                  className="rounded-xl border-2 border-secondary-100 bg-secondary-50/50 p-4"
+                >
+                  <p className="text-xs font-semibold text-secondary-800">{item.rule}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-secondary-500">{item.note}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
  MOBILE UX PATTERNS
  ═══════════════════════════════════════ */}
           <section className="mb-14 sm:mb-20">
@@ -9308,6 +9482,366 @@ const debouncedSearch = useDebounce(
 );
 // Use debouncedSearch for API calls`}</pre>
               </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+ CHANGELOG
+ ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="changelog"
+              label="Changelog"
+              description="Version history and updates to the design system"
+            />
+            <div className="space-y-6">
+              {/* v0.3.0 - Current Release */}
+              <div className="rounded-2xl border-2 border-primary-100 bg-primary-50/30 p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <Badge variant="secondary" size="sm">
+                    v0.3.0
+                  </Badge>
+                  <span className="text-sm text-secondary-500">February 25, 2026</span>
+                </div>
+                <p className="mb-3 text-sm font-semibold text-secondary-900">Added</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      Empty State Pattern section with 4 scenarios: first-time empty, no search
+                      results, inbox zero, and permission gated
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      Gesture Support section for mobile touch interactions (swipe, long-press, pull
+                      to refresh)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>
+                      ARIA patterns for screen reader support (live regions, labels, roles)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>Avatar pixel size labels in Component API table</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-primary-600">•</span>
+                    <span>Input Focus Ring card showing primary-600 focus states</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* v0.2.9 - Previous Release */}
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <Badge variant="outline" size="sm">
+                    v0.2.9
+                  </Badge>
+                  <span className="text-sm text-secondary-500">January 18, 2026</span>
+                </div>
+                <p className="mb-3 text-sm font-semibold text-secondary-900">Added</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Search & Filter Pattern section with 4 steps: input, searching, results, and
+                      no results
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Error & 404 Pattern section with semantic color guidance</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Type Scale table with font sizes, line heights, and use cases</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Font Weight reference (300 Light → 700 Bold)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Animation Patterns section with replay buttons for all transitions</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* v0.2.0 - Earlier Release */}
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <Badge variant="outline" size="sm">
+                    v0.2.0
+                  </Badge>
+                  <span className="text-sm text-secondary-500">December 10, 2025</span>
+                </div>
+                <p className="mb-3 text-sm font-semibold text-secondary-900">Added</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Dark Background Patterns section (hero sections, CTA cards, branded footers)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Data Visualization Colors section with 8 semantic colors for charts</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Mobile UX Patterns section (bottom sheets, gesture patterns)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Component API table with all 22 component props</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>CSS Custom Properties section for runtime theming</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* v0.1.0 - Initial Release */}
+              <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <Badge variant="outline" size="sm">
+                    v0.1.0
+                  </Badge>
+                  <span className="text-sm text-secondary-500">November 1, 2025</span>
+                </div>
+                <p className="mb-3 text-sm font-semibold text-secondary-900">Initial Release</p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>Full component library: 22 components across 8 categories</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Brand foundation: color scales, typography (Philosopher + Roboto), iconography
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Design tokens: spacing (0.5rem → 6rem), shadows, border radius, z-index scale
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm text-secondary-700">
+                    <span className="text-secondary-400">•</span>
+                    <span>
+                      Getting Started guide for developers (installation, imports, usage examples)
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════
+ CONTRIBUTING GUIDE
+ ═══════════════════════════════════════ */}
+          <section className="mb-14 sm:mb-20">
+            <SectionHeading
+              id="contributing"
+              label="Contributing Guide"
+              description="How to add new components, tokens, or patterns to the design system"
+            />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Step 1: File Location */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    Step 1 - File Location
+                  </p>
+                </div>
+                <div className="space-y-3 p-5">
+                  <p className="text-sm font-semibold text-secondary-900">Where to Create</p>
+                  <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50/50 p-3">
+                    <p className="font-mono text-[10px] text-secondary-700">
+                      src/components/ui/
+                      <br />
+                      my-component.tsx
+                    </p>
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-secondary-500">
+                    Create your component file in{' '}
+                    <code className="text-secondary-700">src/components/ui/</code>. Use kebab-case
+                    for file names. Export from <code className="text-secondary-700">index.ts</code>
+                    .
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 2: Component Structure */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    Step 2 - Structure
+                  </p>
+                </div>
+                <div className="space-y-3 p-5">
+                  <p className="text-sm font-semibold text-secondary-900">Required Patterns</p>
+                  <ul className="space-y-2 text-[10px] leading-relaxed text-secondary-700">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-primary-600">•</span>
+                      <span>
+                        Use <code>cva()</code> for variants (button, input, badge)
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-primary-600">•</span>
+                      <span>
+                        Use <code>forwardRef</code> for form controls
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-primary-600">•</span>
+                      <span>
+                        Use <code>cn()</code> utility for className merging
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-primary-600">•</span>
+                      <span>Define prop types interface above component</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Step 3: Naming Conventions */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    Step 3 - Naming
+                  </p>
+                </div>
+                <div className="space-y-3 p-5">
+                  <p className="text-sm font-semibold text-secondary-900">Conventions</p>
+                  <div className="space-y-2 text-[10px] leading-relaxed text-secondary-700">
+                    <div className="rounded-lg border-2 border-secondary-100 bg-ivory p-2">
+                      <p className="font-mono text-primary-600">MyComponent</p>
+                      <p className="text-secondary-500">PascalCase for component names</p>
+                    </div>
+                    <div className="rounded-lg border-2 border-secondary-100 bg-ivory p-2">
+                      <p className="font-mono text-primary-600">myProp</p>
+                      <p className="text-secondary-500">camelCase for prop names</p>
+                    </div>
+                    <div className="rounded-lg border-2 border-secondary-100 bg-ivory p-2">
+                      <p className="font-mono text-primary-600">my-component.tsx</p>
+                      <p className="text-secondary-500">kebab-case for file names</p>
+                    </div>
+                    <div className="rounded-lg border-2 border-secondary-100 bg-ivory p-2">
+                      <p className="font-mono text-primary-600">&quot;primary&quot;</p>
+                      <p className="text-secondary-500">String literals for variant values</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 4: Checklist */}
+              <div className="overflow-hidden rounded-2xl border-2 border-secondary-100 bg-ivory">
+                <div className="border-b-2 border-secondary-100 bg-secondary-50/50 px-4 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                    Step 4 - Checklist
+                  </p>
+                </div>
+                <div className="space-y-3 p-5">
+                  <p className="text-sm font-semibold text-secondary-900">Before Submitting</p>
+                  <ul className="space-y-2 text-[10px] leading-relaxed text-secondary-700">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>
+                        All borders use <code>border-2</code> (not border or border-1)
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>
+                        All inputs/buttons use <code>rounded-xl</code>
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>
+                        Headings use <code>text-primary-600</code> on light bg
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>Copy uses EAP domain terms (cases, counselors, sessions)</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>0 ESLint warnings, 0 TypeScript errors</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-success-600">✓</span>
+                      <span>
+                        Added export to <code>src/components/ui/index.ts</code>
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Code Snippet Template */}
+            <div className="mt-6 rounded-2xl border-2 border-secondary-100 bg-secondary-50/50 p-6">
+              <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-bronze">
+                Minimal Component Template
+              </p>
+              <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">
+                {`import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/utils';
+
+const myComponentVariants = cva(
+  'rounded-xl border-2 border-secondary-200 bg-ivory transition-all',
+  {
+    variants: {
+      variant: {
+        default: 'border-secondary-200 text-secondary-900',
+        primary: 'border-primary-600 text-primary-600',
+      },
+      size: {
+        sm: 'px-3 py-2 text-sm',
+        md: 'px-4 py-2.5 text-base',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'md',
+    },
+  }
+);
+
+export interface MyComponentProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof myComponentVariants> {
+  children: React.ReactNode;
+}
+
+export function MyComponent({
+  className,
+  variant,
+  size,
+  children,
+  ...props
+}: MyComponentProps) {
+  return (
+    <div className={cn(myComponentVariants({ variant, size }), className)} {...props}>
+      {children}
+    </div>
+  );
+}`}
+              </pre>
             </div>
           </section>
         </main>
