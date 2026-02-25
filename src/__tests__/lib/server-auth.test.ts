@@ -67,11 +67,11 @@ describe('assertAdminRole', () => {
       return undefined;
     });
 
-    // Default: successful BFF response with admin role
+    // Default: successful BFF response with admin access
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ data: { role: 'admin' } }),
+      json: jest.fn().mockResolvedValue({ data: { role: 'Super_Admin', adminAccess: true } }),
     });
   });
 
@@ -97,11 +97,11 @@ describe('assertAdminRole', () => {
 
   // ---- Happy path cases (no redirect) ----
 
-  it('returns void with no redirect when BFF returns admin role', async () => {
+  it('returns void with no redirect when BFF returns adminAccess true', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ data: { role: 'admin' } }),
+      json: jest.fn().mockResolvedValue({ data: { role: 'Super_Admin', adminAccess: true } }),
     });
 
     await assertAdminRole();
@@ -109,11 +109,13 @@ describe('assertAdminRole', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('returns void with no redirect when BFF returns super_admin role', async () => {
+  it('returns void with no redirect when BFF returns adminAccess true with any role', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ data: { role: 'super_admin' } }),
+      json: jest
+        .fn()
+        .mockResolvedValue({ data: { role: 'InformationSystems_Admin', adminAccess: true } }),
     });
 
     await assertAdminRole();
@@ -121,11 +123,11 @@ describe('assertAdminRole', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('supports alternate response shape { user: { role } }', async () => {
+  it('supports alternate response shape { user: { adminAccess } }', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ user: { role: 'admin' } }),
+      json: jest.fn().mockResolvedValue({ user: { role: 'Super_Admin', adminAccess: true } }),
     });
 
     await assertAdminRole();
@@ -133,11 +135,11 @@ describe('assertAdminRole', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('supports flat response shape { role } (data.data == null, data.user == null, falls back to data itself)', async () => {
+  it('supports flat response shape { adminAccess } (data.data == null, data.user == null, falls back to data itself)', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ role: 'admin' }),
+      json: jest.fn().mockResolvedValue({ role: 'Super_Admin', adminAccess: true }),
     });
 
     await assertAdminRole();
@@ -147,11 +149,11 @@ describe('assertAdminRole', () => {
 
   // ---- Non-admin → redirect to /dashboard ----
 
-  it('redirects to /dashboard when role is employee', async () => {
+  it('redirects to /dashboard when adminAccess is false', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: jest.fn().mockResolvedValue({ data: { role: 'employee' } }),
+      json: jest.fn().mockResolvedValue({ data: { role: 'employee', adminAccess: false } }),
     });
 
     await assertAdminRole();
@@ -160,7 +162,7 @@ describe('assertAdminRole', () => {
     expect(mockRedirect).toHaveBeenCalledTimes(1);
   });
 
-  it('redirects to /dashboard when role is undefined in response', async () => {
+  it('redirects to /dashboard when adminAccess is undefined in response', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,

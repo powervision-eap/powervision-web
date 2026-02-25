@@ -109,19 +109,6 @@ export const SESSION_DURATIONS = [
 ] as const;
 
 // ===========================================
-// USER ROLES
-// ===========================================
-
-export const USER_ROLES = [
-  { value: 'admin', label: 'Administrator', description: 'Full system access' },
-  { value: 'manager', label: 'Manager', description: 'Team and case oversight' },
-  { value: 'coordinator', label: 'Coordinator', description: 'Scheduling and intake' },
-  { value: 'provider', label: 'Provider', description: 'Counseling services' },
-  { value: 'hotline', label: 'Hotline', description: 'Call center operations' },
-  { value: 'hr_poc', label: 'HR POC', description: 'Account representative' },
-] as const;
-
-// ===========================================
 // CONTRACT TYPES
 // ===========================================
 

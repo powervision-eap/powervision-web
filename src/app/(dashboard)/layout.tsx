@@ -216,10 +216,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, fetchUser]);
 
-  // Redirect to first-login page if user has not yet set their password
+  // Redirect to set-password page if user has not yet set their password
   useEffect(() => {
     if (user?.isFirstLogin) {
-      router.replace('/first-login');
+      router.replace('/set-password');
     }
   }, [user, router]);
 
@@ -262,6 +262,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
   }, [showSessionWarning, sessionTimeoutMinutes, lastActivity, logout, router]);
+
+  // Dismiss session warning dialog on Escape key (extends session)
+  useEffect(() => {
+    if (!showSessionWarning) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') extendSession();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showSessionWarning, extendSession]);
 
   // Dismiss logout confirmation dialog on Escape key
   useEffect(() => {

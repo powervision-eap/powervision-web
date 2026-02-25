@@ -64,11 +64,12 @@ describe('rolesService', () => {
     expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/permissions');
   });
 
-  it('setPermissions calls POST /api/v1/roles/:roleId/permissions', async () => {
+  it('setPermissions calls POST /api/v1/roles/:roleId/permissions with accessLevel', async () => {
     const payload = {
       permissions: [
-        { module: 'users', canCreate: true, canRead: true, canUpdate: false, canDelete: false },
-        { module: 'cases', canCreate: false, canRead: true, canUpdate: true, canDelete: false },
+        { module: 'user_profile', accessLevel: 'read' as const },
+        { module: 'scheduler_portal', accessLevel: 'write' as const },
+        { module: 'provider_portal', accessLevel: 'full' as const },
       ],
     };
     mockApi.post.mockResolvedValue({ data: { data: [] } });

@@ -10,7 +10,7 @@ export function createMockUser(overrides: Partial<User> = {}): User {
     email: 'test@powervision.com',
     firstName: 'John',
     lastName: 'Doe',
-    role: 'admin',
+    role: 'Super_Admin',
     department: 'Engineering',
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: '2024-01-01T00:00:00Z',

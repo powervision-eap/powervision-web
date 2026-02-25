@@ -21,7 +21,7 @@ const publicRoutes = [
   '/otp',
   '/forgot-password',
   '/reset-password',
-  '/first-login',
+  '/set-password',
   '/ui-kit',
 ];
 
@@ -63,6 +63,12 @@ function withSecurityHeaders(res: NextResponse): NextResponse {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Backward compatibility: redirect old /first-login route to /set-password
+  if (pathname === '/first-login' || pathname.startsWith('/first-login/')) {
+    const newUrl = new URL(pathname.replace('/first-login', '/set-password'), request.url);
+    return withSecurityHeaders(NextResponse.redirect(newUrl));
+  }
 
   // Add security headers to all responses
   const response = withSecurityHeaders(NextResponse.next());
@@ -139,12 +145,12 @@ export async function middleware(request: NextRequest) {
     }
 
     try {
-      // Cryptographically verify JWT signature and expiry, then check admin role.
+      // Cryptographically verify JWT signature and expiry, then check admin access flag.
       // Algorithm pinned to HS256 to prevent algorithm-confusion attacks.
       const { payload } = await jwtVerify(authToken, jwtSecretKey, { algorithms: ['HS256'] });
-      const decoded = payload as { role?: string };
-      if (!decoded.role || !['admin', 'super_admin'].includes(decoded.role)) {
-        // User doesn't have admin role - redirect to dashboard
+      const decoded = payload as { role?: string; adminAccess?: boolean };
+      if (!decoded.adminAccess) {
+        // User doesn't have admin access - redirect to dashboard
         return withSecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)));
       }
     } catch (error) {

@@ -15,12 +15,12 @@ describe('test-utils', () => {
       const user = createMockUser();
       expect(user.id).toBe('user-1');
       expect(user.email).toBe('test@powervision.com');
-      expect(user.role).toBe('admin');
+      expect(user.role).toBe('Super_Admin');
     });
 
     it('accepts overrides', () => {
-      const user = createMockUser({ role: 'provider', email: 'provider@test.com' });
-      expect(user.role).toBe('provider');
+      const user = createMockUser({ role: 'EAPCounseling_Counselor', email: 'provider@test.com' });
+      expect(user.role).toBe('EAPCounseling_Counselor');
       expect(user.email).toBe('provider@test.com');
       expect(user.firstName).toBe('John'); // default preserved
     });

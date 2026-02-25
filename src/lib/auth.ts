@@ -116,54 +116,8 @@ export function isProvider(): boolean {
   return hasRole('provider');
 }
 
-/**
- * Check if user has permission for a resource
- */
-export function hasPermission(resource: string, action: 'read' | 'write' | 'delete'): boolean {
-  const user = getCurrentUser();
-  if (!user) return false;
-
-  // Admin has all permissions
-  if (user.role === 'admin') return true;
-
-  // Define role-based permissions
-  const permissions: Record<string, Record<string, string[]>> = {
-    manager: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      providers: ['read'],
-      reports: ['read'],
-      accounts: ['read'],
-    },
-    coordinator: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      scheduling: ['read', 'write'],
-      providers: ['read'],
-    },
-    provider: {
-      cases: ['read', 'write'],
-      sessions: ['read', 'write'],
-    },
-    hotline: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      calls: ['read', 'write'],
-    },
-    hr_poc: {
-      employees: ['read'],
-      reports: ['read'],
-    },
-  };
-
-  const rolePermissions = permissions[user.role];
-  if (!rolePermissions) return false;
-
-  const resourcePermissions = rolePermissions[resource];
-  if (!resourcePermissions) return false;
-
-  return resourcePermissions.includes(action);
-}
+// hasPermission() has been removed. Use useAuthStore().can() instead for dynamic RBAC permissions.
+// Example: const { can } = useAuthStore(); if (can('scheduler_portal', 'write')) { ... }
 
 /**
  * Get redirect path based on user role
@@ -180,7 +134,7 @@ export function getRoleDefaultPath(role?: string): string {
       return '/dashboard/providers/schedule';
     case 'hotline':
       return '/dashboard/hotline';
-    case 'hr_poc':
+    case 'Regular_User':
       return '/dashboard/reports';
     default:
       return '/dashboard';

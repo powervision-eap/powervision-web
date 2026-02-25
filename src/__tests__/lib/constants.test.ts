@@ -16,7 +16,6 @@ import {
   CASE_PRIORITIES,
   CASE_STATUSES,
   RISK_LEVELS,
-  USER_ROLES,
   SESSION_TYPES,
   SESSION_DURATIONS,
   CONTRACT_TYPES,
@@ -113,10 +112,6 @@ describe('constants', () => {
 
     it('RISK_LEVELS has 5 items', () => {
       expect(RISK_LEVELS).toHaveLength(5);
-    });
-
-    it('USER_ROLES has 6 items', () => {
-      expect(USER_ROLES).toHaveLength(6);
     });
 
     it('SESSION_TYPES is defined', () => {

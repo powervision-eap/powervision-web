@@ -216,7 +216,7 @@ export default function AuditLogsPage() {
 
   return (
     <RoleGuard
-      allowedRoles={['admin', 'super_admin']}
+      allowedRoles={['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin']}
       fallback={
         <div className="p-8 text-center">
           <p className="mb-4 text-danger-600">Access Denied</p>

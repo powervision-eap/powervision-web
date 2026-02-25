@@ -52,17 +52,17 @@ export default function LoginPage() {
   useEffect(() => {
     if (isAuthenticated && user) {
       if (user.isFirstLogin) {
-        router.replace('/first-login');
+        router.replace('/set-password');
       } else {
         router.replace(getRoleDefaultPath(user.role));
       }
     }
   }, [isAuthenticated, user, router]);
 
-  // Redirect to first-login page when password change required (still needed for SSO path)
+  // Redirect to set-password page when password change required (still needed for SSO path)
   useEffect(() => {
     if (firstLoginRequired) {
-      router.push('/first-login');
+      router.push('/set-password');
     }
   }, [firstLoginRequired, router]);
 
@@ -87,7 +87,7 @@ export default function LoginPage() {
     if (otp) {
       router.push('/otp');
     } else if (firstLogin) {
-      router.push('/first-login');
+      router.push('/set-password');
     } else if (isAuthenticated && authUser) {
       router.push(getRoleDefaultPath(authUser.role));
     }
@@ -123,7 +123,7 @@ export default function LoginPage() {
 
       {/* Logged out confirmation */}
       {loggedOut && !sessionExpired && (
-        <div className="border-success-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-success-50 p-4">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-success-200 bg-success-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-success-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path
@@ -186,7 +186,7 @@ export default function LoginPage() {
 
       {/* Error message */}
       {error && (
-        <div className="border-danger-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-danger-50 p-4">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path

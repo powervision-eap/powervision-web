@@ -22,6 +22,7 @@ export type UserRole =
   | 'Accounting_Manager'
   | 'Accounting_Staff'
   | 'Regular_User'
+  | 'consultant' // DEPRECATED: Legacy role from pre-RBAC system, kept for backward compatibility with old JWTs
   | (string & Record<string, never>); // allow custom roles without losing autocomplete
 
 export interface User {
@@ -37,6 +38,21 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
+
+  // Platform access flags from role entity
+  adminAccess?: boolean;
+  cmsAccess?: boolean;
+  mobileAccess?: boolean;
+
+  // Full role entity data
+  roleEntity?: {
+    name: string;
+    displayName: string;
+    adminAccess: boolean;
+    cmsAccess: boolean;
+    mobileAccess: boolean;
+    permissionsVersion: number;
+  } | null;
 }
 
 export interface AuthSession {

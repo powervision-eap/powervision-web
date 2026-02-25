@@ -15,18 +15,19 @@ import { isRedirectError } from 'next/dist/client/components/redirect';
 
 /** Shape of the /api/auth/me response (supports multiple BFF formats). */
 interface MeResponse {
-  data?: { role?: string };
-  user?: { role?: string };
+  data?: { role?: string; adminAccess?: boolean };
+  user?: { role?: string; adminAccess?: boolean };
   role?: string;
+  adminAccess?: boolean;
 }
 
 /**
- * Assert that the currently authenticated user has an admin or super_admin role.
+ * Assert that the currently authenticated user has administrative access (adminAccess flag).
  *
  * - Reads the `auth-token` cookie via `next/headers`
  * - Calls the BFF `/api/auth/me` endpoint via loopback to get the server-authoritative profile
  * - Redirects to `/login` if no token / auth failure
- * - Redirects to `/dashboard` if the user lacks the required role (fail-closed)
+ * - Redirects to `/dashboard` if the user lacks the required adminAccess flag (fail-closed)
  *
  * Usage: `await assertAdminRole()` at the top of an async Server Component or layout.
  */
@@ -69,9 +70,9 @@ export async function assertAdminRole(): Promise<void> {
     const data = (await res.json()) as MeResponse;
     // Support multiple response shapes from the BFF / backend
     const user = data.data || data.user || data;
-    const role: string | undefined = user?.role;
+    const adminAccess: boolean | undefined = user?.adminAccess ?? data?.adminAccess;
 
-    if (!role || !['admin', 'super_admin'].includes(role)) {
+    if (!adminAccess) {
       redirect('/dashboard');
       return; // unreachable in production; guards test fall-through
     }

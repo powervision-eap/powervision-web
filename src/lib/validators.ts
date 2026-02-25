@@ -185,7 +185,7 @@ export const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Please enter a valid email address'),
-  role: z.enum(['admin', 'manager', 'coordinator', 'provider', 'hotline']),
+  role: z.string().min(1, 'Role is required'),
   department: z.string().min(1, 'Department is required'),
 });
 

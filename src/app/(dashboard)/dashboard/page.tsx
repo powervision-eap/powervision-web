@@ -88,7 +88,7 @@ const quickLinks = [
 export default function DashboardPage() {
   const { addToast } = useToast();
   const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
+  const isSuperAdmin = user?.roleEntity?.adminAccess === true;
 
   const handleExport = () => {
     addToast({
@@ -265,7 +265,7 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Primary Actions — super_admin only */}
+      {/* Primary Actions — Admin roles with adminAccess flag */}
       {isSuperAdmin && (
         <div className="grid gap-4 sm:grid-cols-2">
           <CardLink href="/dashboard/users" padding="md" className="bg-ivory hover:bg-primary-50">

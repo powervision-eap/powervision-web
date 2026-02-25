@@ -150,7 +150,7 @@ export default function FirstLoginPage() {
 
       {/* Error message */}
       {error && (
-        <div className="border-danger-200 mb-6 flex items-start gap-3 rounded-xl border-2 bg-danger-50 p-4">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path

@@ -1,6 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authApi, User, getErrorMessage } from '@/lib/api';
+import {
+  rolesService,
+  buildPermissionMap,
+  hasAtLeastLevel,
+  canPerformAction,
+  isRestricted as checkRestricted,
+  type PermissionMap,
+  type LegacyAccessLevel,
+  type PermissionAction,
+} from '@/lib/services/roles';
 
 // Per requirements workshop:
 // - Admin/Super Admin: 15 min inactivity timeout
@@ -13,7 +23,9 @@ const WARNING_BEFORE_MIN = 5;
 const ABSOLUTE_SESSION_HOURS = 8;
 
 function getRoleTimeoutMinutes(role?: string): number {
-  return role === 'admin' || role === 'super_admin' ? ADMIN_TIMEOUT_MIN : DEFAULT_TIMEOUT_MIN;
+  return role === 'Super_Admin' || role === 'InformationSystems_Admin'
+    ? ADMIN_TIMEOUT_MIN
+    : DEFAULT_TIMEOUT_MIN;
 }
 
 interface AuthState {
@@ -22,6 +34,23 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+
+  /** Dynamic module permission map loaded from the DB after login */
+  modulePermissions: PermissionMap;
+
+  /** Permissions version timestamp for cache invalidation */
+  permissionsVersion: number | null;
+
+  /**
+   * Check if the current user can perform an action or has a legacy level on a module.
+   * Supports both action-based checks (e.g., 'read', 'update') and legacy level checks (e.g., 'write', 'full').
+   */
+  can: (module: string, actionOrLevel: PermissionAction | LegacyAccessLevel) => boolean;
+
+  /**
+   * Check if a module permission is restricted to own records only.
+   */
+  isRestricted: (module: string) => boolean;
 
   // OTP flow state
   pendingEmail: string | null;
@@ -51,6 +80,10 @@ interface AuthState {
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   setInitialPassword: (newPassword: string) => Promise<boolean>;
   fetchUser: () => Promise<void>;
+  /** Load module permissions for the authenticated user's role */
+  loadPermissions: (roleId: string) => Promise<void>;
+  /** Check if permissions have changed on server and reload if needed */
+  checkPermissionsVersion: (serverVersion: number) => void;
   clearError: () => void;
   updateLastActivity: () => void;
   checkSessionTimeout: () => boolean;
@@ -76,6 +109,28 @@ export const useAuthStore = create<AuthState>()(
       sessionStartTime: Date.now(),
       sessionTimeoutMinutes: DEFAULT_TIMEOUT_MIN,
       showSessionWarning: false,
+      modulePermissions: {},
+      permissionsVersion: null,
+
+      // Dynamic permission check — supports both action-based and legacy level checks
+      can: (module: string, actionOrLevel: PermissionAction | LegacyAccessLevel) => {
+        const { modulePermissions } = get();
+        const perm = modulePermissions[module];
+
+        // If it's an action, check the specific flag
+        if (['navigate', 'read', 'create', 'update', 'delete'].includes(actionOrLevel)) {
+          return canPerformAction(perm, actionOrLevel as PermissionAction);
+        }
+
+        // Otherwise, treat as legacy level
+        return hasAtLeastLevel(perm?.accessLevel, actionOrLevel as LegacyAccessLevel);
+      },
+
+      // Check if a module has restricted scope
+      isRestricted: (module: string) => {
+        const { modulePermissions } = get();
+        return checkRestricted(modulePermissions[module]);
+      },
 
       // Login - Step 1
       login: async (email: string, password: string) => {
@@ -158,7 +213,9 @@ export const useAuthStore = create<AuthState>()(
             sessionStartTime: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
             showSessionWarning: false,
+            permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
+          if (user.roleId) void get().loadPermissions(user.roleId);
           return true;
         } catch (error) {
           set({
@@ -212,6 +269,7 @@ export const useAuthStore = create<AuthState>()(
           error: null,
           showSessionWarning: false,
           sessionStartTime: Date.now(),
+          modulePermissions: {},
         });
       },
 
@@ -284,12 +342,41 @@ export const useAuthStore = create<AuthState>()(
             sessionStartTime: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
             showSessionWarning: false,
+            permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
+          if (user.roleId) void get().loadPermissions(user.roleId);
           return true;
         } catch (error) {
           set({ isLoading: false, error: getErrorMessage(error) });
           return false;
         }
+      },
+
+      // Load module permissions for a given roleId
+      loadPermissions: async (roleId: string) => {
+        try {
+          const res = await rolesService.getPermissions(roleId);
+          const perms = res.data.data;
+          // The API returns RolePermission[], convert to PermissionMap
+          const permList = Array.isArray(perms) ? perms : [];
+          set({ modulePermissions: buildPermissionMap(permList) });
+        } catch {
+          // Silently fail — access control falls back to 'none' for all modules
+          set({ modulePermissions: {} });
+        }
+      },
+
+      // Check if permissions version has changed on server and reload if needed
+      checkPermissionsVersion: (serverVersion: number) => {
+        const currentVersion = get().permissionsVersion;
+        if (currentVersion && serverVersion > currentVersion) {
+          // Permissions changed on server — reload
+          const roleId = get().user?.roleId;
+          if (roleId) {
+            void get().loadPermissions(roleId);
+          }
+        }
+        set({ permissionsVersion: serverVersion });
       },
 
       // Fetch current user
@@ -304,7 +391,12 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
             lastActivity: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
+          // Load dynamic permissions if the user has a roleId
+          if (user.roleId) {
+            void get().loadPermissions(user.roleId);
+          }
         } catch {
           set({
             user: null,

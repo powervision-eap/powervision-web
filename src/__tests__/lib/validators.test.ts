@@ -615,8 +615,12 @@ describe('validators', () => {
       expect(inviteUserSchema.safeParse({ ...valid, email: 'bad' }).success).toBe(false);
     });
 
-    it('fails with invalid role enum', () => {
-      expect(inviteUserSchema.safeParse({ ...valid, role: 'invalid' }).success).toBe(false);
+    it('accepts any non-empty role string', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, role: 'Custom_Role' }).success).toBe(true);
+    });
+
+    it('fails with empty role', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, role: '' }).success).toBe(false);
     });
 
     it('fails without department', () => {

@@ -127,22 +127,13 @@ export const authApi = {
   refreshToken: () => api.post<{ message: string }>('/api/auth/refresh'),
 };
 
-// User type
+// User type — role is the PV system security role key (open string for custom roles)
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
-  role:
-    | 'super_admin'
-    | 'admin'
-    | 'manager'
-    | 'coordinator'
-    | 'provider'
-    | 'hotline'
-    | 'hr_poc'
-    | 'account_manager'
-    | 'scheduler';
+  role: string; // e.g. 'Super_Admin', 'EAPCounseling_Manager', 'Regular_User'
   roleId?: string;
   accountId?: string;
   avatarUrl?: string;
@@ -152,6 +143,21 @@ export interface User {
   lastLoginAt?: string;
   lockedUntil?: string;
   createdAt: string;
+
+  // Platform access flags from role entity
+  adminAccess?: boolean;
+  cmsAccess?: boolean;
+  mobileAccess?: boolean;
+
+  // Full role entity data
+  roleEntity?: {
+    name: string;
+    displayName: string;
+    adminAccess: boolean;
+    cmsAccess: boolean;
+    mobileAccess: boolean;
+    permissionsVersion: number;
+  } | null;
 }
 
 // Pagination types

@@ -29,15 +29,21 @@ const roleConfig: Record<
   string,
   { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }
 > = {
-  admin: { variant: 'danger' },
-  super_admin: { variant: 'danger' },
-  provider: { variant: 'success' },
-  coordinator: { variant: 'info' },
-  manager: { variant: 'warning' },
-  hotline: { variant: 'default' },
-  hr_poc: { variant: 'info' },
-  account_manager: { variant: 'warning' },
-  scheduler: { variant: 'default' },
+  Super_Admin: { variant: 'danger' },
+  InformationSystems_Admin: { variant: 'danger' },
+  SystemsMaintenance_Admin: { variant: 'danger' },
+  AccountManagement_Admin: { variant: 'warning' },
+  EAPCounseling_Manager: { variant: 'info' },
+  EAPCounseling_Counselor: { variant: 'success' },
+  EAPIntakeSupport_Manager: { variant: 'success' },
+  EAPIntakeSupport_Staff: { variant: 'default' },
+  AccountManagement_Manager: { variant: 'warning' },
+  AccountManagement_Staff: { variant: 'default' },
+  TrainingServices_Manager: { variant: 'info' },
+  TrainingServices_Staff: { variant: 'default' },
+  Accounting_Manager: { variant: 'secondary' },
+  Accounting_Staff: { variant: 'secondary' },
+  Regular_User: { variant: 'default' },
 };
 
 const statusConfig = {
@@ -47,32 +53,28 @@ const statusConfig = {
 };
 
 const ROLES = [
-  { value: 'super_admin', label: 'Super Admin' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'coordinator', label: 'Coordinator' },
-  { value: 'provider', label: 'Provider' },
-  { value: 'hotline', label: 'Hotline' },
-  { value: 'hr_poc', label: 'HR POC' },
-  { value: 'account_manager', label: 'Account Manager' },
-  { value: 'scheduler', label: 'Scheduler' },
+  { value: 'Super_Admin', label: 'Administrator' },
+  { value: 'InformationSystems_Admin', label: 'Information Systems Admin' },
+  { value: 'SystemsMaintenance_Admin', label: 'Systems Maintenance' },
+  { value: 'AccountManagement_Admin', label: 'Managing Director' },
+  { value: 'EAPCounseling_Manager', label: 'EAP Counseling Manager' },
+  { value: 'EAPCounseling_Counselor', label: 'EAP Counselor' },
+  { value: 'EAPIntakeSupport_Manager', label: 'EAP Hotline Lead' },
+  { value: 'EAPIntakeSupport_Staff', label: 'EAP Hotline / Intake Specialist' },
+  { value: 'AccountManagement_Manager', label: 'Account Management Manager' },
+  { value: 'AccountManagement_Staff', label: 'Account Management Staff' },
+  { value: 'TrainingServices_Manager', label: 'Training Services Lead' },
+  { value: 'TrainingServices_Staff', label: 'Training Services Staff' },
+  { value: 'Accounting_Manager', label: 'Accounting Manager' },
+  { value: 'Accounting_Staff', label: 'Accounting Associate' },
+  { value: 'Regular_User', label: 'Client User' },
 ] as const;
 
 const editUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Please enter a valid email address'),
-  role: z.enum([
-    'super_admin',
-    'admin',
-    'manager',
-    'coordinator',
-    'provider',
-    'hotline',
-    'hr_poc',
-    'account_manager',
-    'scheduler',
-  ]),
+  role: z.string().min(1, 'Role is required'),
 });
 
 type EditUserForm = z.infer<typeof editUserSchema>;
@@ -339,15 +341,22 @@ export default function UsersPage() {
           </p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Providers</p>
+          <p className="text-sm text-secondary-500">Counselors</p>
           <p className="text-2xl font-bold text-primary-600">
-            {users.filter((u) => u.role === 'provider').length}
+            {
+              users.filter(
+                (u) => u.role === 'EAPCounseling_Counselor' || u.role === 'EAPCounseling_Manager',
+              ).length
+            }
           </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
           <p className="text-2xl font-bold text-danger-600">
-            {users.filter((u) => u.role === 'admin' || u.role === 'super_admin').length}
+            {
+              users.filter((u) => u.role === 'Super_Admin' || u.role === 'InformationSystems_Admin')
+                .length
+            }
           </p>
         </Card>
       </div>

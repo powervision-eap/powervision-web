@@ -1,76 +1,162 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, Badge, PageHeader, Button } from '@/components/ui';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Badge, Button, PageHeader } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { rolesService, type Role, type RolePermission } from '@/lib/services/roles';
+import {
+  rolesService,
+  buildPermissionMap,
+  permissionMapToPayload,
+  LEGACY_ACCESS_LEVELS,
+  CMS_MODULES,
+  MOBILE_MODULES,
+  PV_MODULES,
+  MODULE_DESCRIPTIONS,
+  type Role,
+  type PermissionMap,
+  type LegacyAccessLevel,
+  type RolePermission,
+  type CreateRolePayload,
+  type UpdateRolePayload,
+} from '@/lib/services/roles';
+
+// Deprecated alias for backward compatibility
+const ACCESS_LEVELS = LEGACY_ACCESS_LEVELS;
+type AccessLevel = LegacyAccessLevel;
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
 
-// Modules available in the system
-const MODULES: { key: string; label: string }[] = [
-  { key: 'users', label: 'User Management' },
-  { key: 'accounts', label: 'Account Management' },
-  { key: 'employees', label: 'Employee Management' },
-  { key: 'cases', label: 'Cases' },
-  { key: 'hotline', label: 'Hotline' },
-  { key: 'providers', label: 'Providers' },
-  { key: 'sessions', label: 'Scheduling' },
-  { key: 'reports', label: 'Reports' },
-  { key: 'settings', label: 'Settings' },
-  { key: 'critical_cases', label: 'Critical Cases' },
-];
+// ── Access level display config ───────────────────────────────────────────────
 
-const BADGE_VARIANT: Record<
-  string,
-  'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary'
+const LEVEL_CONFIG: Record<
+  AccessLevel,
+  { short: string; label: string; title: string; active: string; hover: string }
 > = {
-  super_admin: 'danger',
-  admin: 'danger',
-  manager: 'warning',
-  coordinator: 'info',
-  provider: 'success',
-  hotline: 'default',
-  hr_poc: 'info',
-  account_manager: 'warning',
-  scheduler: 'default',
+  none: {
+    short: 'NA',
+    label: 'No Access',
+    title: 'NA — No access to this module',
+    active: 'bg-secondary-200 text-secondary-700 border-secondary-300',
+    hover: 'hover:bg-secondary-200 hover:text-secondary-700',
+  },
+  restricted: {
+    short: 'RE',
+    label: 'Restricted',
+    title: 'RE — Restricted / limited view',
+    active: 'bg-amber-100 text-amber-800 border-amber-300',
+    hover: 'hover:bg-amber-100 hover:text-amber-800',
+  },
+  navigate: {
+    short: 'N',
+    label: 'Navigate',
+    title: 'N — Can see the menu item, no content',
+    active: 'bg-sky-100 text-sky-800 border-sky-300',
+    hover: 'hover:bg-sky-100 hover:text-sky-800',
+  },
+  read: {
+    short: 'R',
+    label: 'Read',
+    title: 'R — Full read access (implies navigate)',
+    active: 'bg-blue-100 text-blue-800 border-blue-300',
+    hover: 'hover:bg-blue-100 hover:text-blue-800',
+  },
+  create: {
+    short: 'C',
+    label: 'Create',
+    title: 'C — Can add new entries (implies read)',
+    active: 'bg-teal-100 text-teal-800 border-teal-300',
+    hover: 'hover:bg-teal-100 hover:text-teal-800',
+  },
+  write: {
+    short: 'W',
+    label: 'Write',
+    title: 'W — Can create + edit entries (implies create)',
+    active: 'bg-green-100 text-green-800 border-green-300',
+    hover: 'hover:bg-green-100 hover:text-green-800',
+  },
+  full: {
+    short: 'D',
+    label: 'Full',
+    title: 'D — Full CRUD incl. delete (implies write)',
+    active: 'bg-primary-600 text-white border-primary-700',
+    hover: 'hover:bg-primary-600 hover:text-white',
+  },
 };
 
-// ── Permission row helper ─────────────────────────────────────────────────────
-
-type PermMap = Record<
+const ROLE_BADGE_COLOR: Record<
   string,
-  { canCreate: boolean; canRead: boolean; canUpdate: boolean; canDelete: boolean }
->;
+  'danger' | 'warning' | 'info' | 'success' | 'secondary' | 'default'
+> = {
+  Super_Admin: 'danger',
+  InformationSystems_Admin: 'danger',
+  SystemsMaintenance_Admin: 'danger',
+  AccountManagement_Admin: 'warning',
+  EAPCounseling_Manager: 'info',
+  EAPCounseling_Counselor: 'info',
+  EAPIntakeSupport_Manager: 'success',
+  EAPIntakeSupport_Staff: 'success',
+  AccountManagement_Manager: 'warning',
+  AccountManagement_Staff: 'default',
+  TrainingServices_Manager: 'info',
+  TrainingServices_Staff: 'default',
+  Accounting_Manager: 'secondary',
+  Accounting_Staff: 'secondary',
+  Regular_User: 'default',
+};
 
-function buildPermMap(permissions: RolePermission[]): PermMap {
-  const map: PermMap = {};
-  for (const p of permissions) {
-    map[p.module] = {
-      canCreate: p.canCreate,
-      canRead: p.canRead,
-      canUpdate: p.canUpdate,
-      canDelete: p.canDelete,
-    };
-  }
-  return map;
-}
+// ── Sub-components ────────────────────────────────────────────────────────────
 
-function permMapToPayload(map: PermMap) {
-  return Object.entries(map).map(([module, perms]) => ({ module, ...perms }));
-}
-
-// ── Checkbox ─────────────────────────────────────────────────────────────────
-
-function Checkbox({
-  checked,
+/** 7-button pill group for selecting an access level */
+function LevelPicker({
+  value,
   onChange,
   disabled,
 }: {
+  value: AccessLevel;
+  onChange: (v: AccessLevel) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex overflow-hidden rounded-lg border border-secondary-200">
+      {ACCESS_LEVELS.map((level) => {
+        const cfg = LEVEL_CONFIG[level];
+        const isActive = value === level;
+        return (
+          <button
+            key={level}
+            type="button"
+            title={cfg.title}
+            disabled={disabled}
+            onClick={() => !disabled && onChange(level)}
+            className={cn(
+              'flex-1 border-r border-secondary-200 py-1 text-xs font-semibold last:border-r-0',
+              'transition-all duration-100 focus:outline-none',
+              disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+              isActive ? cfg.active : `bg-white text-secondary-400 ${disabled ? '' : cfg.hover}`,
+            )}
+          >
+            {cfg.short}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Platform toggle switch */
+function PlatformToggle({
+  label,
+  checked,
+  onChange,
+  disabled,
+  description,
+}: {
+  label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  description: string;
 }) {
   return (
     <button
@@ -78,147 +164,174 @@ function Checkbox({
       onClick={() => !disabled && onChange(!checked)}
       disabled={disabled}
       className={cn(
-        'flex h-5 w-5 items-center justify-center rounded border-2 transition-colors',
-        checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-secondary-300 bg-ivory',
-        disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:border-primary-400',
+        'flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all',
+        checked
+          ? 'border-primary-500 bg-primary-50'
+          : 'border-secondary-200 bg-white hover:border-secondary-300',
+        disabled && 'cursor-not-allowed opacity-50',
       )}
     >
-      {checked && (
-        <svg
-          className="h-3 w-3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={3}
-          viewBox="0 0 24 24"
+      {/* Toggle dot */}
+      <div
+        className={cn(
+          'relative h-5 w-9 shrink-0 rounded-full transition-colors',
+          checked ? 'bg-primary-600' : 'bg-secondary-300',
+        )}
+      >
+        <span
+          className={cn(
+            'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+            checked ? 'translate-x-4' : 'translate-x-0.5',
+          )}
+        />
+      </div>
+      <div>
+        <p
+          className={cn(
+            'text-sm font-semibold',
+            checked ? 'text-primary-700' : 'text-secondary-700',
+          )}
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      )}
+          {label}
+        </p>
+        <p className="text-xs text-secondary-400">{description}</p>
+      </div>
     </button>
   );
 }
 
-// ── Permission Matrix Editor ──────────────────────────────────────────────────
-
-function PermissionEditor({
+/** Module group section inside the matrix editor */
+function ModuleGroup({
+  title,
+  modules,
   permMap,
   onChange,
   disabled,
 }: {
-  permMap: PermMap;
-  onChange: (map: PermMap) => void;
+  title: string;
+  modules: typeof PV_MODULES;
+  permMap: PermissionMap;
+  onChange: (key: string, level: AccessLevel) => void;
   disabled?: boolean;
 }) {
-  const actions = [
-    { key: 'canRead', label: 'Read' },
-    { key: 'canCreate', label: 'Create' },
-    { key: 'canUpdate', label: 'Update' },
-    { key: 'canDelete', label: 'Delete' },
-  ] as const;
-
-  const toggle = (module: string, action: keyof (typeof permMap)[string]) => {
-    const current = permMap[module] ?? {
-      canCreate: false,
-      canRead: false,
-      canUpdate: false,
-      canDelete: false,
-    };
-    onChange({ ...permMap, [module]: { ...current, [action]: !current[action] } });
-  };
+  const grouped = useMemo(() => {
+    const map = new Map<string, typeof PV_MODULES>();
+    for (const mod of modules) {
+      const g = mod.group ?? 'Other';
+      if (!map.has(g)) map.set(g, []);
+      map.get(g)!.push(mod);
+    }
+    return map;
+  }, [modules]);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-secondary-200">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-secondary-200 bg-secondary-50">
-            <th className="min-w-[160px] px-3 py-2 text-left font-medium text-secondary-600">
-              Module
-            </th>
-            {actions.map((a) => (
-              <th key={a.key} className="w-20 px-3 py-2 text-center font-medium text-secondary-600">
-                {a.label}
-              </th>
+    <div>
+      <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-secondary-400">
+        {title}
+      </h4>
+      <div className="overflow-hidden rounded-xl border border-secondary-200">
+        {/* Header row */}
+        <div className="grid grid-cols-[1fr_280px] border-b border-secondary-200 bg-secondary-50 px-4 py-2">
+          <span className="text-xs font-semibold text-secondary-500">Module</span>
+          <div className="flex text-xs font-semibold text-secondary-500">
+            {ACCESS_LEVELS.map((l) => (
+              <span key={l} className="flex-1 text-center" title={LEVEL_CONFIG[l].title}>
+                {LEVEL_CONFIG[l].short}
+              </span>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {MODULES.map((mod, i) => {
-            const perms = permMap[mod.key] ?? {
-              canCreate: false,
-              canRead: false,
-              canUpdate: false,
-              canDelete: false,
-            };
-            return (
-              <tr
-                key={mod.key}
-                className={cn(
-                  'border-b border-secondary-100 last:border-0',
-                  i % 2 === 0 ? 'bg-ivory' : 'bg-white',
-                )}
-              >
-                <td className="px-3 py-2 font-medium text-secondary-800">{mod.label}</td>
-                {actions.map((a) => (
-                  <td key={a.key} className="px-3 py-2 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={perms[a.key]}
-                        onChange={() => toggle(mod.key, a.key)}
-                        disabled={disabled}
-                      />
-                    </div>
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-// ── Modal ─────────────────────────────────────────────────────────────────────
-
-function Modal({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex flex-shrink-0 items-center justify-between border-b border-secondary-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-secondary-900">{title}</h2>
-          <button
-            onClick={onClose}
-            className="text-secondary-400 transition-colors hover:text-secondary-600"
-          >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+          </div>
         </div>
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+
+        {/* Rows by group */}
+        {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
+          <div key={groupName}>
+            {/* Group label */}
+            <div className="border-b border-secondary-100 bg-secondary-50/60 px-4 py-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary-400">
+                {groupName}
+              </span>
+            </div>
+            {mods.map((mod, i) => {
+              const isLast = gi === grouped.size - 1 && i === mods.length - 1;
+              return (
+                <div
+                  key={mod.key}
+                  className={cn(
+                    'grid grid-cols-[1fr_280px] items-center gap-3 px-4 py-2',
+                    !isLast && 'border-b border-secondary-100',
+                    i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
+                  )}
+                >
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-secondary-800">{mod.label}</span>
+                    {MODULE_DESCRIPTIONS[mod.key] && (
+                      <span className="mt-0.5 text-xs text-secondary-400">
+                        {MODULE_DESCRIPTIONS[mod.key]}
+                      </span>
+                    )}
+                  </div>
+                  <LevelPicker
+                    value={permMap[mod.key]?.accessLevel ?? 'none'}
+                    onChange={(v) => onChange(mod.key, v)}
+                    disabled={disabled}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// ── Delete Confirm ────────────────────────────────────────────────────────────
+// ── Inline text input helper ──────────────────────────────────────────────────
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  multiline,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  hint?: string;
+  multiline?: boolean;
+  disabled?: boolean;
+}) {
+  const base =
+    'w-full rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition-all';
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-secondary-700">{label}</label>
+      {multiline ? (
+        <textarea
+          className={cn(base, 'resize-none')}
+          rows={2}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+        />
+      ) : (
+        <input
+          className={base}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+        />
+      )}
+      {hint && <p className="mt-1 text-xs text-secondary-400">{hint}</p>}
+    </div>
+  );
+}
 
+// ── Delete confirm modal ──────────────────────────────────────────────────────
 function DeleteConfirm({
   role,
   onConfirm,
@@ -230,6 +343,27 @@ function DeleteConfirm({
   onCancel: () => void;
   isLoading: boolean;
 }) {
+  const [userCount, setUserCount] = useState<number | null>(null);
+  const [isLoadingCount, setIsLoadingCount] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserCount = async () => {
+      try {
+        const res = await rolesService.getUserCount(role.id);
+        setUserCount(res.data.count);
+        setFetchError(null);
+      } catch (err) {
+        console.error('Failed to fetch user count:', err);
+        setUserCount(null); // Keep it null to distinguish from "0 users"
+        setFetchError(getErrorMessage(err));
+      } finally {
+        setIsLoadingCount(false);
+      }
+    };
+    void fetchUserCount();
+  }, [role.id]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
@@ -253,8 +387,23 @@ function DeleteConfirm({
           <h3 className="text-lg font-semibold text-secondary-900">Delete Role</h3>
         </div>
         <p className="mb-6 text-secondary-600">
-          Are you sure you want to delete <span className="font-semibold">{role.displayName}</span>?
-          This action cannot be undone.
+          Delete <span className="font-semibold">{role.displayName}</span>? This cannot be undone.
+          {isLoadingCount ? (
+            <span className="mt-2 block text-sm text-secondary-400">Loading user count...</span>
+          ) : fetchError ? (
+            <span className="mt-2 block text-sm text-danger-600">
+              ⚠️ Could not load user count. {fetchError}
+            </span>
+          ) : userCount !== null && userCount > 0 ? (
+            <span className="mt-2 block text-sm font-semibold text-danger-600">
+              ⚠️ This role has {userCount} user{userCount > 1 ? 's' : ''} assigned. They will lose
+              all access.
+            </span>
+          ) : (
+            <span className="mt-2 block text-sm text-secondary-500">
+              No users currently assigned to this role.
+            </span>
+          )}
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={isLoading}>
@@ -264,7 +413,7 @@ function DeleteConfirm({
             variant="danger"
             onClick={onConfirm}
             isLoading={isLoading}
-            loadingText="Deleting..."
+            loadingText="Deleting…"
           >
             Delete Role
           </Button>
@@ -274,159 +423,476 @@ function DeleteConfirm({
   );
 }
 
-// ── Role Form (Create / Edit) ─────────────────────────────────────────────────
-
-interface RoleFormState {
-  name: string;
-  displayName: string;
-  description: string;
-  permMap: PermMap;
-}
-
-function RoleForm({
-  initial,
-  isSystem,
-  isSaving,
+// ── Create role modal ─────────────────────────────────────────────────────────
+function CreateRoleModal({
   onSave,
   onClose,
-  mode,
+  isSaving,
 }: {
-  initial: RoleFormState;
-  isSystem?: boolean;
-  isSaving: boolean;
-  onSave: (form: RoleFormState) => void;
+  onSave: (payload: CreateRolePayload) => void;
   onClose: () => void;
-  mode: 'create' | 'edit';
+  isSaving: boolean;
 }) {
-  const [form, setForm] = useState<RoleFormState>(initial);
+  const [name, setName] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [description, setDescription] = useState('');
+  const [adminAccess, setAdminAccess] = useState(false);
+  const [cmsAccess, setCmsAccess] = useState(true);
+  const [mobileAccess, setMobileAccess] = useState(false);
 
-  const set = (key: keyof RoleFormState, value: string | PermMap) =>
-    setForm((prev) => ({ ...prev, [key]: value }));
-
-  const valid =
-    form.displayName.trim().length > 0 && (mode === 'edit' || form.name.trim().length > 0);
-
-  const inputClass =
-    'w-full px-4 py-3 bg-ivory border-2 border-secondary-200 rounded-xl text-secondary-900 placeholder:text-secondary-400 focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition-all';
+  const valid = displayName.trim().length > 0 && name.trim().length > 0;
 
   return (
-    <div className="space-y-5">
-      {mode === 'create' && (
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-secondary-700">
-            Role Key <span className="text-danger-500">*</span>
-          </label>
-          <input
-            className={inputClass}
-            placeholder="e.g. case_manager"
-            value={form.name}
-            onChange={(e) =>
-              set(
-                'name',
-                e.target.value
-                  .toLowerCase()
-                  .replace(/\s+/g, '_')
-                  .replace(/[^a-z0-9_]/g, ''),
-              )
-            }
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-secondary-200 px-6 py-4">
+          <h2 className="text-lg font-semibold text-secondary-900">Create Role</h2>
+          <button onClick={onClose} className="text-secondary-400 hover:text-secondary-600">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div className="space-y-4 px-6 py-5">
+          <Field
+            label="Role Key *"
+            value={name}
+            onChange={(v) => setName(v.replace(/[^a-zA-Z0-9_]/g, ''))}
+            placeholder="e.g. Custom_Role"
+            hint="Letters, numbers, underscores only. Cannot be changed after creation."
           />
-          <p className="mt-1 text-xs text-secondary-400">
-            Lowercase letters, numbers, underscores only. Cannot be changed after creation.
+          <Field
+            label="Display Name *"
+            value={displayName}
+            onChange={setDisplayName}
+            placeholder="e.g. Custom Role"
+          />
+          <Field
+            label="Description"
+            value={description}
+            onChange={setDescription}
+            multiline
+            placeholder="Brief description of responsibilities…"
+          />
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-secondary-700">Platform Access</p>
+            <div className="grid grid-cols-3 gap-2">
+              <PlatformToggle
+                label="Admin"
+                description="Admin panel"
+                checked={adminAccess}
+                onChange={setAdminAccess}
+              />
+              <PlatformToggle
+                label="CMS"
+                description="Web portal"
+                checked={cmsAccess}
+                onChange={setCmsAccess}
+              />
+              <PlatformToggle
+                label="Mobile"
+                description="Mobile app"
+                checked={mobileAccess}
+                onChange={setMobileAccess}
+              />
+            </div>
+          </div>
+
+          <p className="rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
+            💡 Module permissions can be configured after the role is created.
           </p>
         </div>
-      )}
-
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-secondary-700">
-          Display Name <span className="text-danger-500">*</span>
-        </label>
-        <input
-          className={inputClass}
-          placeholder="e.g. Case Manager"
-          value={form.displayName}
-          onChange={(e) => set('displayName', e.target.value)}
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-secondary-700">Description</label>
-        <textarea
-          className={cn(inputClass, 'resize-none')}
-          rows={2}
-          placeholder="Brief description of this role's responsibilities"
-          value={form.description}
-          onChange={(e) => set('description', e.target.value)}
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-secondary-700">
-          Module Permissions
-        </label>
-        <PermissionEditor
-          permMap={form.permMap}
-          onChange={(map) => set('permMap', map)}
-          disabled={isSystem}
-        />
-        {isSystem && (
-          <p className="mt-2 text-xs text-secondary-400">
-            System role permissions are managed by the platform and cannot be edited.
-          </p>
-        )}
-      </div>
-
-      <div className="flex justify-end gap-3 border-t border-secondary-100 pt-2">
-        <Button variant="outline" onClick={onClose} disabled={isSaving}>
-          Cancel
-        </Button>
-        <Button
-          onClick={() => onSave(form)}
-          disabled={!valid}
-          isLoading={isSaving}
-          loadingText="Saving..."
-        >
-          {mode === 'create' ? 'Create Role' : 'Save Changes'}
-        </Button>
+        <div className="flex justify-end gap-3 border-t border-secondary-100 px-6 py-4">
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() =>
+              onSave({
+                name,
+                displayName,
+                description: description || undefined,
+                adminAccess,
+                cmsAccess,
+                mobileAccess,
+              })
+            }
+            disabled={!valid}
+            isLoading={isSaving}
+            loadingText="Creating…"
+          >
+            Create Role
+          </Button>
+        </div>
       </div>
     </div>
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────────
+// ── Role editor panel ─────────────────────────────────────────────────────────
+function RoleEditor({
+  role,
+  onSaved,
+  onDeleted,
+  canDelete,
+  isSuperAdmin,
+}: {
+  role: Role;
+  onSaved: () => void;
+  onDeleted: () => void;
+  canDelete: boolean;
+  isSuperAdmin: boolean;
+}) {
+  const { addToast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+
+  // Editable meta fields
+  const [displayName, setDisplayName] = useState(role.displayName);
+  const [description, setDescription] = useState(role.description ?? '');
+  const [adminAccess, setAdminAccess] = useState(role.adminAccess);
+  const [cmsAccess, setCmsAccess] = useState(role.cmsAccess);
+  const [mobileAccess, setMobileAccess] = useState(role.mobileAccess);
+
+  // Permission map
+  const [permMap, setPermMap] = useState<PermissionMap>({});
+  const [permsLoaded, setPermsLoaded] = useState(false);
+
+  // Reset editor when role changes
+  useEffect(() => {
+    setDisplayName(role.displayName);
+    setDescription(role.description ?? '');
+    setAdminAccess(role.adminAccess);
+    setCmsAccess(role.cmsAccess);
+    setMobileAccess(role.mobileAccess);
+    setPermMap({});
+    setPermsLoaded(false);
+    setIsDirty(false);
+
+    let cancelled = false;
+    rolesService
+      .getPermissions(role.id)
+      .then((res) => {
+        if (cancelled) return;
+        const perms =
+          (res.data as unknown as { data: Parameters<typeof buildPermissionMap>[0] }).data ?? [];
+        setPermMap(buildPermissionMap(Array.isArray(perms) ? perms : []));
+        setPermsLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPermsLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [role.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const markDirty = () => setIsDirty(true);
+
+  const handlePermChange = (key: string, level: AccessLevel) => {
+    setPermMap((prev) => {
+      // Create a mock RolePermission object with the new accessLevel
+      const existingPerm = prev[key];
+      const newPerm: RolePermission = existingPerm
+        ? { ...existingPerm, accessLevel: level }
+        : {
+            id: '',
+            roleId: role.id,
+            module: key,
+            canNavigate: false,
+            canRead: false,
+            canCreate: false,
+            canUpdate: false,
+            canDelete: false,
+            isRestricted: false,
+            accessLevel: level,
+          };
+      return { ...prev, [key]: newPerm };
+    });
+    markDirty();
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const meta: UpdateRolePayload = {
+        displayName,
+        description: description || undefined,
+        adminAccess,
+        cmsAccess,
+        mobileAccess,
+      };
+      await rolesService.update(role.id, meta);
+
+      if (!role.isSystem) {
+        await rolesService.setPermissions(role.id, permissionMapToPayload(permMap));
+      }
+
+      addToast({
+        type: 'success',
+        title: 'Role saved',
+        message: `"${displayName}" updated successfully.`,
+      });
+      setIsDirty(false);
+      onSaved();
+    } catch (err) {
+      addToast({ type: 'error', title: 'Save failed', message: getErrorMessage(err) });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await rolesService.remove(role.id);
+      addToast({
+        type: 'success',
+        title: 'Role deleted',
+        message: `"${role.displayName}" was deleted.`,
+      });
+      setShowDelete(false);
+      onDeleted();
+    } catch (err) {
+      addToast({ type: 'error', title: 'Delete failed', message: getErrorMessage(err) });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const visibleCmsModules = cmsAccess ? CMS_MODULES : [];
+  const visibleMobileModules = mobileAccess ? MOBILE_MODULES : [];
+
+  return (
+    <>
+      <div className="flex h-full flex-col overflow-hidden">
+        {/* ── Sticky header ── */}
+        <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-white px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-secondary-900">{role.displayName}</h3>
+                <Badge variant={ROLE_BADGE_COLOR[role.name] ?? 'secondary'} size="sm">
+                  {role.name}
+                </Badge>
+                {role.isSystem && (
+                  <Badge variant="secondary" size="sm">
+                    System
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-secondary-400">
+                {role.description ?? 'No description'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {canDelete && !role.isSystem && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDelete(true)}
+                className="border-danger-200 text-danger-600 hover:bg-danger-50"
+              >
+                Delete
+              </Button>
+            )}
+            <Button
+              onClick={handleSave}
+              isLoading={isSaving}
+              loadingText="Saving…"
+              disabled={!isDirty && !isSaving}
+              size="sm"
+            >
+              {isDirty ? 'Save Changes' : 'Saved'}
+            </Button>
+          </div>
+        </div>
+
+        {/* ── Scrollable body ── */}
+        <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+          {/* Identity */}
+          <div className="grid grid-cols-2 gap-4">
+            <Field
+              label="Display Name"
+              value={displayName}
+              onChange={(v) => {
+                setDisplayName(v);
+                markDirty();
+              }}
+              placeholder="Human-readable label"
+            />
+            <Field
+              label="Description"
+              value={description}
+              onChange={(v) => {
+                setDescription(v);
+                markDirty();
+              }}
+              placeholder="Responsibilities and scope…"
+            />
+          </div>
+
+          {/* Platform access */}
+          <div>
+            <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-secondary-400">
+              Platform Access
+            </h4>
+            <div className="grid grid-cols-3 gap-3">
+              <PlatformToggle
+                label="Admin Panel"
+                description="System administration"
+                checked={adminAccess}
+                onChange={(v) => {
+                  setAdminAccess(v);
+                  markDirty();
+                }}
+              />
+              <PlatformToggle
+                label="CMS Web Portal"
+                description="Case management portal"
+                checked={cmsAccess}
+                onChange={(v) => {
+                  setCmsAccess(v);
+                  markDirty();
+                }}
+              />
+              <PlatformToggle
+                label="Mobile App"
+                description="Client mobile application"
+                checked={mobileAccess}
+                onChange={(v) => {
+                  setMobileAccess(v);
+                  markDirty();
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div>
+            <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-secondary-400">
+              Module Permissions
+            </h4>
+            {role.isSystem && !isSuperAdmin && (
+              <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700">
+                ⚠️ This is a system role. Only Super Administrators can edit system role
+                permissions.
+              </p>
+            )}
+
+            {/* Legend row */}
+            <div className="mb-4 flex flex-wrap gap-2">
+              {ACCESS_LEVELS.map((l) => {
+                const cfg = LEVEL_CONFIG[l];
+                return (
+                  <span
+                    key={l}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                      cfg.active,
+                    )}
+                  >
+                    <span>{cfg.short}</span>
+                    <span className="opacity-70">—</span>
+                    <span>{cfg.label}</span>
+                  </span>
+                );
+              })}
+            </div>
+
+            {!permsLoaded ? (
+              <div className="space-y-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="h-10 animate-pulse rounded-xl bg-secondary-100" />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {visibleCmsModules.length > 0 && (
+                  <ModuleGroup
+                    title="CMS Portal Modules"
+                    modules={visibleCmsModules}
+                    permMap={permMap}
+                    onChange={handlePermChange}
+                    disabled={role.isSystem && !isSuperAdmin}
+                  />
+                )}
+                {visibleMobileModules.length > 0 && (
+                  <ModuleGroup
+                    title="Mobile App Modules"
+                    modules={visibleMobileModules}
+                    permMap={permMap}
+                    onChange={handlePermChange}
+                    disabled={role.isSystem && !isSuperAdmin}
+                  />
+                )}
+                {!cmsAccess && !mobileAccess && (
+                  <div className="rounded-xl border border-secondary-200 bg-secondary-50 px-6 py-10 text-center">
+                    <p className="text-sm text-secondary-400">
+                      Enable CMS or Mobile platform access above to configure module permissions.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {showDelete && (
+        <DeleteConfirm
+          role={role}
+          onConfirm={handleDelete}
+          onCancel={() => setShowDelete(false)}
+          isLoading={isDeleting}
+        />
+      )}
+    </>
+  );
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function RolesPage() {
   const { addToast } = useToast();
   const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
+  const isSuperAdmin = user?.roleEntity?.adminAccess === true;
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Modal state
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [editingRole, setEditingRole] = useState<Role | null>(null);
-  const [deletingRole, setDeletingRole] = useState<Role | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
-  // Saving / deleting in progress
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [editLoadingId, setEditLoadingId] = useState<string | null>(null);
-
-  // Permission maps keyed by roleId (loaded on demand for edit)
-  const [permMaps, setPermMaps] = useState<Record<string, PermMap>>({});
+  const selectedRole = roles.find((r) => r.id === selectedId) ?? null;
 
   // ── Load roles ──────────────────────────────────────────────────────────────
   const loadRoles = useCallback(async () => {
     setIsLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await rolesService.list();
-      // TransformInterceptor: { data: { data: Role[], meta: {} } }
       const list: Role[] = (res.data as unknown as { data: Role[] }).data ?? [];
       setRoles(list);
+      // Auto-select first role if none selected or selected is gone
+      if (list.length > 0) {
+        setSelectedId((prev) =>
+          prev && list.find((r) => r.id === prev) ? prev : (list[0]?.id ?? null),
+        );
+      }
     } catch (err) {
-      setError(getErrorMessage(err));
+      setLoadError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -436,330 +902,192 @@ export default function RolesPage() {
     void loadRoles();
   }, [loadRoles]);
 
-  // ── Load permissions for a role when editing ────────────────────────────────
-  // Load permissions first, then open modal — avoids the race where the form
-  // mounts with useState(initial) before the async fetch resolves.
-  const openEdit = async (role: Role) => {
-    setEditLoadingId(role.id);
-    try {
-      if (!permMaps[role.id]) {
-        const res = await rolesService.getPermissions(role.id);
-        const perms: RolePermission[] =
-          (res.data as unknown as { data: RolePermission[] }).data ?? [];
-        setPermMaps((prev) => ({ ...prev, [role.id]: buildPermMap(perms) }));
-      }
-    } catch {
-      setPermMaps((prev) => ({ ...prev, [role.id]: {} }));
-    } finally {
-      setEditLoadingId(null);
-      setEditingRole(role); // open modal only after perms are ready
-    }
-  };
-
   // ── Create ──────────────────────────────────────────────────────────────────
-  const handleCreate = async (form: RoleFormState) => {
-    setIsSaving(true);
+  const handleCreate = async (payload: CreateRolePayload) => {
+    setIsCreating(true);
     try {
-      const res = await rolesService.create({
-        name: form.name,
-        displayName: form.displayName,
-        description: form.description || undefined,
-      });
+      const res = await rolesService.create(payload);
       const created: Role = (res.data as unknown as { data: Role }).data;
-
-      // Set permissions
-      const perms = permMapToPayload(form.permMap);
-      if (perms.length > 0) {
-        await rolesService.setPermissions(created.id, { permissions: perms });
-      }
-
       addToast({
         type: 'success',
         title: 'Role created',
-        message: `"${form.displayName}" was created successfully.`,
+        message: `"${payload.displayName}" created.`,
       });
       setShowCreate(false);
-      void loadRoles();
+      await loadRoles();
+      setSelectedId(created.id);
     } catch (err) {
-      addToast({ type: 'error', title: 'Failed to create role', message: getErrorMessage(err) });
+      addToast({ type: 'error', title: 'Create failed', message: getErrorMessage(err) });
     } finally {
-      setIsSaving(false);
+      setIsCreating(false);
     }
   };
-
-  // ── Update ──────────────────────────────────────────────────────────────────
-  const handleUpdate = async (form: RoleFormState) => {
-    if (!editingRole) return;
-    setIsSaving(true);
-    try {
-      await rolesService.update(editingRole.id, {
-        displayName: form.displayName,
-        description: form.description || undefined,
-      });
-
-      // Update permissions (even for system roles we skip due to UI disabled)
-      if (!editingRole.isSystem) {
-        const perms = permMapToPayload(form.permMap);
-        await rolesService.setPermissions(editingRole.id, { permissions: perms });
-        // Invalidate cached perm map
-        setPermMaps((prev) => {
-          const next = { ...prev };
-          delete next[editingRole.id];
-          return next;
-        });
-      }
-
-      addToast({
-        type: 'success',
-        title: 'Role updated',
-        message: `"${form.displayName}" was updated successfully.`,
-      });
-      setEditingRole(null);
-      void loadRoles();
-    } catch (err) {
-      addToast({ type: 'error', title: 'Failed to update role', message: getErrorMessage(err) });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // ── Delete ──────────────────────────────────────────────────────────────────
-  const handleDelete = async () => {
-    if (!deletingRole) return;
-    setIsDeleting(true);
-    try {
-      await rolesService.remove(deletingRole.id);
-      addToast({
-        type: 'success',
-        title: 'Role deleted',
-        message: `"${deletingRole.displayName}" was deleted.`,
-      });
-      setDeletingRole(null);
-      void loadRoles();
-    } catch (err) {
-      addToast({ type: 'error', title: 'Failed to delete role', message: getErrorMessage(err) });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  // ── Helpers ─────────────────────────────────────────────────────────────────
-  function getModuleLabels(role: Role): string[] {
-    const perms = role.permissions ?? [];
-    return perms
-      .filter((p) => p.canRead || p.canCreate || p.canUpdate || p.canDelete)
-      .map((p) => MODULES.find((m) => m.key === p.module)?.label ?? p.module);
-  }
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Role Management"
-        description="Manage system roles and their module permissions."
-        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Roles' }]}
-        actions={
-          isSuperAdmin ? (
-            <Button onClick={() => setShowCreate(true)}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Create Role
-            </Button>
-          ) : undefined
-        }
-      />
+    <div className="flex h-[calc(100vh-8rem)] flex-col overflow-hidden">
+      <div className="shrink-0 px-6 pb-4 pt-2">
+        <PageHeader
+          title="Role Management"
+          description="Configure system roles, platform access, and module-level permissions."
+          breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Roles' }]}
+          actions={
+            isSuperAdmin ? (
+              <Button onClick={() => setShowCreate(true)} size="sm">
+                <svg
+                  className="mr-1.5 h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Create Role
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
-          ))}
-        </div>
-      )}
+      <div className="flex flex-1 overflow-hidden border-t border-secondary-200">
+        {/* ── Left panel: role list ── */}
+        <aside className="flex w-72 shrink-0 flex-col border-r border-secondary-200 bg-secondary-50/50">
+          <div className="border-b border-secondary-200 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-secondary-400">
+              {roles.length} Role{roles.length !== 1 ? 's' : ''}
+            </p>
+          </div>
 
-      {/* Error */}
-      {error && !isLoading && (
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="mb-4 text-danger-600">{error}</p>
-            <Button variant="outline" onClick={loadRoles}>
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+          <div className="flex-1 overflow-y-auto py-2">
+            {isLoading && (
+              <div className="space-y-2 px-3 py-2">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-xl bg-secondary-200" />
+                ))}
+              </div>
+            )}
 
-      {/* Role Cards */}
-      {!isLoading && !error && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {roles.map((role) => {
-            const moduleLabels = getModuleLabels(role);
-            const badgeVariant = BADGE_VARIANT[role.name] ?? 'secondary';
+            {loadError && (
+              <div className="p-4 text-center">
+                <p className="mb-3 text-sm text-danger-600">{loadError}</p>
+                <Button variant="outline" size="sm" onClick={loadRoles}>
+                  Retry
+                </Button>
+              </div>
+            )}
 
-            return (
-              <Card key={role.id} className="flex flex-col">
-                <CardContent className="flex flex-1 flex-col p-6">
-                  {/* Header */}
-                  <div className="mb-3 flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-semibold text-secondary-900">
-                        {role.displayName}
-                      </h3>
-                      <Badge variant={badgeVariant} size="sm">
-                        {role.displayName}
-                      </Badge>
-                      {role.isSystem && (
-                        <Badge variant="secondary" size="sm">
-                          System
-                        </Badge>
+            {!isLoading &&
+              !loadError &&
+              roles.map((role) => {
+                const isSelected = role.id === selectedId;
+                return (
+                  <button
+                    key={role.id}
+                    type="button"
+                    onClick={() => setSelectedId(role.id)}
+                    className={cn(
+                      'mx-2 my-0.5 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-all',
+                      'max-w-[calc(100%-16px)]',
+                      isSelected
+                        ? 'border border-secondary-200 bg-white text-secondary-900 shadow-sm'
+                        : 'text-secondary-700 hover:bg-white/60',
+                    )}
+                  >
+                    {/* Color dot */}
+                    <div
+                      className={cn(
+                        'mt-1 h-2 w-2 shrink-0 rounded-full',
+                        role.isSystem ? 'bg-primary-500' : 'bg-secondary-400',
                       )}
-                    </div>
-                    {/* Actions */}
-                    {isSuperAdmin && (
-                      <div className="flex flex-shrink-0 gap-1.5">
-                        <button
-                          onClick={() => void openEdit(role)}
-                          disabled={editLoadingId === role.id}
-                          className="rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-primary-50 hover:text-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
-                          title="Edit role"
-                        >
-                          {editLoadingId === role.id ? (
-                            <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                              <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                              />
-                            </svg>
-                          ) : (
-                            <svg
-                              className="h-4 w-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                              />
-                            </svg>
-                          )}
-                        </button>
-                        {!role.isSystem && (
-                          <button
-                            onClick={() => setDeletingRole(role)}
-                            className="rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-danger-50 hover:text-danger-600"
-                            title="Delete role"
-                          >
-                            <svg
-                              className="h-4 w-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </button>
+                    />
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          'truncate text-sm font-medium',
+                          isSelected && 'text-primary-700',
+                        )}
+                      >
+                        {role.displayName}
+                      </p>
+                      <p className="truncate text-xs text-secondary-400">{role.name}</p>
+                      {/* Platform badges */}
+                      <div className="mt-1 flex gap-1">
+                        {role.adminAccess && (
+                          <span className="rounded bg-danger-100 px-1 py-0 text-[10px] font-semibold text-danger-700">
+                            ADM
+                          </span>
+                        )}
+                        {role.cmsAccess && (
+                          <span className="rounded bg-blue-100 px-1 py-0 text-[10px] font-semibold text-blue-700">
+                            CMS
+                          </span>
+                        )}
+                        {role.mobileAccess && (
+                          <span className="rounded bg-green-100 px-1 py-0 text-[10px] font-semibold text-green-700">
+                            MOB
+                          </span>
                         )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* Description */}
-                  <p className="mb-4 flex-1 text-sm text-secondary-500">
-                    {role.description ?? (
-                      <span className="italic text-secondary-300">No description</span>
-                    )}
-                  </p>
-
-                  {/* Module access tags */}
-                  <div>
-                    <p className="mb-2 text-xs font-medium uppercase tracking-wider text-secondary-400">
-                      Module Access
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {moduleLabels.length > 0 ? (
-                        moduleLabels.map((label) => (
-                          <Badge key={label} variant="secondary" size="sm">
-                            {label}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-sm text-secondary-400">No module access</span>
-                      )}
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                  </button>
+                );
+              })}
+          </div>
+        </aside>
 
-      {/* ── Create Modal ── */}
+        {/* ── Right panel: role editor ── */}
+        <main className="flex-1 overflow-hidden bg-white">
+          {selectedRole ? (
+            <RoleEditor
+              key={selectedRole.id}
+              role={selectedRole}
+              canDelete={isSuperAdmin}
+              isSuperAdmin={isSuperAdmin}
+              onSaved={loadRoles}
+              onDeleted={() => {
+                setSelectedId(null);
+                void loadRoles();
+              }}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <div className="text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100">
+                  <svg
+                    className="h-7 w-7 text-secondary-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                    />
+                  </svg>
+                </div>
+                <p className="font-medium text-secondary-600">Select a role to configure</p>
+                <p className="mt-1 text-sm text-secondary-400">
+                  Choose a role from the list on the left
+                </p>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* ── Create role modal ── */}
       {showCreate && (
-        <Modal title="Create Role" onClose={() => setShowCreate(false)}>
-          <RoleForm
-            mode="create"
-            initial={{ name: '', displayName: '', description: '', permMap: {} }}
-            isSaving={isSaving}
-            onSave={handleCreate}
-            onClose={() => setShowCreate(false)}
-          />
-        </Modal>
-      )}
-
-      {/* ── Edit Modal ── */}
-      {editingRole && (
-        <Modal
-          title={`Edit Role — ${editingRole.displayName}`}
-          onClose={() => setEditingRole(null)}
-        >
-          <RoleForm
-            mode="edit"
-            isSystem={editingRole.isSystem}
-            initial={{
-              name: editingRole.name,
-              displayName: editingRole.displayName,
-              description: editingRole.description ?? '',
-              permMap: permMaps[editingRole.id] ?? {},
-            }}
-            isSaving={isSaving}
-            onSave={handleUpdate}
-            onClose={() => setEditingRole(null)}
-          />
-        </Modal>
-      )}
-
-      {/* ── Delete Confirm ── */}
-      {deletingRole && (
-        <DeleteConfirm
-          role={deletingRole}
-          onConfirm={handleDelete}
-          onCancel={() => setDeletingRole(null)}
-          isLoading={isDeleting}
+        <CreateRoleModal
+          onSave={handleCreate}
+          onClose={() => setShowCreate(false)}
+          isSaving={isCreating}
         />
       )}
     </div>

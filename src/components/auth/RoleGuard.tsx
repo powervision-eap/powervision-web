@@ -2,140 +2,131 @@
 
 import { ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
-import { UserRole } from '@/types';
+import { type AccessLevel } from '@/lib/services/roles';
+
+// ── RoleGuard — coarse-grained: checks user.role string ──────────────────────
 
 interface RoleGuardProps {
   /**
-   * Required role(s) to view the children
-   * If array, user must have ANY of the roles
+   * Role name(s) allowed to view children.
+   * Matches against the user's role field (system key e.g. 'Super_Admin').
+   * If array, user must have ANY of the listed roles.
    */
-  allowedRoles: UserRole | UserRole[];
-  /**
-   * Content to show when user has required role
-   */
+  allowedRoles: string | string[];
   children: ReactNode;
-  /**
-   * Optional fallback when user doesn't have required role
-   * If not provided, nothing is rendered
-   */
+  /** Rendered when user doesn't have the required role. Defaults to null. */
   fallback?: ReactNode;
 }
 
 /**
- * Component-level role-based access control
+ * Coarse-grained role guard — gates by role name.
  *
  * @example
- * // Single role
- * <RoleGuard allowedRoles="admin">
+ * <RoleGuard allowedRoles={['Super_Admin', 'InformationSystems_Admin']}>
  *   <AdminPanel />
- * </RoleGuard>
- *
- * @example
- * // Multiple roles
- * <RoleGuard allowedRoles={['admin', 'manager']} fallback={<AccessDenied />}>
- *   <SensitiveData />
  * </RoleGuard>
  */
 export function RoleGuard({ allowedRoles, children, fallback = null }: RoleGuardProps) {
   const { user, isAuthenticated } = useAuthStore();
 
-  if (!isAuthenticated || !user) {
-    return <>{fallback}</>;
-  }
+  if (!isAuthenticated || !user) return <>{fallback}</>;
+
+  // Super_Admin bypasses all role restrictions
+  if (user.role === 'Super_Admin') return <>{children}</>;
 
   const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
-  const hasAccess = roles.includes(user.role as UserRole);
-
-  if (!hasAccess) {
-    return <>{fallback}</>;
-  }
+  if (!roles.includes(user.role)) return <>{fallback}</>;
 
   return <>{children}</>;
 }
 
+// ── PermissionGuard — fine-grained: checks dynamic module permission level ────
+
 interface PermissionGuardProps {
   /**
-   * Resource to check permission for
+   * PV module key — must match one of the PV_MODULES constants.
+   * e.g. 'scheduler_portal', 'provider_portal', 'mobile_dashboard'
    */
-  resource: string;
+  module: string;
   /**
-   * Action to check (read, write, delete)
+   * Minimum access level required.
+   * Hierarchy (low → high): none < restricted < navigate < read < create < write < full
    */
-  action: 'read' | 'write' | 'delete';
-  /**
-   * Content to show when user has permission
-   */
+  level: AccessLevel;
   children: ReactNode;
-  /**
-   * Optional fallback when user doesn't have permission
-   */
+  /** Rendered when user doesn't have sufficient access. Defaults to null. */
   fallback?: ReactNode;
 }
 
 /**
- * Component-level permission-based access control
+ * Fine-grained permission guard — gates by dynamic module access level.
+ *
+ * Uses the `modulePermissions` map loaded from the DB after login.
+ * Super_Admin and InformationSystems_Admin always pass.
  *
  * @example
- * <PermissionGuard resource="cases" action="write">
- *   <EditCaseButton />
+ * // Show Edit button only if user can write to provider_portal
+ * <PermissionGuard module="provider_portal" level="write">
+ *   <EditButton />
+ * </PermissionGuard>
+ *
+ * @example
+ * // Show section if user can at least navigate to hotline_portal
+ * <PermissionGuard module="hotline_portal" level="navigate" fallback={<Locked />}>
+ *   <HotlineSection />
  * </PermissionGuard>
  */
 export function PermissionGuard({
-  resource,
-  action,
+  module,
+  level,
   children,
   fallback = null,
 }: PermissionGuardProps) {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, can } = useAuthStore();
 
-  if (!isAuthenticated || !user) {
-    return <>{fallback}</>;
-  }
+  if (!isAuthenticated || !user) return <>{fallback}</>;
 
-  // Admin and super_admin have all permissions
-  if (user.role === 'admin' || user.role === 'super_admin') {
+  // Admin roles bypass all module restrictions
+  if (user.role === 'Super_Admin' || user.role === 'InformationSystems_Admin') {
     return <>{children}</>;
   }
 
-  // Permission matrix by role
-  const permissions: Record<string, Record<string, string[]>> = {
-    manager: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      providers: ['read'],
-      reports: ['read'],
-      accounts: ['read'],
-    },
-    coordinator: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      scheduling: ['read', 'write'],
-      providers: ['read'],
-    },
-    provider: {
-      cases: ['read', 'write'],
-      sessions: ['read', 'write'],
-    },
-    hotline: {
-      cases: ['read', 'write'],
-      employees: ['read', 'write'],
-      calls: ['read', 'write'],
-    },
-    hr_poc: {
-      employees: ['read'],
-      reports: ['read'],
-    },
-  };
+  return can(module, level) ? <>{children}</> : <>{fallback}</>;
+}
 
-  const rolePermissions = permissions[user.role];
-  if (!rolePermissions) {
-    return <>{fallback}</>;
-  }
+// ── PlatformGuard — checks which platform the user's role can access ──────────
 
-  const resourcePermissions = rolePermissions[resource];
-  if (!resourcePermissions || !resourcePermissions.includes(action)) {
-    return <>{fallback}</>;
-  }
+interface PlatformGuardProps {
+  /** Which platform surface to gate */
+  platform: 'cms' | 'mobile' | 'admin';
+  children: ReactNode;
+  fallback?: ReactNode;
+}
 
-  return <>{children}</>;
+/**
+ * Gates content by platform access (cmsAccess / mobileAccess / adminAccess).
+ * These flags are stored on the Role and returned with the user profile.
+ *
+ * Uses actual platform flags from user.roleEntity instead of heuristics.
+ */
+export function PlatformGuard({ platform, children, fallback = null }: PlatformGuardProps) {
+  const { user, isAuthenticated } = useAuthStore();
+
+  if (!isAuthenticated || !user) return <>{fallback}</>;
+  if (user.role === 'Super_Admin') return <>{children}</>;
+
+  // Use actual platform flags from role entity
+  const roleEntity = user.roleEntity;
+  if (!roleEntity) return <>{fallback}</>; // No role entity = no access
+
+  const allowed =
+    platform === 'cms'
+      ? roleEntity.cmsAccess
+      : platform === 'mobile'
+        ? roleEntity.mobileAccess
+        : platform === 'admin'
+          ? roleEntity.adminAccess
+          : false;
+
+  return allowed ? <>{children}</> : <>{fallback}</>;
 }

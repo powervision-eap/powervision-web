@@ -191,15 +191,23 @@ describe('Middleware (DEV_MODE=false)', () => {
 
   describe('Admin-only routes', () => {
     it('allows admin user to audit-logs route with valid signed JWT', async () => {
-      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+      });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
       const res = await middleware(req);
       expect(res.status).toBe(200);
     });
 
-    it('allows super_admin user to audit-logs route', async () => {
-      const superAdminJwt = await signTestJwt({ role: 'super_admin', sub: 'test-superadmin' });
+    it('allows InformationSystems_Admin user to audit-logs route', async () => {
+      const superAdminJwt = await signTestJwt({
+        role: 'InformationSystems_Admin',
+        adminAccess: true,
+        sub: 'test-superadmin',
+      });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': superAdminJwt });
       const res = await middleware(req);
@@ -216,7 +224,11 @@ describe('Middleware (DEV_MODE=false)', () => {
     it('blocks email-templates route (sprint-gated — not in Sprint 1)', async () => {
       // /dashboard/settings/email-templates is not in SPRINT_1_ROUTES.
       // The sprint gate redirects to /dashboard BEFORE admin role is checked.
-      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+      });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/email-templates', {
         'auth-token': adminJwt,
@@ -226,7 +238,11 @@ describe('Middleware (DEV_MODE=false)', () => {
     });
 
     it('allows admin user to users admin route', async () => {
-      const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+      });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/users', { 'auth-token': adminJwt });
       const res = await middleware(req);
@@ -234,7 +250,11 @@ describe('Middleware (DEV_MODE=false)', () => {
     });
 
     it('redirects non-admin authenticated user from admin route to dashboard', async () => {
-      const employeeJwt = await signTestJwt({ role: 'employee', sub: 'test-employee' });
+      const employeeJwt = await signTestJwt({
+        role: 'employee',
+        adminAccess: false,
+        sub: 'test-employee',
+      });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': employeeJwt });
       const res = await middleware(req);
@@ -286,7 +306,11 @@ describe('Middleware (DEV_MODE=false)', () => {
           middlewareFn = mod.middleware;
         });
 
-        const adminJwt = await signTestJwt({ role: 'admin', sub: 'test-admin' });
+        const adminJwt = await signTestJwt({
+          role: 'Super_Admin',
+          adminAccess: true,
+          sub: 'test-admin',
+        });
         const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
         res = await middlewareFn(req);
       } finally {

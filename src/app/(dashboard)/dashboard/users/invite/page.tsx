@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -10,34 +10,13 @@ import { Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
-
-const ROLES = [
-  { value: 'super_admin', label: 'Super Admin' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'coordinator', label: 'Coordinator' },
-  { value: 'provider', label: 'Provider' },
-  { value: 'hotline', label: 'Hotline' },
-  { value: 'hr_poc', label: 'HR POC' },
-  { value: 'account_manager', label: 'Account Manager' },
-  { value: 'scheduler', label: 'Scheduler' },
-] as const;
+import { rolesService, type Role } from '@/lib/services/roles';
 
 const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Please enter a valid email address'),
-  role: z.enum([
-    'super_admin',
-    'admin',
-    'manager',
-    'coordinator',
-    'provider',
-    'hotline',
-    'hr_poc',
-    'account_manager',
-    'scheduler',
-  ]),
+  roleId: z.string().uuid('Please select a valid role'),
 });
 
 type InviteUserForm = z.infer<typeof inviteUserSchema>;
@@ -52,6 +31,8 @@ export default function InviteUserPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
 
   const {
     register,
@@ -59,10 +40,25 @@ export default function InviteUserPage() {
     formState: { errors },
   } = useForm<InviteUserForm>({
     resolver: zodResolver(inviteUserSchema),
-    defaultValues: {
-      role: 'coordinator',
-    },
   });
+
+  // Fetch available roles on mount
+  useEffect(() => {
+    async function loadRoles() {
+      try {
+        const response = await rolesService.list();
+        const roles = (response.data as unknown as { data: Role[] }).data ?? [];
+        // Filter to roles with CMS access (staff roles only)
+        const staffRoles = roles.filter((r) => r.cmsAccess);
+        setAvailableRoles(staffRoles);
+      } catch (error) {
+        addToast({ type: 'error', title: 'Failed to load roles', message: getErrorMessage(error) });
+      } finally {
+        setIsLoadingRoles(false);
+      }
+    }
+    void loadRoles();
+  }, [addToast]);
 
   async function onSubmit(data: InviteUserForm) {
     setIsSubmitting(true);
@@ -71,7 +67,7 @@ export default function InviteUserPage() {
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
-        role: data.role,
+        roleId: data.roleId,
       });
       addToast({
         type: 'success',
@@ -168,18 +164,32 @@ export default function InviteUserPage() {
             {/* Role */}
             <div>
               <label className="mb-2 block text-sm font-medium text-secondary-700">Role</label>
-              <select
-                className={errors.role ? inputErrorClasses : inputClasses}
-                {...register('role')}
-              >
-                {ROLES.map((role) => (
-                  <option key={role.value} value={role.value}>
-                    {role.label}
-                  </option>
-                ))}
-              </select>
-              {errors.role && (
-                <p className="mt-1.5 text-sm text-danger-600">{errors.role.message}</p>
+              {isLoadingRoles ? (
+                <div className="flex h-11 items-center justify-center rounded-xl border-2 border-secondary-200 bg-ivory px-4">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"></div>
+                  <span className="ml-2 text-sm text-secondary-500">Loading roles...</span>
+                </div>
+              ) : (
+                <select
+                  className={errors.roleId ? inputErrorClasses : inputClasses}
+                  {...register('roleId')}
+                  disabled={availableRoles.length === 0}
+                >
+                  <option value="">Select a role...</option>
+                  {availableRoles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.displayName}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {errors.roleId && (
+                <p className="mt-1.5 text-sm text-danger-600">{errors.roleId.message}</p>
+              )}
+              {!isLoadingRoles && availableRoles.length === 0 && (
+                <p className="mt-1.5 text-sm text-danger-600">
+                  No roles available. Contact administrator.
+                </p>
               )}
             </div>
 

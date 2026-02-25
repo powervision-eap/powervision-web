@@ -83,7 +83,7 @@ export default function ActiveSessionsPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, []);
 
   const handleSignOut = async (sessionId: string) => {
@@ -145,7 +145,7 @@ export default function ActiveSessionsPage() {
           { label: 'Sessions' },
         ]}
         actions={
-          <Button variant="danger" size="sm" onClick={handleSignOutAll}>
+          <Button variant="danger" size="sm" onClick={() => void handleSignOutAll()}>
             Sign Out All Devices
           </Button>
         }
@@ -205,7 +205,7 @@ export default function ActiveSessionsPage() {
       </Card>
 
       {/* Security Tip */}
-      <div className="border-warning-200 mt-6 rounded-xl border-2 bg-warning-50 p-4">
+      <div className="mt-6 rounded-xl border-2 border-warning-200 bg-warning-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning-600"

@@ -8,7 +8,6 @@ import {
   hasRole,
   isAdmin,
   isProvider,
-  hasPermission,
   getRoleDefaultPath,
 } from '@/lib/auth';
 
@@ -225,76 +224,7 @@ describe('auth utilities', () => {
     });
   });
 
-  // ─── hasPermission ────────────────────────────────────
-  describe('hasPermission', () => {
-    it('admin has all permissions', () => {
-      const session = createSession({ user: { role: 'admin' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'read')).toBe(true);
-      expect(hasPermission('reports', 'read')).toBe(true);
-      expect(hasPermission('settings', 'write')).toBe(true);
-    });
-
-    it('returns false for unknown role', () => {
-      const session = createSession({ user: { role: 'unknown_role' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'read')).toBe(false);
-    });
-
-    it('returns false when no user exists', () => {
-      expect(hasPermission('cases', 'read')).toBe(false);
-    });
-
-    it('manager can read and write cases', () => {
-      const session = createSession({ user: { role: 'manager' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'read')).toBe(true);
-      expect(hasPermission('cases', 'write')).toBe(true);
-      expect(hasPermission('cases', 'delete')).toBe(false);
-    });
-
-    it('manager can read reports but not write', () => {
-      const session = createSession({ user: { role: 'manager' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('reports', 'read')).toBe(true);
-      expect(hasPermission('reports', 'write')).toBe(false);
-    });
-
-    it('coordinator has scheduling permissions', () => {
-      const session = createSession({ user: { role: 'coordinator' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('scheduling', 'read')).toBe(true);
-      expect(hasPermission('scheduling', 'write')).toBe(true);
-    });
-
-    it('provider can read and write cases and sessions', () => {
-      const session = createSession({ user: { role: 'provider' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('cases', 'read')).toBe(true);
-      expect(hasPermission('sessions', 'write')).toBe(true);
-    });
-
-    it('hotline can manage calls', () => {
-      const session = createSession({ user: { role: 'hotline' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('calls', 'read')).toBe(true);
-      expect(hasPermission('calls', 'write')).toBe(true);
-    });
-
-    it('hr_poc can only read employees and reports', () => {
-      const session = createSession({ user: { role: 'hr_poc' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('employees', 'read')).toBe(true);
-      expect(hasPermission('employees', 'write')).toBe(false);
-      expect(hasPermission('reports', 'read')).toBe(true);
-    });
-
-    it('returns false for resource not in role permissions', () => {
-      const session = createSession({ user: { role: 'hr_poc' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(hasPermission('scheduling', 'read')).toBe(false);
-    });
-  });
+  // hasPermission() has been removed - tests deleted as functionality moved to useAuthStore().can()
 
   // ─── getRoleDefaultPath ───────────────────────────────
   describe('getRoleDefaultPath', () => {
@@ -314,8 +244,8 @@ describe('auth utilities', () => {
       expect(getRoleDefaultPath('hotline')).toBe('/dashboard/hotline');
     });
 
-    it('returns /dashboard/reports for hr_poc', () => {
-      expect(getRoleDefaultPath('hr_poc')).toBe('/dashboard/reports');
+    it('returns /dashboard/reports for Regular_User', () => {
+      expect(getRoleDefaultPath('Regular_User')).toBe('/dashboard/reports');
     });
 
     it('returns /dashboard for unknown role', () => {
