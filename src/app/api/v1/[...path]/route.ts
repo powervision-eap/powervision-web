@@ -73,6 +73,7 @@ async function proxyRequest(
     const data = JSON.parse(text);
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
+    // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- method is from internal HTTP verb enum, not user input
     console.error(`BFF proxy error [${method}]:`, error);
     return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
   }

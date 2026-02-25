@@ -9,6 +9,8 @@ spec:
       labels:
         environment: prod
     spec:
+      securityContext:
+        runAsNonRoot: true
       containers:
         - name: web
           env:

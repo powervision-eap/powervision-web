@@ -289,6 +289,7 @@ class SignalRService {
         try {
           callback(data);
         } catch (error) {
+          // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- event name is a developer-defined constant, not user input
           console.error(`[SignalR] Error in listener for event "${event}":`, error);
         }
       });
@@ -307,6 +308,7 @@ class SignalRService {
       const result = await this.connection.invoke<T>(methodName, ...args);
       return result;
     } catch (error) {
+      // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- methodName is a developer-defined constant, not user input
       console.error(`[SignalR] Error invoking method "${methodName}":`, error);
       throw error;
     }
