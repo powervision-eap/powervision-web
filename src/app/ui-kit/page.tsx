@@ -9800,7 +9800,7 @@ const debouncedSearch = useDebounce(
               <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-secondary-700">
                 {`import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/cn';
 
 const myComponentVariants = cva(
   'rounded-xl border-2 border-secondary-200 bg-ivory transition-all',
