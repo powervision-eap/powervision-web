@@ -15,6 +15,7 @@ permissions:
   id-token: write
   contents: read
   actions: read
+  security-events: write  # Required for CodeQL to upload SARIF results to Security tab
 
 env:
   NODE_VERSION: "24"
@@ -95,10 +96,33 @@ jobs:
 
       - run: npm ci
 
+      # CodeQL SAST — Static analysis of TypeScript/JavaScript/React source code
+      # Finds: SQL injection, XSS, insecure crypto, hardcoded secrets, React security issues, etc.
+      # Results: GitHub Security tab → Code scanning (informational, non-blocking)
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended  # Security + extra quality rules
+        continue-on-error: true  # Don't block deploys on CodeQL findings
+
+      # npm audit for known vulnerabilities in production dependencies
+      # Known HIGH vulns in next.js 15.x (GHSA-9g9p, GHSA-h25m) require next@16 breaking change.
+      # Using --audit-level=critical until Next.js 16 upgrade is scheduled.
       - name: Dependency audit
         run: npm audit --audit-level=critical --omit=dev
-        # Known HIGH vulns in next.js 15.x (GHSA-9g9p, GHSA-h25m) require next@16 breaking change.
-        # Using --audit-level=critical until Next.js 16 upgrade is scheduled.
+
+      # CodeQL autobuild — Automatically builds Next.js TypeScript project for analysis
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/autobuild@v3
+        continue-on-error: true
+
+      # Upload results to GitHub Security tab
+      - name: Upload CodeQL Results
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+        continue-on-error: true
 
   build:
     name: Build
