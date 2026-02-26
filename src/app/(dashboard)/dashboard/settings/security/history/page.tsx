@@ -64,14 +64,16 @@ export default function LoginHistoryPage() {
         if (response.data.summary) {
           setSummary(response.data.summary);
         } else {
-          // Derive summary from data
-          const events = page === 1 ? response.data.data : loginHistory;
-          setSummary({
-            totalLogins: events.filter((e) => e.status === 'success').length,
-            failedAttempts: events.filter((e) => e.status === 'failed').length,
-            uniqueLocations: new Set(events.map((e) => e.location).filter((l) => l !== 'Unknown'))
-              .size,
-          });
+          // Derive summary from all loaded data
+          const events = response.data.data || [];
+          if (events.length > 0) {
+            setSummary({
+              totalLogins: events.filter((e) => e.status === 'success').length,
+              failedAttempts: events.filter((e) => e.status === 'failed').length,
+              uniqueLocations: new Set(events.map((e) => e.location).filter((l) => l !== 'Unknown'))
+                .size,
+            });
+          }
         }
         setHasMore(response.data.meta?.hasNext ?? false);
       } catch (err) {
@@ -80,8 +82,8 @@ export default function LoginHistoryPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
-  }, [page]);
+    void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
+  }, [page]); // loginHistory intentionally omitted to prevent infinite loop
 
   if (isLoading && loginHistory.length === 0) {
     return (

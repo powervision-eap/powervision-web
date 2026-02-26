@@ -22,14 +22,17 @@ export default function BrandingSettingsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
-    addToast({
-      type: 'success',
-      title: 'Branding updated',
-      message: 'Your branding settings have been saved.',
-    });
+    try {
+      setIsSubmitting(true);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      addToast({
+        type: 'success',
+        title: 'Branding updated',
+        message: 'Your branding settings have been saved.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {

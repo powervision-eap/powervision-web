@@ -16,12 +16,12 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
     });
 
-    it('SPRINT_1_ROUTES has exactly 9 routes (immutable manifest check)', () => {
+    it('SPRINT_1_ROUTES has exactly 12 routes (immutable manifest check)', () => {
       // This assertion acts as a guard: if a route is accidentally added to or
       // removed from Sprint 1, this test will fail immediately — even before
       // a feature-specific isRouteEnabled() test would catch it.
       //
-      // The 9 expected Sprint 1 routes (update this list when bumping the count):
+      // The 12 expected Sprint 1 routes (update this list when bumping the count):
       //   1. /brand-review
       //   2. /dashboard
       //   3. /dashboard/users
@@ -31,7 +31,10 @@ describe('sprint-config', () => {
       //   7. /dashboard/settings/change-password
       //   8. /dashboard/settings/roles
       //   9. /dashboard/settings/audit-logs
-      expect(SPRINT_1_ROUTES.size).toBe(9);
+      //  10. /dashboard/settings/branding
+      //  11. /dashboard/settings/email-templates
+      //  12. /dashboard/settings/security/history
+      expect(SPRINT_1_ROUTES.size).toBe(12);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard', () => {
@@ -44,6 +47,18 @@ describe('sprint-config', () => {
 
     it('SPRINT_1_ROUTES contains /dashboard/settings/audit-logs', () => {
       expect(SPRINT_1_ROUTES.has('/dashboard/settings/audit-logs')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/settings/branding', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/branding')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/settings/email-templates', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/email-templates')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/settings/security/history', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/security/history')).toBe(true);
     });
   });
 
@@ -72,8 +87,8 @@ describe('sprint-config', () => {
       expect(isRouteEnabled('/accounts')).toBe(false);
     });
 
-    it('returns false for /dashboard/settings/email-templates (Sprint 2)', () => {
-      expect(isRouteEnabled('/dashboard/settings/email-templates')).toBe(false);
+    it('returns true for /dashboard/settings/email-templates (now in Sprint 1)', () => {
+      expect(isRouteEnabled('/dashboard/settings/email-templates')).toBe(true);
     });
 
     it('returns false for completely unknown route', () => {

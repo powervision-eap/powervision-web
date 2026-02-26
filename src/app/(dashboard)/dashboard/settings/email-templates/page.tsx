@@ -44,7 +44,7 @@ export default function EmailTemplatesPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
   }, []);
 
   if (isLoading) {

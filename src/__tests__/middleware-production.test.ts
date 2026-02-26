@@ -221,9 +221,9 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.status).toBe(307);
     });
 
-    it('blocks email-templates route (sprint-gated — not in Sprint 1)', async () => {
-      // /dashboard/settings/email-templates is not in SPRINT_1_ROUTES.
-      // The sprint gate redirects to /dashboard BEFORE admin role is checked.
+    it('allows email-templates route (now in Sprint 1)', async () => {
+      // /dashboard/settings/email-templates is in SPRINT_1_ROUTES.
+      // Admin users with valid auth can access this route.
       const adminJwt = await signTestJwt({
         role: 'Super_Admin',
         adminAccess: true,
@@ -234,7 +234,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         'auth-token': adminJwt,
       });
       const res = await middleware(req);
-      expect(res.status).toBe(307);
+      expect(res.status).toBe(200);
     });
 
     it('allows admin user to users admin route', async () => {
