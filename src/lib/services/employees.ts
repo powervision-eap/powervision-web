@@ -1,4 +1,5 @@
 import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
+import { EmployeeStatus } from '@/types';
 
 export interface Employee {
   id: string;
@@ -14,7 +15,7 @@ export interface Employee {
   dateOfBirth: string | null;
   civilStatus: string | null;
   location: string | null;
-  status: 'active' | 'inactive' | 'pending';
+  status: EmployeeStatus;
   approvalStatus: 'pending' | 'approved' | 'rejected';
   isActive: boolean;
   createdAt: string;

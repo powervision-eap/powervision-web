@@ -44,7 +44,7 @@ export default function AccountPOCsPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [accountId]);
 
   const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -53,15 +53,30 @@ export default function AccountPOCsPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      // Collect authorizations from checkboxes
+      const authorizations: string[] = [];
+      if (formData.get('auth_booking') === 'on') authorizations.push('booking');
+      if (formData.get('auth_reports') === 'on') authorizations.push('reports');
+      if (formData.get('auth_billing') === 'on') authorizations.push('billing');
+      if (formData.get('auth_employee_management') === 'on')
+        authorizations.push('employee_management');
+
       const response = await accountsService.createPoc(accountId, {
         firstName: formData.get('firstName') as string,
         lastName: formData.get('lastName') as string,
         email: formData.get('email') as string,
-        designation: formData.get('designation') as string,
+        phone: (formData.get('phone') as string) || null,
+        designation: (formData.get('designation') as string) || null,
+        jobTitle: (formData.get('jobTitle') as string) || null,
+        contactLevel: (formData.get('contactLevel') as string) || null,
+        department: (formData.get('department') as string) || null,
+        address: (formData.get('address') as string) || null,
         code: formData.get('code') as string,
+        authorizations: authorizations.length > 0 ? authorizations : null,
       });
       setPocs((prev) => [...prev, response.data.data]);
       setShowAddPOC(false);
+      (e.target as HTMLFormElement).reset();
       addToast({
         type: 'success',
         title: 'POC added',
@@ -142,8 +157,62 @@ export default function AccountPOCsPage() {
                   placeholder="jane@company.com"
                   required
                 />
+                <Input label="Phone" name="phone" type="tel" placeholder="+63 912 345 6789" />
                 <Input label="Designation" name="designation" placeholder="HR Director" />
-                <Input label="POC Code" name="code" placeholder="POC-001" />
+                <Input label="Job Title" name="jobTitle" placeholder="Senior Manager" />
+                <Input label="Contact Level" name="contactLevel" placeholder="Executive" />
+                <Input label="Department" name="department" placeholder="Human Resources" />
+                <Input label="POC Code" name="code" placeholder="POC-001" required />
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Address
+                  </label>
+                  <textarea
+                    name="address"
+                    rows={2}
+                    placeholder="Complete address..."
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Authorizations
+                  </label>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="auth_booking"
+                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-secondary-700">Booking Management</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="auth_reports"
+                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-secondary-700">Reports Access</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="auth_billing"
+                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-secondary-700">Billing & Invoices</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="auth_employee_management"
+                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-secondary-700">Employee Management</span>
+                    </label>
+                  </div>
+                </div>
               </div>
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="outline" type="button" onClick={() => setShowAddPOC(false)}>
@@ -181,12 +250,57 @@ export default function AccountPOCsPage() {
                           <h3 className="font-medium text-secondary-900">
                             {poc.firstName} {poc.lastName}
                           </h3>
-                          <Badge variant="success">Active</Badge>
+                          <Badge variant={poc.isActive ? 'success' : 'secondary'}>
+                            {poc.isActive ? 'Active' : 'Inactive'}
+                          </Badge>
                         </div>
                         <p className="text-sm text-secondary-500">{poc.designation || 'N/A'}</p>
-                        <div className="mt-2 flex items-center gap-4 text-sm text-secondary-600">
-                          <span>{poc.email}</span>
-                          <span className="font-mono">{poc.code}</span>
+                        {poc.jobTitle && (
+                          <p className="text-xs text-secondary-400">{poc.jobTitle}</p>
+                        )}
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-secondary-600">
+                          <div>
+                            <span className="font-medium">Email:</span> {poc.email}
+                          </div>
+                          <div>
+                            <span className="font-medium">Code:</span>{' '}
+                            <span className="font-mono">{poc.code}</span>
+                          </div>
+                          {poc.phone && (
+                            <div>
+                              <span className="font-medium">Phone:</span> {poc.phone}
+                            </div>
+                          )}
+                          {poc.department && (
+                            <div>
+                              <span className="font-medium">Dept:</span> {poc.department}
+                            </div>
+                          )}
+                          {poc.contactLevel && (
+                            <div>
+                              <span className="font-medium">Level:</span> {poc.contactLevel}
+                            </div>
+                          )}
+                          {poc.address && (
+                            <div className="col-span-2">
+                              <span className="font-medium">Address:</span> {poc.address}
+                            </div>
+                          )}
+                          {poc.authorizations && poc.authorizations.length > 0 && (
+                            <div className="col-span-2">
+                              <span className="font-medium">Authorizations:</span>{' '}
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {poc.authorizations.map((auth) => (
+                                  <span
+                                    key={auth}
+                                    className="rounded-lg bg-primary-100 px-2 py-0.5 text-primary-700"
+                                  >
+                                    {auth.replace('_', ' ')}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

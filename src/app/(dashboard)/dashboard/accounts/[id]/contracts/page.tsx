@@ -33,6 +33,7 @@ export default function AccountContractsPage() {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -50,8 +51,38 @@ export default function AccountContractsPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [accountId]);
+
+  const handleCreateContract = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const response = await accountsService.createContract(accountId, {
+        contractNumber: formData.get('contractNumber') as string,
+        contractType: formData.get('contractType') as string,
+        programType: formData.get('programType') as string,
+        startDate: formData.get('startDate') as string,
+        endDate: formData.get('endDate') as string,
+        sessionLimit: Number(formData.get('sessionLimit')) || 0,
+        description: (formData.get('description') as string) || null,
+        clientType: (formData.get('clientType') as string) || null,
+        currency: (formData.get('currency') as string) || 'PHP',
+        rate: formData.get('rate') ? Number(formData.get('rate')) : null,
+        rateType: (formData.get('rateType') as string) || null,
+        dataDestructionRequired: formData.get('dataDestructionRequired') === 'on',
+      });
+      setContracts((prev) => [...prev, response.data.data]);
+      setShowNewContract(false);
+      (e.target as HTMLFormElement).reset();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -106,40 +137,102 @@ export default function AccountContractsPage() {
             <CardTitle>New Contract</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Contract Type
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select type</option>
-                  <option value="pepm">Per Employee Per Month (PEPM)</option>
-                  <option value="flat">Flat Rate Annual</option>
-                  <option value="payperuse">Pay Per Use</option>
-                </select>
+            <form onSubmit={handleCreateContract}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input
+                  label="Contract Number"
+                  name="contractNumber"
+                  placeholder="CNT-2026-001"
+                  required
+                />
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Contract Type
+                  </label>
+                  <select
+                    name="contractType"
+                    required
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  >
+                    <option value="">Select type</option>
+                    <option value="pepm">Per Employee Per Month (PEPM)</option>
+                    <option value="flat">Flat Rate Annual</option>
+                    <option value="payperuse">Pay Per Use</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Program Type
+                  </label>
+                  <select
+                    name="programType"
+                    required
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  >
+                    <option value="">Select plan</option>
+                    <option value="standard">Standard - 6 Sessions</option>
+                    <option value="enhanced">Enhanced - 12 Sessions</option>
+                    <option value="premium">Premium - Unlimited</option>
+                  </select>
+                </div>
+                <Input label="Client Type" name="clientType" placeholder="Corporate" />
+                <Input label="Start Date" name="startDate" type="date" required />
+                <Input label="End Date" name="endDate" type="date" required />
+                <Input
+                  label="Session Limit"
+                  name="sessionLimit"
+                  type="number"
+                  placeholder="500"
+                  required
+                />
+                <Input label="Currency" name="currency" placeholder="PHP" defaultValue="PHP" />
+                <Input label="Rate" name="rate" type="number" step="0.01" placeholder="5000.00" />
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Rate Type
+                  </label>
+                  <select
+                    name="rateType"
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  >
+                    <option value="">Select rate type</option>
+                    <option value="pepm">PEPM</option>
+                    <option value="monthly_fee">Monthly Fee</option>
+                    <option value="tiered">Tiered</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Description
+                  </label>
+                  <textarea
+                    name="description"
+                    rows={3}
+                    placeholder="Contract description..."
+                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="dataDestructionRequired"
+                    id="dataDestructionRequired"
+                    className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <label htmlFor="dataDestructionRequired" className="text-sm text-secondary-700">
+                    Data Destruction Required
+                  </label>
+                </div>
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  EAP Plan
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select plan</option>
-                  <option value="standard">Standard - 6 Sessions</option>
-                  <option value="enhanced">Enhanced - 12 Sessions</option>
-                  <option value="premium">Premium - Unlimited</option>
-                </select>
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="outline" type="button" onClick={() => setShowNewContract(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Creating...' : 'Create Contract'}
+                </Button>
               </div>
-              <Input label="Start Date" type="date" />
-              <Input label="End Date" type="date" />
-              <Input label="Eligible Employees" type="number" placeholder="500" />
-              <Input label="Monthly Rate ($)" type="number" placeholder="5000" />
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setShowNewContract(false)}>
-                Cancel
-              </Button>
-              <Button>Create Contract</Button>
-            </div>
+            </form>
           </CardContent>
         </Card>
       )}
@@ -171,10 +264,30 @@ export default function AccountContractsPage() {
                           </span>
                           <Badge variant={status.variant}>{status.label}</Badge>
                         </div>
-                        <h3 className="font-medium text-secondary-900">{contract.programType}</h3>
-                        <p className="mt-1 text-sm text-secondary-500">
-                          Session Limit: {contract.sessionLimit}
-                        </p>
+                        <h3 className="font-medium text-secondary-900">
+                          {contract.programType || 'N/A'}
+                        </h3>
+                        {contract.description && (
+                          <p className="mt-1 text-sm text-secondary-600">{contract.description}</p>
+                        )}
+                        <div className="mt-2 flex flex-wrap gap-3 text-xs text-secondary-500">
+                          {contract.contractType && (
+                            <span className="rounded-lg bg-secondary-100 px-2 py-1">
+                              {contract.contractType}
+                            </span>
+                          )}
+                          {contract.rate && (
+                            <span className="rounded-lg bg-secondary-100 px-2 py-1">
+                              {contract.currency} {contract.rate.toLocaleString()}{' '}
+                              {contract.rateType && `(${contract.rateType})`}
+                            </span>
+                          )}
+                          {contract.dataDestructionRequired && (
+                            <span className="rounded-lg bg-warning-100 px-2 py-1 text-warning-700">
+                              Data Destruction Required
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="text-right">
                         <p className="text-lg font-bold text-secondary-900">

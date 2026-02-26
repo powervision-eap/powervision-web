@@ -71,41 +71,89 @@ export type AccountStatus = 'active' | 'inactive' | 'pending' | 'suspended';
 export interface Account {
   id: string;
   name: string;
+  companyCode: string;
   industry: string;
-  status: AccountStatus;
-  employeeCount: number;
-  contractStart: string;
-  contractEnd: string;
-  utilizationRate: number;
+  logoUrl: string | null;
+  secondaryLogoUrl: string | null;
+  faviconUrl: string | null;
+  brandColor: string | null;
+  headcount: number;
+  vatStatus: string | null;
+  tin: string | null;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  country: string;
+  zipCode: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  inceptionDate: string | null;
+  terminationDate: string | null;
+  accountType: string | null;
+  alias: string | null;
+  primaryOffice: string | null;
+  managerId: string | null;
+  parentAccountId: string | null;
+  billingAddress: string | null;
+  billingCity: string | null;
+  billingState: string | null;
+  billingZipCode: string | null;
+  billingCountry: string | null;
+  billingSameAsMailing: boolean;
+  infomercialsFormat: string | null;
 }
 
 export interface Contract {
   id: string;
   accountId: string;
-  type: string;
+  contractNumber: string;
   startDate: string;
   endDate: string;
-  value: number;
-  status: 'active' | 'expired' | 'pending';
+  sessionLimit: number;
+  sessionsUsed: number;
+  status: string;
+  programType: string | null;
+  dependentsIncluded: boolean;
+  postEmploymentDays: number;
+  description: string | null;
+  contractType: string | null;
+  clientType: string | null;
+  currency: string;
+  rate: number | null;
+  rateType: string | null;
+  dataDestructionRequired: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface POC {
   id: string;
   accountId: string;
-  name: string;
+  code: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  phone: string;
-  role: string;
-  isPrimary: boolean;
+  phone: string | null;
+  designation: string | null;
+  authorizations: string[] | null;
+  isActive: boolean;
+  jobTitle: string | null;
+  contactLevel: string | null;
+  address: string | null;
+  department: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ===========================================
 // EMPLOYEE TYPES
 // ===========================================
 
-export type EmployeeStatus = 'active' | 'inactive' | 'pending' | 'terminated';
+export type EmployeeStatus = 'active' | 'inactive' | 'pending' | 'separated';
 
 export interface Employee {
   id: string;

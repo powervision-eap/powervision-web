@@ -71,7 +71,7 @@ export default function AccountDetailPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [accountId]);
 
   const handleEditAccount = () => {
@@ -306,6 +306,192 @@ export default function AccountDetailPage() {
                 <div>
                   <p className="text-sm text-secondary-500">Headcount</p>
                   <p className="text-secondary-900">{account.headcount}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Organization Details */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Organization Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-secondary-500">Account Type</p>
+                  <p className="text-secondary-900">{account.accountType || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Alias</p>
+                  <p className="text-secondary-900">{account.alias || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Primary Office</p>
+                  <p className="text-secondary-900">{account.primaryOffice || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Inception Date</p>
+                  <p className="text-secondary-900">
+                    {account.inceptionDate
+                      ? new Date(account.inceptionDate).toLocaleDateString()
+                      : 'N/A'}
+                  </p>
+                </div>
+                {account.terminationDate && !isNaN(Date.parse(account.terminationDate)) && (
+                  <div>
+                    <p className="text-sm text-secondary-500">Termination Date</p>
+                    <p className="text-secondary-900">
+                      {new Date(account.terminationDate).toLocaleDateString()}
+                    </p>
+                  </div>
+                )}
+                <div>
+                  <p className="text-sm text-secondary-500">Infomercials Format</p>
+                  <p className="text-secondary-900">{account.infomercialsFormat || 'N/A'}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Billing Address */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Billing Address</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-secondary-500">Billing Same as Mailing</p>
+                  <Badge variant={account.billingSameAsMailing ? 'success' : 'secondary'}>
+                    {account.billingSameAsMailing ? 'Yes' : 'No'}
+                  </Badge>
+                </div>
+                {!account.billingSameAsMailing && (
+                  <>
+                    <div>
+                      <p className="text-sm text-secondary-500">Billing Address</p>
+                      <p className="text-secondary-900">{account.billingAddress || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-secondary-500">Billing City</p>
+                      <p className="text-secondary-900">{account.billingCity || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-secondary-500">Billing State</p>
+                      <p className="text-secondary-900">{account.billingState || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-secondary-500">Billing ZIP Code</p>
+                      <p className="text-secondary-900">{account.billingZipCode || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-secondary-500">Billing Country</p>
+                      <p className="text-secondary-900">{account.billingCountry || 'N/A'}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Management */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Management</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-secondary-500">Manager ID</p>
+                  {account.managerId ? (
+                    <TextLink
+                      href={`/dashboard/users/${account.managerId}`}
+                      className="inline-flex items-center gap-1 font-mono text-xs"
+                    >
+                      {account.managerId}
+                      <svg
+                        className="h-3 w-3"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                        />
+                      </svg>
+                    </TextLink>
+                  ) : (
+                    <p className="font-mono text-xs text-secondary-900">N/A</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Parent Account ID</p>
+                  {account.parentAccountId ? (
+                    <TextLink
+                      href={`/dashboard/accounts/${account.parentAccountId}`}
+                      className="inline-flex items-center gap-1 font-mono text-xs"
+                    >
+                      {account.parentAccountId}
+                      <svg
+                        className="h-3 w-3"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                        />
+                      </svg>
+                    </TextLink>
+                  ) : (
+                    <p className="font-mono text-xs text-secondary-900">N/A</p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Contact & Address */}
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-base">Contact & Address</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
+                <div>
+                  <p className="text-sm text-secondary-500">Address</p>
+                  <p className="text-secondary-900">{account.address || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">City</p>
+                  <p className="text-secondary-900">{account.city || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">State</p>
+                  <p className="text-secondary-900">{account.state || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Country</p>
+                  <p className="text-secondary-900">{account.country || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Phone</p>
+                  <p className="text-secondary-900">{account.phone || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Email</p>
+                  <p className="text-secondary-900">{account.email || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Website</p>
+                  <p className="text-secondary-900">{account.website || 'N/A'}</p>
                 </div>
               </div>
             </CardContent>

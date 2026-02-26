@@ -158,9 +158,7 @@ describe('validators', () => {
     const valid = {
       name: 'Acme Corp',
       industry: 'Technology',
-      employeeCount: 100,
-      contractStart: '2025-01-01',
-      contractEnd: '2026-01-01',
+      headcount: 100,
     };
 
     it('passes with valid input', () => {
@@ -176,36 +174,28 @@ describe('validators', () => {
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with employeeCount less than 1', () => {
-      expect(accountSchema.safeParse({ ...valid, employeeCount: 0 }).success).toBe(false);
-    });
-
-    it('fails without contractStart', () => {
-      const { contractStart, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(false);
-    });
-
-    it('fails without contractEnd', () => {
-      const { contractEnd, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(false);
+    it('fails with headcount less than 1', () => {
+      expect(accountSchema.safeParse({ ...valid, headcount: 0 }).success).toBe(false);
     });
   });
 
   // ─── contractSchema ───────────────────────────────────
   describe('contractSchema', () => {
     const valid = {
-      type: 'annual',
+      contractType: 'annual',
       startDate: '2025-01-01',
       endDate: '2026-01-01',
-      value: 50000,
+      rate: 50000,
+      contractNumber: 'CNT-2026-001',
+      sessionLimit: 100,
     };
 
     it('passes with valid input', () => {
       expect(contractSchema.safeParse(valid).success).toBe(true);
     });
 
-    it('fails without type', () => {
-      const { type, ...rest } = valid;
+    it('fails without contractType', () => {
+      const { contractType, ...rest } = valid;
       expect(contractSchema.safeParse(rest).success).toBe(false);
     });
 
@@ -219,42 +209,61 @@ describe('validators', () => {
       expect(contractSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with negative value', () => {
-      expect(contractSchema.safeParse({ ...valid, value: -1 }).success).toBe(false);
+    it('fails with negative rate', () => {
+      expect(contractSchema.safeParse({ ...valid, rate: -1 }).success).toBe(false);
     });
 
-    it('passes with value of 0', () => {
-      expect(contractSchema.safeParse({ ...valid, value: 0 }).success).toBe(true);
+    it('passes with rate of 0', () => {
+      expect(contractSchema.safeParse({ ...valid, rate: 0 }).success).toBe(true);
+    });
+
+    it('fails without contractNumber', () => {
+      const { contractNumber, ...rest } = valid;
+      expect(contractSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with negative sessionLimit', () => {
+      expect(contractSchema.safeParse({ ...valid, sessionLimit: -1 }).success).toBe(false);
     });
   });
 
   // ─── pocSchema ─────────────────────────────────────────
   describe('pocSchema', () => {
     const valid = {
-      name: 'Jane Doe',
+      firstName: 'Jane',
+      lastName: 'Doe',
       email: 'jane@example.com',
       phone: '1234567890',
-      role: 'primary',
+      code: 'POC-001',
     };
 
     it('passes with valid input', () => {
       expect(pocSchema.safeParse(valid).success).toBe(true);
     });
 
-    it('fails with name shorter than 2 chars', () => {
-      expect(pocSchema.safeParse({ ...valid, name: 'J' }).success).toBe(false);
+    it('fails with firstName shorter than 2 chars', () => {
+      expect(pocSchema.safeParse({ ...valid, firstName: 'J' }).success).toBe(false);
+    });
+
+    it('fails with lastName shorter than 2 chars', () => {
+      expect(pocSchema.safeParse({ ...valid, lastName: 'D' }).success).toBe(false);
     });
 
     it('fails with invalid email', () => {
       expect(pocSchema.safeParse({ ...valid, email: 'bad' }).success).toBe(false);
     });
 
-    it('fails with phone shorter than 10 chars', () => {
+    it('fails with phone shorter than 10 chars when provided', () => {
       expect(pocSchema.safeParse({ ...valid, phone: '12345' }).success).toBe(false);
     });
 
-    it('fails without role', () => {
-      const { role, ...rest } = valid;
+    it('passes without phone (optional)', () => {
+      const { phone, ...rest } = valid;
+      expect(pocSchema.safeParse(rest).success).toBe(true);
+    });
+
+    it('fails without code', () => {
+      const { code, ...rest } = valid;
       expect(pocSchema.safeParse(rest).success).toBe(false);
     });
   });

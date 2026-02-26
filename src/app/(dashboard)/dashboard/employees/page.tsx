@@ -45,9 +45,10 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
-  active: 'success',
-  pending: 'warning',
-  inactive: 'secondary',
+  active: 'success', // Green - employee is active
+  pending: 'warning', // Yellow - awaiting activation
+  inactive: 'info', // Blue - temporarily inactive
+  separated: 'danger', // Red - no longer with company
 };
 
 export default function EmployeesPage() {
@@ -76,7 +77,7 @@ export default function EmployeesPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page, search]);
 
   const handleExport = () => {

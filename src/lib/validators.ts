@@ -58,24 +58,28 @@ export const changePasswordSchema = z
 export const accountSchema = z.object({
   name: z.string().min(2, 'Account name must be at least 2 characters'),
   industry: z.string().min(1, 'Please select an industry'),
-  employeeCount: z.number().min(1, 'Employee count must be at least 1'),
-  contractStart: z.string().min(1, 'Contract start date is required'),
-  contractEnd: z.string().min(1, 'Contract end date is required'),
+  headcount: z.number().min(1, 'Headcount must be at least 1'),
 });
 
 export const contractSchema = z.object({
-  type: z.string().min(1, 'Please select a contract type'),
+  contractType: z.string().min(1, 'Please select a contract type'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
-  value: z.number().min(0, 'Value must be a positive number'),
+  rate: z.number().min(0, 'Rate must be a positive number'),
+  contractNumber: z.string().min(1, 'Contract number is required'),
+  sessionLimit: z.number().min(0, 'Session limit must be non-negative'),
 });
 
 export const pocSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
+  firstName: z.string().min(2, 'First name must be at least 2 characters'),
+  lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   email: z.string().email('Please enter a valid email address'),
-  phone: z.string().min(10, 'Please enter a valid phone number'),
-  role: z.string().min(1, 'Role is required'),
-  isPrimary: z.boolean().optional(),
+  phone: z.string().min(10, 'Please enter a valid phone number').optional(),
+  designation: z.string().min(1, 'Designation is required').optional(),
+  jobTitle: z.string().optional(),
+  contactLevel: z.string().optional(),
+  department: z.string().optional(),
+  code: z.string().min(1, 'POC code is required'),
 });
 
 // ===========================================

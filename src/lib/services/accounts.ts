@@ -3,9 +3,11 @@ import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
 export interface Account {
   id: string;
   name: string;
-  companyCode: string;
-  industry: string;
+  companyCode: string | null;
+  industry: string | null;
   logoUrl: string | null;
+  secondaryLogoUrl: string | null;
+  faviconUrl: string | null;
   brandColor: string | null;
   headcount: number;
   vatStatus: string | null;
@@ -13,6 +15,28 @@ export interface Account {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  country: string;
+  zipCode: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  inceptionDate: string | null;
+  terminationDate: string | null;
+  accountType: string | null;
+  alias: string | null;
+  primaryOffice: string | null;
+  managerId: string | null;
+  parentAccountId: string | null;
+  billingAddress: string | null;
+  billingCity: string | null;
+  billingState: string | null;
+  billingZipCode: string | null;
+  billingCountry: string | null;
+  billingSameAsMailing: boolean;
+  infomercialsFormat: string | null;
 }
 
 export interface Contract {
@@ -23,8 +47,19 @@ export interface Contract {
   endDate: string;
   sessionLimit: number;
   sessionsUsed: number;
-  programType: string;
+  status: string;
+  programType: string | null;
+  dependentsIncluded: boolean;
+  postEmploymentDays: number;
+  description: string | null;
+  contractType: string | null;
+  clientType: string | null;
+  currency: string;
+  rate: number | null;
+  rateType: string | null;
+  dataDestructionRequired: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface AccountPoc {
@@ -34,8 +69,16 @@ export interface AccountPoc {
   firstName: string;
   lastName: string;
   email: string;
-  designation: string;
+  phone: string | null;
+  designation: string | null;
+  authorizations: string[] | null;
+  isActive: boolean;
+  jobTitle: string | null;
+  contactLevel: string | null;
+  address: string | null;
+  department: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface HeadcountHistory {
@@ -87,4 +130,10 @@ export const accountsService = {
       `/api/v1/accounts/${accountId}/contracts/${contractId}/scopes`,
       data,
     ),
+
+  createContract: (accountId: string, data: Partial<Contract>) =>
+    api.post<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts`, data),
+
+  updateContract: (accountId: string, contractId: string, data: Partial<Contract>) =>
+    api.patch<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts/${contractId}`, data),
 };
