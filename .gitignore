@@ -23,3 +23,12 @@ coverage/
 
 # Local work
 drafts/
+
+# Reference PDFs (not code)
+docs/*.pdf
+
+# Agent-generated temp scripts/docs
+docs/SCRUM-AUDIT-FINAL.md
+scripts/audit-*.js
+scripts/final-audit.js
+scripts/full-audit-*.js
