@@ -82,34 +82,34 @@ describe('validators', () => {
 
   // ─── resetPasswordSchema ───────────────────────────────
   describe('resetPasswordSchema', () => {
-    const valid = { password: 'Password1!', confirmPassword: 'Password1!' };
+    const valid = { password: 'Password123!', confirmPassword: 'Password123!' };
 
     it('passes with valid matching passwords', () => {
       expect(resetPasswordSchema.safeParse(valid).success).toBe(true);
     });
 
     it('fails without uppercase letter', () => {
-      const input = { password: 'password1!', confirmPassword: 'password1!' };
+      const input = { password: 'password123!', confirmPassword: 'password123!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without lowercase letter', () => {
-      const input = { password: 'PASSWORD1!', confirmPassword: 'PASSWORD1!' };
+      const input = { password: 'PASSWORD123!', confirmPassword: 'PASSWORD123!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without number', () => {
-      const input = { password: 'Passwords!', confirmPassword: 'Passwords!' };
+      const input = { password: 'Passwordsss!', confirmPassword: 'Passwordsss!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without special character', () => {
-      const input = { password: 'Password12', confirmPassword: 'Password12' };
+      const input = { password: 'Password1234', confirmPassword: 'Password1234' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails when passwords do not match', () => {
-      const input = { password: 'Password1!', confirmPassword: 'Different1!' };
+      const input = { password: 'Password123!', confirmPassword: 'Different12!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
