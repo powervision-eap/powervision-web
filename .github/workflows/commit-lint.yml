@@ -12,6 +12,8 @@ jobs:
   commit-lint:
     name: Check Commit Messages
     runs-on: ubuntu-latest
+    # Dependabot uses its own commit format — skip lint for automated PRs
+    if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v4
         with:
