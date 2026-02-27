@@ -18,7 +18,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.3.0",
+    "@hookform/resolvers": "^5.2.2",
     "@linear/sdk": "^75.0.0",
     "@microsoft/applicationinsights-web": "^3.3.11",
     "@microsoft/signalr": "^8.0.0",
