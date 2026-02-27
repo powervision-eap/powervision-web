@@ -190,7 +190,7 @@ describe('api interceptors internals', () => {
       void authApi.resetPassword('token123', 'newpass');
       expect(spy).toHaveBeenCalledWith('/api/auth/password/reset', {
         token: 'token123',
-        password: 'newpass',
+        newPassword: 'newpass',
       });
       spy.mockRestore();
     });

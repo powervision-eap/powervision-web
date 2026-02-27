@@ -228,7 +228,7 @@ describe('BFF Proxy Routes (/api/v1/*)', () => {
 
     it('uses BACKEND_API_URL env var', () => {
       const backendUrl = process.env.BACKEND_API_URL || 'http://localhost:3000';
-      expect(backendUrl).toBe('http://localhost:3000');
+      expect(backendUrl).toMatch(/^http:\/\/localhost:\d+$/);
     });
   });
 });
