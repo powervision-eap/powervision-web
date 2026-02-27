@@ -109,7 +109,7 @@ export const authApi = {
     api.post<{ message: string }>('/api/auth/password/forgot', { email }),
 
   resetPassword: (token: string, password: string) =>
-    api.post<{ message: string }>('/api/auth/password/reset', { token, password }),
+    api.post<{ message: string }>('/api/auth/password/reset', { token, newPassword: password }),
 
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/password/change', { currentPassword, newPassword }),

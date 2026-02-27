@@ -46,10 +46,11 @@ export default function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isValid },
     watch,
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
+    mode: 'onChange',
   });
 
   const password = watch('password', '');
@@ -357,7 +358,14 @@ export default function ResetPasswordPage() {
           </div>
         </div>
 
-        <Button type="submit" size="lg" fullWidth isLoading={isLoading} loadingText="Resetting...">
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          isLoading={isLoading}
+          loadingText="Resetting..."
+          disabled={!isValid || isLoading}
+        >
           Reset Password
         </Button>
 
