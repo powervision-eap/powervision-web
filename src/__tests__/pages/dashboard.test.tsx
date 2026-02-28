@@ -170,4 +170,58 @@ describe('DashboardPage', () => {
     // Fallback heading for unknown role group (client)
     expect(screen.getByText('Employee Portal')).toBeInTheDocument();
   });
+
+  // ── Manager-specific ComingSoonCards ──────────────────────────────────────
+
+  it('CounselingDashboard: shows Reports ComingSoonCard for EAPCounseling_Manager', () => {
+    setupStore('EAPCounseling_Manager');
+    render(<DashboardPage />);
+    // Manager gets an extra Reports card in Coming Soon section
+    const reportCards = screen.getAllByText('Reports');
+    expect(reportCards.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('CounselingDashboard: does NOT show Reports ComingSoonCard for EAPCounseling_Counselor', () => {
+    setupStore('EAPCounseling_Counselor');
+    render(<DashboardPage />);
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument();
+  });
+
+  it('HotlineDashboard: shows Reports ComingSoonCard for EAPIntakeSupport_Manager', () => {
+    setupStore('EAPIntakeSupport_Manager');
+    render(<DashboardPage />);
+    const reportCards = screen.getAllByText('Reports');
+    expect(reportCards.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('HotlineDashboard: does NOT show Reports ComingSoonCard for EAPIntakeSupport_Staff', () => {
+    setupStore('EAPIntakeSupport_Staff');
+    render(<DashboardPage />);
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument();
+  });
+
+  it('TrainingDashboard: shows Reports ComingSoonCard for TrainingServices_Manager', () => {
+    setupStore('TrainingServices_Manager');
+    render(<DashboardPage />);
+    const reportCards = screen.getAllByText('Reports');
+    expect(reportCards.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('TrainingDashboard: does NOT show Reports ComingSoonCard for TrainingServices_Staff', () => {
+    setupStore('TrainingServices_Staff');
+    render(<DashboardPage />);
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: shows Financial Overview ComingSoonCard for Accounting_Manager', () => {
+    setupStore('Accounting_Manager');
+    render(<DashboardPage />);
+    expect(screen.getByText('Financial Overview')).toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: does NOT show Financial Overview ComingSoonCard for Accounting_Staff', () => {
+    setupStore('Accounting_Staff');
+    render(<DashboardPage />);
+    expect(screen.queryByText('Financial Overview')).not.toBeInTheDocument();
+  });
 });

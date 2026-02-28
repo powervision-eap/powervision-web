@@ -221,6 +221,31 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.status).toBe(307);
     });
 
+    it('allows admin user to branding route', async () => {
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/branding', { 'auth-token': adminJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+    });
+
+    it('redirects non-admin user from branding route to dashboard', async () => {
+      const employeeJwt = await signTestJwt({
+        role: 'Regular_User',
+        adminAccess: false,
+        sub: 'test-employee',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/branding', { 'auth-token': employeeJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
+    });
+
     it('allows email-templates route (now in Sprint 1)', async () => {
       // /dashboard/settings/email-templates is in SPRINT_1_ROUTES.
       // Admin users with valid auth can access this route.
@@ -235,6 +260,21 @@ describe('Middleware (DEV_MODE=false)', () => {
       });
       const res = await middleware(req);
       expect(res.status).toBe(200);
+    });
+
+    it('redirects non-admin user from email-templates route to dashboard', async () => {
+      const employeeJwt = await signTestJwt({
+        role: 'EAPCounseling_Counselor',
+        adminAccess: false,
+        sub: 'test-counselor',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/email-templates', {
+        'auth-token': employeeJwt,
+      });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
     });
 
     it('allows admin user to users admin route', async () => {
