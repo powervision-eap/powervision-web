@@ -50,9 +50,10 @@ export default function ChangePasswordPage() {
     handleSubmit,
     reset,
     watch,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
+    mode: 'onChange',
   });
 
   const newPassword = watch('newPassword', '');
@@ -187,7 +188,7 @@ export default function ChangePasswordPage() {
               <Button type="button" variant="secondary" onClick={() => reset()}>
                 Cancel
               </Button>
-              <Button type="submit" isLoading={isLoading}>
+              <Button type="submit" isLoading={isLoading} disabled={!isValid || isLoading}>
                 Update Password
               </Button>
             </div>
