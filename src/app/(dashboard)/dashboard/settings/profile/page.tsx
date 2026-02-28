@@ -45,9 +45,9 @@ export default function ProfilePage() {
   // TODO(sprint-2): wire to real remove API — currently shows a stub toast only
   const handleRemovePhoto = () => {
     addToast({
-      type: 'success',
-      title: 'Photo removed',
-      message: 'Your profile photo has been removed.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Photo removal will be available in a future release.',
     });
   };
 

@@ -87,7 +87,7 @@ export default function EmailTemplatesPage() {
           { label: 'Email Templates' },
         ]}
         actions={
-          <Button>
+          <Button disabled title="Coming in a future release">
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -174,10 +174,15 @@ export default function EmailTemplatesPage() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled
+                        title="Coming in a future release"
+                      >
                         Preview
                       </Button>
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" disabled title="Coming in a future release">
                         Edit
                       </Button>
                     </div>
