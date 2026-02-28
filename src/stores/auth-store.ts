@@ -29,6 +29,8 @@ export const ADMIN_ROLES = [
   'AccountManagement_Admin',
 ];
 
+export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
+
 function getRoleTimeoutMinutes(role?: string): number {
   return ADMIN_ROLES.includes(role ?? '') ? ADMIN_TIMEOUT_MIN : DEFAULT_TIMEOUT_MIN;
 }
@@ -403,7 +405,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user,
             isAuthenticated: true,
-            isLoading: false,
+            ...(silent ? {} : { isLoading: false }),
             lastActivity: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
@@ -416,7 +418,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             isAuthenticated: false,
-            isLoading: false,
+            ...(silent ? {} : { isLoading: false }),
           });
         }
       },

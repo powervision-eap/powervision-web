@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { ADMIN_ROLES } from '@/stores/auth-store';
+import { ADMIN_ROLES, COUNSELOR_ROLES } from '@/stores/auth-store';
 import { usersService } from '@/lib/services';
 import { User, getErrorMessage } from '@/lib/api';
 
@@ -344,11 +344,7 @@ export default function UsersPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Counselors</p>
           <p className="text-2xl font-bold text-primary-600">
-            {
-              users.filter(
-                (u) => u.role === 'EAPCounseling_Counselor' || u.role === 'EAPCounseling_Manager',
-              ).length
-            }
+            {users.filter((u) => COUNSELOR_ROLES.includes(u.role ?? '')).length}
           </p>
         </Card>
         <Card padding="md">
