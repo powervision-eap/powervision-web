@@ -55,10 +55,13 @@ export default function ProfilePage() {
     e.preventDefault();
     try {
       setIsSaving(true);
-      const response = await api.patch<User>('/api/v1/auth/profile', { firstName, lastName });
-      // Update the auth store with the new profile data
-      if (response.data) {
-        setUser({ ...user!, ...response.data });
+      const response = await api.patch<{ data: User }>('/api/v1/auth/profile', {
+        firstName,
+        lastName,
+      });
+      // Update the auth store with the new profile data (backend wraps in { data: ... } envelope)
+      if (response.data?.data) {
+        setUser({ ...user!, ...response.data.data });
       }
       setIsEditing(false);
       addToast({
