@@ -239,7 +239,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
           <ComingSoonCard
             label="Accounts"
             description="Manage corporate client accounts"
-            sprint={3}
+            sprint={2}
             icon={
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -552,7 +552,7 @@ function AccountDashboard() {
           <ComingSoonCard
             label="Accounts"
             description="Manage corporate client accounts"
-            sprint={3}
+            sprint={2}
             icon={
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
