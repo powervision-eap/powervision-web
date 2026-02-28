@@ -19,7 +19,7 @@ const firstLoginSchema = z
       .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+      .regex(/[@$!%*?&#]/, 'Password must contain at least one of: @ $ ! % * ? & #'),
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -59,7 +59,7 @@ export default function FirstLoginPage() {
     { label: 'One uppercase letter', valid: /[A-Z]/.test(newPassword) },
     { label: 'One lowercase letter', valid: /[a-z]/.test(newPassword) },
     { label: 'One number', valid: /[0-9]/.test(newPassword) },
-    { label: 'One special character', valid: /[^A-Za-z0-9]/.test(newPassword) },
+    { label: 'One special character (@ $ ! % * ? & #)', valid: /[@$!%*?&#]/.test(newPassword) },
   ];
 
   // Redirect if not in first-login flow
