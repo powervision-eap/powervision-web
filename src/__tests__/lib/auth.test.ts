@@ -228,26 +228,74 @@ describe('auth utilities', () => {
 
   // ─── getRoleDefaultPath ───────────────────────────────
   describe('getRoleDefaultPath', () => {
-    it('returns /dashboard for admin', () => {
-      expect(getRoleDefaultPath('admin')).toBe('/dashboard');
+    // Admin roles
+    it('returns /dashboard for Super_Admin', () => {
+      expect(getRoleDefaultPath('Super_Admin')).toBe('/dashboard');
     });
 
-    it('returns /dashboard for manager', () => {
-      expect(getRoleDefaultPath('manager')).toBe('/dashboard');
+    it('returns /dashboard for InformationSystems_Admin', () => {
+      expect(getRoleDefaultPath('InformationSystems_Admin')).toBe('/dashboard');
     });
 
-    it('returns /dashboard/providers/schedule for provider', () => {
-      expect(getRoleDefaultPath('provider')).toBe('/dashboard/providers/schedule');
+    it('returns /dashboard for SystemsMaintenance_Admin', () => {
+      expect(getRoleDefaultPath('SystemsMaintenance_Admin')).toBe('/dashboard');
     });
 
-    it('returns /dashboard/hotline for hotline', () => {
-      expect(getRoleDefaultPath('hotline')).toBe('/dashboard/hotline');
+    // EAP Counseling
+    it('returns /dashboard for EAPCounseling_Manager', () => {
+      expect(getRoleDefaultPath('EAPCounseling_Manager')).toBe('/dashboard');
     });
 
-    it('returns /dashboard/reports for Regular_User', () => {
-      expect(getRoleDefaultPath('Regular_User')).toBe('/dashboard/reports');
+    it('returns /dashboard for EAPCounseling_Counselor', () => {
+      expect(getRoleDefaultPath('EAPCounseling_Counselor')).toBe('/dashboard');
     });
 
+    // EAP Hotline
+    it('returns /dashboard for EAPIntakeSupport_Manager', () => {
+      expect(getRoleDefaultPath('EAPIntakeSupport_Manager')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for EAPIntakeSupport_Staff', () => {
+      expect(getRoleDefaultPath('EAPIntakeSupport_Staff')).toBe('/dashboard');
+    });
+
+    // Account Management
+    it('returns /dashboard for AccountManagement_Admin', () => {
+      expect(getRoleDefaultPath('AccountManagement_Admin')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for AccountManagement_Manager', () => {
+      expect(getRoleDefaultPath('AccountManagement_Manager')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for AccountManagement_Staff', () => {
+      expect(getRoleDefaultPath('AccountManagement_Staff')).toBe('/dashboard');
+    });
+
+    // Training
+    it('returns /dashboard for TrainingServices_Manager', () => {
+      expect(getRoleDefaultPath('TrainingServices_Manager')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for TrainingServices_Staff', () => {
+      expect(getRoleDefaultPath('TrainingServices_Staff')).toBe('/dashboard');
+    });
+
+    // Accounting
+    it('returns /dashboard for Accounting_Manager', () => {
+      expect(getRoleDefaultPath('Accounting_Manager')).toBe('/dashboard');
+    });
+
+    it('returns /dashboard for Accounting_Staff', () => {
+      expect(getRoleDefaultPath('Accounting_Staff')).toBe('/dashboard');
+    });
+
+    // Client
+    it('returns /dashboard for Regular_User', () => {
+      expect(getRoleDefaultPath('Regular_User')).toBe('/dashboard');
+    });
+
+    // Edge cases
     it('returns /dashboard for unknown role', () => {
       expect(getRoleDefaultPath('unknown' as string)).toBe('/dashboard');
     });
@@ -256,18 +304,10 @@ describe('auth utilities', () => {
       expect(getRoleDefaultPath()).toBe('/dashboard');
     });
 
-    it('returns role-based path from current user when no argument', () => {
-      const session = createSession({ user: { role: 'provider' } });
+    it('reads role from current session when no argument provided', () => {
+      const session = createSession({ user: { role: 'EAPCounseling_Counselor' } });
       sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(getRoleDefaultPath()).toBe('/dashboard/providers/schedule');
-    });
-
-    it('returns /dashboard for coordinator role', () => {
-      expect(getRoleDefaultPath('coordinator')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for scheduler role', () => {
-      expect(getRoleDefaultPath('scheduler')).toBe('/dashboard');
+      expect(getRoleDefaultPath()).toBe('/dashboard');
     });
   });
 });

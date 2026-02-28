@@ -120,22 +120,52 @@ export function isProvider(): boolean {
 // Example: const { can } = useAuthStore(); if (can('scheduler_portal', 'write')) { ... }
 
 /**
- * Get redirect path based on user role
+ * Get redirect path based on user role after login.
+ *
+ * Sprint 1: All roles land on /dashboard (role-specific content is rendered
+ * there based on the user's role). Future sprints will route roles to their
+ * dedicated portals once those routes are enabled.
  */
 export function getRoleDefaultPath(role?: string): string {
   const userRole = role ?? getCurrentUser()?.role;
 
   switch (userRole) {
-    case 'admin':
+    // ── Admin roles ──────────────────────────────────────────────────────────
+    case 'Super_Admin':
+    case 'InformationSystems_Admin':
+    case 'SystemsMaintenance_Admin':
       return '/dashboard';
-    case 'manager':
-      return '/dashboard';
-    case 'provider':
-      return '/dashboard/providers/schedule';
-    case 'hotline':
-      return '/dashboard/hotline';
+
+    // ── EAP Counseling ───────────────────────────────────────────────────────
+    case 'EAPCounseling_Manager':
+    case 'EAPCounseling_Counselor':
+      return '/dashboard'; // Sprint 4: /dashboard/cases
+
+    // ── EAP Hotline / Intake ─────────────────────────────────────────────────
+    case 'EAPIntakeSupport_Manager':
+    case 'EAPIntakeSupport_Staff':
+      return '/dashboard'; // Sprint 4: /dashboard/hotline
+
+    // ── Account Management ───────────────────────────────────────────────────
+    case 'AccountManagement_Admin':
+    case 'AccountManagement_Manager':
+    case 'AccountManagement_Staff':
+      return '/dashboard'; // Sprint 3: /dashboard/accounts
+
+    // ── Training Services ────────────────────────────────────────────────────
+    case 'TrainingServices_Manager':
+    case 'TrainingServices_Staff':
+      return '/dashboard'; // Sprint 5+
+
+    // ── Accounting ───────────────────────────────────────────────────────────
+    case 'Accounting_Manager':
+    case 'Accounting_Staff':
+      return '/dashboard'; // Sprint 7: /dashboard/reports
+
+    // ── Client / Employee ────────────────────────────────────────────────────
     case 'Regular_User':
-      return '/dashboard/reports';
+      return '/dashboard'; // Sprint 7: /dashboard/reports
+
     default:
       return '/dashboard';
   }
