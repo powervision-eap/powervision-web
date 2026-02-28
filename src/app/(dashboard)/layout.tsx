@@ -14,6 +14,8 @@ interface NavItem {
   href: string;
   icon: React.ReactNode;
   sprint: number;
+  /** If set, item is only shown to users whose role includes adminAccess=true */
+  adminOnly?: boolean;
 }
 
 const navigation: NavItem[] = [
@@ -36,6 +38,7 @@ const navigation: NavItem[] = [
     name: 'Users',
     href: '/dashboard/users',
     sprint: 1,
+    adminOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -224,6 +227,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     lastActivity,
     sessionTimeoutMinutes,
   } = useAuthStore();
+  const isAdminUser = Boolean(user?.roleEntity?.adminAccess ?? user?.adminAccess);
 
   useEffect(() => {
     if (!user) {
@@ -510,21 +514,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            {navigation.map((item) => {
-              const enabled = isRouteEnabled(item.href);
-              return (
-                <NavLink
-                  key={item.name}
-                  href={item.href}
-                  onClick={handleNavClick}
-                  icon={item.icon}
-                  disabled={!enabled}
-                  sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
-                >
-                  {item.name}
-                </NavLink>
-              );
-            })}
+            {navigation
+              .filter((item) => !item.adminOnly || isAdminUser)
+              .map((item) => {
+                const enabled = isRouteEnabled(item.href);
+                return (
+                  <NavLink
+                    key={item.name}
+                    href={item.href}
+                    onClick={handleNavClick}
+                    icon={item.icon}
+                    disabled={!enabled}
+                    sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
+                  >
+                    {item.name}
+                  </NavLink>
+                );
+              })}
           </nav>
 
           {/* Bottom navigation */}
