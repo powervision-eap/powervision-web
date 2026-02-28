@@ -41,7 +41,7 @@ export default function AccountHeadcountPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [accountId]);
 
   if (isLoading) {

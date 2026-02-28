@@ -30,7 +30,7 @@ export default function AccountReportPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, []);
 
   const currentAccount = accounts.find((a) => a.id === selectedAccount) || accounts[0];

@@ -127,7 +127,7 @@ export default function ReportsPage() {
         setIsLoading(false);
       }
     }
-    fetchDashboard();
+    void fetchDashboard();
   }, []);
 
   const handleScheduleReport = () => {

@@ -55,7 +55,7 @@ export default function ProviderCasesPage() {
         setIsLoading(false);
       }
     };
-    fetchCases();
+    void fetchCases();
   }, [page]);
 
   const filteredCases = filter === 'all' ? cases : cases.filter((c) => c.status === filter);

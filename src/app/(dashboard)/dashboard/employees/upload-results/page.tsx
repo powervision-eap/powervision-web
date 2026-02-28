@@ -41,7 +41,7 @@ export default function UploadResultsPage() {
         setIsLoading(false);
       }
     };
-    fetchJob();
+    void fetchJob();
   }, [jobId]);
 
   // Poll for updates if the job is still processing

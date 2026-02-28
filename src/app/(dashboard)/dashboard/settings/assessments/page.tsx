@@ -46,7 +46,7 @@ export default function AssessmentsSettingsPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, []);
 
   if (isLoading) {

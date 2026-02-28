@@ -132,7 +132,7 @@ export default function ProvidersPage() {
         setIsLoading(false);
       }
     };
-    fetchProviders();
+    void fetchProviders();
   }, [page, search]);
 
   const handleExport = () => {

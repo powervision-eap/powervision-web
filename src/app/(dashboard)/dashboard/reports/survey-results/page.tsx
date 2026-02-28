@@ -29,7 +29,7 @@ export default function SurveyResultsPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, [dateRange]);
 
   if (isLoading) {
@@ -57,7 +57,7 @@ export default function SurveyResultsPage() {
     );
   }
 
-  const handleExport = async () => {
+  const handleExport = () => {
     try {
       setIsExporting(true);
       addToast({

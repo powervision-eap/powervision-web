@@ -53,7 +53,7 @@ export default function ProviderDetailPage() {
         setIsLoading(false);
       }
     };
-    fetchProvider();
+    void fetchProvider();
   }, [providerId]);
 
   const tabs: { id: TabType; label: string }[] = [

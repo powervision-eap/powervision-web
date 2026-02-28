@@ -50,7 +50,7 @@ export default function CallHistoryPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page]);
 
   const handleExport = () => {

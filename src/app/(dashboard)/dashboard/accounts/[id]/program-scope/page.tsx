@@ -49,7 +49,7 @@ export default function ProgramScopePage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [accountId]);
 
   if (isLoading) {

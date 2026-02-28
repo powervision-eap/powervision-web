@@ -37,7 +37,7 @@ export default function PendingEmployeesPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page]);
 
   const toggleSelect = (id: string) => {

@@ -46,7 +46,7 @@ export default function CaseNotesPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [caseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {

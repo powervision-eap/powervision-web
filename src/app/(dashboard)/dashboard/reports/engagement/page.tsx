@@ -27,7 +27,7 @@ export default function EngagementReportPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, [dateRange]);
 
   if (isLoading) {

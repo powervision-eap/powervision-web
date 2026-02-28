@@ -47,7 +47,7 @@ export default function ProviderSchedulePage() {
         setIsLoading(false);
       }
     };
-    fetchSessions();
+    void fetchSessions();
   }, [currentWeekStart]);
 
   // Build a schedule map from sessions

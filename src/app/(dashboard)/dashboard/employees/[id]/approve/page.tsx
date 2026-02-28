@@ -43,7 +43,7 @@ export default function ApproveEmployeePage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [employeeId]);
 
   const handleApprove = async () => {

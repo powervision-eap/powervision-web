@@ -35,7 +35,7 @@ export default function UtilizationReportPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, [dateRange]);
 
   const totalHeadcount = data.reduce((sum, r) => sum + r.headcount, 0);

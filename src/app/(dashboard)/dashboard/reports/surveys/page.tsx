@@ -41,7 +41,7 @@ export default function SurveysPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, []);
 
   if (isLoading) {

@@ -45,7 +45,7 @@ export default function SchedulingAssignPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, []);
 
   const handleAssign = async () => {

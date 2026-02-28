@@ -46,7 +46,7 @@ export default function ExceptionsPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page]);
 
   const filteredExceptions =

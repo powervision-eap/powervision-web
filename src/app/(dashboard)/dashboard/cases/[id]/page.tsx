@@ -70,7 +70,7 @@ export default function CaseDetailPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [caseId]);
 
   const handleEditCase = () => {

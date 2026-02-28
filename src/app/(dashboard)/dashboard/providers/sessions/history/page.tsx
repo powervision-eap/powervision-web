@@ -53,7 +53,7 @@ export default function SessionHistoryPage() {
         setIsLoading(false);
       }
     };
-    fetchSessions();
+    void fetchSessions();
   }, [page]);
 
   const completedCount = sessions.filter((s) => s.status === 'completed').length;

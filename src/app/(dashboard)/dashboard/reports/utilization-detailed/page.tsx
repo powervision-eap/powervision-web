@@ -37,7 +37,7 @@ export default function UtilizationDetailedPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    void fetchData();
   }, [selectedAccount]);
 
   if (isLoading) {

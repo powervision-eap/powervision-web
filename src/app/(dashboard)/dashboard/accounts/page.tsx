@@ -77,7 +77,7 @@ export default function AccountsPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page, search]);
 
   const handleExport = () => {

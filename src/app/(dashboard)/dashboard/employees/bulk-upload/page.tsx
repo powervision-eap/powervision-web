@@ -40,7 +40,7 @@ export default function BulkUploadPage() {
         setIsLoadingAccounts(false);
       }
     };
-    fetchAccounts();
+    void fetchAccounts();
   }, []);
 
   const handleDrop = (e: React.DragEvent) => {

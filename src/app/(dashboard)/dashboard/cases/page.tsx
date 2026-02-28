@@ -83,7 +83,7 @@ export default function CasesPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, [page]);
 
   const handleExport = () => {
