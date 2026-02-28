@@ -37,6 +37,8 @@ export default function HRDashboardSettingsPage() {
     setReports(reports.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
   };
 
+  // TODO: Sprint 7 — Wire to real HR Dashboard settings API when endpoint is available.
+  // Currently a UI stub with no backend connection. Changes are silently discarded.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);

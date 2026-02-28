@@ -3,12 +3,21 @@ import { NextRequest, NextResponse } from 'next/server';
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
 interface UserResponse {
-  user?: {
+  data?: {
     id: string;
     email: string;
     firstName: string;
     lastName: string;
     role: string;
+    roleId?: string;
+    roleEntity?: {
+      name: string;
+      displayName: string;
+      adminAccess: boolean;
+      cmsAccess: boolean;
+      mobileAccess: boolean;
+      permissionsVersion: number;
+    } | null;
   };
   message?: string;
 }
@@ -46,8 +55,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Backend returns { user: { id, email, firstName, lastName, role } }.
-    // Pass through as-is; server-auth.ts handles multiple response shapes via data.user.
+    // Backend returns { data: { ...profile, roleEntity } } via TransformInterceptor.
+    // Pass through as-is; auth-store handles the response shape.
     return NextResponse.json(data);
   } catch (error) {
     console.error('Get user proxy error:', error);

@@ -64,14 +64,16 @@ export default function LoginHistoryPage() {
         if (response.data.summary) {
           setSummary(response.data.summary);
         } else {
-          // Derive summary from all loaded data
-          const events = response.data.data || [];
-          if (events.length > 0) {
+          // Derive summary from all loaded data (current page + previously loaded pages)
+          const newEvents = response.data.data || [];
+          const allEvents = page === 1 ? newEvents : [...loginHistory, ...newEvents];
+          if (allEvents.length > 0) {
             setSummary({
-              totalLogins: events.filter((e) => e.status === 'success').length,
-              failedAttempts: events.filter((e) => e.status === 'failed').length,
-              uniqueLocations: new Set(events.map((e) => e.location).filter((l) => l !== 'Unknown'))
-                .size,
+              totalLogins: allEvents.filter((e) => e.status === 'success').length,
+              failedAttempts: allEvents.filter((e) => e.status === 'failed').length,
+              uniqueLocations: new Set(
+                allEvents.map((e) => e.location).filter((l) => l !== 'Unknown'),
+              ).size,
             });
           }
         }
@@ -83,7 +85,8 @@ export default function LoginHistoryPage() {
       }
     }
     void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
-  }, [page]); // loginHistory intentionally omitted to prevent infinite loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]); // loginHistory intentionally omitted — reading stale value is correct for cross-page accumulation
 
   if (isLoading && loginHistory.length === 0) {
     return (
@@ -121,7 +124,13 @@ export default function LoginHistoryPage() {
           { label: 'History' },
         ]}
         actions={
-          <Button variant="outline" size="sm">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled
+            className="cursor-not-allowed opacity-50"
+            title="Coming soon"
+          >
             Download Log
           </Button>
         }
