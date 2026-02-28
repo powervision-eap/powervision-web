@@ -2,23 +2,27 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: powervision
 resources:
-  - ../../base
-  - ingress.yaml
-patches:
-  - path: deployment-patch.yaml
-  - path: configmap-patch.yaml
+- ../../base
+- ingress.yaml
   # Remove secrets-store CSI volume (no SecretProviderClass in dev)
-  - target:
-      kind: Deployment
-      name: web
-    patch: |
-      - op: replace
-        path: /spec/template/spec/volumes
-        value:
-          - name: nextjs-cache
-            emptyDir: {}
-      - op: replace
-        path: /spec/template/spec/containers/0/volumeMounts
-        value:
-          - name: nextjs-cache
-            mountPath: "/app/.next/cache"
+patches:
+- path: deployment-patch.yaml
+- path: configmap-patch.yaml
+- patch: |
+    - op: replace
+      path: /spec/template/spec/volumes
+      value:
+        - name: nextjs-cache
+          emptyDir: {}
+    - op: replace
+      path: /spec/template/spec/containers/0/volumeMounts
+      value:
+        - name: nextjs-cache
+          mountPath: "/app/.next/cache"
+  target:
+    kind: Deployment
+    name: web
+images:
+- name: powervisiondevacr.azurecr.io/powervision-web
+  newName: powervisiondevacr.azurecr.io/powervision-web
+  newTag: 0.2.11
