@@ -179,5 +179,11 @@ export interface PaginationParams {
   search?: string;
 }
 
+/** Extended params for the users list endpoint — adds server-side status/role filters */
+export interface UsersListParams extends PaginationParams {
+  status?: 'active' | 'inactive' | 'locked';
+  role?: string;
+}
+
 // Default export — also available as named `api`
 export default api;

@@ -1,8 +1,7 @@
-import api, { PaginatedResponse, PaginationParams, User } from '@/lib/api';
+import api, { PaginatedResponse, UsersListParams, User } from '@/lib/api';
 
 export const usersService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<User>>('/api/v1/users', { params }),
+  list: (params?: UsersListParams) => api.get<PaginatedResponse<User>>('/api/v1/users', { params }),
 
   create: (data: Partial<User> & { password?: string }) =>
     api.post<{ data: User }>('/api/v1/users', data),

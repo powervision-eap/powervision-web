@@ -118,6 +118,8 @@ export default function UsersPage() {
           page,
           limit: PAGE_SIZE,
           search: searchTerm || undefined,
+          status: filter !== 'all' ? (filter as 'active' | 'inactive' | 'locked') : undefined,
+          role: roleFilter !== 'all' ? roleFilter : undefined,
         });
         setUsers(response.data.data);
         setTotalUsers(response.data.meta.total);
@@ -128,11 +130,11 @@ export default function UsersPage() {
       }
     }
     void fetchData();
-  }, [page, searchTerm]);
+  }, [page, searchTerm, filter, roleFilter]);
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, filter, roleFilter]);
 
   const [sortField, setSortField] = useState<'name' | 'role' | 'status' | 'lastLogin'>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -280,14 +282,7 @@ export default function UsersPage() {
     return user.isActive !== false ? 'active' : 'inactive';
   };
 
-  const filteredUsers = users.filter((user) => {
-    const userStatus = getUserStatus(user);
-    const matchesStatus = filter === 'all' || userStatus === filter;
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    return matchesStatus && matchesRole;
-  });
-
-  const sortedUsers = [...filteredUsers].sort((a, b) => {
+  const sortedUsers = [...users].sort((a, b) => {
     let aVal = '';
     let bVal = '';
     if (sortField === 'name') {
@@ -402,7 +397,7 @@ export default function UsersPage() {
       {/* Users Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Users ({filteredUsers.length})</CardTitle>
+          <CardTitle>Users ({totalUsers})</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[800px]">
