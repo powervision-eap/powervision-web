@@ -287,6 +287,31 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(location).not.toContain('/login');
     });
 
+    it('allows admin user to roles management route', async () => {
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/roles', { 'auth-token': adminJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+    });
+
+    it('redirects non-admin user from roles management route to dashboard', async () => {
+      const employeeJwt = await signTestJwt({
+        role: 'Regular_User',
+        adminAccess: false,
+        sub: 'test-employee',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/roles', { 'auth-token': employeeJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
+    });
+
     it('redirects to /login with redirect param when JWT_SECRET is not set (fail-closed)', async () => {
       // Save and delete JWT_SECRET before isolateModules so the re-imported module
       // has the env var missing at both module-load and request-handler time.
