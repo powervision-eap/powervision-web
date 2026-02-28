@@ -71,6 +71,13 @@ describe('rolesService', () => {
     expect(mockApi.post).toHaveBeenCalledWith('/api/v1/roles/role-123/permissions', payload);
   });
 
+  it('getUserCount calls GET /api/v1/roles/:roleId/user-count', async () => {
+    mockApi.get.mockResolvedValue({ data: { data: { count: 5 } } });
+    const res = await rolesService.getUserCount('role-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/user-count');
+    expect(res.data.data.count).toBe(5);
+  });
+
   it('rejects on API error', async () => {
     mockApi.get.mockRejectedValue(new Error('Network error'));
     await expect(rolesService.getById('bad-id')).rejects.toThrow('Network error');

@@ -906,7 +906,7 @@ export default function RolesPage() {
     setIsCreating(true);
     try {
       const res = await rolesService.create(payload);
-      const created: Role = (res.data as unknown as { data: Role }).data;
+      const created: Role = res.data.data;
       addToast({
         type: 'success',
         title: 'Role created',
