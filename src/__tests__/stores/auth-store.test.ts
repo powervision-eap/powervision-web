@@ -94,6 +94,7 @@ describe('auth-store', () => {
       authApi.login.mockResolvedValue({
         data: { data: { user: mockUser } },
       });
+      authApi.getMe.mockResolvedValue({ data: { data: mockUser } });
 
       const result = await useAuthStore.getState().login('user@example.com', 'password123');
 
@@ -102,6 +103,8 @@ describe('auth-store', () => {
       expect(state.user).toEqual(mockUser);
       expect(state.isAuthenticated).toBe(true);
       expect(state.isLoading).toBe(false);
+      // fetchUser() must be called to populate roleEntity for admin UI
+      expect(authApi.getMe).toHaveBeenCalled();
     });
 
     it('should set error on login failure', async () => {
@@ -143,6 +146,7 @@ describe('auth-store', () => {
         tempToken: 'temp-token-123',
       });
       authApi.verifyOtp.mockResolvedValue({ data: { data: { user: mockUser } } });
+      authApi.getMe.mockResolvedValue({ data: { data: mockUser } });
 
       await useAuthStore.getState().verifyOtp('123456');
 
@@ -153,6 +157,8 @@ describe('auth-store', () => {
       expect(state.pendingEmail).toBeNull();
       expect(state.tempToken).toBeNull();
       expect(authApi.verifyOtp).toHaveBeenCalledWith('temp-token-123', '123456');
+      // fetchUser() must be called to populate roleEntity for admin UI
+      expect(authApi.getMe).toHaveBeenCalled();
     });
 
     it('should set error when no tempToken', async () => {
@@ -451,6 +457,7 @@ describe('auth-store', () => {
       authApi.setInitialPassword.mockResolvedValue({
         data: { data: { user: mockUser } },
       });
+      authApi.getMe.mockResolvedValue({ data: { data: mockUser } });
 
       const result = await useAuthStore.getState().setInitialPassword('NewPassword123!');
 
@@ -465,6 +472,8 @@ describe('auth-store', () => {
         'first-login-token-abc',
         'NewPassword123!',
       );
+      // fetchUser() must be called to populate roleEntity for admin UI
+      expect(authApi.getMe).toHaveBeenCalled();
     });
 
     it('sets error and returns false when API call fails', async () => {
@@ -504,6 +513,45 @@ describe('auth-store', () => {
       await apiPromise;
 
       expect(useAuthStore.getState().isLoading).toBe(false);
+    });
+  });
+
+  describe('getRoleTimeoutMinutes — all admin roles via login', () => {
+    const adminRoles = [
+      'Super_Admin',
+      'InformationSystems_Admin',
+      'SystemsMaintenance_Admin',
+      'AccountManagement_Admin',
+    ];
+
+    it.each(adminRoles)('%s gets 15-min admin timeout', async (role) => {
+      const adminUser = { ...mockUser, role };
+      authApi.login.mockResolvedValue({ data: { data: { user: adminUser } } });
+      authApi.getMe.mockResolvedValue({ data: { data: adminUser } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      expect(useAuthStore.getState().sessionTimeoutMinutes).toBe(15);
+    });
+
+    it('Regular_User gets 30-min default timeout', async () => {
+      const regularUser = { ...mockUser, role: 'Regular_User' };
+      authApi.login.mockResolvedValue({ data: { data: { user: regularUser } } });
+      authApi.getMe.mockResolvedValue({ data: { data: regularUser } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      expect(useAuthStore.getState().sessionTimeoutMinutes).toBe(30);
+    });
+
+    it('EAPCounseling_Counselor gets 30-min default timeout', async () => {
+      const counselor = { ...mockUser, role: 'EAPCounseling_Counselor' };
+      authApi.login.mockResolvedValue({ data: { data: { user: counselor } } });
+      authApi.getMe.mockResolvedValue({ data: { data: counselor } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      expect(useAuthStore.getState().sessionTimeoutMinutes).toBe(30);
     });
   });
 

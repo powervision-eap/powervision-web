@@ -22,10 +22,15 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 5;
 const ABSOLUTE_SESSION_HOURS = 8;
 
+const ADMIN_ROLES = [
+  'Super_Admin',
+  'InformationSystems_Admin',
+  'SystemsMaintenance_Admin',
+  'AccountManagement_Admin',
+];
+
 function getRoleTimeoutMinutes(role?: string): number {
-  return role === 'Super_Admin' || role === 'InformationSystems_Admin'
-    ? ADMIN_TIMEOUT_MIN
-    : DEFAULT_TIMEOUT_MIN;
+  return ADMIN_ROLES.includes(role ?? '') ? ADMIN_TIMEOUT_MIN : DEFAULT_TIMEOUT_MIN;
 }
 
 interface AuthState {
@@ -173,6 +178,8 @@ export const useAuthStore = create<AuthState>()(
               sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
               showSessionWarning: false,
             });
+            // Fetch full profile (including roleEntity) to populate admin UI correctly
+            void get().fetchUser();
             return true;
           }
 
@@ -216,6 +223,8 @@ export const useAuthStore = create<AuthState>()(
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
+          // Fetch full profile (including roleEntity) to populate admin UI correctly
+          void get().fetchUser();
           return true;
         } catch (error) {
           set({
@@ -345,6 +354,8 @@ export const useAuthStore = create<AuthState>()(
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
+          // Fetch full profile (including roleEntity) to populate admin UI correctly
+          void get().fetchUser();
           return true;
         } catch (error) {
           set({ isLoading: false, error: getErrorMessage(error) });
