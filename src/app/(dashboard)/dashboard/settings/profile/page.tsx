@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -13,11 +13,23 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import api, { getErrorMessage } from '@/lib/api';
 
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const { addToast } = useToast();
-  const { user } = useAuthStore();
+  const { user, setUser } = useAuthStore();
+
+  const [firstName, setFirstName] = useState(user?.firstName ?? '');
+  const [lastName, setLastName] = useState(user?.lastName ?? '');
+
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.firstName);
+      setLastName(user.lastName);
+    }
+  }, [user]);
 
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'User';
 
@@ -37,14 +49,33 @@ export default function ProfilePage() {
     });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsEditing(false);
-    addToast({
-      type: 'success',
-      title: 'Profile updated',
-      message: 'Your personal information has been saved.',
-    });
+    try {
+      setIsSaving(true);
+      const response = await api.patch<{ id: string; firstName: string; lastName: string }>(
+        '/api/v1/auth/profile',
+        { firstName, lastName },
+      );
+      // Update the auth store with the new profile data
+      if (response.data) {
+        setUser({ ...user!, ...response.data });
+      }
+      setIsEditing(false);
+      addToast({
+        type: 'success',
+        title: 'Profile updated',
+        message: 'Your personal information has been saved.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Update failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -96,29 +127,39 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Input
                 label="First Name"
-                defaultValue={user?.firstName ?? ''}
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
                 disabled={!isEditing}
               />
-              <Input label="Last Name" defaultValue={user?.lastName ?? ''} disabled={!isEditing} />
+              <Input
+                label="Last Name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                disabled={!isEditing}
+              />
             </div>
 
-            <Input
-              label="Email Address"
-              type="email"
-              defaultValue={user?.email ?? ''}
-              disabled={!isEditing}
-            />
+            <Input label="Email Address" type="email" defaultValue={user?.email ?? ''} disabled />
 
             <Input label="Role" defaultValue={user?.role ?? ''} disabled />
 
-            <Input label="Account ID" defaultValue={user?.accountId ?? 'N/A'} disabled />
+            <Input label="User ID" defaultValue={user?.id?.slice(0, 8) ?? 'N/A'} disabled />
 
             {isEditing && (
               <div className="flex justify-end gap-3 border-t-2 border-secondary-100 pt-4">
-                <Button variant="outline" onClick={() => setIsEditing(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditing(false);
+                    setFirstName(user?.firstName ?? '');
+                    setLastName(user?.lastName ?? '');
+                  }}
+                >
                   Cancel
                 </Button>
-                <Button type="submit">Save Changes</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save Changes'}
+                </Button>
               </div>
             )}
           </form>
