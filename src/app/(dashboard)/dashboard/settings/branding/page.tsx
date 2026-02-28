@@ -229,9 +229,6 @@ export default function BrandingSettingsPage() {
               <div className="peer h-6 w-11 rounded-full bg-secondary-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border-2 after:border-secondary-300 after:bg-ivory after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:translate-x-full peer-checked:after:border-ivory peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300"></div>
             </label>
           </div>
-          <div className="mt-4">
-            <Badge variant="info">3 accounts have custom branding</Badge>
-          </div>
         </CardContent>
       </Card>
 

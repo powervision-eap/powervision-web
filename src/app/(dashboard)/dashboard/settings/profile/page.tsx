@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
-import api, { getErrorMessage } from '@/lib/api';
+import api, { getErrorMessage, type User } from '@/lib/api';
 
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
@@ -33,6 +33,7 @@ export default function ProfilePage() {
 
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'User';
 
+  // TODO(sprint-2): wire to real upload API — currently shows a stub toast only
   const handleUploadPhoto = () => {
     addToast({
       type: 'info',
@@ -41,6 +42,7 @@ export default function ProfilePage() {
     });
   };
 
+  // TODO(sprint-2): wire to real remove API — currently shows a stub toast only
   const handleRemovePhoto = () => {
     addToast({
       type: 'success',
@@ -53,10 +55,7 @@ export default function ProfilePage() {
     e.preventDefault();
     try {
       setIsSaving(true);
-      const response = await api.patch<{ id: string; firstName: string; lastName: string }>(
-        '/api/v1/auth/profile',
-        { firstName, lastName },
-      );
+      const response = await api.patch<User>('/api/v1/auth/profile', { firstName, lastName });
       // Update the auth store with the new profile data
       if (response.data) {
         setUser({ ...user!, ...response.data });
