@@ -227,7 +227,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     lastActivity,
     sessionTimeoutMinutes,
   } = useAuthStore();
-  const isAdminUser = Boolean(user?.roleEntity?.adminAccess ?? user?.adminAccess);
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
 
   useEffect(() => {
     if (!user) {

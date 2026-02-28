@@ -175,7 +175,7 @@ export default function UsersPage() {
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
-      role: user.role,
+      role: user.role ?? '',
     });
   };
 
@@ -448,13 +448,13 @@ export default function UsersPage() {
             </thead>
             <tbody className="divide-y divide-secondary-100">
               {sortedUsers.map((user) => {
-                const role = roleConfig[user.role] || { variant: 'secondary' as const };
+                const role = roleConfig[user.role ?? ''] || { variant: 'warning' as const };
                 const userStatus = getUserStatus(user);
                 const status = statusConfig[userStatus];
                 const fullName = `${user.firstName} ${user.lastName}`;
-                const roleLabel = user.role
-                  .replace(/_/g, ' ')
-                  .replace(/\b\w/g, (c) => c.toUpperCase());
+                const roleLabel =
+                  (user.role ?? '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ||
+                  'Unassigned';
                 return (
                   <tr key={user.id} className="hover:bg-secondary-50/50">
                     <td className="px-6 py-4">
