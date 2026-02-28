@@ -46,9 +46,10 @@ export default function FirstLoginPage() {
     register,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<FirstLoginForm>({
     resolver: zodResolver(firstLoginSchema),
+    mode: 'onChange',
   });
 
   const newPassword = watch('newPassword', '');
@@ -287,6 +288,7 @@ export default function FirstLoginPage() {
           fullWidth
           isLoading={isLoading}
           loadingText="Setting password..."
+          disabled={!isValid || isLoading}
         >
           Set Password & Continue
           <svg className="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
