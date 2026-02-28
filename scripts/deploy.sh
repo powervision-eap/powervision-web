@@ -246,7 +246,12 @@ az acr login --name "$ACR_NAME"
 ok "ACR login successful"
 
 step "Building Docker image"
+# --platform linux/amd64: AKS nodes run linux/amd64.
+# Without this, Mac M-chip builds produce arm64 images that fail with
+# "no match for platform in manifest" when pulled by AKS.
+# GitHub Actions uses ubuntu-latest (amd64) so it builds the right platform automatically.
 docker build \
+  --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_API_URL=/api \
   --build-arg NEXT_PUBLIC_APP_ENV="$APP_ENV" \
   --build-arg NEXT_PUBLIC_SIGNALR_URL=/api/chat/negotiate \
