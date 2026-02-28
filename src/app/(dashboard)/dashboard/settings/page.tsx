@@ -164,7 +164,7 @@ const settingsSections: SettingsSection[] = [
         name: 'Login History',
         href: '/dashboard/settings/security/history',
         description: 'Review recent account activity',
-        sprint: 2,
+        sprint: 1,
       },
       {
         name: 'API Keys',
@@ -217,19 +217,19 @@ const settingsSections: SettingsSection[] = [
         name: 'Audit Logs',
         href: '/dashboard/settings/audit-logs',
         description: 'View system activity logs',
-        sprint: 8,
+        sprint: 1,
       },
       {
         name: 'Branding',
         href: '/dashboard/settings/branding',
         description: 'Customize portal appearance',
-        sprint: 2,
+        sprint: 1,
       },
       {
         name: 'Email Templates',
         href: '/dashboard/settings/email-templates',
         description: 'Manage notification templates',
-        sprint: 3,
+        sprint: 1,
       },
       {
         name: 'HR Dashboard',
