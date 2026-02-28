@@ -22,6 +22,7 @@ import {
   DialogFooter,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { ADMIN_ROLES } from '@/stores/auth-store';
 import { usersService } from '@/lib/services';
 import { User, getErrorMessage } from '@/lib/api';
 
@@ -293,8 +294,8 @@ export default function UsersPage() {
       aVal = `${a.firstName} ${a.lastName}`;
       bVal = `${b.firstName} ${b.lastName}`;
     } else if (sortField === 'role') {
-      aVal = a.role;
-      bVal = b.role;
+      aVal = a.role ?? '';
+      bVal = b.role ?? '';
     } else if (sortField === 'status') {
       aVal = getUserStatus(a);
       bVal = getUserStatus(b);
@@ -353,10 +354,7 @@ export default function UsersPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
           <p className="text-2xl font-bold text-danger-600">
-            {
-              users.filter((u) => u.role === 'Super_Admin' || u.role === 'InformationSystems_Admin')
-                .length
-            }
+            {users.filter((u) => ADMIN_ROLES.includes(u.role ?? '')).length}
           </p>
         </Card>
       </div>

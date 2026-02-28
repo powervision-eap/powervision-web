@@ -22,7 +22,7 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 5;
 const ABSOLUTE_SESSION_HOURS = 8;
 
-const ADMIN_ROLES = [
+export const ADMIN_ROLES = [
   'Super_Admin',
   'InformationSystems_Admin',
   'SystemsMaintenance_Admin',
@@ -84,7 +84,7 @@ interface AuthState {
   resetPassword: (token: string, password: string) => Promise<boolean>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   setInitialPassword: (newPassword: string) => Promise<boolean>;
-  fetchUser: () => Promise<void>;
+  fetchUser: (options?: { silent?: boolean }) => Promise<void>;
   /** Load module permissions for the authenticated user's role */
   loadPermissions: (roleId: string) => Promise<void>;
   /** Check if permissions have changed on server and reload if needed */
@@ -178,8 +178,10 @@ export const useAuthStore = create<AuthState>()(
               sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
               showSessionWarning: false,
             });
-            // Fetch full profile (including roleEntity) to populate admin UI correctly
-            void get().fetchUser();
+            // Fetch full profile (including roleEntity) to populate admin UI correctly.
+            // silent=true skips the isLoading:true set to avoid a secondary loading flash
+            // immediately after the login flow has already cleared isLoading.
+            void get().fetchUser({ silent: true });
             return true;
           }
 
@@ -223,8 +225,9 @@ export const useAuthStore = create<AuthState>()(
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
-          // Fetch full profile (including roleEntity) to populate admin UI correctly
-          void get().fetchUser();
+          // Fetch full profile (including roleEntity) to populate admin UI correctly.
+          // silent=true skips the isLoading:true set to avoid a secondary loading flash.
+          void get().fetchUser({ silent: true });
           return true;
         } catch (error) {
           set({
@@ -354,8 +357,9 @@ export const useAuthStore = create<AuthState>()(
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
-          // Fetch full profile (including roleEntity) to populate admin UI correctly
-          void get().fetchUser();
+          // Fetch full profile (including roleEntity) to populate admin UI correctly.
+          // silent=true skips the isLoading:true set to avoid a secondary loading flash.
+          void get().fetchUser({ silent: true });
           return true;
         } catch (error) {
           set({ isLoading: false, error: getErrorMessage(error) });
@@ -391,8 +395,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       // Fetch current user
-      fetchUser: async () => {
-        set({ isLoading: true });
+      fetchUser: async ({ silent = false } = {}) => {
+        if (!silent) set({ isLoading: true });
         try {
           const response = await authApi.getMe();
           const user = response.data.data;
