@@ -47,7 +47,7 @@ export default function InviteUserPage() {
     async function loadRoles() {
       try {
         const response = await rolesService.list();
-        const roles = (response.data as unknown as { data: Role[] }).data ?? [];
+        const roles = response.data.data ?? [];
         // Filter to roles with CMS access (staff roles only)
         const staffRoles = roles.filter((r) => r.cmsAccess);
         setAvailableRoles(staffRoles);

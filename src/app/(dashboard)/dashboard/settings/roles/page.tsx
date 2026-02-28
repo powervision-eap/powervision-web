@@ -351,7 +351,7 @@ function DeleteConfirm({
     const fetchUserCount = async () => {
       try {
         const res = await rolesService.getUserCount(role.id);
-        setUserCount(res.data.count);
+        setUserCount(res.data.data.count);
         setFetchError(null);
       } catch (err) {
         console.error('Failed to fetch user count:', err);
@@ -583,8 +583,7 @@ function RoleEditor({
       .getPermissions(role.id)
       .then((res) => {
         if (cancelled) return;
-        const perms =
-          (res.data as unknown as { data: Parameters<typeof buildPermissionMap>[0] }).data ?? [];
+        const perms = res.data.data ?? [];
         setPermMap(buildPermissionMap(Array.isArray(perms) ? perms : []));
         setPermsLoaded(true);
       })
@@ -883,7 +882,7 @@ export default function RolesPage() {
     setLoadError(null);
     try {
       const res = await rolesService.list();
-      const list: Role[] = (res.data as unknown as { data: Role[] }).data ?? [];
+      const list: Role[] = res.data.data ?? [];
       setRoles(list);
       // Auto-select first role if none selected or selected is gone
       if (list.length > 0) {

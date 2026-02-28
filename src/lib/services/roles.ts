@@ -1,4 +1,4 @@
-import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
+import api from '@/lib/api';
 
 // ── Permission types ──────────────────────────────────────────────────────────
 
@@ -263,8 +263,7 @@ export function hasAtLeastLevel(
 // ── Service ───────────────────────────────────────────────────────────────────
 
 export const rolesService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Role>>('/api/v1/roles', { params }),
+  list: () => api.get<{ data: Role[] }>('/api/v1/roles'),
 
   getById: (id: string) => api.get<{ data: Role }>(`/api/v1/roles/${id}`),
 
@@ -276,7 +275,7 @@ export const rolesService = {
   remove: (id: string) => api.delete(`/api/v1/roles/${id}`),
 
   getUserCount: (roleId: string) =>
-    api.get<{ count: number }>(`/api/v1/roles/${roleId}/user-count`),
+    api.get<{ data: { count: number } }>(`/api/v1/roles/${roleId}/user-count`),
 
   getPermissions: (roleId: string) =>
     api.get<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`),

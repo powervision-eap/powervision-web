@@ -16,16 +16,10 @@ const mockApi = api as jest.Mocked<typeof api>;
 describe('rolesService', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('list calls GET /api/v1/roles with params', async () => {
-    mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
-    await rolesService.list({ page: 1, limit: 10 });
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles', { params: { page: 1, limit: 10 } });
-  });
-
-  it('list calls GET /api/v1/roles without params', async () => {
-    mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
+  it('list calls GET /api/v1/roles', async () => {
+    mockApi.get.mockResolvedValue({ data: { data: [] } });
     await rolesService.list();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles', { params: undefined });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles');
   });
 
   it('getById calls GET /api/v1/roles/:id', async () => {
