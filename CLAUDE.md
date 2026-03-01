@@ -260,9 +260,9 @@ Three separate environments with different `.env` files:
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
 - **Security headers**: X-Frame-Options (DENY), X-Content-Type-Options (nosniff), X-XSS-Protection (configured in middleware.ts). HSTS and CSP are **not yet implemented** — planned for AKS ingress.
 
-## Design System (v3.0 — February 2026)
+## Design System (v3.1 — February 2026)
 
-**Source of truth:** `docs/DESIGN_SYSTEM.md` (v3.0, approved).  
+**Source of truth:** `docs/DESIGN_SYSTEM.md` (v3.1, approved).  
 Full live reference at `http://localhost:3001/ui-kit` when running dev server.
 
 **IMPORTANT:** All pages and components MUST follow these design guidelines.
