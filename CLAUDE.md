@@ -64,14 +64,15 @@ src/
     index.ts             # All TypeScript interfaces
   styles/
     design-system.ts     # Color palette, tokens, patterns
-  middleware.ts          # Route protection + security headers
+  middleware.ts          # Route protection, sprint gates, security headers
+  lib/sprint-config.ts  # SPRINT_1_ROUTES Set + isRouteEnabled() — drives route enabled/disabled state
 ```
 
 ## Backend Integration
 
 ### Backend API
 
-The backend runs at `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`). It provides **167 REST endpoints** across 25 NestJS modules.
+The backend runs at `BACKEND_API_URL` (default `http://localhost:3002`). It provides **182 REST endpoints** across 26 NestJS modules.
 
 ### API Client (`src/lib/api.ts`)
 
@@ -197,6 +198,17 @@ AZURE_AD_CLIENT_SECRET=
 AZURE_AD_TENANT_ID=
 ```
 
+### Sprint Gating vs Dev Mode
+
+Two independent controls in `middleware.ts`:
+
+| Mechanism                   | Controls                                      | Bypassed by DEV_MODE?                   |
+| --------------------------- | --------------------------------------------- | --------------------------------------- |
+| `isRouteEnabled(pathname)`  | Future-sprint routes redirect to `/dashboard` | ❌ **Never** — gates apply even locally |
+| `NEXT_PUBLIC_DEV_MODE=true` | JWT auth check is skipped (no login required) | — it IS the bypass                      |
+
+**Implication**: You can visit any Sprint 1 route locally without logging in when `DEV_MODE=true`, but Sprint 2+ routes still redirect. To test a future route locally, increment `CURRENT_SPRINT` in `sprint-config.ts` (do not commit).
+
 ### Environment Segregation (SOC 2)
 
 Three separate environments with different `.env` files:
@@ -223,15 +235,15 @@ Three separate environments with different `.env` files:
 
 - **ALWAYS use design system tokens** (see Design System section below)
 - **ALWAYS validate forms with Zod** before submission
-- **ALWAYS use typed API responses** — parse with Zod schemas
+- **ALWAYS type API responses** with TypeScript interfaces (from `src/types/index.ts`). Zod is used for **form validation only** — not for parsing API responses.
 - **ALWAYS include RBAC checks** on pages and actions
-- **ALWAYS use Server Components** by default (add `'use client'` only when needed)
+- **ALWAYS use `'use client'`** on any page/component that fetches data, uses state, or handles events — virtually all dashboard pages are client components. Pure layout or static pages can be Server Components.
 - **ALWAYS audit-log sensitive actions** — backend logs automatically via AuditService
 
 ## Compliance Requirements
 
 - **SOC 2 Type II**: Audit logging, access controls, encryption, monitoring
-- **HIPAA**: PHI protection, 15-min session timeout, minimum necessary access
+- **HIPAA**: PHI protection, role-dependent session timeout (admin: 15 min · non-admin: 30 min), minimum necessary access
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
 - **Security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options (configured in middleware.ts)
 
