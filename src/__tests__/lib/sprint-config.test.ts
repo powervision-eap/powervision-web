@@ -16,25 +16,25 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
     });
 
-    it('SPRINT_1_ROUTES has exactly 12 routes (immutable manifest check)', () => {
+    it('SPRINT_1_ROUTES has exactly 11 routes (immutable manifest check)', () => {
       // This assertion acts as a guard: if a route is accidentally added to or
       // removed from Sprint 1, this test will fail immediately — even before
       // a feature-specific isRouteEnabled() test would catch it.
       //
-      // The 12 expected Sprint 1 routes (update this list when bumping the count):
-      //   1. /brand-review
-      //   2. /dashboard
-      //   3. /dashboard/users
-      //   4. /dashboard/users/invite
-      //   5. /dashboard/settings
-      //   6. /dashboard/settings/profile
-      //   7. /dashboard/settings/change-password
-      //   8. /dashboard/settings/roles
-      //   9. /dashboard/settings/audit-logs
-      //  10. /dashboard/settings/branding
-      //  11. /dashboard/settings/email-templates
-      //  12. /dashboard/settings/security/history
-      expect(SPRINT_1_ROUTES.size).toBe(12);
+      // The 11 expected Sprint 1 routes (update this list when bumping the count):
+      //   1. /dashboard
+      //   2. /dashboard/users
+      //   3. /dashboard/users/invite
+      //   4. /dashboard/settings
+      //   5. /dashboard/settings/profile
+      //   6. /dashboard/settings/change-password
+      //   7. /dashboard/settings/roles
+      //   8. /dashboard/settings/audit-logs
+      //   9. /dashboard/settings/branding
+      //  10. /dashboard/settings/email-templates
+      //  11. /dashboard/settings/security/history
+      // Note: /brand-review is a public route not gated by sprint middleware.
+      expect(SPRINT_1_ROUTES.size).toBe(11);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard', () => {

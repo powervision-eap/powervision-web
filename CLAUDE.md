@@ -10,6 +10,7 @@ npm install             # Install dependencies
 npm run dev             # Dev server (http://localhost:3001)
 npm run build           # Production build (standalone output)
 npm run lint            # ESLint
+npm run typecheck       # TypeScript type check (tsc --noEmit)
 npm run test            # Jest unit tests
 npm run test:e2e        # Playwright E2E tests
 ```
@@ -22,7 +23,7 @@ npm run test:e2e        # Playwright E2E tests
 - **State**: Zustand (auth-store, ui-store)
 - **Forms**: React Hook Form + Zod validation
 - **HTTP**: Axios with auth/refresh interceptors
-- **UI**: Radix UI primitives + 22 custom components
+- **UI**: Radix UI primitives + 20 custom components (35 component variants in ui-kit)
 - **Deploy**: Docker standalone → Azure App Service / AKS
 
 ### Project Structure
@@ -58,7 +59,7 @@ src/
     session.ts           # Cookie-based session utilities
     validators.ts        # Zod schemas
   stores/
-    auth-store.ts        # Zustand: user, login, OTP, session timeout (admin: 15min · others: 30min)
+    auth-store.ts        # Zustand: user, login, OTP, session timeout (admin: 15min · others: 30min · warning at 5min remaining · absolute limit: 8hr)
     ui-store.ts          # Zustand: toasts, UI state
   types/
     index.ts             # All TypeScript interfaces
@@ -72,7 +73,7 @@ src/
 
 ### Backend API
 
-The backend runs at `BACKEND_API_URL` (default `http://localhost:3002`). It provides **182 REST endpoints** across 26 NestJS modules.
+The backend runs at `BACKEND_API_URL` (default `http://localhost:3002`). It provides REST endpoints across 26 NestJS modules (see endpoint table below).
 
 ### API Client (`src/lib/api.ts`)
 
@@ -94,8 +95,8 @@ Key endpoint groups the CMS frontend consumes:
 
 | Module          | Base Path            | # Endpoints | Frontend Pages                            |
 | --------------- | -------------------- | ----------- | ----------------------------------------- |
-| Auth            | `/auth/*`            | 11          | Login, OTP, forgot/reset password         |
-| Users           | `/users/*`           | 5           | User management                           |
+| Auth            | `/auth/*`            | 15          | Login, OTP, forgot/reset password         |
+| Users           | `/users/*`           | 6           | User management                           |
 | Accounts        | `/accounts/*`        | 11          | Account CRUD, contracts, POCs, headcount  |
 | Employees       | `/employees/*`       | 8           | Employee directory, approval, bulk upload |
 | Cases           | `/cases/*`           | 10          | Case management, notes                    |
@@ -113,15 +114,22 @@ Key endpoint groups the CMS frontend consumes:
 | Surveys         | `/surveys/*`         | 3           | Satisfaction surveys                      |
 | Content         | `/content/*`         | 6           | FAQs, EAP scope                           |
 
+> **Note:** This table covers the 18 primary endpoint groups (~140 endpoints). The total across all 26 backend modules is ~182. See `../powervision-backend/docs/API/endpoints.md` for the complete reference.
+
 ### Authentication Flow
 
 ```
-1. POST /auth/login → { email, password } → 200 { otpRequired: true }
-2. POST /auth/verify-mfa → { email, otp } → 200 { accessToken, refreshToken, user }
+1. POST /api/auth/login → { email, password } → 200 { requiresOtp: true, tempToken }
+1b. If response has `requiresPasswordChange: true` + `tempToken`:
+    → Store `firstLoginTempToken`, redirect to `/set-password`
+    → POST /api/auth/password/set-initial → { tempToken, newPassword } → 200 { data: { user } }
+2. POST /api/auth/otp/verify → { tempToken, code } → 200 { data: { user } } (tokens set as httpOnly cookies)
 3. Tokens stored in httpOnly cookies
 4. POST /auth/refresh → Auto-refresh on 401
 5. POST /auth/logout → Clear session
 ```
+
+> **Note:** A `POST /auth/register` endpoint exists (rate-limited 5/min). It is used for admin-initiated user registration. Not part of the standard login flow.
 
 CMS staff can also use Entra ID SSO: `GET /auth/entra/login` → Microsoft redirect → callback.
 
@@ -141,7 +149,9 @@ Regular_User
 
 Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
 
-**Admin check:** Use `Boolean(user?.roleEntity?.adminAccess ?? user?.adminAccess)` — DB-backed flag, not role-string comparison.
+**Admin check:** Use `user?.roleEntity?.adminAccess === true` — DB-backed flag, not role-string comparison. Requires `fetchUser()` to have completed (loads `roleEntity`).
+
+**ADMIN_ROLES** (15-min timeout): `Super_Admin`, `InformationSystems_Admin`, `SystemsMaintenance_Admin`, `AccountManagement_Admin`. All other roles get 30-min timeout. Defined in `auth-store.ts`.
 
 **Counselor roles constant:** `import { COUNSELOR_ROLES } from '@/stores/auth-store'` — do not duplicate inline.
 
@@ -207,7 +217,7 @@ Two independent controls in `middleware.ts`:
 | `isRouteEnabled(pathname)`  | Future-sprint routes redirect to `/dashboard` | ❌ **Never** — gates apply even locally |
 | `NEXT_PUBLIC_DEV_MODE=true` | JWT auth check is skipped (no login required) | — it IS the bypass                      |
 
-**Implication**: You can visit any Sprint 1 route locally without logging in when `DEV_MODE=true`, but Sprint 2+ routes still redirect. To test a future route locally, increment `CURRENT_SPRINT` in `sprint-config.ts` (do not commit).
+**Implication**: You can visit any Sprint 1 route locally without logging in when `DEV_MODE=true`, but Sprint 2+ routes still redirect. To test a future route locally, increment `SPRINT` in `sprint-config.ts` (do not commit).
 
 ### Environment Segregation (SOC 2)
 
@@ -236,6 +246,9 @@ Three separate environments with different `.env` files:
 - **ALWAYS use design system tokens** (see Design System section below)
 - **ALWAYS validate forms with Zod** before submission
 - **ALWAYS type API responses** with TypeScript interfaces (from `src/types/index.ts`). Zod is used for **form validation only** — not for parsing API responses.
+
+> **Two `User` interfaces exist:** `@/lib/api` (has `isFirstLogin`, `accountId`, `isActive`, `mfaEnabled`, `lockedUntil`) and `@/types` (has `department`, `updatedAt`). Auth-related code imports from `@/lib/api`; general module code imports from `@/types`. Unify in a future sprint.
+
 - **ALWAYS include RBAC checks** on pages and actions
 - **ALWAYS use `'use client'`** on any page/component that fetches data, uses state, or handles events — virtually all dashboard pages are client components. Pure layout or static pages can be Server Components.
 - **ALWAYS audit-log sensitive actions** — backend logs automatically via AuditService
@@ -245,7 +258,7 @@ Three separate environments with different `.env` files:
 - **SOC 2 Type II**: Audit logging, access controls, encryption, monitoring
 - **HIPAA**: PHI protection, role-dependent session timeout (admin: 15 min · non-admin: 30 min), minimum necessary access
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
-- **Security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options (configured in middleware.ts)
+- **Security headers**: X-Frame-Options (DENY), X-Content-Type-Options (nosniff), X-XSS-Protection (configured in middleware.ts). HSTS and CSP are **not yet implemented** — planned for AKS ingress.
 
 ## Design System (v3.0 — February 2026)
 

@@ -11,7 +11,7 @@ export const SPRINT = 1;
  * Sprint 1 enabled routes
  */
 export const SPRINT_1_ROUTES = new Set([
-  '/brand-review',
+  // Note: /brand-review is a public route (not gated by sprint middleware)
   '/dashboard',
   '/dashboard/users',
   '/dashboard/users/invite',

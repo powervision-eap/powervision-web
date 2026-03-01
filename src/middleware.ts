@@ -11,7 +11,7 @@ const jwtSecretKey = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
 // ===========================================
 // DEVELOPMENT MODE - Auth checks disabled
 // Set NEXT_PUBLIC_DEV_MODE=true to bypass auth protection
-// Sprint gates still apply in dev mode (change CURRENT_SPRINT in sprint-config.ts to test future sprints)
+// Sprint gates still apply in dev mode (change SPRINT in sprint-config.ts to test future sprints)
 // ===========================================
 const DEV_MODE = process.env.NEXT_PUBLIC_DEV_MODE === 'true';
 

@@ -103,14 +103,16 @@ export function hasRole(requiredRole: string | string[]): boolean {
 }
 
 /**
- * Check if user is admin
+ * @deprecated Always returns false — no role named 'admin' exists.
+ * Use `user?.roleEntity?.adminAccess === true` or `useAuthStore().can()` instead.
  */
 export function isAdmin(): boolean {
   return hasRole('admin');
 }
 
 /**
- * Check if user is provider
+ * @deprecated Always returns false — no role named 'provider' exists.
+ * Use `useAuthStore().can('scheduler_portal', 'read')` instead.
  */
 export function isProvider(): boolean {
   return hasRole('provider');
