@@ -58,7 +58,7 @@ src/
     session.ts           # Cookie-based session utilities
     validators.ts        # Zod schemas
   stores/
-    auth-store.ts        # Zustand: user, login, OTP, session timeout (15min)
+    auth-store.ts        # Zustand: user, login, OTP, session timeout (admin: 15min · others: 30min)
     ui-store.ts          # Zustand: toasts, UI state
   types/
     index.ts             # All TypeScript interfaces
@@ -384,8 +384,8 @@ npm run test:cov         # With coverage report
 
 ### Components
 
-- Server Components by default
-- `'use client'` only for: useState, useEffect, event handlers, browser APIs
+- `'use client'` on all pages/components that fetch data, manage state, or handle events (virtually all dashboard pages)
+- Server Components only for pure layout wrappers or truly static content
 - Named function components (not arrow)
 
 ### Data Fetching
