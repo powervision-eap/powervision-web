@@ -81,9 +81,9 @@ The backend runs at `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`). It 
 // Response interceptor: 401 → refresh token → retry or redirect to /login
 ```
 
-### Current State: MOCK DATA → API WIRING NEEDED
+### API Wiring Status
 
-All 98+ pages have UI built with hardcoded mock data. The integration work is to replace mock data with real API calls to the backend endpoints.
+Sprint 1 pages are fully wired to live backend APIs. Remaining pages (Sprint 2+) use placeholder UI — wire them to real endpoints as each sprint lands.
 
 ### Backend Endpoint Reference
 
@@ -156,13 +156,13 @@ Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
 
 ### Services Used by Frontend
 
-| Azure Service        | Frontend Usage                                           | Status                                                 |
-| -------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
-| App Service / AKS    | Deployment target                                        | Ready (Docker standalone)                              |
-| Blob Storage         | Image URLs for logos/avatars (`*.blob.core.windows.net`) | Ready (next.config remote patterns)                    |
-| SignalR              | Real-time chat/notifications                             | **TODO**: Install `@microsoft/signalr` client          |
-| Application Insights | Frontend telemetry                                       | **TODO**: Install `@microsoft/applicationinsights-web` |
-| Entra ID             | SSO login button + callback                              | **TODO**: Wire SSO flow                                |
+| Azure Service        | Frontend Usage                                                                  | Status                                     |
+| -------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| App Service / AKS    | Deployment target                                                               | ✅ Ready (Docker standalone)               |
+| Blob Storage         | Image URLs for logos/avatars (`*.blob.core.windows.net`)                        | ✅ Ready (next.config remote patterns)     |
+| SignalR              | Real-time notifications/chat — `src/lib/services/signalr.ts` + `SignalRContext` | ✅ Installed (`@microsoft/signalr@8`)      |
+| Application Insights | Frontend telemetry — `src/lib/services/appInsights.ts`                          | ✅ Installed (`applicationinsights-web@3`) |
+| Entra ID             | SSO login button + callback                                                     | ⏳ Flow wired; env vars needed in AKS      |
 
 ### Services Used Indirectly (Backend Handles)
 
@@ -170,18 +170,28 @@ Communication Services (email/SMS), Notification Hubs (push), Key Vault (secrets
 
 ### Environment Variables
 
+Copy `.env.example` → `.env.local` for local dev. Full annotations in `.env.example`.
+
 ```bash
 # .env.local (NEVER commit)
-NEXT_PUBLIC_API_URL=http://localhost:3000       # Backend URL
-NEXT_PUBLIC_APP_ENV=development                  # development | staging | production
-NEXT_PUBLIC_SIGNALR_URL=                         # Azure SignalR endpoint (TODO)
 
-# Server-only
-BACKEND_API_URL=http://localhost:3000            # BFF proxy target
-SESSION_SECRET=your-session-secret
-API_SECRET_KEY=your-api-key
+# ── Public (browser-accessible) ───────────────────────────────
+NEXT_PUBLIC_DEV_MODE=true               # bypass middleware auth locally — NEVER true in prod
+NEXT_PUBLIC_APP_ENV=development         # development | staging | production
+NEXT_PUBLIC_APP_VERSION=dev             # injected by CI at build time
+NEXT_PUBLIC_API_URL=/api                # BFF proxy path (hardcoded in lib/api.ts — kept for docs)
+NEXT_PUBLIC_SIGNALR_URL=                # backend negotiate endpoint: http://backend/api/signalr/negotiate
+NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING=   # Azure App Insights connection string
 
-# Optional: Entra ID SSO
+# ── Server-only ───────────────────────────────────────────────
+BACKEND_API_URL=http://localhost:3002   # BFF → backend (default 3002 to avoid port clash)
+JWT_SECRET=                             # must match backend JWT_SECRET (used by middleware jose verify)
+
+# SESSION_SECRET and API_SECRET_KEY are reserved for future use — not consumed by any code yet
+SESSION_SECRET=
+API_SECRET_KEY=
+
+# Azure AD (optional — for admin Entra ID SSO)
 AZURE_AD_CLIENT_ID=
 AZURE_AD_CLIENT_SECRET=
 AZURE_AD_TENANT_ID=
@@ -225,26 +235,36 @@ Three separate environments with different `.env` files:
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
 - **Security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options (configured in middleware.ts)
 
-## Design System (v2.0 — January 2026)
+## Design System (v3.0 — February 2026)
+
+**Source of truth:** `docs/DESIGN_SYSTEM.md` (v3.0, approved).  
+Full live reference at `http://localhost:3001/ui-kit` when running dev server.
 
 **IMPORTANT:** All pages and components MUST follow these design guidelines.
 
-### Color Palette
+### Color Tokens (tailwind.config.ts)
 
 ```
-Primary (Brand Green): primary-50 → primary-950 (brand: primary-600 = #1B7B3D)
-Secondary (Neutrals):  secondary-50 → secondary-950 (NEVER gray-*)
-Semantic:              success-*, danger-*, warning-*, info-*
+Primary (Brand Green):  primary-600 = #12722E  (use for H1–H3, active states, CTA buttons)
+Page background:        bg-ivory   = #FFFFF0   (NEVER bg-white)
+Body text:              text-ranger = #13290B  (NEVER text-black)
+Subheadings/accents:    text-bronze = #D3863A
+Neutral scale:          secondary-50 → secondary-950   (NEVER gray-*)
+Danger:                 text-auburn / bg-auburn = #AB2133
+Success:                text-forest / bg-forest = #229944
+Info/data viz:          text-moonstone = #5C9EAD
+Dark panels:            bg-ranger = #13290B
+Light text on dark:     text-ivory = #FFFFF0
 ```
 
-### Text Colors
+### Typography Rules
 
 ```
-text-secondary-900  — Headings, titles
-text-secondary-700  — Body text
-text-secondary-500  — Descriptions, secondary
-text-secondary-400  — Placeholders, disabled
-text-primary-600    — Links, active states
+H1–H3  → font-display font-bold text-primary-600    (Philosopher Bold, Brand Green)
+H4–H6  → font-sans   font-medium text-bronze         (Roboto Medium, Bronze)
+Body   → font-sans   text-ranger                      (Roboto Regular)
+Labels → font-sans   text-secondary-900               (table cells, form labels)
+Hints  → font-sans   text-secondary-500               (descriptions, helper text)
 ```
 
 ### Border & Radius
@@ -253,14 +273,14 @@ text-primary-600    — Links, active states
 rounded-lg (8px)    — Checkboxes, small elements
 rounded-xl (16px)   — Buttons, inputs, nav items, badges, tooltips
 rounded-2xl (24px)  — Cards, modals, dialogs, stat cards
-border-2            — Standard width (NEVER border or border-1)
+border-2            — Standard width (NEVER `border` or `border-1`)
 ```
 
 ### Component Patterns
 
 ```tsx
-// Card
-<div className="bg-white rounded-2xl border-2 border-secondary-100 p-6
+// Card — NEVER bg-white
+<div className="bg-ivory rounded-2xl border-2 border-secondary-100 p-6
   hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200">
 
 // Button (Primary)
@@ -290,23 +310,27 @@ Navigation (goes to URL)?
 
 ## Page Structure Template
 
+Use `<PageHeader>` and `<PageSection>` from `@/components/ui` — they enforce brand typography automatically.
+
 ```tsx
-<div className="space-y-8">
-  {/* Header */}
-  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <h1 className="text-2xl font-bold text-secondary-900 sm:text-3xl">Title</h1>
-      <p className="mt-1 text-secondary-500">Description</p>
-    </div>
-    <div className="flex gap-3">{actions}</div>
-  </div>
+// ✅ Correct — uses design system components
+import { PageHeader, PageSection } from '@/components/ui';
 
-  {/* Stats Grid */}
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">{statCards}</div>
+export default function MyPage() {
+  return (
+    <>
+      <PageHeader
+        title="Page Title" // Philosopher Bold, text-primary-600
+        description="Subtitle" // text-secondary-500
+        actions={<Button>Action</Button>}
+      />
+      <PageSection title="Section">{/* content */}</PageSection>
+    </>
+  );
+}
 
-  {/* Content */}
-  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">{content}</div>
-</div>
+// ❌ Wrong — raw HTML bypasses brand enforcement
+<h1 className="text-2xl font-bold text-secondary-900">Title</h1>;
 ```
 
 ## Testing
@@ -354,9 +378,41 @@ npm run test:cov         # With coverage report
 
 ### Data Fetching
 
-- Server Components: `async function` with direct API calls
-- Client Components: Zustand stores or `useEffect` with API client
-- Always show loading/error states
+All Sprint 1 pages use `useEffect` + service layer (not React Query directly). The actual pattern:
+
+```tsx
+'use client';
+import { useEffect, useState } from 'react';
+import { usersService } from '@/lib/services';
+
+export default function MyPage() {
+  const [data, setData] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await usersService.list({ page: 1, limit: 20 });
+        setData(res.data.data); // ← double .data (TransformInterceptor envelope)
+      } catch {
+        setError('Failed to load');
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, []);
+
+  if (isLoading) return <SkeletonTableRow />;
+  if (error) return <EmptyState title="Error" description={error} />;
+}
+```
+
+**Service layer** (`src/lib/services/`): always call via service, never call `api.*` directly in components.
+
+**Response envelope**: backend wraps every response — single objects in `{ data: T }`, lists in `{ data: T[], meta: PaginationMeta }`. Always read `response.data.data`.
+
+**`void` prefix on floating promises**: `useEffect` callbacks must be `void` or explicitly handled to satisfy the no-floating-promises ESLint rule.
 
 ## Git Workflow
 
