@@ -126,9 +126,31 @@ CMS staff can also use Entra ID SSO: `GET /auth/entra/login` → Microsoft redir
 
 ### RBAC Roles
 
-Backend roles: `admin`, `manager`, `counselor`, `hotline`, `scheduler`, `hr_poc`
+All 15 backend roles (exact strings — case-sensitive):
+
+```
+Super_Admin                  InformationSystems_Admin       SystemsMaintenance_Admin
+EAPCounseling_Manager        EAPCounseling_Counselor
+EAPIntakeSupport_Manager     EAPIntakeSupport_Staff
+AccountManagement_Admin      AccountManagement_Manager      AccountManagement_Staff
+TrainingServices_Manager     TrainingServices_Staff
+Accounting_Manager           Accounting_Staff
+Regular_User
+```
 
 Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
+
+**Admin check:** Use `Boolean(user?.roleEntity?.adminAccess ?? user?.adminAccess)` — DB-backed flag, not role-string comparison.
+
+**Counselor roles constant:** `import { COUNSELOR_ROLES } from '@/stores/auth-store'` — do not duplicate inline.
+
+**`adminOnlyRoutes`** (from `middleware.ts`):
+
+- `/dashboard/settings/audit-logs`
+- `/dashboard/settings/branding`
+- `/dashboard/settings/email-templates`
+- `/dashboard/settings/roles`
+- `/dashboard/users`
 
 ## Azure Integration
 
@@ -285,6 +307,34 @@ Navigation (goes to URL)?
   {/* Content */}
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">{content}</div>
 </div>
+```
+
+## Testing
+
+**Current state (Sprint 1 complete):** 97 suites / 1,563 tests — all passing.
+
+Test files live in `src/__tests__/` mirroring the source structure:
+
+- `pages/` — page component tests (one file per Sprint 1 page)
+- `api/auth/` — BFF route handler tests (one file per route)
+- `api/v1/` — proxy integration tests
+- `stores/` — Zustand store tests
+- `services/` — service layer tests
+- `lib/` — utility function tests
+- `hooks/` — hook tests
+- `contexts/` — context tests
+- `middleware-production.test.ts` — middleware RBAC + security header tests
+
+**Coverage requirements:**
+
+- All Sprint 1 page components must have a `pages/*.test.tsx`
+- All BFF `api/*/route.ts` files must have a corresponding `api/*/*.test.ts`
+- All `adminOnlyRoutes` must have both admin-allow AND non-admin-block middleware tests
+- Dashboard panels that branch on `isManager` must test both true and false
+
+```bash
+npm run test             # Run all tests (watch off in CI)
+npm run test:cov         # With coverage report
 ```
 
 ## Coding Standards
