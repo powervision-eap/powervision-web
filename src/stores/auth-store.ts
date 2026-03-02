@@ -11,15 +11,16 @@ import {
   type LegacyAccessLevel,
   type PermissionAction,
 } from '@/lib/services/roles';
+import { settingsService } from '@/lib/services/settings';
 
-// Per requirements workshop:
-// - Admin/Super Admin: 15 min inactivity timeout
-// - All other roles: 30 min inactivity timeout
-// - Warning shown 5 minutes before timeout
+// Per requirements workshop (TC-9.1, TC-9.4, TC-9.6):
+// - Admin/Super Admin: 15 min inactivity timeout (configurable via /settings/session-timeout)
+// - All other roles: 30 min inactivity timeout (configurable via /settings/session-timeout)
+// - Warning shown 2 minutes before timeout (TC-9.1)
 // - Absolute session limit: 8 hours regardless of activity
 const ADMIN_TIMEOUT_MIN = 15;
 const DEFAULT_TIMEOUT_MIN = 30;
-const WARNING_BEFORE_MIN = 5;
+const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
 export const ADMIN_ROLES = [
@@ -31,8 +32,12 @@ export const ADMIN_ROLES = [
 
 export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
 
-function getRoleTimeoutMinutes(role?: string): number {
-  return ADMIN_ROLES.includes(role ?? '') ? ADMIN_TIMEOUT_MIN : DEFAULT_TIMEOUT_MIN;
+function getRoleTimeoutMinutes(
+  role?: string,
+  adminMin = ADMIN_TIMEOUT_MIN,
+  defaultMin = DEFAULT_TIMEOUT_MIN,
+): number {
+  return ADMIN_ROLES.includes(role ?? '') ? adminMin : defaultMin;
 }
 
 interface AuthState {
@@ -77,6 +82,11 @@ interface AuthState {
   sessionTimeoutMinutes: number;
   showSessionWarning: boolean;
 
+  /** Configured inactivity timeouts (fetched from /settings/session-timeout at login).
+   *  Fall back to compile-time constants if the API is unreachable.  */
+  configuredAdminTimeoutMinutes: number;
+  configuredDefaultTimeoutMinutes: number;
+
   // Actions
   login: (email: string, password: string) => Promise<boolean>;
   verifyOtp: (otp: string) => Promise<boolean>;
@@ -96,6 +106,8 @@ interface AuthState {
   checkSessionTimeout: () => boolean;
   extendSession: () => void;
   setUser: (user: User | null) => void;
+  /** Update configured session timeouts (called by the Session Timeout settings page after saving). */
+  updateSessionTimeoutConfig: (adminMin: number, defaultMin: number) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -116,6 +128,8 @@ export const useAuthStore = create<AuthState>()(
       sessionStartTime: Date.now(),
       sessionTimeoutMinutes: DEFAULT_TIMEOUT_MIN,
       showSessionWarning: false,
+      configuredAdminTimeoutMinutes: ADMIN_TIMEOUT_MIN,
+      configuredDefaultTimeoutMinutes: DEFAULT_TIMEOUT_MIN,
       modulePermissions: {},
       permissionsVersion: null,
 
@@ -402,12 +416,26 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authApi.getMe();
           const user = response.data.data;
+
+          // Fetch session timeout configuration — silently fall back to compile-time defaults
+          let adminMin = ADMIN_TIMEOUT_MIN;
+          let defaultMin = DEFAULT_TIMEOUT_MIN;
+          try {
+            const timeoutRes = await settingsService.getSessionTimeout();
+            adminMin = timeoutRes.data.data.adminTimeoutMinutes;
+            defaultMin = timeoutRes.data.data.defaultTimeoutMinutes;
+          } catch {
+            // API unreachable — use hardcoded defaults
+          }
+
           set({
             user,
             isAuthenticated: true,
             ...(silent ? {} : { isLoading: false }),
             lastActivity: Date.now(),
-            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role, adminMin, defaultMin),
+            configuredAdminTimeoutMinutes: adminMin,
+            configuredDefaultTimeoutMinutes: defaultMin,
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
           // Load dynamic permissions if the user has a roleId
@@ -480,8 +508,23 @@ export const useAuthStore = create<AuthState>()(
           user,
           isAuthenticated: !!user,
           lastActivity: Date.now(),
-          sessionTimeoutMinutes: getRoleTimeoutMinutes(user?.role),
+          sessionTimeoutMinutes: getRoleTimeoutMinutes(
+            user?.role,
+            get().configuredAdminTimeoutMinutes,
+            get().configuredDefaultTimeoutMinutes,
+          ),
         }),
+
+      // Update configured session timeouts (called by Session Timeout settings page after saving).
+      // Immediately recalculates the current session's timeout so the active session also benefits.
+      updateSessionTimeoutConfig: (adminMin: number, defaultMin: number) => {
+        const { user } = get();
+        set({
+          configuredAdminTimeoutMinutes: adminMin,
+          configuredDefaultTimeoutMinutes: defaultMin,
+          sessionTimeoutMinutes: getRoleTimeoutMinutes(user?.role, adminMin, defaultMin),
+        });
+      },
     }),
     {
       name: 'powervision-auth',

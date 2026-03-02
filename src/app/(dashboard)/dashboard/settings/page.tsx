@@ -169,6 +169,13 @@ const settingsSections: SettingsSection[] = [
         sprint: 1,
       },
       {
+        name: 'Session Timeout',
+        href: '/dashboard/settings/security/session-timeout',
+        description: 'Configure inactivity timeout by role',
+        sprint: 1,
+        adminOnly: true,
+      },
+      {
         name: 'API Keys',
         href: '/dashboard/settings/security/api-keys',
         description: 'Manage API access tokens',

@@ -22,6 +22,7 @@ export const SPRINT_1_ROUTES = new Set([
   '/dashboard/settings/audit-logs',
   '/dashboard/settings/email-templates',
   '/dashboard/settings/security/history',
+  '/dashboard/settings/security/session-timeout',
 ]);
 
 /**
