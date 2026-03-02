@@ -119,22 +119,43 @@ export default function AuditLogsPage() {
     void fetchData();
   }, [page, actionFilter, dateRange]);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
       setIsExporting(true);
 
-      // Show warning if exporting less than total entries
-      if (auditLogs.length < totalEntries) {
-        addToast({
-          type: 'warning',
-          title: 'Partial export',
-          message: `Export limited to current page (${auditLogs.length} of ${totalEntries} entries). To export all filtered logs, contact your administrator.`,
-        });
+      // Fetch ALL entries matching the active filters — not just the current page.
+      // Cap at 10 000 rows to protect browser memory on very large datasets.
+      const EXPORT_CAP = 10_000;
+      const exportLimit = Math.min(totalEntries, EXPORT_CAP);
+
+      const params: Record<string, unknown> = { page: 1, limit: exportLimit };
+      if (actionFilter !== 'all') params.action = actionFilter;
+      if (dateRange !== 'all') {
+        const now = new Date();
+        let dateFrom: Date;
+        switch (dateRange) {
+          case 'today':
+            dateFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            break;
+          case 'week':
+            dateFrom = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+          case 'month':
+          default:
+            dateFrom = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        }
+        params.dateFrom = dateFrom.toISOString();
+        params.dateTo = now.toISOString();
       }
+
+      const response = await auditLogsService.list(
+        params as Parameters<typeof auditLogsService.list>[0],
+      );
+      const allLogs = response.data.data;
 
       const csv = [
         ['Timestamp', 'User', 'Action', 'Resource', 'Details', 'IP Address'],
-        ...auditLogs.map((log) => [
+        ...allLogs.map((log) => [
           new Date(log.createdAt).toLocaleString(),
           log.userName,
           log.action,
@@ -156,11 +177,19 @@ export default function AuditLogsPage() {
       link.click();
       document.body.removeChild(link);
 
-      addToast({
-        type: 'success',
-        title: 'Export completed',
-        message: `${auditLogs.length} audit log entries exported to CSV.`,
-      });
+      if (totalEntries > EXPORT_CAP) {
+        addToast({
+          type: 'warning',
+          title: 'Export capped',
+          message: `Exported first ${EXPORT_CAP.toLocaleString()} of ${totalEntries.toLocaleString()} entries. Use filters to narrow the date range.`,
+        });
+      } else {
+        addToast({
+          type: 'success',
+          title: 'Export completed',
+          message: `${allLogs.length} audit log entries exported to CSV.`,
+        });
+      }
     } catch (err) {
       addToast({
         type: 'error',

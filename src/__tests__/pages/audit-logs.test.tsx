@@ -183,12 +183,27 @@ describe('AuditLogsPage', () => {
     expect(lastCall.dateTo).toBeDefined();
   });
 
-  it('CSV export button creates Blob download', async () => {
+  it('CSV export fetches all entries (not just current page) and downloads CSV', async () => {
     setupAuthStore('Super_Admin');
-    setupToast();
-    mockList.mockResolvedValue(makePageResponse([makeLog('1', 'LOGIN')]));
+    const { addToast } = setupToast();
 
-    // Mock URL.createObjectURL globally before render so the page can use it
+    // Page load: 2 logs visible, but 64 total entries exist
+    const pageLogs = [makeLog('1', 'LOGIN'), makeLog('2', 'LOGOUT')];
+    mockList
+      .mockResolvedValueOnce({
+        data: {
+          data: pageLogs,
+          meta: { total: 64, page: 1, limit: 20, totalPages: 4, hasNext: true, hasPrev: false },
+        },
+      })
+      // Export call: returns all 64 entries (simulated with 3 logs for test brevity)
+      .mockResolvedValueOnce({
+        data: {
+          data: [makeLog('1'), makeLog('2'), makeLog('3')],
+          meta: { total: 64, page: 1, limit: 64, totalPages: 1, hasNext: false, hasPrev: false },
+        },
+      });
+
     const createObjectURL = jest.fn().mockReturnValue('blob:mock-url');
     const origCreateObjectURL = (URL as typeof URL & { createObjectURL?: unknown }).createObjectURL;
     (URL as typeof URL & { createObjectURL: jest.Mock }).createObjectURL = createObjectURL;
@@ -199,7 +214,19 @@ describe('AuditLogsPage', () => {
     const exportBtn = screen.getByRole('button', { name: /export logs/i });
     fireEvent.click(exportBtn);
 
-    expect(createObjectURL).toHaveBeenCalled();
+    // Wait for the async export handler to complete
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+
+    // Export call must request ALL entries (limit = totalEntries = 64), not just page size
+    const exportCall = mockList.mock.calls[1][0] as Record<string, unknown>;
+    expect(exportCall.limit).toBe(64);
+    expect(exportCall.page).toBe(1);
+
+    // Success toast — no "partial export" warning
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'success', title: 'Export completed' }),
+    );
+    expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Partial export' }));
 
     // Restore
     (URL as typeof URL & { createObjectURL: unknown }).createObjectURL = origCreateObjectURL;
