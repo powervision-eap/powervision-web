@@ -19,7 +19,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { addToast } = useToast();
-  const { user, setUser, fetchUser } = useAuthStore();
+  const { user, setUser } = useAuthStore();
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -63,12 +63,13 @@ export default function ProfilePage() {
         firstName,
         lastName,
       });
-      // Optimistically update the store immediately (instant UI feedback)
+      // Update the store with the fresh data from the PATCH response.
+      // The backend's updateProfile calls getProfile() before returning, so this
+      // is already a live DB read — no extra fetchUser needed and doing so can
+      // race and overwrite with a stale cached response on slow connections.
       if (response.data?.data) {
         setUser({ ...user!, ...response.data.data });
       }
-      // Re-fetch from server to ensure store matches DB (guards against any cache drift)
-      await fetchUser({ silent: true });
       setIsEditing(false);
       addToast({
         type: 'success',
