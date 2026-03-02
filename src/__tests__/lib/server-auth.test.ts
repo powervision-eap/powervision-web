@@ -147,6 +147,45 @@ describe('assertAdminRole', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it('reads adminAccess from nested roleEntity when top-level adminAccess is absent (current backend shape)', async () => {
+    // The backend getProfile() wraps via TransformInterceptor and returns adminAccess inside
+    // roleEntity, not at the top level of the user object. This is the real production shape.
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        data: {
+          id: 'abc',
+          role: 'Super_Admin',
+          roleEntity: { adminAccess: true },
+        },
+      }),
+    });
+
+    await assertAdminRole();
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it('redirects to /dashboard when roleEntity.adminAccess is false and top-level adminAccess is absent', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        data: {
+          id: 'abc',
+          role: 'Regular_User',
+          roleEntity: { adminAccess: false },
+        },
+      }),
+    });
+
+    await assertAdminRole();
+
+    expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
+    expect(mockRedirect).toHaveBeenCalledTimes(1);
+  });
+
   // ---- Non-admin → redirect to /dashboard ----
 
   it('redirects to /dashboard when adminAccess is false', async () => {

@@ -15,8 +15,16 @@ import { isRedirectError } from 'next/dist/client/components/redirect';
 
 /** Shape of the /api/auth/me response (supports multiple BFF formats). */
 interface MeResponse {
-  data?: { role?: string; adminAccess?: boolean };
-  user?: { role?: string; adminAccess?: boolean };
+  data?: {
+    role?: string;
+    adminAccess?: boolean;
+    roleEntity?: { adminAccess?: boolean } | null;
+  };
+  user?: {
+    role?: string;
+    adminAccess?: boolean;
+    roleEntity?: { adminAccess?: boolean } | null;
+  };
   role?: string;
   adminAccess?: boolean;
 }
@@ -68,9 +76,16 @@ export async function assertAdminRole(): Promise<void> {
     }
 
     const data = (await res.json()) as MeResponse;
-    // Support multiple response shapes from the BFF / backend
-    const user = data.data || data.user || data;
-    const adminAccess: boolean | undefined = user?.adminAccess ?? data?.adminAccess;
+    // Support multiple response shapes from the BFF / backend.
+    // The backend wraps its profile via TransformInterceptor: { data: { ...profile, roleEntity } }.
+    // adminAccess can appear at the top-level of the user object (older shape) or nested
+    // inside roleEntity (current shape returned by getProfile). Check both.
+    //
+    // Use data.data ?? data.user (typed shapes that include roleEntity) for the nested check,
+    // then fall back to the flat data.adminAccess for the legacy response shape.
+    const userObj = data.data ?? data.user;
+    const adminAccess: boolean | undefined =
+      userObj?.adminAccess ?? userObj?.roleEntity?.adminAccess ?? data.adminAccess;
 
     if (!adminAccess) {
       redirect('/dashboard');
