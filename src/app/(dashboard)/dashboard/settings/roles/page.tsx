@@ -883,8 +883,21 @@ export default function RolesPage() {
     try {
       const res = await rolesService.list();
       const list: Role[] = res.data.data ?? [];
-      setRoles(list);
-      // Auto-select first role if none selected or selected is gone
+      setRoles((prevRoles) => {
+        // If the server returned a list that is missing roles that are currently
+        // in state (e.g. the CacheInterceptor served a stale response just after a
+        // create/delete mutation), merge them in so the UI stays consistent.
+        // Roles that genuinely no longer exist will be evicted on the next fresh load.
+        const merged = [...list];
+        for (const prev of prevRoles) {
+          if (!merged.find((r) => r.id === prev.id)) {
+            merged.push(prev);
+          }
+        }
+        merged.sort((a, b) => a.name.localeCompare(b.name));
+        return merged;
+      });
+      // Auto-select first role if none selected or selected is gone from server list
       if (list.length > 0) {
         setSelectedId((prev) =>
           prev && list.find((r) => r.id === prev) ? prev : (list[0]?.id ?? null),
@@ -913,8 +926,26 @@ export default function RolesPage() {
         message: `"${payload.displayName}" created.`,
       });
       setShowCreate(false);
-      await loadRoles();
+
+      // Optimistically add the new role to the list immediately.
+      // The global CacheInterceptor caches GET /roles for 5 minutes — without this,
+      // the subsequent loadRoles() might return a stale list that doesn't include the
+      // newly created role, making it appear as if the role was not saved.
+      setRoles((prev) => {
+        if (prev.find((r) => r.id === created.id)) return prev;
+        return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
+      });
       setSelectedId(created.id);
+
+      // Reload in background to sync server state (backend now busts the cache on
+      // mutations, so this should return fresh data). If the reload list includes the
+      // new role, replace state with the server-authoritative copy; if not (cache still
+      // warm on an old pod), keep the optimistic entry so the UI stays consistent.
+      void loadRoles().then(() =>
+        // Re-select the created role — loadRoles auto-selects list[0] if the previous
+        // selection is not found, which would deselect the new role on stale cache.
+        setSelectedId(created.id),
+      );
     } catch (err) {
       addToast({ type: 'error', title: 'Create failed', message: getErrorMessage(err) });
     } finally {
