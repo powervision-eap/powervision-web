@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { useToast } from '@/stores/ui-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { auditLogsService, AuditLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
@@ -60,6 +61,7 @@ export default function AuditLogsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState('all');
   const { addToast } = useToast();
+  const { isLoading: isAuthLoading } = useAuthStore();
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +180,9 @@ export default function AuditLogsPage() {
     if (hasPrev) setPage((p) => p - 1);
   };
 
-  if (isLoading && auditLogs.length === 0) {
+  // Wait for both auth user AND audit log data — avoids RoleGuard flashing "Access
+  // Denied" if the data API resolves before fetchUser() completes.
+  if (isAuthLoading || (isLoading && auditLogs.length === 0)) {
     return (
       <div className="space-y-6">
         <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />

@@ -27,7 +27,7 @@ describe('usersService', () => {
       email: 'new@test.com',
       firstName: 'New',
       lastName: 'User',
-      role: 'admin' as const,
+      role: 'Super_Admin' as const,
       password: 'SecureP@ss1',
     };
     mockApi.post.mockResolvedValue({ data: { data: {} } });

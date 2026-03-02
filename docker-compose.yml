@@ -20,5 +20,8 @@ services:
       NEXT_PUBLIC_APP_ENV: development
       NEXT_PUBLIC_API_URL: "/api"
       SESSION_SECRET: "local-dev-session-secret-32-chars-min"
+      # Must match backend JWT_SECRET so middleware can verify JWTs on admin routes.
+      # Docker Compose substitutes this from the .env file in the same directory.
+      JWT_SECRET: "${JWT_SECRET}"
       # Enable polling for hot reload on macOS Docker (fs events don't propagate)
       WATCHPACK_POLLING: "true"

@@ -23,24 +23,29 @@ const mockList = (emailTemplatesService as unknown as { list: jest.Mock }).list;
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeTemplate(id: string, type: string, isActive = true) {
+// code is the backend field: e.g. 'onboarding_welcome', 'security_otp'
+// getCategoryFromCode() on the page derives the display label from the first segment.
+function makeTemplate(id: string, code: string, isActive = true) {
   return {
     id,
+    accountId: null,
+    code,
     name: `Template ${id}`,
     subject: `Subject for ${id}`,
-    type,
-    isActive,
+    bodyHtml: `<p>Body for ${id}</p>`,
+    bodyText: `Body for ${id}`,
     variables: ['user.firstName', 'user.email'],
+    isActive,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-02-01T00:00:00Z',
   };
 }
 
 const fixtureTemplates = [
-  makeTemplate('t1', 'Onboarding', true),
-  makeTemplate('t2', 'Onboarding', false),
-  makeTemplate('t3', 'Security', true),
-  makeTemplate('t4', 'Scheduling', true),
+  makeTemplate('t1', 'onboarding_welcome', true),
+  makeTemplate('t2', 'onboarding_invite', false),
+  makeTemplate('t3', 'security_otp', true),
+  makeTemplate('t4', 'scheduling_reminder', true),
 ];
 
 const makeSuccess = (data = fixtureTemplates) => ({
@@ -74,7 +79,8 @@ describe('EmailTemplatesPage', () => {
     // Subjects
     expect(screen.getByText('Subject: Subject for t1')).toBeInTheDocument();
 
-    // Type badges (may appear multiple times as filter buttons + badges)
+    // Category badges derived from code prefix (getCategoryFromCode):
+    // 'onboarding_*' → 'Onboarding', 'security_*' → 'Security'
     expect(screen.getAllByText('Onboarding').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Security').length).toBeGreaterThanOrEqual(1);
 
@@ -109,7 +115,7 @@ describe('EmailTemplatesPage', () => {
 
     await waitFor(() => expect(screen.getByText('Template t1')).toBeInTheDocument());
 
-    // Click 'Security' filter
+    // Click 'Security' filter — derived from 'security_otp' code prefix
     const securityBtn = screen
       .getAllByRole('button')
       .find((b) => b.textContent?.trim() === 'Security');

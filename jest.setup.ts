@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom';
 
+// Force auth mode for all tests — middleware tests must verify real auth behaviour.
+// NEXT_PUBLIC_DEV_MODE is set to 'true' in .env for local npm run dev convenience,
+// but tests should always run against the production code path.
+process.env.NEXT_PUBLIC_DEV_MODE = 'false';
+
 // Mock next/navigation
 jest.mock('next/navigation', () => ({
   useRouter: () => ({

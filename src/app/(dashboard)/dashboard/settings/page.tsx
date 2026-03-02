@@ -223,7 +223,7 @@ const settingsSections: SettingsSection[] = [
         name: 'Branding',
         href: '/dashboard/settings/branding',
         description: 'Customize portal appearance',
-        sprint: 1,
+        sprint: 2,
       },
       {
         name: 'Email Templates',

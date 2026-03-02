@@ -31,6 +31,10 @@ export default function ProfilePage() {
     }
   }, [user]);
 
+  const hasChanges =
+    firstName.trim() !== (user?.firstName ?? '').trim() ||
+    lastName.trim() !== (user?.lastName ?? '').trim();
+
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'User';
 
   // TODO(sprint-2): wire to real upload API — currently shows a stub toast only
@@ -159,7 +163,7 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSaving}>
+                <Button type="submit" disabled={isSaving || !hasChanges}>
                   {isSaving ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>

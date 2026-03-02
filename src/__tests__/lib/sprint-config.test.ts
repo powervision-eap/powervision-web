@@ -16,12 +16,12 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
     });
 
-    it('SPRINT_1_ROUTES has exactly 11 routes (immutable manifest check)', () => {
+    it('SPRINT_1_ROUTES has exactly 10 routes (immutable manifest check)', () => {
       // This assertion acts as a guard: if a route is accidentally added to or
       // removed from Sprint 1, this test will fail immediately — even before
       // a feature-specific isRouteEnabled() test would catch it.
       //
-      // The 11 expected Sprint 1 routes (update this list when bumping the count):
+      // The 10 expected Sprint 1 routes (update this list when bumping the count):
       //   1. /dashboard
       //   2. /dashboard/users
       //   3. /dashboard/users/invite
@@ -30,11 +30,11 @@ describe('sprint-config', () => {
       //   6. /dashboard/settings/change-password
       //   7. /dashboard/settings/roles
       //   8. /dashboard/settings/audit-logs
-      //   9. /dashboard/settings/branding
-      //  10. /dashboard/settings/email-templates
-      //  11. /dashboard/settings/security/history
+      //   9. /dashboard/settings/email-templates
+      //  10. /dashboard/settings/security/history
       // Note: /brand-review is a public route not gated by sprint middleware.
-      expect(SPRINT_1_ROUTES.size).toBe(11);
+      // Note: /dashboard/settings/branding is Phase 2 — its own page shows "Coming Soon".
+      expect(SPRINT_1_ROUTES.size).toBe(10);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard', () => {
@@ -49,8 +49,8 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES.has('/dashboard/settings/audit-logs')).toBe(true);
     });
 
-    it('SPRINT_1_ROUTES contains /dashboard/settings/branding', () => {
-      expect(SPRINT_1_ROUTES.has('/dashboard/settings/branding')).toBe(true);
+    it('SPRINT_1_ROUTES does NOT contain /dashboard/settings/branding (Phase 2)', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/branding')).toBe(false);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard/settings/email-templates', () => {

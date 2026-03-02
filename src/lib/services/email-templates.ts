@@ -2,11 +2,13 @@ import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
 
 export interface EmailTemplate {
   id: string;
+  accountId: string | null;
+  code: string; // unique template identifier e.g. 'welcome_email', 'otp_code'
   name: string;
   subject: string;
-  body: string;
-  type: string;
-  variables: string[];
+  bodyHtml: string; // HTML email body (was wrongly 'body')
+  bodyText?: string; // plain-text fallback
+  variables: string[] | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

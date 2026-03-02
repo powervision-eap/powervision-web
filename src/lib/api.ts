@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import type { User } from '@/types';
 
 // Create axios instance — uses relative URLs so all calls go through Next.js BFF proxy
 // Auth calls: /api/auth/* (handled by dedicated BFF routes)
@@ -127,38 +128,9 @@ export const authApi = {
   refreshToken: () => api.post<{ message: string }>('/api/auth/refresh'),
 };
 
-// User type — role is the PV system security role key (open string for custom roles)
-export interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string; // e.g. 'Super_Admin', 'EAPCounseling_Manager', 'Regular_User'
-  roleId?: string;
-  accountId?: string;
-  avatarUrl?: string;
-  isActive?: boolean;
-  isFirstLogin?: boolean;
-  mfaEnabled?: boolean;
-  lastLoginAt?: string;
-  lockedUntil?: string;
-  createdAt: string;
-
-  // Platform access flags from role entity
-  adminAccess?: boolean;
-  cmsAccess?: boolean;
-  mobileAccess?: boolean;
-
-  // Full role entity data
-  roleEntity?: {
-    name: string;
-    displayName: string;
-    adminAccess: boolean;
-    cmsAccess: boolean;
-    mobileAccess: boolean;
-    permissionsVersion: number;
-  } | null;
-}
+// User type — canonical definition lives in @/types (single source of truth).
+// Re-exported here so all existing imports from '@/lib/api' continue to work.
+export type { User };
 
 // Pagination types
 export interface PaginatedResponse<T> {

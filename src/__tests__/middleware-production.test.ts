@@ -214,14 +214,17 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.status).toBe(200);
     });
 
-    it('redirects unauthenticated user from admin route to login', async () => {
+    it('redirects unauthenticated user from admin route (branding, Phase 2) to dashboard via sprint gate', async () => {
+      // Branding is Phase 2 — sprint gate fires before auth check → redirects to /dashboard
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding');
       const res = await middleware(req);
       expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
     });
 
-    it('allows admin user to branding route', async () => {
+    it('redirects admin user from branding route to dashboard (Phase 2 sprint gate)', async () => {
+      // Even admins are blocked — branding is not in SPRINT_1_ROUTES yet
       const adminJwt = await signTestJwt({
         role: 'Super_Admin',
         adminAccess: true,
@@ -230,10 +233,11 @@ describe('Middleware (DEV_MODE=false)', () => {
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding', { 'auth-token': adminJwt });
       const res = await middleware(req);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
     });
 
-    it('redirects non-admin user from branding route to dashboard', async () => {
+    it('redirects non-admin user from branding route to dashboard (Phase 2 sprint gate)', async () => {
       const employeeJwt = await signTestJwt({
         role: 'Regular_User',
         adminAccess: false,

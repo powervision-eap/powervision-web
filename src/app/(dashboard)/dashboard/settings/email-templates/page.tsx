@@ -14,15 +14,25 @@ import {
 import { emailTemplatesService, EmailTemplate } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
-const categoryConfig: Record<
+// Derive a human-readable category from the template code prefix.
+// e.g. 'welcome_email' → 'Welcome', 'otp_code' → 'Otp', 'password_reset' → 'Password'
+function getCategoryFromCode(code: string): string {
+  const prefix = code.split('_')[0] ?? code;
+  return prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
+}
+
+const categoryVariants: Record<
   string,
   { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }
 > = {
-  Onboarding: { variant: 'default' },
-  Scheduling: { variant: 'info' },
-  Care: { variant: 'success' },
-  Feedback: { variant: 'warning' },
-  Security: { variant: 'danger' },
+  Welcome: { variant: 'default' },
+  Otp: { variant: 'danger' },
+  Password: { variant: 'danger' },
+  Appointment: { variant: 'info' },
+  Session: { variant: 'info' },
+  Account: { variant: 'success' },
+  Invite: { variant: 'default' },
+  Survey: { variant: 'warning' },
 };
 
 export default function EmailTemplatesPage() {
@@ -72,10 +82,12 @@ export default function EmailTemplatesPage() {
     );
   }
 
-  const categories = ['all', ...new Set(emailTemplates.map((t) => t.type))];
+  const categories = ['all', ...new Set(emailTemplates.map((t) => getCategoryFromCode(t.code)))];
 
   const filteredTemplates =
-    filter === 'all' ? emailTemplates : emailTemplates.filter((t) => t.type === filter);
+    filter === 'all'
+      ? emailTemplates
+      : emailTemplates.filter((t) => getCategoryFromCode(t.code) === filter);
 
   return (
     <div className="space-y-6">
@@ -120,9 +132,9 @@ export default function EmailTemplatesPage() {
           </p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Types</p>
+          <p className="text-sm text-secondary-500">Categories</p>
           <p className="text-2xl font-bold text-secondary-900">
-            {new Set(emailTemplates.map((t) => t.type)).size}
+            {new Set(emailTemplates.map((t) => getCategoryFromCode(t.code))).size}
           </p>
         </Card>
       </div>
@@ -152,7 +164,8 @@ export default function EmailTemplatesPage() {
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
             {filteredTemplates.map((template) => {
-              const category = categoryConfig[template.type] || { variant: 'secondary' as const };
+              const cat = getCategoryFromCode(template.code);
+              const category = categoryVariants[cat] ?? { variant: 'secondary' as const };
               return (
                 <div
                   key={template.id}
@@ -164,7 +177,7 @@ export default function EmailTemplatesPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="mb-1 flex items-center gap-2">
-                        <Badge variant={category.variant}>{template.type}</Badge>
+                        <Badge variant={category.variant}>{cat}</Badge>
                         {!template.isActive && <Badge variant="warning">Inactive</Badge>}
                       </div>
                       <p className="font-medium text-secondary-900">{template.name}</p>

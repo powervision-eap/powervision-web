@@ -21,7 +21,7 @@ export function AppInsightsInitializer(): null {
   useEffect(() => {
     if (user) {
       // Set authenticated user context
-      appInsightsService.setAuthenticatedUserContext(user.id, user.accountId, true);
+      appInsightsService.setAuthenticatedUserContext(user.id, user.accountId ?? undefined, true);
 
       // Track user login event
       appInsightsService.trackEvent('user_authenticated', {

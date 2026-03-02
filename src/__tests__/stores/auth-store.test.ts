@@ -27,7 +27,7 @@ const mockUser: User = {
   email: 'test@test.com',
   firstName: 'Test',
   lastName: 'User',
-  role: 'admin',
+  role: 'Super_Admin',
   createdAt: '2026-01-01T00:00:00Z',
 };
 

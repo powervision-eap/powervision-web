@@ -32,12 +32,24 @@ export interface User {
   lastName: string;
   role: UserRole;
   /** UUID of the linked Role entity — used to load dynamic module permissions */
-  roleId?: string;
-  department: string;
-  avatarUrl?: string;
-  createdAt: string;
-  updatedAt: string;
+  roleId?: string | null;
+  /** Not in the backend user entity yet; kept optional for future use */
+  avatarUrl?: string | null;
+  /** Not in the backend user entity; kept optional for future use */
+  accountId?: string | null;
+  /** Backend: users.is_active */
+  isActive?: boolean;
+  /** Backend: users.is_first_login */
+  isFirstLogin?: boolean;
+  /** Backend: users.mfa_enabled */
+  mfaEnabled?: boolean;
+  /** Backend: users.locked_until (ISO-8601 string when serialised) */
+  lockedUntil?: string | null;
+  /** Not tracked in backend user entity; kept optional for future use */
   lastLoginAt?: string;
+  createdAt: string;
+  /** Backend BaseEntity.updatedAt — optional since some list endpoints may omit it */
+  updatedAt?: string;
 
   // Platform access flags from role entity
   adminAccess?: boolean;
@@ -371,17 +383,5 @@ export interface ApiResponse<T> {
   success: boolean;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-export interface ApiError {
-  message: string;
-  code: string;
-  status: number;
-  details?: Record<string, string[]>;
-}
+// Note: PaginatedResponse and ApiError are canonical in @/lib/api.
+// Do NOT redefine them here — import from '@/lib/api' directly.

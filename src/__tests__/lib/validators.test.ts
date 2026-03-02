@@ -598,12 +598,12 @@ describe('validators', () => {
 
   // ─── inviteUserSchema ─────────────────────────────────
   describe('inviteUserSchema', () => {
+    // department removed — backend CreateUserDto has no such field
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
       email: 'jane@example.com',
       role: 'admin',
-      department: 'Engineering',
     };
 
     it('passes with valid input', () => {
@@ -630,11 +630,6 @@ describe('validators', () => {
 
     it('fails with empty role', () => {
       expect(inviteUserSchema.safeParse({ ...valid, role: '' }).success).toBe(false);
-    });
-
-    it('fails without department', () => {
-      const { department, ...rest } = valid;
-      expect(inviteUserSchema.safeParse(rest).success).toBe(false);
     });
   });
 

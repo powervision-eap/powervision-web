@@ -186,7 +186,7 @@ export default function UsersPage() {
     if (!editingUser) return;
     setIsSaving(true);
     try {
-      const response = await usersService.update(editingUser.id, data);
+      const response = await usersService.update(editingUser.id, data as Partial<User>);
       setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? response.data.data : u)));
       setEditingUser(null);
       addToast({
