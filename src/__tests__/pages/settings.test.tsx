@@ -54,6 +54,7 @@ function setup({
       '/dashboard/settings/profile',
       '/dashboard/settings/change-password',
       '/dashboard/settings/security/history',
+      '/dashboard/settings/security/session-timeout',
       '/dashboard/users',
       '/dashboard/settings/roles',
       '/dashboard/settings/audit-logs',
@@ -110,6 +111,12 @@ describe('SettingsPage', () => {
 
     const rolesLink = screen.getByRole('link', { name: /role permissions/i });
     expect(rolesLink).toHaveAttribute('href', '/dashboard/settings/roles');
+
+    const sessionTimeoutLink = screen.getByRole('link', { name: /session timeout/i });
+    expect(sessionTimeoutLink).toHaveAttribute(
+      'href',
+      '/dashboard/settings/security/session-timeout',
+    );
   });
 
   it('future-sprint items render as disabled divs (not links)', () => {

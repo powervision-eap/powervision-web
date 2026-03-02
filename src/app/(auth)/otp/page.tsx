@@ -22,6 +22,8 @@ export default function OtpPage() {
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [mounted, setMounted] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // Prevent double-submit: auto-submit on 6th digit + button click can race
+  const isSubmittingRef = useRef(false);
 
   const displayEmail = pendingEmail;
 
@@ -104,19 +106,27 @@ export default function OtpPage() {
     // guard on the frontend too so the user cannot keep submitting.
     if (wrongAttempts >= 3) return;
 
-    const success = await verifyOtp(otpCode);
-    if (!success) {
-      setWrongAttempts((c) => c + 1);
-      return;
-    }
-    if (success) {
-      // Get updated user after verifyOtp sets it in the store
-      const { user: verifiedUser } = useAuthStore.getState();
-      if (verifiedUser?.isFirstLogin) {
-        router.push('/set-password');
-      } else {
-        router.push(getRoleDefaultPath(verifiedUser?.role));
+    // Double-submit guard: auto-submit (last digit) and button click can race
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+
+    try {
+      const success = await verifyOtp(otpCode);
+      if (!success) {
+        setWrongAttempts((c) => c + 1);
+        return;
       }
+      if (success) {
+        // Get updated user after verifyOtp sets it in the store
+        const { user: verifiedUser } = useAuthStore.getState();
+        if (verifiedUser?.isFirstLogin) {
+          router.push('/set-password');
+        } else {
+          router.push(getRoleDefaultPath(verifiedUser?.role));
+        }
+      }
+    } finally {
+      isSubmittingRef.current = false;
     }
   }
 
