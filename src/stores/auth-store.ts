@@ -486,7 +486,7 @@ export const useAuthStore = create<AuthState>()(
           return true;
         }
 
-        // Show warning WARNING_BEFORE_MIN (5) minutes before timeout
+        // Show warning WARNING_BEFORE_MIN (2) minutes before timeout
         const timeUntilTimeout = timeoutMs - (now - lastActivity);
         if (timeUntilTimeout <= warningMs && !showSessionWarning) {
           set({ showSessionWarning: true });
