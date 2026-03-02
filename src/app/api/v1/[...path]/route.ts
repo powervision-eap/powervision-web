@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
+// next.config.mjs headers() does not reliably apply to App Router route
+// handlers — set Cache-Control on every proxied response so the browser
+// never caches auth-scoped API data (users list, audit logs, etc.).
+const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate' };
+
 /**
  * Generic BFF proxy for all data API calls.
  * Forwards /api/v1/* to the backend with auth token from httpOnly cookie.
@@ -75,11 +80,14 @@ async function proxyRequest(
     const text = await response.text();
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const data = JSON.parse(text);
-    return NextResponse.json(data, { status: response.status });
+    return NextResponse.json(data, { status: response.status, headers: NO_STORE });
   } catch (error) {
     // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- method is from internal HTTP verb enum, not user input
     console.error(`BFF proxy error [${method}]:`, error);
-    return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
+    return NextResponse.json(
+      { message: 'Service unavailable' },
+      { status: 503, headers: NO_STORE },
+    );
   }
 }
 

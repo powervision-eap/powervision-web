@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
+// next.config.mjs headers() does not reliably apply to App Router route
+// handlers — set Cache-Control directly on every response so the browser
+// never serves a stale /api/auth/me payload after a profile update.
+const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate' };
+
 interface UserResponse {
   data?: {
     id: string;
@@ -31,7 +36,10 @@ export async function GET(request: NextRequest) {
     const authToken = request.cookies.get('auth-token')?.value;
 
     if (!authToken) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
+      return NextResponse.json(
+        { message: 'Not authenticated' },
+        { status: 401, headers: NO_STORE },
+      );
     }
 
     const response = await fetch(`${BACKEND_URL}/auth/profile`, {
@@ -54,15 +62,18 @@ export async function GET(request: NextRequest) {
     if (!response.ok) {
       return NextResponse.json(
         { message: data.message || 'Failed to get user' },
-        { status: response.status },
+        { status: response.status, headers: NO_STORE },
       );
     }
 
     // Backend returns { data: { ...profile, roleEntity } } via TransformInterceptor.
     // Pass through as-is; auth-store handles the response shape.
-    return NextResponse.json(data);
+    return NextResponse.json(data, { headers: NO_STORE });
   } catch (error) {
     console.error('Get user proxy error:', error);
-    return NextResponse.json({ message: 'User service unavailable' }, { status: 503 });
+    return NextResponse.json(
+      { message: 'User service unavailable' },
+      { status: 503, headers: NO_STORE },
+    );
   }
 }
