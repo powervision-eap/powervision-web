@@ -23,6 +23,8 @@ interface SettingsItem {
   href: string;
   description: string;
   sprint: number;
+  /** If true, item is only shown to users with adminAccess */
+  adminOnly?: boolean;
 }
 
 interface SettingsSection {
@@ -206,6 +208,7 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/roles',
         description: 'Configure access rights per role (Super Admin only)',
         sprint: 1,
+        adminOnly: true,
       },
       {
         name: 'Assessments',
@@ -251,6 +254,7 @@ const quickSettings = [
 export default function SettingsPage() {
   const { addToast } = useToast();
   const { user } = useAuthStore();
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
   const [quickSettingsState, setQuickSettingsState] = useState(quickSettings);
 
   const handleDeleteAccount = () => {
@@ -322,34 +326,36 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-secondary-100">
-                {section.items.map((item) => {
-                  const enabled = isRouteEnabled(item.href);
+                {section.items
+                  .filter((item) => !item.adminOnly || isAdminUser)
+                  .map((item) => {
+                    const enabled = isRouteEnabled(item.href);
 
-                  if (enabled) {
-                    // Enabled: render as NavLink
+                    if (enabled) {
+                      // Enabled: render as NavLink
+                      return (
+                        <NavLink
+                          key={item.name}
+                          href={item.href}
+                          variant="sidebar"
+                          className="flex-col items-start !rounded-none !px-6 !py-4"
+                        >
+                          <p className="font-medium text-secondary-900">{item.name}</p>
+                          <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                        </NavLink>
+                      );
+                    }
+
+                    // Disabled: render as div with tooltip
                     return (
-                      <NavLink
-                        key={item.name}
-                        href={item.href}
-                        variant="sidebar"
-                        className="flex-col items-start !rounded-none !px-6 !py-4"
-                      >
-                        <p className="font-medium text-secondary-900">{item.name}</p>
-                        <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                      </NavLink>
+                      <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
+                        <div className="cursor-not-allowed px-6 py-4 opacity-50">
+                          <p className="font-medium text-secondary-900">{item.name}</p>
+                          <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                        </div>
+                      </SimpleTooltip>
                     );
-                  }
-
-                  // Disabled: render as div with tooltip
-                  return (
-                    <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
-                      <div className="cursor-not-allowed px-6 py-4 opacity-50">
-                        <p className="font-medium text-secondary-900">{item.name}</p>
-                        <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                      </div>
-                    </SimpleTooltip>
-                  );
-                })}
+                  })}
               </div>
             </CardContent>
           </Card>

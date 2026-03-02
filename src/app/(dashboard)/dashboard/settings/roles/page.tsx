@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Badge, Button, PageHeader } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import {
@@ -867,9 +868,18 @@ function RoleEditor({
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function RolesPage() {
+  const router = useRouter();
   const { addToast } = useToast();
   const { user } = useAuthStore();
   const isSuperAdmin = user?.roleEntity?.adminAccess === true;
+  // TC-7.3: Only users with adminAccess can view role management.
+  // Redirect anyone who navigates here directly without sufficient permissions.
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
+  useEffect(() => {
+    if (user !== undefined && !isAdminUser) {
+      router.replace('/dashboard/settings');
+    }
+  }, [user, isAdminUser, router]);
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);

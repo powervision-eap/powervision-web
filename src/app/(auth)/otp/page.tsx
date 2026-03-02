@@ -100,6 +100,10 @@ export default function OtpPage() {
     const otpCode = code || otp.join('');
     if (otpCode.length !== 6) return;
 
+    // TC-2.4: after 3 wrong attempts the backend marks the OTP as used —
+    // guard on the frontend too so the user cannot keep submitting.
+    if (wrongAttempts >= 3) return;
+
     const success = await verifyOtp(otpCode);
     if (!success) {
       setWrongAttempts((c) => c + 1);
@@ -180,8 +184,8 @@ export default function OtpPage() {
       )}
 
       {wrongAttempts >= 3 && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
-          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -191,9 +195,10 @@ export default function OtpPage() {
             </svg>
           </div>
           <div>
-            <p className="text-sm font-medium text-amber-800">Too many incorrect attempts</p>
-            <p className="mt-0.5 text-sm text-amber-700">
-              Your code may be invalidated. Request a new code below.
+            <p className="text-danger-800 text-sm font-medium">OTP entry locked</p>
+            <p className="mt-0.5 text-sm text-danger-700">
+              Too many incorrect attempts. This code is no longer valid — please request a new one
+              below.
             </p>
           </div>
         </div>
@@ -221,18 +226,18 @@ export default function OtpPage() {
                 : 'border-secondary-200 bg-ivory hover:border-secondary-300',
               'focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10',
             )}
-            disabled={isLoading}
+            disabled={isLoading || wrongAttempts >= 3}
           />
         ))}
       </div>
 
-      {/* Submit button */}
+      {/* Submit button — TC-2.4: disabled after 3 wrong attempts (OTP is invalidated by backend) */}
       <Button
         type="button"
         size="lg"
         fullWidth
         onClick={() => handleSubmit()}
-        disabled={otp.join('').length !== 6}
+        disabled={otp.join('').length !== 6 || wrongAttempts >= 3}
         isLoading={isLoading}
         loadingText="Verifying..."
       >
