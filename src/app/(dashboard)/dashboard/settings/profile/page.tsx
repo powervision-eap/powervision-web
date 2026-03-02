@@ -19,17 +19,27 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { addToast } = useToast();
-  const { user, setUser } = useAuthStore();
+  const { user, setUser, fetchUser } = useAuthStore();
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
 
+  // Reload fresh profile on every mount (fixes stale Zustand state after
+  // client-side navigation — the layout only calls fetchUser when user is null,
+  // so returning to this page after a save could show pre-save values).
   useEffect(() => {
-    if (user) {
+    void fetchUser({ silent: true });
+  }, [fetchUser]);
+
+  // Sync form ↔ store whenever user changes, but only when NOT actively editing.
+  // Guarding on !isEditing prevents fetchUser resolving mid-edit from overwriting
+  // the user's in-progress keystrokes.
+  useEffect(() => {
+    if (user && !isEditing) {
       setFirstName(user.firstName);
       setLastName(user.lastName);
     }
-  }, [user]);
+  }, [user, isEditing]);
 
   const hasChanges =
     firstName.trim() !== (user?.firstName ?? '').trim() ||
