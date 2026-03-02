@@ -94,6 +94,7 @@ export const PV_MODULES: ModuleDef[] = [
   { key: 'assessments', label: 'Assessments', platform: 'cms', group: 'Clinical' },
   { key: 'feedbacks', label: 'Feedbacks', platform: 'cms', group: 'Reports' },
   { key: 'dashboard', label: 'Dashboard', platform: 'cms', group: 'Administration' },
+  { key: 'content_pages', label: 'Content Pages', platform: 'cms', group: 'Administration' },
   // ── Mobile App modules ───────────────────────────────────────────────────────
   { key: 'mobile_client_portal', label: 'Client Portal', platform: 'mobile', group: 'Mobile' },
   { key: 'mobile_scheduler', label: 'Scheduler', platform: 'mobile', group: 'Mobile' },

@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import SettingsPage from '@/app/(dashboard)/dashboard/settings/page';
 import { useAuthStore } from '@/stores/auth-store';
-import { useToast } from '@/stores/ui-store';
 import { isRouteEnabled } from '@/lib/sprint-config';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -12,9 +11,7 @@ jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
 }));
 
-jest.mock('@/stores/ui-store', () => ({
-  useToast: jest.fn(),
-}));
+jest.mock('@/stores/ui-store', () => ({}));
 
 jest.mock('@/lib/sprint-config', () => ({
   isRouteEnabled: jest.fn(),
@@ -26,7 +23,6 @@ jest.mock('@/lib/cn', () => ({
 }));
 
 const mockedUseAuthStore = useAuthStore as unknown as jest.Mock;
-const mockedUseToast = useToast as unknown as jest.Mock;
 const mockedIsRouteEnabled = isRouteEnabled as unknown as jest.Mock;
 
 const mockUser = {
@@ -64,11 +60,8 @@ function setup({
 }: {
   isRouteEnabledFn?: (href: string) => boolean;
 } = {}) {
-  const addToast = jest.fn();
   mockedUseAuthStore.mockReturnValue({ user: mockUser });
-  mockedUseToast.mockReturnValue({ addToast });
   mockedIsRouteEnabled.mockImplementation(isRouteEnabledFn);
-  return { addToast };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -130,43 +123,23 @@ describe('SettingsPage', () => {
     expect(twoFaText.closest('div')).toBeTruthy();
   });
 
-  it('Quick Settings toggles fire toast when clicked', () => {
-    const { addToast } = setup();
-    render(<SettingsPage />);
-
-    // Toggle "Dark Mode" (currently disabled → enable)
-    const toggleButtons = screen.getAllByRole('button').filter((b) =>
-      // The toggle buttons are the rounded-full pill-shaped switches
-      b.className.includes('rounded-full'),
-    );
-    expect(toggleButtons.length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(toggleButtons[0]!);
-
-    expect(addToast).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'success', title: 'Setting updated' }),
-    );
-  });
-
-  it('Delete Account button shows warning toast', () => {
-    const { addToast } = setup();
-    render(<SettingsPage />);
-
-    fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
-
-    expect(addToast).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'warning', title: 'Confirm deletion' }),
-    );
-  });
-
-  it('renders "Quick Settings" section with toggles for each setting', () => {
+  it('does not render Danger Zone or Delete Account', () => {
     setup();
     render(<SettingsPage />);
 
-    expect(screen.getByText('Quick Settings')).toBeInTheDocument();
-    expect(screen.getByText('Dark Mode')).toBeInTheDocument();
-    expect(screen.getByText('Email Digest')).toBeInTheDocument();
-    expect(screen.getByText('Desktop Notifications')).toBeInTheDocument();
-    expect(screen.getByText('Auto-logout')).toBeInTheDocument();
+    expect(screen.queryByText('Danger Zone')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete account/i })).not.toBeInTheDocument();
+  });
+
+  it('does not render Quick Settings section', () => {
+    setup();
+    render(<SettingsPage />);
+
+    expect(screen.queryByText('Quick Settings')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dark Mode')).not.toBeInTheDocument();
+    expect(screen.queryByText('Email Digest')).not.toBeInTheDocument();
+    expect(screen.queryByText('Desktop Notifications')).not.toBeInTheDocument();
+    expect(screen.queryByText('Auto-logout')).not.toBeInTheDocument();
   });
 
   it('renders View Profile and Edit Profile links', () => {
@@ -180,5 +153,34 @@ describe('SettingsPage', () => {
     expect(viewProfile).toBeDefined();
     expect(editProfile).toBeDefined();
     expect(viewProfile!.getAttribute('href')).toBe('/dashboard/settings/profile');
+  });
+
+  it('hides the Administration section for non-admin users', () => {
+    // EAP Counselor has no adminAccess — Administration section must be invisible
+    const counselorUser = {
+      ...mockUser,
+      role: 'EAPCounseling_Counselor',
+      roleEntity: { ...mockUser.roleEntity, name: 'EAPCounseling_Counselor', adminAccess: false },
+    };
+    mockedUseAuthStore.mockReturnValue({ user: counselorUser });
+    mockedIsRouteEnabled.mockReturnValue(true);
+
+    render(<SettingsPage />);
+
+    expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+    expect(screen.queryByText('User Management')).not.toBeInTheDocument();
+    expect(screen.queryByText('Audit Logs')).not.toBeInTheDocument();
+
+    // Personal sections must still be visible
+    expect(screen.getByText('Profile Settings')).toBeInTheDocument();
+    expect(screen.getByText('Security')).toBeInTheDocument();
+  });
+
+  it('shows the Administration section for admin users', () => {
+    setup();
+    render(<SettingsPage />);
+
+    expect(screen.getByText('Administration')).toBeInTheDocument();
+    expect(screen.getByText('User Management')).toBeInTheDocument();
   });
 });

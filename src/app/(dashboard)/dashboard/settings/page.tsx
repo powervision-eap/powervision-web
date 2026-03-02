@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -14,7 +13,6 @@ import {
   SimpleTooltip,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
@@ -33,6 +31,8 @@ interface SettingsSection {
   icon: React.ReactNode;
   color: string;
   items: SettingsItem[];
+  /** If true, the entire section is hidden from non-admin users */
+  adminOnly?: boolean;
 }
 
 const settingsSections: SettingsSection[] = [
@@ -202,6 +202,7 @@ const settingsSections: SettingsSection[] = [
         />
       </svg>
     ),
+    adminOnly: true,
     color: 'bg-danger-50 text-danger-600 border-danger-200',
     items: [
       {
@@ -251,38 +252,9 @@ const settingsSections: SettingsSection[] = [
   },
 ];
 
-const quickSettings = [
-  { name: 'Dark Mode', description: 'Switch to dark theme', enabled: false },
-  { name: 'Email Digest', description: 'Daily summary of activities', enabled: true },
-  { name: 'Desktop Notifications', description: 'Browser push notifications', enabled: true },
-  { name: 'Auto-logout', description: 'Logout after 15 min inactive', enabled: true },
-];
-
 export default function SettingsPage() {
-  const { addToast } = useToast();
   const { user } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
-  const [quickSettingsState, setQuickSettingsState] = useState(quickSettings);
-
-  const handleDeleteAccount = () => {
-    addToast({
-      type: 'warning',
-      title: 'Confirm deletion',
-      message: 'Please contact support to delete your account.',
-    });
-  };
-
-  const toggleQuickSetting = (settingName: string) => {
-    setQuickSettingsState((prev) =>
-      prev.map((s) => (s.name === settingName ? { ...s, enabled: !s.enabled } : s)),
-    );
-    const setting = quickSettingsState.find((s) => s.name === settingName);
-    addToast({
-      type: 'success',
-      title: 'Setting updated',
-      message: `${settingName} has been ${setting?.enabled ? 'disabled' : 'enabled'}.`,
-    });
-  };
 
   return (
     <div className="space-y-8">
@@ -320,120 +292,56 @@ export default function SettingsPage() {
 
       {/* Settings Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {settingsSections.map((section) => (
-          <Card key={section.title}>
-            <CardHeader>
-              <div className="flex items-center gap-4">
-                <div className={cn('rounded-xl border-2 p-3', section.color)}>{section.icon}</div>
-                <div>
-                  <CardTitle>{section.title}</CardTitle>
-                  <CardDescription>{section.description}</CardDescription>
+        {settingsSections
+          .filter((section) => !section.adminOnly || isAdminUser)
+          .map((section) => (
+            <Card key={section.title}>
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className={cn('rounded-xl border-2 p-3', section.color)}>{section.icon}</div>
+                  <div>
+                    <CardTitle>{section.title}</CardTitle>
+                    <CardDescription>{section.description}</CardDescription>
+                  </div>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-secondary-100">
-                {section.items
-                  .filter((item) => !item.adminOnly || isAdminUser)
-                  .map((item) => {
-                    const enabled = isRouteEnabled(item.href);
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y divide-secondary-100">
+                  {section.items
+                    .filter((item) => !item.adminOnly || isAdminUser)
+                    .map((item) => {
+                      const enabled = isRouteEnabled(item.href);
 
-                    if (enabled) {
-                      // Enabled: render as NavLink
+                      if (enabled) {
+                        // Enabled: render as NavLink
+                        return (
+                          <NavLink
+                            key={item.name}
+                            href={item.href}
+                            variant="sidebar"
+                            className="flex-col items-start !rounded-none !px-6 !py-4"
+                          >
+                            <p className="font-medium text-secondary-900">{item.name}</p>
+                            <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                          </NavLink>
+                        );
+                      }
+
+                      // Disabled: render as div with tooltip
                       return (
-                        <NavLink
-                          key={item.name}
-                          href={item.href}
-                          variant="sidebar"
-                          className="flex-col items-start !rounded-none !px-6 !py-4"
-                        >
-                          <p className="font-medium text-secondary-900">{item.name}</p>
-                          <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                        </NavLink>
+                        <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
+                          <div className="cursor-not-allowed px-6 py-4 opacity-50">
+                            <p className="font-medium text-secondary-900">{item.name}</p>
+                            <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                          </div>
+                        </SimpleTooltip>
                       );
-                    }
-
-                    // Disabled: render as div with tooltip
-                    return (
-                      <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
-                        <div className="cursor-not-allowed px-6 py-4 opacity-50">
-                          <p className="font-medium text-secondary-900">{item.name}</p>
-                          <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                        </div>
-                      </SimpleTooltip>
-                    );
-                  })}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Quick Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Settings</CardTitle>
-          <CardDescription>Toggle common settings on or off</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-secondary-100">
-            {quickSettingsState.map((setting) => (
-              <div
-                key={setting.name}
-                className="flex items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
-              >
-                <div>
-                  <p className="font-medium text-secondary-900">{setting.name}</p>
-                  <p className="text-sm text-secondary-500">{setting.description}</p>
+                    })}
                 </div>
-                <button
-                  onClick={() => toggleQuickSetting(setting.name)}
-                  className={cn(
-                    'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-4 focus:ring-primary-500/20',
-                    setting.enabled ? 'bg-primary-600' : 'bg-secondary-200',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-ivory shadow ring-0 transition duration-200 ease-in-out',
-                      setting.enabled ? 'translate-x-5' : 'translate-x-0',
-                    )}
-                  />
-                </button>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Danger Zone */}
-      <Card className="border-danger-200">
-        <CardHeader className="border-danger-200">
-          <div>
-            <CardTitle className="text-danger-700">Danger Zone</CardTitle>
-            <CardDescription>Irreversible and destructive actions</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-medium text-secondary-900">Delete Account</p>
-              <p className="text-sm text-secondary-500">
-                Permanently delete your account and all associated data. This action cannot be
-                undone.
-              </p>
-            </div>
-            <Button
-              variant="danger"
-              size="md"
-              className="flex-shrink-0"
-              onClick={handleDeleteAccount}
-            >
-              Delete Account
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+              </CardContent>
+            </Card>
+          ))}
+      </div>
     </div>
   );
 }

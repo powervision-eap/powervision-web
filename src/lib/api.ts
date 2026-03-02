@@ -34,7 +34,22 @@ api.interceptors.request.use(
 
 // Response interceptor — handle 401 with token refresh
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Check if the backend emitted a permissions version header.
+    // This happens when the DB permissionsVersion for the user's role is newer
+    // than the version in their JWT (i.e., an admin changed RBAC since they logged in).
+    // Dynamic import avoids a circular dependency (auth-store imports from api.ts).
+    const pvVersion = response.headers?.['x-permissions-version'] as unknown as string | undefined;
+    if (pvVersion) {
+      const version = parseInt(pvVersion, 10);
+      if (!isNaN(version)) {
+        void import('@/stores/auth-store').then(({ useAuthStore }) => {
+          useAuthStore.getState().checkPermissionsVersion(version);
+        });
+      }
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 

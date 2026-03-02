@@ -62,7 +62,9 @@ function makePageResponse(logs = [makeLog('1'), makeLog('2')], hasNext = false, 
 function setupAuthStore(role: string) {
   mockedUseAuthStore.mockReturnValue({
     isAuthenticated: true,
+    isLoading: false,
     user: { id: 'u1', role },
+    can: jest.fn().mockReturnValue(false),
   });
 }
 
@@ -243,7 +245,7 @@ describe('AuditLogsPage', () => {
     await waitForPageLoaded();
 
     const nextBtn = screen.getByRole('button', { name: /next/i });
-    expect(nextBtn).not.toBeDisabled();
+    await waitFor(() => expect(nextBtn).not.toBeDisabled());
     fireEvent.click(nextBtn);
 
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));

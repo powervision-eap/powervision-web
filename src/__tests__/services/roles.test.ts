@@ -1,4 +1,14 @@
-import { rolesService } from '@/lib/services/roles';
+import {
+  rolesService,
+  buildPermissionMap,
+  permissionMapToPayload,
+  canPerformAction,
+  isRestricted,
+  levelIndex,
+  LEGACY_ACCESS_LEVELS,
+  type RolePermission,
+  type PermissionMap,
+} from '@/lib/services/roles';
 import api from '@/lib/api';
 
 jest.mock('@/lib/api', () => ({
@@ -81,5 +91,223 @@ describe('rolesService', () => {
   it('rejects on API error', async () => {
     mockApi.get.mockRejectedValue(new Error('Network error'));
     await expect(rolesService.getById('bad-id')).rejects.toThrow('Network error');
+  });
+});
+
+// ── Helper: buildPermissionMap ────────────────────────────────────────────────
+
+describe('buildPermissionMap', () => {
+  function makePerm(module: string, overrides: Partial<RolePermission> = {}): RolePermission {
+    return {
+      id: `perm-${module}`,
+      roleId: 'role-1',
+      module,
+      accessLevel: 'read',
+      canNavigate: true,
+      canRead: true,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+      isRestricted: false,
+      ...overrides,
+    };
+  }
+
+  it('returns an empty map for an empty array', () => {
+    expect(buildPermissionMap([])).toEqual({});
+  });
+
+  it('indexes permissions by module key', () => {
+    const perms = [makePerm('dashboard'), makePerm('user_profile')];
+    const map = buildPermissionMap(perms);
+    expect(Object.keys(map)).toHaveLength(2);
+    expect(map['dashboard']?.module).toBe('dashboard');
+    expect(map['user_profile']?.module).toBe('user_profile');
+  });
+
+  it('preserves all fields on the permission object', () => {
+    const perm = makePerm('scheduler_portal', { accessLevel: 'full', canDelete: true });
+    const map = buildPermissionMap([perm]);
+    expect(map['scheduler_portal']).toEqual(perm);
+  });
+
+  it('last entry wins when duplicate modules appear', () => {
+    const first = makePerm('dashboard', { accessLevel: 'read' });
+    const second = makePerm('dashboard', { accessLevel: 'full', canDelete: true });
+    const map = buildPermissionMap([first, second]);
+    expect(map['dashboard']?.accessLevel).toBe('full');
+  });
+});
+
+// ── Helper: permissionMapToPayload ────────────────────────────────────────────
+
+describe('permissionMapToPayload', () => {
+  function makeMapEntry(
+    module: string,
+    accessLevel: RolePermission['accessLevel'],
+  ): RolePermission {
+    return {
+      id: `perm-${module}`,
+      roleId: 'role-1',
+      module,
+      accessLevel,
+      canNavigate: false,
+      canRead: false,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+      isRestricted: false,
+    };
+  }
+
+  it('returns empty permissions array for an empty map', () => {
+    expect(permissionMapToPayload({})).toEqual({ permissions: [] });
+  });
+
+  it('filters out entries with accessLevel "none"', () => {
+    const map: PermissionMap = {
+      dashboard: makeMapEntry('dashboard', 'none'),
+      user_profile: makeMapEntry('user_profile', 'read'),
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions).toHaveLength(1);
+    expect(payload.permissions[0]?.module).toBe('user_profile');
+  });
+
+  it('includes all non-none entries in the output', () => {
+    const map: PermissionMap = {
+      dashboard: makeMapEntry('dashboard', 'read'),
+      scheduler_portal: makeMapEntry('scheduler_portal', 'write'),
+      provider_portal: makeMapEntry('provider_portal', 'full'),
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions).toHaveLength(3);
+    const modules = payload.permissions.map((p) => p.module);
+    expect(modules).toContain('dashboard');
+    expect(modules).toContain('scheduler_portal');
+    expect(modules).toContain('provider_portal');
+  });
+
+  it('maps each entry to { module, accessLevel } shape', () => {
+    const map: PermissionMap = {
+      hotline_portal: makeMapEntry('hotline_portal', 'create'),
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions[0]).toEqual({ module: 'hotline_portal', accessLevel: 'create' });
+  });
+});
+
+// ── Helper: canPerformAction ──────────────────────────────────────────────────
+
+describe('canPerformAction', () => {
+  const fullPerm: RolePermission = {
+    id: 'p1',
+    roleId: 'r1',
+    module: 'provider_portal',
+    accessLevel: 'full',
+    canNavigate: true,
+    canRead: true,
+    canCreate: true,
+    canUpdate: true,
+    canDelete: true,
+    isRestricted: false,
+  };
+
+  it('returns false when perm is undefined', () => {
+    expect(canPerformAction(undefined, 'read')).toBe(false);
+    expect(canPerformAction(undefined, 'navigate')).toBe(false);
+  });
+
+  it('checks canNavigate for action "navigate"', () => {
+    expect(canPerformAction(fullPerm, 'navigate')).toBe(true);
+    expect(canPerformAction({ ...fullPerm, canNavigate: false }, 'navigate')).toBe(false);
+  });
+
+  it('checks canRead for action "read"', () => {
+    expect(canPerformAction(fullPerm, 'read')).toBe(true);
+    expect(canPerformAction({ ...fullPerm, canRead: false }, 'read')).toBe(false);
+  });
+
+  it('checks canCreate for action "create"', () => {
+    expect(canPerformAction(fullPerm, 'create')).toBe(true);
+    expect(canPerformAction({ ...fullPerm, canCreate: false }, 'create')).toBe(false);
+  });
+
+  it('checks canUpdate for action "update"', () => {
+    expect(canPerformAction(fullPerm, 'update')).toBe(true);
+    expect(canPerformAction({ ...fullPerm, canUpdate: false }, 'update')).toBe(false);
+  });
+
+  it('checks canDelete for action "delete"', () => {
+    expect(canPerformAction(fullPerm, 'delete')).toBe(true);
+    expect(canPerformAction({ ...fullPerm, canDelete: false }, 'delete')).toBe(false);
+  });
+});
+
+// ── Helper: isRestricted (function) ──────────────────────────────────────────
+
+describe('isRestricted (helper function)', () => {
+  it('returns false when perm is undefined', () => {
+    expect(isRestricted(undefined)).toBe(false);
+  });
+
+  it('returns true when perm.isRestricted is true', () => {
+    const perm = {
+      id: 'p1',
+      roleId: 'r1',
+      module: 'provider_portal',
+      accessLevel: 'restricted' as const,
+      canNavigate: true,
+      canRead: true,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+      isRestricted: true,
+    };
+    expect(isRestricted(perm)).toBe(true);
+  });
+
+  it('returns false when perm.isRestricted is false', () => {
+    const perm = {
+      id: 'p1',
+      roleId: 'r1',
+      module: 'dashboard',
+      accessLevel: 'read' as const,
+      canNavigate: true,
+      canRead: true,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+      isRestricted: false,
+    };
+    expect(isRestricted(perm)).toBe(false);
+  });
+});
+
+// ── Helper: levelIndex ────────────────────────────────────────────────────────
+
+describe('levelIndex', () => {
+  it('returns correct index for each level (0–6)', () => {
+    expect(levelIndex('none')).toBe(0);
+    expect(levelIndex('restricted')).toBe(1);
+    expect(levelIndex('navigate')).toBe(2);
+    expect(levelIndex('read')).toBe(3);
+    expect(levelIndex('create')).toBe(4);
+    expect(levelIndex('write')).toBe(5);
+    expect(levelIndex('full')).toBe(6);
+  });
+
+  it('returns indices consistent with LEGACY_ACCESS_LEVELS order', () => {
+    LEGACY_ACCESS_LEVELS.forEach((level, idx) => {
+      expect(levelIndex(level)).toBe(idx);
+    });
+  });
+
+  it('higher levels have a strictly greater index than lower levels', () => {
+    expect(levelIndex('full')).toBeGreaterThan(levelIndex('write'));
+    expect(levelIndex('write')).toBeGreaterThan(levelIndex('create'));
+    expect(levelIndex('create')).toBeGreaterThan(levelIndex('read'));
+    expect(levelIndex('read')).toBeGreaterThan(levelIndex('navigate'));
+    expect(levelIndex('navigate')).toBeGreaterThan(levelIndex('none'));
   });
 });

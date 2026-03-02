@@ -409,7 +409,13 @@ export const useAuthStore = create<AuthState>()(
             void get().loadPermissions(roleId);
           }
         }
-        set({ permissionsVersion: serverVersion });
+        // Only advance the stored version — never let a stale pod response
+        // (serverVersion < currentVersion) silently downgrade the local version,
+        // which would prevent a newer version from triggering a reload until the
+        // next request arrives from a non-stale pod.
+        if (currentVersion === null || serverVersion >= currentVersion) {
+          set({ permissionsVersion: serverVersion });
+        }
       },
 
       // Fetch current user

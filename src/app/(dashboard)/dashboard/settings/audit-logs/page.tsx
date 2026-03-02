@@ -271,11 +271,7 @@ export default function AuditLogsPage() {
             { label: 'Audit Logs' },
           ]}
           actions={
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              disabled={isExporting || auditLogs.length === 0}
-            >
+            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"

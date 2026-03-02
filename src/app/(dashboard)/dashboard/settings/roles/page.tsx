@@ -639,6 +639,12 @@ function RoleEditor({
       // would silently discard their changes while showing a success toast.
       if (!role.isSystem || isSuperAdmin) {
         await rolesService.setPermissions(role.id, permissionMapToPayload(permMap));
+        // If the admin just saved their OWN role's permissions, refresh the local
+        // permission map immediately so the UI reflects the change without re-login.
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser?.roleId === role.id) {
+          void useAuthStore.getState().loadPermissions(currentUser.roleId);
+        }
       }
 
       addToast({
@@ -871,12 +877,14 @@ export default function RolesPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const { user } = useAuthStore();
-  const isSuperAdmin = user?.roleEntity?.adminAccess === true;
   // TC-7.3: Only users with adminAccess can view role management.
   // Redirect anyone who navigates here directly without sufficient permissions.
+  // `user === null` means auth has resolved and the user is definitely not logged in.
+  // `user === undefined` (initial/loading state) must NOT trigger the redirect — doing
+  // so would bounce authenticated admins before the store hydrates.
   const isAdminUser = user?.roleEntity?.adminAccess === true;
   useEffect(() => {
-    if (user !== undefined && !isAdminUser) {
+    if (user !== null && !isAdminUser) {
       router.replace('/dashboard/settings');
     }
   }, [user, isAdminUser, router]);
@@ -968,7 +976,7 @@ export default function RolesPage() {
           description="Configure system roles, platform access, and module-level permissions."
           breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Roles' }]}
           actions={
-            isSuperAdmin ? (
+            isAdminUser ? (
               <Button onClick={() => setShowCreate(true)} size="sm">
                 <svg
                   className="mr-1.5 h-4 w-4"
@@ -1082,8 +1090,8 @@ export default function RolesPage() {
             <RoleEditor
               key={selectedRole.id}
               role={selectedRole}
-              canDelete={isSuperAdmin}
-              isSuperAdmin={isSuperAdmin}
+              canDelete={isAdminUser}
+              isSuperAdmin={isAdminUser}
               onSaved={loadRoles}
               onDeleted={() => {
                 setSelectedId(null);

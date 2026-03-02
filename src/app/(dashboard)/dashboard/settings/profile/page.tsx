@@ -27,6 +27,8 @@ export default function ProfilePage() {
   // Reload fresh profile on every mount (fixes stale Zustand state after
   // client-side navigation — the layout only calls fetchUser when user is null,
   // so returning to this page after a save could show pre-save values).
+  // The backend @NoCache() on GET /auth/profile ensures this always returns
+  // live DB data, so there is no race between this fetch and handleSave.
   useEffect(() => {
     void fetchUser({ silent: true });
   }, [fetchUser]);

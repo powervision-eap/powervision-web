@@ -81,7 +81,16 @@ async function proxyRequest(
     const text = await response.text();
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const data = JSON.parse(text);
-    return NextResponse.json(data, { status: response.status, headers: NO_STORE });
+
+    // Forward the permissions version header when present so the frontend
+    // interceptor can detect RBAC changes and reload the user's permission map.
+    const pvVersionHeader = response.headers.get('x-permissions-version');
+    const responseHeaders: Record<string, string> = { ...NO_STORE };
+    if (pvVersionHeader) {
+      responseHeaders['X-Permissions-Version'] = pvVersionHeader;
+    }
+
+    return NextResponse.json(data, { status: response.status, headers: responseHeaders });
   } catch (error) {
     // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- method is from internal HTTP verb enum, not user input
     console.error(`BFF proxy error [${method}]:`, error);
