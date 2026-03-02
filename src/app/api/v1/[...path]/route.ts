@@ -25,9 +25,7 @@ async function proxyRequest(
 
     const authToken = request.cookies.get('auth-token')?.value;
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
+    const headers: Record<string, string> = {};
 
     if (authToken) {
       headers['Authorization'] = `Bearer ${authToken}`;
@@ -42,12 +40,15 @@ async function proxyRequest(
       cache: 'no-store',
     };
 
-    // Add body for POST, PATCH, PUT, DELETE with body
+    // Add body + Content-Type only for methods that carry a request body.
+    // DELETE intentionally excluded — sending Content-Type: application/json
+    // with an empty body causes NestJS to reject with 400 "Body cannot be empty".
     if (['POST', 'PATCH', 'PUT'].includes(method)) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const body = await request.json();
         fetchOptions.body = JSON.stringify(body);
+        headers['Content-Type'] = 'application/json';
       } catch {
         // No body or invalid JSON — that's ok for some requests
       }
