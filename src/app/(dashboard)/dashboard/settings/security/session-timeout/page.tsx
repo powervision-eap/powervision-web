@@ -65,8 +65,7 @@ function TimeoutSlider({
 export default function SessionTimeoutPage() {
   const router = useRouter();
   const { addToast } = useToast();
-  const user = useAuthStore((s) => s.user);
-  const updateSessionTimeoutConfig = useAuthStore((s) => s.updateSessionTimeoutConfig);
+  const { user, updateSessionTimeoutConfig } = useAuthStore();
   const isAdmin = user?.roleEntity?.adminAccess === true;
 
   const [config, setConfig] = useState<SessionTimeoutConfig>({

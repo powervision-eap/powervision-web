@@ -16,12 +16,12 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
     });
 
-    it('SPRINT_1_ROUTES has exactly 10 routes (immutable manifest check)', () => {
+    it('SPRINT_1_ROUTES has exactly 11 routes (immutable manifest check)', () => {
       // This assertion acts as a guard: if a route is accidentally added to or
       // removed from Sprint 1, this test will fail immediately — even before
       // a feature-specific isRouteEnabled() test would catch it.
       //
-      // The 10 expected Sprint 1 routes (update this list when bumping the count):
+      // The 11 Sprint 1 routes:
       //   1. /dashboard
       //   2. /dashboard/users
       //   3. /dashboard/users/invite
@@ -32,6 +32,7 @@ describe('sprint-config', () => {
       //   8. /dashboard/settings/audit-logs
       //   9. /dashboard/settings/email-templates
       //  10. /dashboard/settings/security/history
+      //  11. /dashboard/settings/security/session-timeout  (TC-9.6)
       // Note: /brand-review is a public route not gated by sprint middleware.
       // Note: /dashboard/settings/branding is Phase 2 — its own page shows "Coming Soon".
       expect(SPRINT_1_ROUTES.size).toBe(11);
@@ -59,6 +60,10 @@ describe('sprint-config', () => {
 
     it('SPRINT_1_ROUTES contains /dashboard/settings/security/history', () => {
       expect(SPRINT_1_ROUTES.has('/dashboard/settings/security/history')).toBe(true);
+    });
+
+    it('SPRINT_1_ROUTES contains /dashboard/settings/security/session-timeout (TC-9.6)', () => {
+      expect(SPRINT_1_ROUTES.has('/dashboard/settings/security/session-timeout')).toBe(true);
     });
   });
 
@@ -89,6 +94,10 @@ describe('sprint-config', () => {
 
     it('returns true for /dashboard/settings/email-templates (now in Sprint 1)', () => {
       expect(isRouteEnabled('/dashboard/settings/email-templates')).toBe(true);
+    });
+
+    it('returns true for /dashboard/settings/security/session-timeout (TC-9.6)', () => {
+      expect(isRouteEnabled('/dashboard/settings/security/session-timeout')).toBe(true);
     });
 
     it('returns false for completely unknown route', () => {
