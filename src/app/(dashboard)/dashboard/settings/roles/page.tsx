@@ -632,7 +632,11 @@ function RoleEditor({
       };
       await rolesService.update(role.id, meta);
 
-      if (!role.isSystem) {
+      // Save permissions for custom roles, and also for system roles when the
+      // current user is a Super Admin (isSuperAdmin). The permission pickers are
+      // enabled for Super Admins on system roles — skipping setPermissions here
+      // would silently discard their changes while showing a success toast.
+      if (!role.isSystem || isSuperAdmin) {
         await rolesService.setPermissions(role.id, permissionMapToPayload(permMap));
       }
 
