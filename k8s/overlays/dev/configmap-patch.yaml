@@ -16,3 +16,9 @@ data:
 
   # ── Dev-only flags ────────────────────────────────────────────────────────────
   NEXT_PUBLIC_DEV_MODE: "false"
+
+  # ── Azure Application Insights ────────────────────────────────────────────────
+  # IMPORTANT: NEXT_PUBLIC_* vars are baked at image BUILD TIME via --build-arg.
+  # This ConfigMap entry affects server-side Next.js code only (middleware, Server Components).
+  # Client-side telemetry requires the build arg — see scripts/deploy.sh NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING.
+  NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING: "InstrumentationKey=25bb44ed-8a26-493b-9932-c2781bb5f1c9;IngestionEndpoint=https://southeastasia-1.in.applicationinsights.azure.com/;LiveEndpoint=https://southeastasia.livediagnostics.monitor.azure.com/;ApplicationId=7ecf96fa-e43a-489f-aa72-33e0e7ec14e5"
