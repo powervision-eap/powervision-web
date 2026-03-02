@@ -14,6 +14,17 @@ export const api = axios.create({
 // Request interceptor
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Force the browser to always go to the network for GET requests and never
+    // serve a cached copy.  Without this, a cached /api/auth/me response can
+    // survive across saves, making the profile page show a stale name even
+    // though the DB and other pages (users list) reflect the new value.
+    // Paired with Cache-Control: no-store on responses, this guarantees fresh
+    // data in both directions.
+    if (config.method?.toUpperCase() === 'GET') {
+      config.headers ??= {} as InternalAxiosRequestConfig['headers'];
+      config.headers['Cache-Control'] = 'no-cache';
+      config.headers['Pragma'] = 'no-cache';
+    }
     return config;
   },
   (error) => {
