@@ -227,7 +227,22 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await authApi.verifyOtp(tempToken, code);
-          const user = response.data.data.user;
+          const responseData = response.data.data;
+
+          // First login — backend returns requiresPasswordChange instead of user+tokens
+          if ('requiresPasswordChange' in responseData && responseData.requiresPasswordChange) {
+            set({
+              isLoading: false,
+              firstLoginTempToken: responseData.tempToken ?? null,
+              firstLoginRequired: true,
+              otpRequired: false,
+              tempToken: null,
+              pendingEmail: null,
+            });
+            return true;
+          }
+
+          const user = (responseData as { user: User }).user;
 
           set({
             isLoading: false,

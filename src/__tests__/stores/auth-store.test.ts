@@ -189,6 +189,27 @@ describe('auth-store', () => {
 
       expect(useAuthStore.getState().error).toBe('Invalid OTP');
     });
+
+    it('should handle requiresPasswordChange on OTP verify (first-login user)', async () => {
+      useAuthStore.setState({
+        pendingEmail: 'new@example.com',
+        otpRequired: true,
+        tempToken: 'otp-temp-token',
+      });
+      authApi.verifyOtp.mockResolvedValue({
+        data: { data: { requiresPasswordChange: true, tempToken: 'first-login-token' } },
+      });
+
+      await useAuthStore.getState().verifyOtp('123456');
+
+      const state = useAuthStore.getState();
+      expect(state.firstLoginRequired).toBe(true);
+      expect(state.firstLoginTempToken).toBe('first-login-token');
+      expect(state.isAuthenticated).toBe(false);
+      expect(state.otpRequired).toBe(false);
+      expect(state.tempToken).toBeNull();
+      expect(state.pendingEmail).toBeNull();
+    });
   });
 
   describe('resendOtp', () => {
