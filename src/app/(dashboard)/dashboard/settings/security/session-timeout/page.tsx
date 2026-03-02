@@ -208,8 +208,8 @@ export default function SessionTimeoutPage() {
                 <strong>8-hour absolute limit</strong>
               </li>
               <li>
-                • Changes apply to <strong>new logins</strong> — active sessions keep the timeout
-                from their login time
+                • Changes are enforced by the server within <strong>~60 seconds</strong> for all
+                active sessions — the countdown warning in your browser updates on next page load
               </li>
             </ul>
           </div>
