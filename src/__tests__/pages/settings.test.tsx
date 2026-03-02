@@ -35,6 +35,17 @@ const mockUser = {
   firstName: 'Admin',
   lastName: 'User',
   role: 'Super_Admin',
+  createdAt: '2024-01-01T00:00:00.000Z',
+  // roleEntity is required for the settings page adminOnly filter:
+  // isAdminUser = user?.roleEntity?.adminAccess === true
+  roleEntity: {
+    name: 'Super_Admin',
+    displayName: 'Administrator',
+    adminAccess: true,
+    cmsAccess: false,
+    mobileAccess: false,
+    permissionsVersion: 1,
+  },
 };
 
 function setup({
