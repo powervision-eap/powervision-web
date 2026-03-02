@@ -19,7 +19,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { addToast } = useToast();
-  const { user, setUser } = useAuthStore();
+  const { user, setUser, fetchUser } = useAuthStore();
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -63,10 +63,12 @@ export default function ProfilePage() {
         firstName,
         lastName,
       });
-      // Update the auth store with the new profile data (backend wraps in { data: ... } envelope)
+      // Optimistically update the store immediately (instant UI feedback)
       if (response.data?.data) {
         setUser({ ...user!, ...response.data.data });
       }
+      // Re-fetch from server to ensure store matches DB (guards against any cache drift)
+      await fetchUser({ silent: true });
       setIsEditing(false);
       addToast({
         type: 'success',

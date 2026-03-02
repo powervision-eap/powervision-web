@@ -36,11 +36,14 @@ const mockUser = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
-function setupMocks({ setUser = jest.fn() } = {}) {
+function setupMocks({
+  setUser = jest.fn(),
+  fetchUser = jest.fn().mockResolvedValue(undefined),
+} = {}) {
   const addToast = jest.fn();
-  mockedUseAuthStore.mockReturnValue({ user: mockUser, setUser });
+  mockedUseAuthStore.mockReturnValue({ user: mockUser, setUser, fetchUser });
   mockedUseToast.mockReturnValue({ addToast, success: jest.fn(), error: jest.fn() });
-  return { setUser, addToast };
+  return { setUser, fetchUser, addToast };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

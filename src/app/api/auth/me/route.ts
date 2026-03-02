@@ -40,6 +40,9 @@ export async function GET(request: NextRequest) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
+      // Never cache — user profile must always reflect the latest DB state.
+      // Without this, Next.js Data Cache serves a stale GET response after a profile update.
+      cache: 'no-store',
       // 4 s internal deadline — slightly under the 5 s loopback budget in server-auth.ts.
       // Prevents zombie connections accumulating in the BFF worker when the backend is slow.
       signal: AbortSignal.timeout(4000),

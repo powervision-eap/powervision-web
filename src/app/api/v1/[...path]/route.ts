@@ -31,6 +31,10 @@ async function proxyRequest(
     const fetchOptions: RequestInit = {
       method,
       headers,
+      // Never cache BFF proxy responses — all requests carry auth tokens and must
+      // reflect live backend state. Without this, Next.js Data Cache can serve stale
+      // GET responses after mutations (e.g. profile update not appearing on refresh).
+      cache: 'no-store',
     };
 
     // Add body for POST, PATCH, PUT, DELETE with body
