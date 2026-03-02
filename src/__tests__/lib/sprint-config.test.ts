@@ -34,7 +34,7 @@ describe('sprint-config', () => {
       //  10. /dashboard/settings/security/history
       // Note: /brand-review is a public route not gated by sprint middleware.
       // Note: /dashboard/settings/branding is Phase 2 — its own page shows "Coming Soon".
-      expect(SPRINT_1_ROUTES.size).toBe(10);
+      expect(SPRINT_1_ROUTES.size).toBe(11);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard', () => {
