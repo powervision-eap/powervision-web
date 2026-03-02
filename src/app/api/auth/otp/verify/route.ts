@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
-interface BackendOtpResponse {
-  data?: {
+interface BackendOtpSuccess {
+  data: {
     accessToken: string;
     refreshToken: string;
     user: Record<string, unknown>;
@@ -11,10 +11,22 @@ interface BackendOtpResponse {
   message?: string;
 }
 
+interface BackendOtpFirstLogin {
+  data: {
+    requiresPasswordChange: true;
+    tempToken: string;
+  };
+  message?: string;
+}
+
+type BackendOtpResponse = BackendOtpSuccess | BackendOtpFirstLogin;
+
 /**
  * POST /api/auth/otp/verify
  * BFF proxy to verify OTP code.
- * Backend returns { data: { accessToken, refreshToken, user } }.
+ * Backend returns either:
+ *   { data: { accessToken, refreshToken, user } }  — normal login
+ *   { data: { requiresPasswordChange: true, tempToken } } — first-login
  */
 export async function POST(request: NextRequest) {
   try {
@@ -32,15 +44,27 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(text) as BackendOtpResponse;
 
     if (!response.ok) {
+      const errData = data as { message?: string };
       return NextResponse.json(
-        { message: data.message || 'OTP verification failed' },
+        { message: errData.message || 'OTP verification failed' },
         { status: response.status },
       );
     }
 
-    const accessToken = data.data?.accessToken;
-    const refreshToken = data.data?.refreshToken;
-    const user = data.data?.user;
+    // First-login: backend signals password change required — forward as-is
+    if ('requiresPasswordChange' in data.data && data.data.requiresPasswordChange) {
+      return NextResponse.json({
+        data: {
+          requiresPasswordChange: true,
+          tempToken: data.data.tempToken,
+        },
+      });
+    }
+
+    const successData = data as BackendOtpSuccess;
+    const accessToken = successData.data?.accessToken;
+    const refreshToken = successData.data?.refreshToken;
+    const user = successData.data?.user;
 
     const res = NextResponse.json({ data: { user } });
 
