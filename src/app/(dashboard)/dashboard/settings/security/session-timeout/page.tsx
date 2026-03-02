@@ -114,7 +114,8 @@ export default function SessionTimeoutPage() {
       addToast({
         type: 'success',
         title: 'Settings saved',
-        message: 'Session timeout updated. New logins will use the updated values.',
+        message:
+          'Session timeout updated. Active sessions will use the new values within ~60 seconds.',
       });
     } catch (err) {
       addToast({ type: 'error', title: 'Save failed', message: getErrorMessage(err) });
