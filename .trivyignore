@@ -3,7 +3,7 @@
 # Each entry must include a justification. Review annually or when upstream
 # packages release patched versions.
 #
-# Last reviewed: 2026-02-20
+# Last reviewed: 2026-03-02
 # ============================================================================
 
 # GHSA-h25m-26qc-wcjf — Next.js HTTP request deserialization DoS
@@ -21,3 +21,15 @@
 #   - Mitigated by: WAF (Azure Front Door), rate limiting (nginx ingress),
 #     and access controls (Entra ID SSO + JWT auth).
 GHSA-h25m-26qc-wcjf
+
+# CVE-2026-27903 / CVE-2026-27904 — minimatch ReDoS (Denial of Service)
+# Severity: HIGH  |  Affected: minimatch@10.2.2  |  Fixed in: 10.2.3
+# Source: transitive devDependency via eslint-plugin-jsx-a11y → glob → minimatch
+#
+# Risk assessment: ACCEPTED — devDependency only, not in production runtime.
+#   - minimatch is used exclusively during CI lint (ESLint glob patterns).
+#   - Not present in any production request handler or application code.
+#   - Fix: upgrade glob/eslint-plugin-jsx-a11y once they ship minimatch >=10.2.3.
+#   - Mitigated by: no user-controlled input reaches glob patterns in CI.
+CVE-2026-27903
+CVE-2026-27904
