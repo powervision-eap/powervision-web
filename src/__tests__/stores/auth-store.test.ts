@@ -527,12 +527,7 @@ describe('auth-store', () => {
   });
 
   describe('getRoleTimeoutMinutes — all admin roles via login', () => {
-    const adminRoles = [
-      'Super_Admin',
-      'InformationSystems_Admin',
-      'SystemsMaintenance_Admin',
-      'AccountManagement_Admin',
-    ];
+    const adminRoles = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
 
     it.each(adminRoles)('%s gets 15-min admin timeout', async (role) => {
       const adminUser = { ...mockUser, role };
@@ -558,6 +553,16 @@ describe('auth-store', () => {
       const counselor = { ...mockUser, role: 'EAPCounseling_Counselor' };
       authApi.login.mockResolvedValue({ data: { data: { user: counselor } } });
       authApi.getMe.mockResolvedValue({ data: { data: counselor } });
+
+      await useAuthStore.getState().login('user@example.com', 'password123');
+
+      expect(useAuthStore.getState().sessionTimeoutMinutes).toBe(30);
+    });
+
+    it('AccountManagement_Admin gets 30-min default timeout (adminAccess: false in DB)', async () => {
+      const acctMgr = { ...mockUser, role: 'AccountManagement_Admin' };
+      authApi.login.mockResolvedValue({ data: { data: { user: acctMgr } } });
+      authApi.getMe.mockResolvedValue({ data: { data: acctMgr } });
 
       await useAuthStore.getState().login('user@example.com', 'password123');
 

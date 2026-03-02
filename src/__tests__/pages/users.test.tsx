@@ -21,12 +21,7 @@ jest.mock('@/stores/ui-store', () => ({
 }));
 
 jest.mock('@/stores/auth-store', () => ({
-  ADMIN_ROLES: [
-    'Super_Admin',
-    'InformationSystems_Admin',
-    'SystemsMaintenance_Admin',
-    'AccountManagement_Admin',
-  ],
+  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
   COUNSELOR_ROLES: ['EAPCounseling_Counselor', 'EAPCounseling_Manager'],
 }));
 

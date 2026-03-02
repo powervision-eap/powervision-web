@@ -23,12 +23,7 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
-export const ADMIN_ROLES = [
-  'Super_Admin',
-  'InformationSystems_Admin',
-  'SystemsMaintenance_Admin',
-  'AccountManagement_Admin',
-];
+export const ADMIN_ROLES = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
 
 export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
 
@@ -193,7 +188,14 @@ export const useAuthStore = create<AuthState>()(
               sessionStartTime: Date.now(),
               sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
               showSessionWarning: false,
+              permissionsVersion: user.roleEntity?.permissionsVersion
+                ? typeof user.roleEntity.permissionsVersion === 'number'
+                  ? user.roleEntity.permissionsVersion
+                  : new Date(user.roleEntity.permissionsVersion).getTime()
+                : null,
             });
+            // Load module permissions immediately (mirrors verifyOtp path)
+            if (user.roleId) void get().loadPermissions(user.roleId);
             // Fetch full profile (including roleEntity) to populate admin UI correctly.
             // silent=true skips the isLoading:true set to avoid a secondary loading flash
             // immediately after the login flow has already cleared isLoading.

@@ -182,7 +182,7 @@ export default function SessionTimeoutPage() {
         <CardContent className="space-y-8">
           <TimeoutSlider
             label="Admin Roles"
-            description="Applies to Super Admin, IS Admin, Systems Maintenance Admin, Account Management Admin"
+            description="Applies to Super Admin, IS Admin, Systems Maintenance Admin"
             value={config.adminTimeoutMinutes}
             onChange={(v) => setConfig((c) => ({ ...c, adminTimeoutMinutes: v }))}
             disabled={isSaving}
