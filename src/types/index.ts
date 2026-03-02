@@ -51,9 +51,16 @@ export interface User {
   /** Backend BaseEntity.updatedAt — optional since some list endpoints may omit it */
   updatedAt?: string;
 
-  // Platform access flags from role entity
+  /**
+   * @deprecated Never populated by the backend profile endpoint — the backend returns these
+   * flags nested inside `roleEntity`, not at the top level of the user object.
+   * Use `user.roleEntity?.adminAccess` / `cmsAccess` / `mobileAccess` instead.
+   * Kept here only for backward-compatibility with old JWT payload shapes.
+   */
   adminAccess?: boolean;
+  /** @deprecated See adminAccess deprecation note above. Use `roleEntity?.cmsAccess`. */
   cmsAccess?: boolean;
+  /** @deprecated See adminAccess deprecation note above. Use `roleEntity?.mobileAccess`. */
   mobileAccess?: boolean;
 
   // Full role entity data
