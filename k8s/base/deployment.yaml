@@ -32,15 +32,11 @@ spec:
           type: RuntimeDefault
 
       volumes:
-        - name: secrets-store
-          csi:
-            driver: secrets-store.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: web-secrets
         # Next.js standalone needs a writable .next/cache directory
         - name: nextjs-cache
           emptyDir: {}
+        # secrets-store CSI (Key Vault → /mnt/secrets) is prod-only.
+        # Dev uses backend-secrets K8s secret via direct secretKeyRef instead.
 
       containers:
         - name: web
@@ -66,6 +62,12 @@ spec:
                 secretKeyRef:
                   name: backend-secrets
                   key: JWT_SECRET
+            # SESSION_SECRET — reserved for future session encryption; wired now so it's ready.
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SESSION_SECRET
 
           envFrom:
             - configMapRef:
@@ -109,9 +111,6 @@ spec:
             failureThreshold: 30
 
           volumeMounts:
-            - name: secrets-store
-              mountPath: "/mnt/secrets"
-              readOnly: true
             - name: nextjs-cache
               mountPath: "/app/.next/cache"
 
