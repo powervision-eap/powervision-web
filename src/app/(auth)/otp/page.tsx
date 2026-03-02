@@ -117,12 +117,15 @@ export default function OtpPage() {
         return;
       }
       if (success) {
-        // Get updated user after verifyOtp sets it in the store
-        const { user: verifiedUser } = useAuthStore.getState();
-        if (verifiedUser?.isFirstLogin) {
+        // Get updated state after verifyOtp resolves
+        const storeState = useAuthStore.getState();
+        // requiresPasswordChange path: backend returned tempToken instead of user
+        if (storeState.firstLoginRequired) {
+          router.push('/set-password');
+        } else if (storeState.user?.isFirstLogin) {
           router.push('/set-password');
         } else {
-          router.push(getRoleDefaultPath(verifiedUser?.role));
+          router.push(getRoleDefaultPath(storeState.user?.role));
         }
       }
     } finally {
