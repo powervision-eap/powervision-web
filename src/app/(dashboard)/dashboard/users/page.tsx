@@ -179,7 +179,7 @@ export default function UsersPage() {
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
-      role: user.role ?? '',
+      role: user.roleEntity?.name ?? user.role ?? '',
     });
   };
 
@@ -290,8 +290,8 @@ export default function UsersPage() {
       aVal = `${a.firstName} ${a.lastName}`;
       bVal = `${b.firstName} ${b.lastName}`;
     } else if (sortField === 'role') {
-      aVal = a.role ?? '';
-      bVal = b.role ?? '';
+      aVal = a.roleEntity?.name ?? a.role ?? '';
+      bVal = b.roleEntity?.name ?? b.role ?? '';
     } else if (sortField === 'status') {
       aVal = getUserStatus(a);
       bVal = getUserStatus(b);
@@ -340,13 +340,16 @@ export default function UsersPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Counselors</p>
           <p className="text-2xl font-bold text-primary-600">
-            {users.filter((u) => COUNSELOR_ROLES.includes(u.role ?? '')).length}
+            {
+              users.filter((u) => COUNSELOR_ROLES.includes(u.roleEntity?.name ?? u.role ?? ''))
+                .length
+            }
           </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
           <p className="text-2xl font-bold text-danger-600">
-            {users.filter((u) => ADMIN_ROLES.includes(u.role ?? '')).length}
+            {users.filter((u) => ADMIN_ROLES.includes(u.roleEntity?.name ?? u.role ?? '')).length}
           </p>
         </Card>
       </div>
@@ -438,13 +441,16 @@ export default function UsersPage() {
             </thead>
             <tbody className="divide-y divide-secondary-100">
               {sortedUsers.map((user) => {
-                const role = roleConfig[user.role ?? ''] || { variant: 'warning' as const };
+                // Prefer RBAC roleEntity.name, fall back to legacy role string
+                const effectiveRole = user.roleEntity?.name ?? user.role ?? '';
+                const role = roleConfig[effectiveRole] || { variant: 'warning' as const };
                 const userStatus = getUserStatus(user);
                 const status = statusConfig[userStatus];
                 const fullName = `${user.firstName} ${user.lastName}`;
                 const roleLabel =
-                  (user.role ?? '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ||
-                  'Unassigned';
+                  (user.roleEntity?.displayName ?? effectiveRole)
+                    .replace(/_/g, ' ')
+                    .replace(/\b\w/g, (c) => c.toUpperCase()) || 'Unassigned';
                 return (
                   <tr key={user.id} className="hover:bg-secondary-50/50">
                     <td className="px-6 py-4">
