@@ -39,6 +39,18 @@ const nextConfig = {
         source: '/dashboard/users/new',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
+      // All BFF API routes must never be cached by the browser or any
+      // intermediary.  Without this, the browser can serve stale GET responses
+      // (e.g. /api/auth/me, /api/v1/users) from its HTTP cache after a profile
+      // update, even though the underlying fetch calls inside the route
+      // handlers already use cache: 'no-store' for the Next.js Data Cache.
+      {
+        source: '/api/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' },
+          { key: 'Pragma', value: 'no-cache' },
+        ],
+      },
       {
         source: '/:path*',
         headers: [
@@ -91,8 +103,10 @@ const nextConfig = {
   // Compression
   compress: true,
 
-  // Generate ETags for caching
-  generateEtags: true,
+  // Disable ETags — BFF API routes return user-scoped data that must not be
+  // cached.  ETags would let browsers serve stale 304 responses for
+  // /api/auth/me and /api/v1/* after mutations (profile update, user edits).
+  generateEtags: false,
 };
 
 export default nextConfig;
