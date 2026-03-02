@@ -22,6 +22,7 @@ import {
   profileSchema,
   callLogSchema,
   quickRegisterSchema,
+  emailField,
 } from '@/lib/validators';
 
 describe('validators', () => {
@@ -717,6 +718,33 @@ describe('validators', () => {
     it('fails without accountId', () => {
       const { accountId, ...rest } = valid;
       expect(quickRegisterSchema.safeParse(rest).success).toBe(false);
+    });
+  });
+
+  // ─── emailField — sub-addressing domain policy ──────────
+  describe('emailField (sub-address policy)', () => {
+    const schema = emailField();
+
+    it('allows plain email on any domain', () => {
+      expect(schema.safeParse('user@gmail.com').success).toBe(true);
+      expect(schema.safeParse('user@yahoo.com').success).toBe(true);
+      expect(schema.safeParse('user@powervisioneap.com').success).toBe(true);
+    });
+
+    it('allows + sub-address on powervisioneap.com', () => {
+      expect(schema.safeParse('mikee.quimson+admin@powervisioneap.com').success).toBe(true);
+      expect(schema.safeParse('user+test@powervisioneap.com').success).toBe(true);
+    });
+
+    it('rejects + sub-address on external domains', () => {
+      expect(schema.safeParse('user+tag@gmail.com').success).toBe(false);
+      expect(schema.safeParse('user+tag@yahoo.com').success).toBe(false);
+      expect(schema.safeParse('user+tag@company.com').success).toBe(false);
+    });
+
+    it('rejects invalid email format', () => {
+      expect(schema.safeParse('notanemail').success).toBe(false);
+      expect(schema.safeParse('').success).toBe(false);
     });
   });
 });

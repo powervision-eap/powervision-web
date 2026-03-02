@@ -25,6 +25,7 @@ import { useToast } from '@/stores/ui-store';
 import { ADMIN_ROLES, COUNSELOR_ROLES } from '@/stores/auth-store';
 import { usersService } from '@/lib/services';
 import { User, getErrorMessage } from '@/lib/api';
+import { emailField } from '@/lib/validators';
 
 const roleConfig: Record<
   string,
@@ -74,7 +75,7 @@ const ROLES = [
 const editUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   role: z.string().min(1, 'Role is required'),
 });
 

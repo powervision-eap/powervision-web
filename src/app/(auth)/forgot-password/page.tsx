@@ -9,9 +9,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/cn';
+import { emailField } from '@/lib/validators';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
 });
 
 type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;

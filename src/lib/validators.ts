@@ -1,11 +1,40 @@
 import { z } from 'zod';
 
 // ===========================================
+// SHARED EMAIL RULE
+// ===========================================
+
+/**
+ * Email sub-addressing (+) is only permitted for @powervisioneap.com addresses.
+ * e.g. mikee.quimson+admin@powervisioneap.com  → valid
+ *      user+tag@gmail.com                       → invalid
+ */
+const SUBADDRESS_ALLOWED_DOMAIN = 'powervisioneap.com';
+
+function isSubaddressAllowed(email: string): boolean {
+  const lower = email.toLowerCase();
+  const atIndex = lower.lastIndexOf('@');
+  if (atIndex === -1) return false;
+  const localPart = lower.slice(0, atIndex);
+  const domain = lower.slice(atIndex + 1);
+  if (!localPart.includes('+')) return true;
+  return domain === SUBADDRESS_ALLOWED_DOMAIN;
+}
+
+export const emailField = (label = 'email address') =>
+  z
+    .string()
+    .email(`Please enter a valid ${label}`)
+    .refine(isSubaddressAllowed, {
+      message: `Email sub-addressing (+) is only permitted for @${SUBADDRESS_ALLOWED_DOMAIN} addresses`,
+    });
+
+// ===========================================
 // AUTH VALIDATORS
 // ===========================================
 
 export const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   // Login uses 8-char minimum to support existing passwords created under old policy
   // Registration and password changes enforce 12-char minimum
   password: z.string().min(8, 'Password must be at least 8 characters'),
@@ -17,7 +46,7 @@ export const otpSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
 });
 
 export const resetPasswordSchema = z
@@ -77,7 +106,7 @@ export const contractSchema = z.object({
 export const pocSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   phone: z.string().min(10, 'Please enter a valid phone number').optional(),
   designation: z.string().min(1, 'Designation is required').optional(),
   jobTitle: z.string().optional(),
@@ -93,7 +122,7 @@ export const pocSchema = z.object({
 export const employeeSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   phone: z.string().optional(),
   employeeId: z.string().min(1, 'Employee ID is required'),
   department: z.string().optional(),
@@ -192,7 +221,7 @@ export const serviceOrderSchema = z.object({
 export const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   role: z.string().min(1, 'Role is required'),
   // Note: backend CreateUserDto has no 'department' field — omitted intentionally
 });
@@ -200,7 +229,7 @@ export const inviteUserSchema = z.object({
 export const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   phone: z.string().optional(),
 });
 

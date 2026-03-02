@@ -10,9 +10,10 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
+import { emailField } from '@/lib/validators';
 
 const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   password: z.string().min(1, 'Password is required'),
 });
 

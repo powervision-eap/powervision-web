@@ -11,11 +11,12 @@ import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
+import { emailField } from '@/lib/validators';
 
 const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email address'),
+  email: emailField(),
   roleId: z.string().uuid('Please select a valid role'),
 });
 
