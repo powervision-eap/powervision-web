@@ -12,13 +12,13 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
-  ingressClassName: webapprouting.kubernetes.azure.com
+  ingressClassName: nginx
   tls:
     - secretName: web-dev-tls
       hosts:
-        - powervision-dev.southeastasia.cloudapp.azure.com
+        - powervision-dev-ing.southeastasia.cloudapp.azure.com
   rules:
-    - host: powervision-dev.southeastasia.cloudapp.azure.com
+    - host: powervision-dev-ing.southeastasia.cloudapp.azure.com
       http:
         paths:
           - path: /
