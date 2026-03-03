@@ -276,7 +276,9 @@ export default function SettingsPage() {
                 {user ? `${user.firstName} ${user.lastName}` : 'User'}
               </h2>
               <p className="text-secondary-500">{user?.email ?? ''}</p>
-              <p className="mt-1 text-sm font-medium text-primary-600">{user?.role ?? 'Staff'}</p>
+              <p className="mt-1 text-sm font-medium text-primary-600">
+                {user?.roleEntity?.displayName ?? '—'}
+              </p>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" size="md" asChild>

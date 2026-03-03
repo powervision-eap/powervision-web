@@ -39,6 +39,14 @@ const mockUser: User = {
   lastName: 'User',
   role: 'Super_Admin',
   createdAt: '2026-01-01T00:00:00Z',
+  roleEntity: {
+    name: 'Super_Admin',
+    displayName: 'Super Administrator',
+    adminAccess: true,
+    cmsAccess: true,
+    mobileAccess: false,
+    permissionsVersion: 0,
+  },
 };
 
 const initialState = {
@@ -551,7 +559,11 @@ describe('auth-store', () => {
     const adminRoles = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
 
     it.each(adminRoles)('%s gets 15-min admin timeout', async (role) => {
-      const adminUser = { ...mockUser, role };
+      const adminUser = {
+        ...mockUser,
+        role,
+        roleEntity: { ...mockUser.roleEntity!, name: role, adminAccess: true },
+      };
       authApi.login.mockResolvedValue({ data: { data: { user: adminUser } } });
       authApi.getMe.mockResolvedValue({ data: { data: adminUser } });
 
@@ -561,7 +573,16 @@ describe('auth-store', () => {
     });
 
     it('Regular_User gets 30-min default timeout', async () => {
-      const regularUser = { ...mockUser, role: 'Regular_User' };
+      const regularUser = {
+        ...mockUser,
+        role: 'Regular_User',
+        roleEntity: {
+          ...mockUser.roleEntity!,
+          name: 'Regular_User',
+          displayName: 'Regular User',
+          adminAccess: false,
+        },
+      };
       authApi.login.mockResolvedValue({ data: { data: { user: regularUser } } });
       authApi.getMe.mockResolvedValue({ data: { data: regularUser } });
 
@@ -571,7 +592,16 @@ describe('auth-store', () => {
     });
 
     it('EAPCounseling_Counselor gets 30-min default timeout', async () => {
-      const counselor = { ...mockUser, role: 'EAPCounseling_Counselor' };
+      const counselor = {
+        ...mockUser,
+        role: 'EAPCounseling_Counselor',
+        roleEntity: {
+          ...mockUser.roleEntity!,
+          name: 'EAPCounseling_Counselor',
+          displayName: 'EAP Counseling Counselor',
+          adminAccess: false,
+        },
+      };
       authApi.login.mockResolvedValue({ data: { data: { user: counselor } } });
       authApi.getMe.mockResolvedValue({ data: { data: counselor } });
 
@@ -581,7 +611,16 @@ describe('auth-store', () => {
     });
 
     it('AccountManagement_Admin gets 30-min default timeout (adminAccess: false in DB)', async () => {
-      const acctMgr = { ...mockUser, role: 'AccountManagement_Admin' };
+      const acctMgr = {
+        ...mockUser,
+        role: 'AccountManagement_Admin',
+        roleEntity: {
+          ...mockUser.roleEntity!,
+          name: 'AccountManagement_Admin',
+          displayName: 'Account Management Admin',
+          adminAccess: false,
+        },
+      };
       authApi.login.mockResolvedValue({ data: { data: { user: acctMgr } } });
       authApi.getMe.mockResolvedValue({ data: { data: acctMgr } });
 
@@ -673,7 +712,11 @@ describe('auth-store', () => {
 
     it('recalculates sessionTimeoutMinutes for an admin user', () => {
       useAuthStore.setState({
-        user: { ...mockUser, role: 'Super_Admin' } as unknown as User,
+        user: {
+          ...mockUser,
+          role: 'Super_Admin',
+          roleEntity: { ...mockUser.roleEntity!, adminAccess: true },
+        } as User,
         isAuthenticated: true,
       });
 
@@ -683,7 +726,16 @@ describe('auth-store', () => {
     });
 
     it('recalculates sessionTimeoutMinutes for a non-admin user', () => {
-      const nonAdmin = { ...mockUser, role: 'Regular_User' } as unknown as User;
+      const nonAdmin = {
+        ...mockUser,
+        role: 'Regular_User',
+        roleEntity: {
+          ...mockUser.roleEntity!,
+          name: 'Regular_User',
+          displayName: 'Regular User',
+          adminAccess: false,
+        },
+      } as User;
       useAuthStore.setState({ user: nonAdmin, isAuthenticated: true });
 
       useAuthStore.getState().updateSessionTimeoutConfig(20, 45);

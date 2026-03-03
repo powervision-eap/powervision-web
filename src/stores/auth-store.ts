@@ -23,16 +23,15 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
-export const ADMIN_ROLES = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
-
 export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
 
+// Uses the DB-sourced adminAccess flag — no hardcoded role list needed.
 function getRoleTimeoutMinutes(
-  role?: string,
+  adminAccess?: boolean,
   adminMin = ADMIN_TIMEOUT_MIN,
   defaultMin = DEFAULT_TIMEOUT_MIN,
 ): number {
-  return ADMIN_ROLES.includes(role ?? '') ? adminMin : defaultMin;
+  return adminAccess === true ? adminMin : defaultMin;
 }
 
 interface AuthState {
@@ -186,7 +185,7 @@ export const useAuthStore = create<AuthState>()(
               loginAttempts: 0,
               lastActivity: Date.now(),
               sessionStartTime: Date.now(),
-              sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+              sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
               showSessionWarning: false,
               permissionsVersion: user.roleEntity?.permissionsVersion
                 ? typeof user.roleEntity.permissionsVersion === 'number'
@@ -253,7 +252,7 @@ export const useAuthStore = create<AuthState>()(
             tempToken: null,
             lastActivity: Date.now(),
             sessionStartTime: Date.now(),
-            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
             showSessionWarning: false,
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
@@ -385,7 +384,7 @@ export const useAuthStore = create<AuthState>()(
             firstLoginRequired: false,
             lastActivity: Date.now(),
             sessionStartTime: Date.now(),
-            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
             showSessionWarning: false,
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
           });
@@ -456,7 +455,11 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             ...(silent ? {} : { isLoading: false }),
             lastActivity: Date.now(),
-            sessionTimeoutMinutes: getRoleTimeoutMinutes(user.role, adminMin, defaultMin),
+            sessionTimeoutMinutes: getRoleTimeoutMinutes(
+              user.roleEntity?.adminAccess,
+              adminMin,
+              defaultMin,
+            ),
             configuredAdminTimeoutMinutes: adminMin,
             configuredDefaultTimeoutMinutes: defaultMin,
             permissionsVersion: user.roleEntity?.permissionsVersion || null,
@@ -532,7 +535,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: !!user,
           lastActivity: Date.now(),
           sessionTimeoutMinutes: getRoleTimeoutMinutes(
-            user?.role,
+            user?.roleEntity?.adminAccess,
             get().configuredAdminTimeoutMinutes,
             get().configuredDefaultTimeoutMinutes,
           ),
@@ -545,7 +548,11 @@ export const useAuthStore = create<AuthState>()(
         set({
           configuredAdminTimeoutMinutes: adminMin,
           configuredDefaultTimeoutMinutes: defaultMin,
-          sessionTimeoutMinutes: getRoleTimeoutMinutes(user?.role, adminMin, defaultMin),
+          sessionTimeoutMinutes: getRoleTimeoutMinutes(
+            user?.roleEntity?.adminAccess,
+            adminMin,
+            defaultMin,
+          ),
         });
       },
     }),

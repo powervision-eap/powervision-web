@@ -319,9 +319,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase()
     : '--';
   const displayName = user ? `${user.firstName} ${user.lastName}` : 'Loading...';
-  const displayRole = user
-    ? (user.role ?? '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : '';
+  const displayRole = user?.roleEntity?.displayName ?? '—';
 
   const countdownMinutes = Math.floor(countdown / 60);
   const countdownSeconds = countdown % 60;

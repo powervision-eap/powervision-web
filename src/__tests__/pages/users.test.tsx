@@ -21,7 +21,6 @@ jest.mock('@/stores/ui-store', () => ({
 }));
 
 jest.mock('@/stores/auth-store', () => ({
-  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
   COUNSELOR_ROLES: ['EAPCounseling_Counselor', 'EAPCounseling_Manager'],
 }));
 
@@ -29,6 +28,39 @@ jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: { get: jest.fn() },
   getErrorMessage: jest.fn((err: unknown) => (err instanceof Error ? err.message : 'An error')),
+}));
+
+jest.mock('@/lib/services/roles', () => ({
+  rolesService: {
+    list: jest.fn().mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'r1',
+            name: 'EAPCounseling_Manager',
+            displayName: 'EAP Counseling Manager',
+            description: null,
+            isSystem: true,
+            isActive: true,
+            adminAccess: false,
+            cmsAccess: true,
+            mobileAccess: false,
+          },
+          {
+            id: 'r2',
+            name: 'Super_Admin',
+            displayName: 'Super Administrator',
+            description: null,
+            isSystem: true,
+            isActive: true,
+            adminAccess: true,
+            cmsAccess: true,
+            mobileAccess: false,
+          },
+        ],
+      },
+    }),
+  },
 }));
 
 // zodResolver and react-hook-form work fine in jsdom environment — no mock needed
@@ -47,6 +79,14 @@ function makeUser(id: string, overrides: Record<string, unknown> = {}) {
     firstName: `First${id}`,
     lastName: `Last${id}`,
     role: 'EAPCounseling_Manager',
+    roleEntity: {
+      name: 'EAPCounseling_Manager',
+      displayName: 'EAP Counseling Manager',
+      adminAccess: false,
+      cmsAccess: true,
+      mobileAccess: false,
+      permissionsVersion: 0,
+    },
     isActive: true,
     lockedUntil: null,
     lastLoginAt: null,
@@ -318,5 +358,42 @@ describe('UsersPage', () => {
     const lastCall = mockList.mock.calls[1][0] as Record<string, unknown>;
     expect(lastCall.status).toBe('active');
     expect(lastCall.page).toBe(1);
+  });
+
+  it('Role filter dropdown renders roles from rolesService.list', async () => {
+    setupToast();
+    mockList.mockResolvedValue(makePageResponse([makeUser('1')]));
+    render(<UsersPage />);
+
+    await waitFor(() => expect(screen.getByText('First1 Last1')).toBeInTheDocument());
+
+    // The role filter select should contain the mocked roles
+    const roleOptions = screen
+      .getAllByRole('option')
+      .filter(
+        (opt) =>
+          opt.textContent === 'EAP Counseling Manager' || opt.textContent === 'Super Administrator',
+      );
+    expect(roleOptions.length).toBe(2);
+  });
+
+  it('Edit modal role select shows role options from rolesService', async () => {
+    setupToast();
+    const user = makeUser('1');
+    mockList.mockResolvedValue(makePageResponse([user]));
+    mockUpdate.mockResolvedValue({ data: { data: user } });
+
+    render(<UsersPage />);
+    await waitFor(() => expect(screen.getByText('First1 Last1')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+
+    // The role select in the dialog should have the mocked role options
+    const dialog = screen.getByRole('dialog');
+    const selects = dialog.querySelectorAll('select');
+    const roleSelect = selects[0] as HTMLSelectElement | undefined; // role is the only select in the edit dialog
+    expect(roleSelect).toBeDefined();
+    expect(roleSelect!.querySelectorAll('option').length).toBeGreaterThanOrEqual(2);
   });
 });

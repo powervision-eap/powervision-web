@@ -162,7 +162,7 @@ export default function ProfilePage() {
 
             <Input label="Email Address" type="email" defaultValue={user?.email ?? ''} disabled />
 
-            <Input label="Role" defaultValue={user?.role ?? ''} disabled />
+            <Input label="Role" defaultValue={user?.roleEntity?.displayName ?? '—'} disabled />
 
             <Input label="User ID" defaultValue={user?.id?.slice(0, 8) ?? 'N/A'} disabled />
 

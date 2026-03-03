@@ -2,7 +2,7 @@
 
 import { CardLink } from '@/components/ui';
 import { useAuthStore } from '@/stores/auth-store';
-import { getRoleGroup, getRoleDisplayName, type RoleGroup } from '@/lib/dashboard-role-utils';
+import { getRoleGroup, type RoleGroup } from '@/lib/dashboard-role-utils';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
 // ─── Card data types ──────────────────────────────────────────────────────────
@@ -715,7 +715,7 @@ function EmployeeDashboard() {
 export default function DashboardPage() {
   const { user } = useAuthStore();
   const roleGroup = getRoleGroup(user?.role);
-  const displayName = getRoleDisplayName(user?.role);
+  const displayName = user?.roleEntity?.displayName ?? '—';
   const isAdminAccess = user?.roleEntity?.adminAccess === true;
   const firstName = user?.firstName ?? 'there';
 

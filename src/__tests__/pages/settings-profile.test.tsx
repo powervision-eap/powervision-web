@@ -34,6 +34,14 @@ const mockUser = {
   lastName: 'Doe',
   role: 'EAPCounseling_Manager',
   createdAt: '2026-01-01T00:00:00Z',
+  roleEntity: {
+    name: 'EAPCounseling_Manager',
+    displayName: 'EAP Counseling Manager',
+    adminAccess: false,
+    cmsAccess: true,
+    mobileAccess: false,
+    permissionsVersion: 1,
+  },
 };
 
 function setupMocks({
@@ -68,7 +76,7 @@ describe('ProfilePage', () => {
     const emailInput = screen.getByDisplayValue('john@powervision.com');
     expect(emailInput).toBeDisabled();
 
-    const roleInput = screen.getByDisplayValue('EAPCounseling_Manager');
+    const roleInput = screen.getByDisplayValue('EAP Counseling Manager');
     expect(roleInput).toBeDisabled();
 
     // User ID shows first 8 chars

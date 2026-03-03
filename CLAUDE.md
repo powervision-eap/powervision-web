@@ -151,7 +151,7 @@ Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
 
 **Admin check:** Use `user?.roleEntity?.adminAccess === true` — DB-backed flag, not role-string comparison. Requires `fetchUser()` to have completed (loads `roleEntity`).
 
-**ADMIN_ROLES** (15-min timeout): `Super_Admin`, `InformationSystems_Admin`, `SystemsMaintenance_Admin`, `AccountManagement_Admin`. All other roles get 30-min timeout. Defined in `auth-store.ts`.
+**Admin timeout** (15-min): Determined by `roleEntity.adminAccess === true` from the DB — no hardcoded role list. The backend seeds `Super_Admin`, `InformationSystems_Admin`, and `SystemsMaintenance_Admin` with `adminAccess: true`. `AccountManagement_Admin` has `adminAccess: false` in the DB seed and gets the 30-min default timeout. Timeout logic lives in `auth-store.ts → getRoleTimeoutMinutes()`.
 
 **Counselor roles constant:** `import { COUNSELOR_ROLES } from '@/stores/auth-store'` — do not duplicate inline.
 

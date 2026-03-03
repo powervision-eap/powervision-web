@@ -37,24 +37,3 @@ export function getRoleGroup(role?: string): RoleGroup {
       return 'client';
   }
 }
-
-export function getRoleDisplayName(role?: string): string {
-  const map: Partial<Record<UserRole, string>> = {
-    Super_Admin: 'Administrator',
-    InformationSystems_Admin: 'Information Systems Admin',
-    SystemsMaintenance_Admin: 'Systems Maintenance',
-    AccountManagement_Admin: 'Managing Director',
-    EAPCounseling_Manager: 'EAP Counseling Manager',
-    EAPCounseling_Counselor: 'EAP Counselor',
-    EAPIntakeSupport_Manager: 'EAP Hotline Lead',
-    EAPIntakeSupport_Staff: 'EAP Hotline Specialist',
-    AccountManagement_Manager: 'Account Management Manager',
-    AccountManagement_Staff: 'Account Management Staff',
-    TrainingServices_Manager: 'Training Services Lead',
-    TrainingServices_Staff: 'Training Services Staff',
-    Accounting_Manager: 'Accounting Manager',
-    Accounting_Staff: 'Accounting Associate',
-    Regular_User: 'Client User',
-  };
-  return (role && map[role as UserRole]) ?? role ?? 'User';
-}

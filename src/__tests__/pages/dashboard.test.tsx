@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import DashboardPage from '@/app/(dashboard)/dashboard/page';
-import { getRoleGroup, getRoleDisplayName } from '@/lib/dashboard-role-utils';
+import { getRoleGroup } from '@/lib/dashboard-role-utils';
 import { useAuthStore } from '@/stores/auth-store';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -60,36 +60,6 @@ describe('getRoleGroup', () => {
 
   it.each(cases)('role=%s → %s', (role, expected) => {
     expect(getRoleGroup(role)).toBe(expected);
-  });
-});
-
-// ── getRoleDisplayName ────────────────────────────────────────────────────────
-
-describe('getRoleDisplayName', () => {
-  it('returns mapped display name for known roles', () => {
-    expect(getRoleDisplayName('Super_Admin')).toBe('Administrator');
-    expect(getRoleDisplayName('InformationSystems_Admin')).toBe('Information Systems Admin');
-    expect(getRoleDisplayName('SystemsMaintenance_Admin')).toBe('Systems Maintenance');
-    expect(getRoleDisplayName('AccountManagement_Admin')).toBe('Managing Director');
-    expect(getRoleDisplayName('EAPCounseling_Manager')).toBe('EAP Counseling Manager');
-    expect(getRoleDisplayName('EAPCounseling_Counselor')).toBe('EAP Counselor');
-    expect(getRoleDisplayName('EAPIntakeSupport_Manager')).toBe('EAP Hotline Lead');
-    expect(getRoleDisplayName('EAPIntakeSupport_Staff')).toBe('EAP Hotline Specialist');
-    expect(getRoleDisplayName('AccountManagement_Manager')).toBe('Account Management Manager');
-    expect(getRoleDisplayName('AccountManagement_Staff')).toBe('Account Management Staff');
-    expect(getRoleDisplayName('TrainingServices_Manager')).toBe('Training Services Lead');
-    expect(getRoleDisplayName('TrainingServices_Staff')).toBe('Training Services Staff');
-    expect(getRoleDisplayName('Accounting_Manager')).toBe('Accounting Manager');
-    expect(getRoleDisplayName('Accounting_Staff')).toBe('Accounting Associate');
-    expect(getRoleDisplayName('Regular_User')).toBe('Client User');
-  });
-
-  it('falls back to the raw role string for unknown roles', () => {
-    expect(getRoleDisplayName('Custom_Role')).toBe('Custom_Role');
-  });
-
-  it('returns "User" when role is undefined', () => {
-    expect(getRoleDisplayName(undefined)).toBe('User');
   });
 });
 

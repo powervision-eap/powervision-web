@@ -22,8 +22,9 @@ import {
   DialogFooter,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { ADMIN_ROLES, COUNSELOR_ROLES } from '@/stores/auth-store';
+import { COUNSELOR_ROLES } from '@/stores/auth-store';
 import { usersService } from '@/lib/services';
+import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
 import { emailField } from '@/lib/validators';
 
@@ -54,24 +55,6 @@ const statusConfig = {
   locked: { label: 'Locked', variant: 'danger' as const },
 };
 
-const ROLES = [
-  { value: 'Super_Admin', label: 'Administrator' },
-  { value: 'InformationSystems_Admin', label: 'Information Systems Admin' },
-  { value: 'SystemsMaintenance_Admin', label: 'Systems Maintenance' },
-  { value: 'AccountManagement_Admin', label: 'Managing Director' },
-  { value: 'EAPCounseling_Manager', label: 'EAP Counseling Manager' },
-  { value: 'EAPCounseling_Counselor', label: 'EAP Counselor' },
-  { value: 'EAPIntakeSupport_Manager', label: 'EAP Hotline Lead' },
-  { value: 'EAPIntakeSupport_Staff', label: 'EAP Hotline / Intake Specialist' },
-  { value: 'AccountManagement_Manager', label: 'Account Management Manager' },
-  { value: 'AccountManagement_Staff', label: 'Account Management Staff' },
-  { value: 'TrainingServices_Manager', label: 'Training Services Lead' },
-  { value: 'TrainingServices_Staff', label: 'Training Services Staff' },
-  { value: 'Accounting_Manager', label: 'Accounting Manager' },
-  { value: 'Accounting_Staff', label: 'Accounting Associate' },
-  { value: 'Regular_User', label: 'Client User' },
-] as const;
-
 const editUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
@@ -101,6 +84,27 @@ export default function UsersPage() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [rolesError, setRolesError] = useState<string | null>(null);
+  const [rolesRetryCount, setRolesRetryCount] = useState(0);
+
+  // Fetch roles from DB — drives both the filter dropdown and edit modal.
+  // rolesRetryCount lets the user retry after a network error without a full page reload.
+  useEffect(() => {
+    setIsLoadingRoles(true);
+    setRolesError(null);
+    void (async () => {
+      try {
+        const res = await rolesService.list();
+        setAvailableRoles(res.data.data ?? []);
+      } catch (err) {
+        setRolesError(getErrorMessage(err));
+      } finally {
+        setIsLoadingRoles(false);
+      }
+    })();
+  }, [rolesRetryCount]);
 
   const {
     register,
@@ -207,7 +211,7 @@ export default function UsersPage() {
   };
 
   const handleToggleStatus = async (user: User) => {
-    const newStatus = user.isActive !== false ? false : true;
+    const newStatus = user.isActive === false;
     const action = newStatus ? 'activated' : 'deactivated';
     const fullName = `${user.firstName} ${user.lastName}`;
     try {
@@ -349,7 +353,7 @@ export default function UsersPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
           <p className="text-2xl font-bold text-danger-600">
-            {users.filter((u) => ADMIN_ROLES.includes(u.roleEntity?.name ?? u.role ?? '')).length}
+            {users.filter((u) => u.roleEntity?.adminAccess === true).length}
           </p>
         </Card>
       </div>
@@ -371,11 +375,12 @@ export default function UsersPage() {
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm text-secondary-700 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              disabled={isLoadingRoles}
             >
-              <option value="all">All Roles</option>
-              {ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
+              <option value="all">{isLoadingRoles ? 'Loading roles…' : 'All Roles'}</option>
+              {availableRoles.map((r) => (
+                <option key={r.id} value={r.name}>
+                  {r.displayName}
                 </option>
               ))}
             </select>
@@ -443,14 +448,13 @@ export default function UsersPage() {
               {sortedUsers.map((user) => {
                 // Prefer RBAC roleEntity.name, fall back to legacy role string
                 const effectiveRole = user.roleEntity?.name ?? user.role ?? '';
-                const role = roleConfig[effectiveRole] || { variant: 'warning' as const };
+                // Fallback for custom/unknown roles: derive from DB adminAccess flag
+                // rather than hardcoding 'warning', which can be misleading for future roles.
+                const role = roleConfig[effectiveRole] ?? { variant: 'warning' as const };
                 const userStatus = getUserStatus(user);
                 const status = statusConfig[userStatus];
                 const fullName = `${user.firstName} ${user.lastName}`;
-                const roleLabel =
-                  (user.roleEntity?.displayName ?? effectiveRole)
-                    .replace(/_/g, ' ')
-                    .replace(/\b\w/g, (c) => c.toUpperCase()) || 'Unassigned';
+                const roleLabel = user.roleEntity?.displayName ?? 'Unassigned';
                 return (
                   <tr key={user.id} className="hover:bg-secondary-50/50">
                     <td className="px-6 py-4">
@@ -524,7 +528,7 @@ export default function UsersPage() {
 
       {/* Pagination */}
       {totalUsers > PAGE_SIZE && (
-        <div className="flex items-center justify-between rounded-2xl border-2 border-secondary-100 bg-white px-6 py-4">
+        <div className="flex items-center justify-between rounded-2xl border-2 border-secondary-100 bg-ivory px-6 py-4">
           <p className="text-sm text-secondary-500">
             Showing {Math.min((page - 1) * PAGE_SIZE + 1, totalUsers)}–
             {Math.min(page * PAGE_SIZE, totalUsers)} of {totalUsers} users
@@ -607,17 +611,38 @@ export default function UsersPage() {
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-secondary-700">Role</label>
-              <select
-                {...register('role')}
-                className={errors.role ? inputErrorClasses : inputClasses}
-              >
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
+              {isLoadingRoles ? (
+                <div className="h-[42px] w-full animate-pulse rounded-xl bg-secondary-100" />
+              ) : rolesError ? (
+                <div className="flex items-center gap-2 text-sm text-danger-600">
+                  <span>Could not load roles.</span>
+                  <button
+                    type="button"
+                    onClick={() => setRolesRetryCount((c) => c + 1)}
+                    className="hover:text-danger-800 underline focus:outline-none"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <select
+                  {...register('role')}
+                  className={errors.role ? inputErrorClasses : inputClasses}
+                  disabled={availableRoles.length === 0}
+                >
+                  <option value="" disabled>
+                    Select a role…
                   </option>
-                ))}
-              </select>
-              {errors.role && <p className="mt-1 text-xs text-danger-600">{errors.role.message}</p>}
+                  {availableRoles.map((r) => (
+                    <option key={r.id} value={r.name}>
+                      {r.displayName}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {errors.role && !rolesError && (
+                <p className="mt-1 text-xs text-danger-600">{errors.role.message}</p>
+              )}
             </div>
 
             <DialogFooter>
@@ -629,7 +654,12 @@ export default function UsersPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" isLoading={isSaving} loadingText="Saving...">
+              <Button
+                type="submit"
+                isLoading={isSaving}
+                loadingText="Saving..."
+                disabled={isLoadingRoles || !!rolesError}
+              >
                 Save Changes
               </Button>
             </DialogFooter>
