@@ -1,0 +1,9 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web-pdb
+spec:
+  # Prod: 2+ replicas — keep at least 1 running during node drain / AKS upgrades.
+  # Overrides base maxUnavailable:1.
+  minAvailable: 1
+  maxUnavailable: null
