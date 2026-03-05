@@ -366,6 +366,22 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.headers.get('location')).toContain('/dashboard');
     });
 
+    it('redirects to /login?session=invalid when JWT is missing required claims', async () => {
+      // JWT missing required claims (sub, email, role) should redirect to login with session=invalid
+      const incompleteJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        // Missing: sub, email
+      });
+      const middleware = getMiddleware();
+      const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': incompleteJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      const location = res.headers.get('location') ?? '';
+      expect(location).toContain('/login');
+      expect(location).toContain('session=invalid');
+    });
+
     it('redirects to /login with redirect param when JWT_SECRET is not set (fail-closed)', async () => {
       // Save and delete JWT_SECRET before isolateModules so the re-imported module
       // has the env var missing at both module-load and request-handler time.

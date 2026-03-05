@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -78,10 +79,7 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Token refresh proxy error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('Token refresh proxy error', request);
     return NextResponse.json({ message: 'Token refresh service unavailable' }, { status: 503 });
   }
 }

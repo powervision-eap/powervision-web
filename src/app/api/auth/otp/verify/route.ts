@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
 interface BackendOtpSuccess {
   data: {
-    accessToken: string;
-    refreshToken: string;
-    user: Record<string, unknown>;
+    accessToken?: string;
+    refreshToken?: string;
+    user?: Record<string, unknown>;
   };
   message?: string;
 }
@@ -51,16 +52,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Unwrap the TransformInterceptor envelope
+    const payload = data.data;
+
     // First-login: backend signals password change required — forward as-is
-    if ('requiresPasswordChange' in data.data && data.data.requiresPasswordChange) {
+    if ('requiresPasswordChange' in payload && payload.requiresPasswordChange) {
       return NextResponse.json({
         data: {
           requiresPasswordChange: true,
-          tempToken: data.data.tempToken,
+          tempToken: payload.tempToken,
         },
       });
     }
 
+    // Normal login flow
     const successData = data as BackendOtpSuccess;
     const accessToken = successData.data?.accessToken;
     const refreshToken = successData.data?.refreshToken;
@@ -98,10 +103,7 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('OTP verify proxy error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('OTP verify proxy error', request);
     return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }

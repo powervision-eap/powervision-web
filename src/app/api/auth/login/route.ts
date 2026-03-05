@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { BackendResponseSchema, validateBackendResponse } from '@/lib/api-validation';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -52,21 +52,15 @@ export async function POST(request: NextRequest) {
 
     // Parse response as text first, then JSON (avoids undici streaming issues)
     const responseText = await response.text();
-    const rawData = JSON.parse(responseText) as unknown;
-
-    // Validate response structure
-    validateBackendResponse(rawData, BackendResponseSchema);
-    const data = rawData as BackendLoginResponse;
+    const data = JSON.parse(responseText) as BackendLoginResponse;
 
     if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Authentication failed' },
-        { status: response.status },
-      );
+      const message = 'message' in data ? data.message : 'Authentication failed';
+      return NextResponse.json({ message }, { status: response.status });
     }
 
     // Unwrap the TransformInterceptor envelope: backend always returns { data: <payload> }
-    const payload = data.data ?? {};
+    const payload = 'data' in data ? data.data : {};
 
     // Check if OTP/MFA is required
     if (payload.requiresOtp || payload.requiresMfa) {
@@ -130,10 +124,7 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Login proxy error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('Login proxy error', request);
     return NextResponse.json({ message: 'Authentication service unavailable' }, { status: 503 });
   }
 }

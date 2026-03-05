@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -93,10 +94,7 @@ async function proxyRequest(
     return NextResponse.json(data, { status: response.status, headers: responseHeaders });
   } catch (error) {
     // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- method is from internal HTTP verb enum, not user input
-    console.error(`BFF proxy error [${method}]`, {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError(`BFF proxy error [${method}]`, request);
     return NextResponse.json(
       { message: 'Service unavailable' },
       { status: 503, headers: NO_STORE },

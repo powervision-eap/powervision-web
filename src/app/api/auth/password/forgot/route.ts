@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -26,10 +27,7 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error('Forgot password proxy error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('Forgot password proxy error', request);
     // Still return success to prevent enumeration
     return NextResponse.json(
       { message: 'If an account exists, a reset email has been sent' },

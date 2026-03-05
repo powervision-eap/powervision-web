@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
 interface BackendSetInitialResponse {
   data?: {
-    accessToken: string;
-    refreshToken: string;
-    user: Record<string, unknown>;
+    accessToken?: string;
+    refreshToken?: string;
+    user?: Record<string, unknown>;
   };
   message?: string;
 }
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Unwrap the TransformInterceptor envelope
     const accessToken = data.data?.accessToken;
     const refreshToken = data.data?.refreshToken;
     const user = data.data?.user;
@@ -67,10 +69,7 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Set initial password error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('Set initial password error', request);
     return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
   }
 }

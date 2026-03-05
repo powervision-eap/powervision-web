@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -70,10 +71,7 @@ export async function GET(request: NextRequest) {
     // Pass through as-is; auth-store handles the response shape.
     return NextResponse.json(data, { headers: NO_STORE });
   } catch (error) {
-    console.error('Get user proxy error', {
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    logBffError('Get user proxy error', request);
     return NextResponse.json(
       { message: 'User service unavailable' },
       { status: 503, headers: NO_STORE },
