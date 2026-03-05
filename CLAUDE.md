@@ -224,7 +224,7 @@ Two independent controls in `middleware.ts`:
 - **URL**: `https://powervision-dev-ing.southeastasia.cloudapp.azure.com`
 - **ACR**: `powervisiondevacr.azurecr.io/powervision-web` (multi-arch: amd64+arm64)
 - **Ingress**: ingress-nginx Helm (hostNetwork, cert-manager Let's Encrypt)
-- **Monthly cost**: ~$71/mo (full stack including backend + DB)
+- **Monthly cost**: ~$53/mo (full stack; PG free tier active through ~Feb 2027)
 - **Full infra reference**: `docs/reference/azure-infrastructure.md`
 
 ### Environment Segregation (SOC 2)
