@@ -52,7 +52,10 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Logout proxy error:', error);
+    console.error('Logout proxy error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     // Still return success - user should be logged out locally
     return NextResponse.json({ message: 'Logged out' });
   }

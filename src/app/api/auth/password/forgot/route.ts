@@ -26,7 +26,10 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error('Forgot password proxy error:', error);
+    console.error('Forgot password proxy error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     // Still return success to prevent enumeration
     return NextResponse.json(
       { message: 'If an account exists, a reset email has been sent' },

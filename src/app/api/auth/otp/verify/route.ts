@@ -98,7 +98,10 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('OTP verify proxy error:', error);
+    console.error('OTP verify proxy error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }

@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
-    console.error('Password reset proxy error:', error);
+    console.error('Password reset proxy error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     return NextResponse.json({ message: 'Password reset service unavailable' }, { status: 503 });
   }
 }

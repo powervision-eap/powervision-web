@@ -67,7 +67,10 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Set initial password error:', error);
+    console.error('Set initial password error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
   }
 }

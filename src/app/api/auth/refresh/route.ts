@@ -78,7 +78,10 @@ export async function POST(request: NextRequest) {
 
     return res;
   } catch (error) {
-    console.error('Token refresh proxy error:', error);
+    console.error('Token refresh proxy error', {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
     return NextResponse.json({ message: 'Token refresh service unavailable' }, { status: 503 });
   }
 }
