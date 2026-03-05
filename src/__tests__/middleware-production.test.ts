@@ -195,6 +195,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Super_Admin',
         adminAccess: true,
         sub: 'test-admin',
+        email: 'admin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
@@ -207,6 +208,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'InformationSystems_Admin',
         adminAccess: true,
         sub: 'test-superadmin',
+        email: 'superadmin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': superAdminJwt });
@@ -229,6 +231,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Super_Admin',
         adminAccess: true,
         sub: 'test-admin',
+        email: 'admin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding', { 'auth-token': adminJwt });
@@ -242,6 +245,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Regular_User',
         adminAccess: false,
         sub: 'test-employee',
+        email: 'employee@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding', { 'auth-token': employeeJwt });
@@ -257,6 +261,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Super_Admin',
         adminAccess: true,
         sub: 'test-admin',
+        email: 'admin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/email-templates', {
@@ -271,6 +276,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'EAPCounseling_Counselor',
         adminAccess: false,
         sub: 'test-counselor',
+        email: 'counselor@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/email-templates', {
@@ -286,6 +292,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Super_Admin',
         adminAccess: true,
         sub: 'test-admin',
+        email: 'admin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/users', { 'auth-token': adminJwt });
@@ -298,6 +305,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'employee',
         adminAccess: false,
         sub: 'test-employee',
+        email: 'employee@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': employeeJwt });
@@ -336,6 +344,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Super_Admin',
         adminAccess: true,
         sub: 'test-admin',
+        email: 'admin@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/roles', { 'auth-token': adminJwt });
@@ -348,6 +357,7 @@ describe('Middleware (DEV_MODE=false)', () => {
         role: 'Regular_User',
         adminAccess: false,
         sub: 'test-employee',
+        email: 'employee@test.com',
       });
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/roles', { 'auth-token': employeeJwt });
@@ -379,6 +389,7 @@ describe('Middleware (DEV_MODE=false)', () => {
           role: 'Super_Admin',
           adminAccess: true,
           sub: 'test-admin',
+          email: 'admin@test.com',
         });
         const req = createRequest('/dashboard/settings/audit-logs', { 'auth-token': adminJwt });
         res = await middlewareFn(req);
