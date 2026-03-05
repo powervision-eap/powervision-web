@@ -432,7 +432,8 @@ describe('Middleware (DEV_MODE=false)', () => {
       const res = await middleware(req);
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(res.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(res.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+      expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     });
   });
 

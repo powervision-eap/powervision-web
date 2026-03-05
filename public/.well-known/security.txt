@@ -1,0 +1,7 @@
+# PowerVision EAP — Security Contact
+# https://securitytxt.org/ (RFC 9116)
+
+Contact: mailto:jacob.salting@powervisioneap.com
+Expires: 2027-03-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://powervision-dev-ing.southeastasia.cloudapp.azure.com/.well-known/security.txt

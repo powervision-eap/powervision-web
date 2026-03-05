@@ -59,11 +59,25 @@ const adminOnlyRoutes = [
   '/dashboard/users',
 ];
 
-/** Apply the three standard security headers to any NextResponse. */
+/**
+ * Apply security headers to any NextResponse.
+ *
+ * X-Content-Type-Options, X-Frame-Options, HSTS, CSP, Referrer-Policy,
+ * and Permissions-Policy are set in next.config.mjs headers() and apply
+ * to all routes globally. This function adds headers that next.config.mjs
+ * cannot set (middleware-only) or that need to be on every response
+ * including middleware-generated redirects.
+ *
+ * X-XSS-Protection intentionally omitted — deprecated by OWASP.
+ * Modern browsers ignore it; in IE it can introduce vulnerabilities.
+ * CSP is the replacement.
+ */
 function withSecurityHeaders(res: NextResponse): NextResponse {
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('X-Frame-Options', 'DENY');
-  res.headers.set('X-XSS-Protection', '1; mode=block');
+  // Cross-origin isolation (Spectre mitigation) — not in next.config.mjs
+  res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
   return res;
 }
 

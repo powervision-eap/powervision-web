@@ -28,18 +28,31 @@ describe('Middleware', () => {
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
     });
 
-    it('adds X-XSS-Protection header', async () => {
+    it('adds Cross-Origin-Opener-Policy header', async () => {
       const request = createRequest('/dashboard');
       const response = await middleware(request);
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
     });
 
-    it('includes all three security headers on every response', async () => {
+    it('adds Cross-Origin-Resource-Policy header', async () => {
+      const request = createRequest('/dashboard');
+      const response = await middleware(request);
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
+    });
+
+    it('does not include deprecated X-XSS-Protection header', async () => {
+      const request = createRequest('/dashboard');
+      const response = await middleware(request);
+      expect(response.headers.get('X-XSS-Protection')).toBeNull();
+    });
+
+    it('includes all security headers on every response', async () => {
       const request = createRequest('/login');
       const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     });
   });
 
@@ -100,7 +113,8 @@ describe('Middleware', () => {
       const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     });
   });
 
