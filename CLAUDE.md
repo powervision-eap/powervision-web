@@ -24,7 +24,7 @@ npm run test:e2e        # Playwright E2E tests
 - **Forms**: React Hook Form + Zod validation
 - **HTTP**: Axios with auth/refresh interceptors
 - **UI**: Radix UI primitives + 20 custom components (35 component variants in ui-kit)
-- **Deploy**: Docker standalone → Azure App Service / AKS
+- **Deploy**: Docker standalone → AKS (`powervision-dev-aks`, Standard_B2als_v2, 64 GB disk)
 
 ### Project Structure
 
@@ -219,13 +219,21 @@ Two independent controls in `middleware.ts`:
 
 **Implication**: You can visit any Sprint 1 route locally without logging in when `DEV_MODE=true`, but Sprint 2+ routes still redirect. To test a future route locally, increment `SPRINT` in `sprint-config.ts` (do not commit).
 
+### Live Dev Environment
+
+- **URL**: `https://powervision-dev-ing.southeastasia.cloudapp.azure.com`
+- **ACR**: `powervisiondevacr.azurecr.io/powervision-web` (multi-arch: amd64+arm64)
+- **Ingress**: ingress-nginx Helm (hostNetwork, cert-manager Let's Encrypt)
+- **Monthly cost**: ~$71/mo (full stack including backend + DB)
+- **Full infra reference**: `docs/reference/azure-infrastructure.md`
+
 ### Environment Segregation (SOC 2)
 
 Three separate environments with different `.env` files:
 
 - **Development**: Local backend, mock Azure services
-- **Staging**: Azure staging resources, test data only
-- **Production**: Azure production, real data, CI/CD pipeline required
+- **Staging**: Azure staging resources, test data only (⏳ not yet deployed)
+- **Production**: Azure production, real data, CI/CD pipeline required (⏳ not yet deployed)
 
 ## Critical Rules
 
@@ -360,7 +368,7 @@ export default function MyPage() {
 
 ## Testing
 
-**Current state (Sprint 1 complete):** 97 suites / 1,563 tests — all passing.
+**Current state (Sprint 1 complete):** 107 suites / 1,730 tests — all passing.
 
 Test files live in `src/__tests__/` mirroring the source structure:
 
