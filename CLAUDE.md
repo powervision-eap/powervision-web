@@ -23,7 +23,7 @@ npm run test:e2e        # Playwright E2E tests
 - **State**: Zustand (auth-store, ui-store)
 - **Forms**: React Hook Form + Zod validation
 - **HTTP**: Axios with auth/refresh interceptors
-- **UI**: Radix UI primitives + 20 custom components (35 component variants in ui-kit)
+- **UI**: Radix UI primitives + 21 custom components in `src/components/ui/`
 - **Deploy**: Docker standalone → AKS (`powervision-dev-aks`, Standard_B2als_v2, 64 GB disk)
 
 ### Project Structure
@@ -32,7 +32,7 @@ npm run test:e2e        # Playwright E2E tests
 src/
   app/
     (auth)/              # Login, OTP, forgot/reset password
-    (dashboard)/         # Protected routes (98+ pages)
+    (dashboard)/         # Protected routes (78 pages)
       dashboard/
         accounts/        # Account management (CRUD, contracts, POCs, headcount)
         employees/       # Employee directory (CRUD, bulk upload, approval)
@@ -114,7 +114,7 @@ Key endpoint groups the CMS frontend consumes:
 | Surveys         | `/surveys/*`         | 3           | Satisfaction surveys                      |
 | Content         | `/content/*`         | 6           | FAQs, EAP scope                           |
 
-> **Note:** This table covers the 18 primary endpoint groups (~140 endpoints). The total across all 26 backend modules is ~182. See `../powervision-backend/docs/API/endpoints.md` for the complete reference.
+> **Note:** This table covers the 18 primary endpoint groups (~140 endpoints). The total across all 27 backend modules is ~208. See `../powervision-backend/docs/API/endpoints.md` for the complete reference.
 
 ### Authentication Flow
 
