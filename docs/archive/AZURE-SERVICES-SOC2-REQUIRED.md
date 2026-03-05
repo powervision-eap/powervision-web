@@ -1,4 +1,5 @@
 # PowerVision Platform - SOC 2 Required Azure Services
+
 **Case Management System - Compliance-First Architecture**
 
 ---
@@ -6,12 +7,14 @@
 ## 🔒 SOC 2 Compliance Context
 
 PowerVision is an Employee Assistance Program (EAP) case management system handling:
+
 - **PHI/PII**: Employee health information, personal identifiable information
 - **Sensitive Cases**: Mental health, substance abuse, domestic issues, financial counseling
 - **Multi-Tenant Data**: Multiple organizations, strict data isolation required
 - **Audit Requirements**: 7-year audit log retention, immutable logs
 
 **SOC 2 Trust Service Criteria:**
+
 1. **Security** - Access controls, encryption, vulnerability management
 2. **Availability** - 99.9%+ uptime, disaster recovery, redundancy
 3. **Confidentiality** - Data encryption, secure transmission, access logging
@@ -101,17 +104,17 @@ PowerVision is an Employee Assistance Program (EAP) case management system handl
 
 ## ⚠️ SOC 2 CRITICAL SERVICES (Cannot be skipped)
 
-| Service | Why Critical for SOC 2 | Audit Failure Risk |
-|---------|------------------------|-------------------|
-| **Key Vault** | No hardcoded secrets allowed | 🔴 HIGH - Immediate audit failure |
-| **Azure AD + Managed Identities** | Passwordless authentication required | 🔴 HIGH - Access control failure |
-| **Defender for Cloud** | Continuous security monitoring required | 🔴 HIGH - Vulnerability management failure |
-| **Azure Policy** | Automated compliance enforcement | 🔴 HIGH - Configuration drift = failure |
-| **VNet + Private Endpoints** | Network isolation required (no public IPs on backend) | 🔴 HIGH - Data exposure risk |
-| **Application Gateway (WAF)** | OWASP Top 10 protection required | 🔴 HIGH - Security control failure |
-| **Log Analytics (7-year logs)** | Immutable audit trail required | 🔴 CRITICAL - Cannot pass audit without this |
-| **Azure Monitor + App Insights** | 24/7 monitoring and alerting required | 🟡 MEDIUM - Availability SLA failure |
-| **Azure Backup** | Disaster recovery required (RTO/RPO documented) | 🟡 MEDIUM - Business continuity failure |
+| Service                           | Why Critical for SOC 2                                | Audit Failure Risk                           |
+| --------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
+| **Key Vault**                     | No hardcoded secrets allowed                          | 🔴 HIGH - Immediate audit failure            |
+| **Azure AD + Managed Identities** | Passwordless authentication required                  | 🔴 HIGH - Access control failure             |
+| **Defender for Cloud**            | Continuous security monitoring required               | 🔴 HIGH - Vulnerability management failure   |
+| **Azure Policy**                  | Automated compliance enforcement                      | 🔴 HIGH - Configuration drift = failure      |
+| **VNet + Private Endpoints**      | Network isolation required (no public IPs on backend) | 🔴 HIGH - Data exposure risk                 |
+| **Application Gateway (WAF)**     | OWASP Top 10 protection required                      | 🔴 HIGH - Security control failure           |
+| **Log Analytics (7-year logs)**   | Immutable audit trail required                        | 🔴 CRITICAL - Cannot pass audit without this |
+| **Azure Monitor + App Insights**  | 24/7 monitoring and alerting required                 | 🟡 MEDIUM - Availability SLA failure         |
+| **Azure Backup**                  | Disaster recovery required (RTO/RPO documented)       | 🟡 MEDIUM - Business continuity failure      |
 
 ---
 
@@ -137,11 +140,11 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 
 ## 💰 SOC 2 Required Cost Summary
 
-| Phase | Services | Monthly Cost | SOC 2 Status |
-|-------|----------|--------------|--------------|
-| **Phase 1A: SOC 2 Required** | 22 services | **$1,386-2,285** | ✅ MANDATORY (will fail audit without these) |
-| **Phase 1B: Highly Recommended** | 23 services | **$1,586-2,585** | 🟡 Auditors will ask about this |
-| **Phase 2: Enterprise Optional** | 26 services | **$6,030+** | ⚪ Nice to have, not required |
+| Phase                            | Services    | Monthly Cost     | SOC 2 Status                                 |
+| -------------------------------- | ----------- | ---------------- | -------------------------------------------- |
+| **Phase 1A: SOC 2 Required**     | 22 services | **$1,386-2,285** | ✅ MANDATORY (will fail audit without these) |
+| **Phase 1B: Highly Recommended** | 23 services | **$1,586-2,585** | 🟡 Auditors will ask about this              |
+| **Phase 2: Enterprise Optional** | 26 services | **$6,030+**      | ⚪ Nice to have, not required                |
 
 ---
 
@@ -253,6 +256,7 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 ## 🎯 SOC 2 Audit Preparation Timeline
 
 ### **Month 1-2: Foundation**
+
 - [x] Deploy all 22 required services
 - [x] Configure encryption (TLS 1.2+, AES-256)
 - [x] Set up audit logging (7-year retention)
@@ -260,6 +264,7 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 - [x] Enable Microsoft Defender for Cloud
 
 ### **Month 3: Security Hardening**
+
 - [x] Security assessment (vulnerability scan)
 - [x] Penetration testing (3rd party)
 - [x] Azure Policy rules enforcement
@@ -267,6 +272,7 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 - [x] Incident response plan documented
 
 ### **Month 4: Monitoring & Documentation**
+
 - [x] 24/7 monitoring configured
 - [x] Alert runbooks documented
 - [x] Security policies documented
@@ -274,24 +280,28 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 - [x] Data retention policies documented
 
 ### **Month 5-6: Readiness Assessment**
+
 - [x] Pre-audit (internal or 3rd party)
 - [x] Gap analysis and remediation
 - [x] Control testing (90-day evidence period starts)
 - [x] Evidence collection automation
 
 ### **Month 7-9: Evidence Collection**
+
 - [x] 90-day monitoring period (SOC 2 Type I requirement)
 - [x] Weekly evidence reviews
 - [x] Incident tracking and response
 - [x] Access reviews (quarterly)
 
 ### **Month 10-12: Audit Execution**
+
 - [x] SOC 2 Type I audit (point-in-time)
 - [x] Auditor interviews and evidence review
 - [x] Remediation of findings
 - [x] SOC 2 report issuance
 
 ### **Year 2: SOC 2 Type II**
+
 - [x] 12-month monitoring period
 - [x] Quarterly access reviews
 - [x] Annual penetration testing
@@ -301,18 +311,18 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 
 ## 🚨 Common SOC 2 Audit Failures (Avoid These!)
 
-| Issue | Azure Service | Prevention |
-|-------|---------------|------------|
-| **Hardcoded secrets in code** | ❌ None → ✅ Key Vault | Use Key Vault + managed identities |
-| **No audit trail** | ❌ None → ✅ Log Analytics | Enable 7-year log retention |
-| **Public IPs on backend** | ❌ Public IP → ✅ VNet + Private Endpoints | Use private endpoints for all backend resources |
-| **No vulnerability scanning** | ❌ None → ✅ Defender for Cloud | Enable container scanning in ACR |
-| **No monitoring/alerting** | ❌ None → ✅ Azure Monitor | Set up 24/7 monitoring with alerts |
-| **No disaster recovery plan** | ❌ None → ✅ Azure Backup | Document RTO/RPO, test quarterly |
-| **Weak passwords** | ❌ Passwords → ✅ Managed Identities | Use passwordless auth via Azure AD |
-| **No encryption** | ❌ HTTP → ✅ HTTPS only | Enforce TLS 1.2+ via Application Gateway |
-| **No access controls** | ❌ Open access → ✅ RBAC | Implement role-based data scoping |
-| **No configuration management** | ❌ Manual → ✅ Azure Policy | Automate compliance enforcement |
+| Issue                           | Azure Service                              | Prevention                                      |
+| ------------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| **Hardcoded secrets in code**   | ❌ None → ✅ Key Vault                     | Use Key Vault + managed identities              |
+| **No audit trail**              | ❌ None → ✅ Log Analytics                 | Enable 7-year log retention                     |
+| **Public IPs on backend**       | ❌ Public IP → ✅ VNet + Private Endpoints | Use private endpoints for all backend resources |
+| **No vulnerability scanning**   | ❌ None → ✅ Defender for Cloud            | Enable container scanning in ACR                |
+| **No monitoring/alerting**      | ❌ None → ✅ Azure Monitor                 | Set up 24/7 monitoring with alerts              |
+| **No disaster recovery plan**   | ❌ None → ✅ Azure Backup                  | Document RTO/RPO, test quarterly                |
+| **Weak passwords**              | ❌ Passwords → ✅ Managed Identities       | Use passwordless auth via Azure AD              |
+| **No encryption**               | ❌ HTTP → ✅ HTTPS only                    | Enforce TLS 1.2+ via Application Gateway        |
+| **No access controls**          | ❌ Open access → ✅ RBAC                   | Implement role-based data scoping               |
+| **No configuration management** | ❌ Manual → ✅ Azure Policy                | Automate compliance enforcement                 |
 
 ---
 
@@ -320,21 +330,21 @@ These services are not strictly required for SOC 2, but auditors will ask about 
 
 ### **Trust Service Criteria → Azure Services**
 
-| SOC 2 Criteria | Azure Services Used |
-|----------------|---------------------|
-| **CC1 - Control Environment** | Azure Policy, Azure AD, Key Vault |
-| **CC2 - Communication** | Log Analytics (audit logs), Service Health (incident comms) |
-| **CC3 - Risk Assessment** | Microsoft Defender for Cloud (threat detection) |
-| **CC4 - Monitoring** | Azure Monitor, Application Insights, Log Analytics |
-| **CC5 - Control Activities** | Azure Policy, NSGs, WAF, RBAC |
-| **CC6 - Logical Access** | Azure AD, Key Vault, VNet, Private Endpoints, WAF |
-| **CC7 - System Operations** | AKS, Azure Monitor, Application Insights, Service Health |
-| **CC8 - Change Management** | Azure DevOps, GitHub Actions, IaC (Terraform/Bicep) |
-| **CC9 - Risk Mitigation** | Microsoft Defender for Cloud, Azure Backup, DDoS Protection (Basic) |
-| **A1 - Availability** | AKS (multi-zone), PostgreSQL (zone-redundant), Azure Backup, Azure Monitor |
-| **C1 - Confidentiality** | Key Vault, TLS 1.2+, AES-256 encryption, VNet, Private Endpoints |
-| **PI1 - Processing Integrity** | Service Bus, Application Insights, Azure Monitor, input validation (NestJS) |
-| **P1-P8 - Privacy** | Data scoping (RBAC), soft deletes, audit logs (7-year retention), encryption |
+| SOC 2 Criteria                 | Azure Services Used                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| **CC1 - Control Environment**  | Azure Policy, Azure AD, Key Vault                                            |
+| **CC2 - Communication**        | Log Analytics (audit logs), Service Health (incident comms)                  |
+| **CC3 - Risk Assessment**      | Microsoft Defender for Cloud (threat detection)                              |
+| **CC4 - Monitoring**           | Azure Monitor, Application Insights, Log Analytics                           |
+| **CC5 - Control Activities**   | Azure Policy, NSGs, WAF, RBAC                                                |
+| **CC6 - Logical Access**       | Azure AD, Key Vault, VNet, Private Endpoints, WAF                            |
+| **CC7 - System Operations**    | AKS, Azure Monitor, Application Insights, Service Health                     |
+| **CC8 - Change Management**    | Azure DevOps, GitHub Actions, IaC (Terraform/Bicep)                          |
+| **CC9 - Risk Mitigation**      | Microsoft Defender for Cloud, Azure Backup, DDoS Protection (Basic)          |
+| **A1 - Availability**          | AKS (multi-zone), PostgreSQL (zone-redundant), Azure Backup, Azure Monitor   |
+| **C1 - Confidentiality**       | Key Vault, TLS 1.2+, AES-256 encryption, VNet, Private Endpoints             |
+| **PI1 - Processing Integrity** | Service Bus, Application Insights, Azure Monitor, input validation (NestJS)  |
+| **P1-P8 - Privacy**            | Data scoping (RBAC), soft deletes, audit logs (7-year retention), encryption |
 
 ---
 
@@ -378,6 +388,7 @@ Service Bus ← SOC 2: Processing Integrity (Guaranteed delivery)
 ## 🎓 Key Takeaways for SOC 2 Compliance
 
 ### ✅ **DO THIS:**
+
 1. **Use all 22 required services** - Non-negotiable for SOC 2
 2. **Enable audit logging everywhere** - 7-year retention in Log Analytics
 3. **No hardcoded secrets** - Use Key Vault + managed identities
@@ -390,6 +401,7 @@ Service Bus ← SOC 2: Processing Integrity (Guaranteed delivery)
 10. **Security scanning** - Microsoft Defender for Cloud enabled
 
 ### ❌ **DON'T DO THIS:**
+
 1. Skip any of the 22 required services
 2. Use hardcoded secrets or passwords
 3. Allow public IP addresses on backend resources
@@ -406,6 +418,7 @@ Service Bus ← SOC 2: Processing Integrity (Guaranteed delivery)
 ## 📞 Next Steps
 
 ### **Week 1: Start with Critical Services (Can't skip these)**
+
 1. ✅ Azure Key Vault
 2. ✅ Azure Active Directory (Managed Identities)
 3. ✅ Microsoft Defender for Cloud
@@ -413,6 +426,7 @@ Service Bus ← SOC 2: Processing Integrity (Guaranteed delivery)
 5. ✅ Log Analytics (7-year audit logs)
 
 ### **Week 2: Deploy Core Infrastructure**
+
 6. ✅ VNet + Private Endpoints
 7. ✅ AKS (multi-zone)
 8. ✅ PostgreSQL (zone-redundant)
@@ -420,14 +434,17 @@ Service Bus ← SOC 2: Processing Integrity (Guaranteed delivery)
 10. ✅ Azure Monitor + Application Insights
 
 ### **Week 3-4: Complete Remaining Services**
+
 11-22. All other required services
 
 ### **Month 2: Security Hardening**
+
 - Penetration testing
 - Vulnerability remediation
 - Policy documentation
 
 ### **Month 3-6: Pre-Audit Readiness**
+
 - Internal audit
 - Gap analysis
 - Evidence collection

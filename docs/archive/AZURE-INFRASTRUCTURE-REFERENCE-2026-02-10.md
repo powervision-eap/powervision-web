@@ -29,6 +29,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **COMPUTE & CONTAINERS (2 Services) - $170-420/month**
 
 #### **1. Azure Kubernetes Service (AKS)**
+
 - **Purpose**: Container orchestration for NestJS backend + Next.js frontend
 - **Configuration**:
   - Initial: 2 nodes × Standard_D2s_v3 (2 vCPU, 8GB RAM each)
@@ -46,6 +47,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Availability (A1.1)
 
 #### **2. Azure Container Registry (ACR)**
+
 - **Purpose**: Private Docker image repository
 - **Configuration**:
   - SKU: Standard
@@ -65,6 +67,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **DATABASE & STORAGE (4 Services) - $196-335/month**
 
 #### **3. Azure Database for PostgreSQL (Flexible Server)**
+
 - **Purpose**: Primary application database (OLTP)
 - **Configuration**:
   - Initial: 2 vCores, 8GB RAM, 128GB storage
@@ -83,6 +86,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.7), Availability (A1.1), Confidentiality (C1.1)
 
 #### **4. Azure Cache for Redis**
+
 - **Purpose**: Session store, API caching, rate limiting
 - **Configuration**:
   - SKU: Standard C1 (1GB memory)
@@ -99,6 +103,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1), Confidentiality (C1.1)
 
 #### **5. Azure Blob Storage**
+
 - **Purpose**: Audit logs, file uploads, backups
 - **Configuration**:
   - Account: StorageV2 (general-purpose v2)
@@ -120,6 +125,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1), Privacy (P8.1), Processing Integrity (PI1.1)
 
 #### **6. Azure Queue Storage**
+
 - **Purpose**: Async task processing (emails, reports, background jobs)
 - **Configuration**:
   - Account: Same as Blob Storage (StorageV2)
@@ -146,6 +152,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **SECURITY & IDENTITY (4 Services) - $20-40/month**
 
 #### **7. Azure Key Vault**
+
 - **Purpose**: Centralized secrets management
 - **Configuration**:
   - SKU: Standard
@@ -167,6 +174,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1, CC6.7) ⚠️ CRITICAL
 
 #### **8. Azure Active Directory (Entra ID)**
+
 - **Purpose**: Identity and access management
 - **Configuration**:
   - Tier: Free (sufficient for managed identities)
@@ -186,6 +194,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1, CC6.2) ⚠️ CRITICAL
 
 #### **9. Microsoft Defender for Cloud**
+
 - **Purpose**: Continuous security monitoring and threat detection
 - **Configuration**:
   - Plans enabled:
@@ -207,6 +216,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC3.1, CC3.2) ⚠️ Auditor will ask
 
 #### **10. Azure Policy**
+
 - **Purpose**: Automated compliance enforcement
 - **Configuration**:
   - Scope: All resources in subscription
@@ -229,6 +239,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **NETWORKING & SECURITY (3 Services) - $180-250/month**
 
 #### **11. Azure Virtual Network (VNet)**
+
 - **Purpose**: Network isolation and security
 - **Configuration**:
   - Address space: `10.0.0.0/16` (65,536 IPs)
@@ -254,6 +265,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1), Confidentiality (C1.1) ⚠️ CRITICAL
 
 #### **12. Azure Application Gateway v2**
+
 - **Purpose**: Web Application Firewall (WAF) + Load Balancer
 - **Configuration**:
   - SKU: Standard_v2 (2 instances minimum for HA)
@@ -284,6 +296,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1), Confidentiality (C1.1) ⚠️ CRITICAL
 
 #### **13. Azure NAT Gateway**
+
 - **Purpose**: Consistent outbound IP addresses
 - **Configuration**:
   - Public IPs: 2 (primary + backup for redundancy)
@@ -303,6 +316,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **MONITORING & OBSERVABILITY (4 Services) - $250-450/month**
 
 #### **14. Azure Monitor**
+
 - **Purpose**: Infrastructure monitoring and alerting
 - **Configuration**:
   - Metrics retention: 93 days (default)
@@ -330,6 +344,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Availability (A1.1), Processing Integrity (PI1.4) ⚠️ CRITICAL
 
 #### **15. Azure Application Insights**
+
 - **Purpose**: Application Performance Monitoring (APM)
 - **Configuration**:
   - Instrumentation: SDK integrated in NestJS + Next.js
@@ -358,6 +373,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Availability (A1.1), Processing Integrity (PI1.4)
 
 #### **16. Azure Log Analytics**
+
 - **Purpose**: Centralized logging and SIEM (Security Information and Event Management)
 - **Configuration**:
   - Workspace: Single workspace for all logs
@@ -374,6 +390,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
   - Audit logs (authentication, data modifications, configuration changes)
   - Security logs (failed login attempts, unauthorized access, WAF blocks)
 - **Common Queries** (for SOC 2 audit):
+
   ```kql
   // All login attempts in date range
   AuditLogs
@@ -398,10 +415,12 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
   | where ResourceProvider == "Microsoft.ContainerService" or ResourceProvider == "Microsoft.DBforPostgreSQL"
   | project TimeGenerated, Caller, OperationNameValue, ResourceId
   ```
+
 - **Monthly Cost**: $100-200 (depends on data volume)
 - **SOC 2 Criteria**: Security (CC4.1), Privacy (P8.1), Processing Integrity (PI1.1) ⚠️ CRITICAL
 
 #### **17. Azure Service Health**
+
 - **Purpose**: Azure platform health monitoring
 - **Configuration**:
   - Alerts: Email, Slack webhook, Teams channel
@@ -421,6 +440,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **BACKUP & DISASTER RECOVERY (1 Service) - $50-100/month**
 
 #### **18. Azure Backup**
+
 - **Purpose**: Centralized backup management and DR orchestration
 - **Configuration**:
   - Recovery Services Vault: Geo-redundant (paired region)
@@ -459,6 +479,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **COMMUNICATION (2 Services) - $20-100/month**
 
 #### **19. Azure Communication Services (or SendGrid)**
+
 - **Purpose**: Transactional email delivery
 - **Choice**: Use **SendGrid** (recommended for better deliverability)
 - **Configuration**:
@@ -488,6 +509,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - **SOC 2 Criteria**: Security (CC6.1), Confidentiality (C1.1)
 
 #### **20. Azure Notification Hubs**
+
 - **Purpose**: Push notifications to Flutter mobile apps
 - **Configuration**:
   - SKU: Standard
@@ -523,6 +545,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **CI/CD & DEVOPS (1 Service) - $0-40/month**
 
 #### **21. Azure DevOps (or GitHub Actions)**
+
 - **Purpose**: Continuous Integration and Continuous Deployment
 - **Choice**: Use **GitHub Actions** if code is on GitHub, otherwise use **Azure DevOps**
 - **Configuration**:
@@ -531,6 +554,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
   - Secrets: Stored in GitHub Secrets or Azure Key Vault
   - Self-hosted runners: Optional (for faster builds)
 - **CI Pipeline** (Runs on every PR):
+
   ```yaml
   name: CI Pipeline
 
@@ -554,7 +578,9 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
         - Trivy scan (Docker image vulnerabilities)
         - SonarQube scan (code quality)
   ```
+
 - **CD Pipeline** (Runs on merge to main):
+
   ```yaml
   name: CD Pipeline
 
@@ -577,6 +603,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
         - Monitor error rates (rollback if > 1%)
         - Decommission old version after 24 hours
   ```
+
 - **Infrastructure as Code** (IaC):
   - Tool: Terraform or Bicep
   - All Azure resources defined as code
@@ -597,25 +624,25 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 
 ### **Monthly Cost by Category**
 
-| Category | Services | Low | High | Notes |
-|----------|----------|-----|------|-------|
-| **Compute & Containers** | 1-2 | $170 | $420 | Scale AKS nodes as needed |
-| **Database & Storage** | 3-6 | $196 | $335 | Scale PostgreSQL to 4 vCores later |
-| **Security & Identity** | 7-10 | $20 | $40 | Defender for Cloud main cost |
-| **Networking & Security** | 11-13 | $180 | $250 | Application Gateway main cost |
-| **Monitoring & Observability** | 14-17 | $250 | $450 | Based on log volume |
-| **Backup & DR** | 18 | $50 | $100 | Based on backup size |
-| **Communication** | 19-20 | $20 | $100 | Based on email/push volume |
-| **CI/CD & DevOps** | 21 | $0 | $40 | GitHub Actions free tier |
-| **TOTAL** | **21** | **$886** | **$1,735** | **Monthly** |
+| Category                       | Services | Low      | High       | Notes                              |
+| ------------------------------ | -------- | -------- | ---------- | ---------------------------------- |
+| **Compute & Containers**       | 1-2      | $170     | $420       | Scale AKS nodes as needed          |
+| **Database & Storage**         | 3-6      | $196     | $335       | Scale PostgreSQL to 4 vCores later |
+| **Security & Identity**        | 7-10     | $20      | $40        | Defender for Cloud main cost       |
+| **Networking & Security**      | 11-13    | $180     | $250       | Application Gateway main cost      |
+| **Monitoring & Observability** | 14-17    | $250     | $450       | Based on log volume                |
+| **Backup & DR**                | 18       | $50      | $100       | Based on backup size               |
+| **Communication**              | 19-20    | $20      | $100       | Based on email/push volume         |
+| **CI/CD & DevOps**             | 21       | $0       | $40        | GitHub Actions free tier           |
+| **TOTAL**                      | **21**   | **$886** | **$1,735** | **Monthly**                        |
 
 ### **Annual Cost**
 
-| Configuration | Monthly | Annual |
-|---------------|---------|--------|
-| **Minimum (Start)** | $886 | $10,632 |
-| **Average (Production)** | $1,300 | $15,600 |
-| **Maximum (Scale)** | $1,735 | $20,820 |
+| Configuration            | Monthly | Annual  |
+| ------------------------ | ------- | ------- |
+| **Minimum (Start)**      | $886    | $10,632 |
+| **Average (Production)** | $1,300  | $15,600 |
+| **Maximum (Scale)**      | $1,735  | $20,820 |
 
 ### **Cost Optimization Tips**
 
@@ -725,6 +752,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Week 1-2: Foundation**
 
 **Day 1-3: Azure Setup**
+
 - [ ] Create Azure subscription (Enterprise Agreement or Pay-As-You-Go)
 - [ ] Set up billing alerts ($1,000, $1,500, $2,000)
 - [ ] Create resource groups (RG-PowerVision-Prod-EastUS)
@@ -732,6 +760,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Configure RBAC roles
 
 **Day 4-7: Networking**
+
 - [ ] Create VNet with subnets
 - [ ] Configure NSGs (Network Security Groups)
 - [ ] Set up NAT Gateway
@@ -739,6 +768,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Configure private endpoints
 
 **Day 8-10: Security & Identity**
+
 - [ ] Set up Azure AD managed identities
 - [ ] Create Key Vault
 - [ ] Store initial secrets (generate with `openssl rand -base64 32`)
@@ -746,6 +776,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Enable Microsoft Defender for Cloud
 
 **Day 11-14: Data Layer**
+
 - [ ] Deploy PostgreSQL (2 vCores, zone-redundant)
 - [ ] Configure private endpoint for PostgreSQL
 - [ ] Set up automated backups (35-day retention)
@@ -760,6 +791,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Week 3-4: Compute & Application**
 
 **Day 15-18: Container Infrastructure**
+
 - [ ] Deploy AKS cluster (2x D2s_v3 nodes, multi-zone)
 - [ ] Create ACR (Azure Container Registry)
 - [ ] Configure AKS → ACR integration (managed identity)
@@ -769,6 +801,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Configure health probes
 
 **Day 19-21: Application Gateway**
+
 - [ ] Deploy Application Gateway v2
 - [ ] Configure WAF rules (OWASP 3.2)
 - [ ] Set up SSL/TLS certificates (Let's Encrypt)
@@ -777,6 +810,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Test health probes
 
 **Day 22-28: Application Deployment**
+
 - [ ] Build Docker images (NestJS backend)
 - [ ] Build Docker images (Next.js frontend)
 - [ ] Push images to ACR
@@ -791,6 +825,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Week 5-6: Monitoring & Communication**
 
 **Day 29-32: Observability**
+
 - [ ] Create Log Analytics workspace
 - [ ] Configure Azure Monitor
 - [ ] Deploy Application Insights (NestJS integration)
@@ -800,6 +835,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Test alerting (trigger test alerts)
 
 **Day 33-35: Communication Services**
+
 - [ ] Set up SendGrid account
 - [ ] Configure domain authentication (SPF, DKIM, DMARC)
 - [ ] Add NAT Gateway IP to SPF record
@@ -812,6 +848,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Test push notifications (iOS, Android)
 
 **Day 36-42: CI/CD**
+
 - [ ] Set up GitHub repository (or Azure DevOps)
 - [ ] Create CI pipeline (lint, test, build, scan)
 - [ ] Create CD pipeline (deploy to AKS)
@@ -826,6 +863,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Week 7-8: Security Hardening & DR**
 
 **Day 43-47: Security**
+
 - [ ] Run security scan (Microsoft Defender for Cloud)
 - [ ] Fix critical vulnerabilities (CVEs)
 - [ ] Run penetration test (3rd party - e.g., Cobalt, HackerOne)
@@ -835,6 +873,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Security awareness training for team
 
 **Day 48-52: Disaster Recovery**
+
 - [ ] Document RTO/RPO (< 4 hours, < 1 hour)
 - [ ] Conduct DR drill #1 (restore PostgreSQL from backup)
 - [ ] Conduct DR drill #2 (restore entire AKS cluster)
@@ -844,6 +883,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [ ] Update on-call rotation
 
 **Day 53-56: Go-Live Preparation**
+
 - [ ] Load testing (JMeter or K6) - target: 5,000 req/sec
 - [ ] Performance tuning (query optimization, caching)
 - [ ] User acceptance testing (UAT) - 50 beta users
@@ -857,47 +897,47 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 
 ### **Technical Controls (21 Azure Services) ✅**
 
-| Control | Azure Service | Status |
-|---------|---------------|--------|
-| **Access Control** | Azure AD, Key Vault, VNet, NSGs | ✅ Ready |
-| **Encryption (Transit)** | Application Gateway (TLS 1.2+) | ✅ Ready |
-| **Encryption (Rest)** | PostgreSQL (AES-256), Blob (AES-256) | ✅ Ready |
-| **Network Isolation** | VNet, Private Endpoints | ✅ Ready |
-| **WAF Protection** | Application Gateway (OWASP 3.2) | ✅ Ready |
-| **Audit Logging** | Log Analytics (7-year retention) | ✅ Ready |
-| **Threat Detection** | Microsoft Defender for Cloud | ✅ Ready |
-| **Compliance Enforcement** | Azure Policy | ✅ Ready |
-| **Monitoring (24/7)** | Azure Monitor, Application Insights | ✅ Ready |
-| **High Availability** | AKS (multi-zone), PostgreSQL (zone-redundant) | ✅ Ready |
-| **Disaster Recovery** | Azure Backup, geo-redundant storage | ✅ Ready |
+| Control                    | Azure Service                                 | Status   |
+| -------------------------- | --------------------------------------------- | -------- |
+| **Access Control**         | Azure AD, Key Vault, VNet, NSGs               | ✅ Ready |
+| **Encryption (Transit)**   | Application Gateway (TLS 1.2+)                | ✅ Ready |
+| **Encryption (Rest)**      | PostgreSQL (AES-256), Blob (AES-256)          | ✅ Ready |
+| **Network Isolation**      | VNet, Private Endpoints                       | ✅ Ready |
+| **WAF Protection**         | Application Gateway (OWASP 3.2)               | ✅ Ready |
+| **Audit Logging**          | Log Analytics (7-year retention)              | ✅ Ready |
+| **Threat Detection**       | Microsoft Defender for Cloud                  | ✅ Ready |
+| **Compliance Enforcement** | Azure Policy                                  | ✅ Ready |
+| **Monitoring (24/7)**      | Azure Monitor, Application Insights           | ✅ Ready |
+| **High Availability**      | AKS (multi-zone), PostgreSQL (zone-redundant) | ✅ Ready |
+| **Disaster Recovery**      | Azure Backup, geo-redundant storage           | ✅ Ready |
 
 ### **Documentation (Required for SOC 2) ❌ TO DO**
 
-| Document | Pages | Status |
-|----------|-------|--------|
+| Document                    | Pages | Status       |
+| --------------------------- | ----- | ------------ |
 | Information Security Policy | 15-20 | ❌ To create |
-| Access Control Policy | 10 | ❌ To create |
-| Incident Response Plan | 10-15 | ❌ To create |
-| Disaster Recovery Plan | 10 | ❌ To create |
-| Change Management Policy | 8-10 | ❌ To create |
-| Risk Assessment Process | 5 | ❌ To create |
-| Data Retention Policy | 5 | ❌ To create |
-| Vendor Management Policy | 5 | ❌ To create |
-| Acceptable Use Policy | 5 | ❌ To create |
-| Business Continuity Plan | 10 | ❌ To create |
+| Access Control Policy       | 10    | ❌ To create |
+| Incident Response Plan      | 10-15 | ❌ To create |
+| Disaster Recovery Plan      | 10    | ❌ To create |
+| Change Management Policy    | 8-10  | ❌ To create |
+| Risk Assessment Process     | 5     | ❌ To create |
+| Data Retention Policy       | 5     | ❌ To create |
+| Vendor Management Policy    | 5     | ❌ To create |
+| Acceptable Use Policy       | 5     | ❌ To create |
+| Business Continuity Plan    | 10    | ❌ To create |
 
 ### **Evidence Collection (Required for SOC 2) ⏳ ONGOING**
 
-| Evidence | Frequency | Status |
-|----------|-----------|--------|
-| 90-day monitoring evidence | Continuous | ⏳ Start after go-live |
-| Quarterly access reviews | Every 3 months | ⏳ Schedule first review |
-| Quarterly DR test results | Every 3 months | ⏳ Schedule first drill |
-| Annual penetration test | Once per year | ⏳ Book vendor |
-| Quarterly vulnerability scans | Every 3 months | ⏳ Schedule scans |
-| Security awareness training | Annual | ⏳ Schedule training |
-| Background checks | On hire | ⏳ HR process |
-| Vendor assessments | Annual | ⏳ Assess SendGrid |
+| Evidence                      | Frequency      | Status                   |
+| ----------------------------- | -------------- | ------------------------ |
+| 90-day monitoring evidence    | Continuous     | ⏳ Start after go-live   |
+| Quarterly access reviews      | Every 3 months | ⏳ Schedule first review |
+| Quarterly DR test results     | Every 3 months | ⏳ Schedule first drill  |
+| Annual penetration test       | Once per year  | ⏳ Book vendor           |
+| Quarterly vulnerability scans | Every 3 months | ⏳ Schedule scans        |
+| Security awareness training   | Annual         | ⏳ Schedule training     |
+| Background checks             | On hire        | ⏳ HR process            |
+| Vendor assessments            | Annual         | ⏳ Assess SendGrid       |
 
 ---
 
@@ -906,6 +946,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Why These 21 Services?**
 
 **Services We Kept:**
+
 1. **Queue Storage** - Essential for async processing (email, reports) without blocking API
 2. **NAT Gateway** - Required for consistent outbound IP (email SPF, webhooks)
 3. **Azure Backup** - Required for SOC 2 DR testing evidence
@@ -914,9 +955,11 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 6. **Azure Policy** - Auditors will ask "How do you prevent config drift?"
 
 **Services We Removed:**
+
 1. **Azure Service Bus** ❌ - Redundant with Queue Storage (save $10-50/month)
 
 **Services We Right-Sized:**
+
 1. **AKS Nodes** - Start with D2s_v3 (2 vCPU) instead of D4s_v3 (4 vCPU) - Save $150-550/month
 2. **PostgreSQL** - Start with 2 vCores instead of 4 vCores - Save $100-150/month
 
@@ -927,6 +970,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Why Azure (vs AWS or GCP)?**
 
 **Pros:**
+
 - ✅ Excellent enterprise compliance (SOC 2, HIPAA, ISO 27001)
 - ✅ Strong Microsoft enterprise relationships (Fortune 500 trust Azure)
 - ✅ Good TypeScript/Node.js support
@@ -934,6 +978,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - ✅ Team decision: Final choice made by team
 
 **Cons:**
+
 - ❌ 20-30% more expensive than AWS
 - ❌ Smaller community than AWS
 - ❌ Less mature than AWS (5 years younger)
@@ -945,12 +990,14 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Why SendGrid (vs Azure Communication Services)?**
 
 **SendGrid Pros:**
+
 - ✅ Better email deliverability (higher sender reputation)
 - ✅ More mature product with better documentation
 - ✅ Better template system
 - ✅ Better analytics (open rates, click rates)
 
 **Azure Communication Services Pros:**
+
 - ✅ Native Azure integration (managed identities)
 - ✅ Slightly cheaper ($0.10 per 1,000 emails)
 
@@ -961,12 +1008,14 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ### **Why GitHub Actions (vs Azure DevOps)?**
 
 **GitHub Actions Pros:**
+
 - ✅ Better if code is already on GitHub
 - ✅ Larger community (more actions/integrations)
 - ✅ Better developer experience
 - ✅ Free tier: 2,000 minutes/month
 
 **Azure DevOps Pros:**
+
 - ✅ Tighter Azure integration
 - ✅ Full suite (Repos, Pipelines, Boards, Artifacts)
 - ✅ Better for Azure-only infrastructure
@@ -978,6 +1027,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ## 📚 REFERENCES
 
 ### **Azure Documentation**
+
 - [AKS Best Practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
 - [PostgreSQL Flexible Server](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/)
 - [Application Gateway v2](https://learn.microsoft.com/en-us/azure/application-gateway/)
@@ -985,11 +1035,13 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 - [Microsoft Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/)
 
 ### **Compliance**
+
 - [Azure SOC 2 Type II](https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-soc-2)
 - [Azure HIPAA](https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-hipaa-us)
 - [Azure ISO 27001](https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-iso-27001)
 
 ### **Project Documentation**
+
 - [CLAUDE.md](./CLAUDE.md) - Project coding standards
 - [AZURE-SERVICES-SOC2-MINIMUM.md](./AZURE-SERVICES-SOC2-MINIMUM.md) - SOC 2 minimum requirements
 - [LINEAR_SETTINGS.md](./LINEAR_SETTINGS.md) - Linear workspace configuration
@@ -999,18 +1051,21 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ## 🔐 SECURITY NOTES
 
 ### **Secrets Management**
+
 - ✅ **NEVER commit secrets to Git** (use .env.example, not .env)
 - ✅ **Store secrets in Key Vault** (access via managed identities)
 - ✅ **Rotate secrets every 90 days** (automated via Key Vault)
 - ✅ **Use different secrets per environment** (dev, staging, prod)
 
 ### **Network Security**
+
 - ✅ **No public IPs on backend** (PostgreSQL, Redis, Blob, Key Vault)
 - ✅ **Private endpoints only** (all PaaS services)
 - ✅ **NSGs configured** (deny all inbound by default)
 - ✅ **WAF enabled** (OWASP 3.2 protection)
 
 ### **Access Control**
+
 - ✅ **Managed identities** (passwordless auth for services)
 - ✅ **RBAC roles** (least privilege access)
 - ✅ **MFA required** (for admin accounts)
@@ -1021,6 +1076,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 ## 📞 SUPPORT & ESCALATION
 
 ### **Azure Support Plan**
+
 - **Recommended**: Professional Direct ($1,000/month)
   - 24/7 support
   - < 1 hour response time (Severity A)
@@ -1028,11 +1084,13 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
   - Architectural guidance
 
 ### **On-Call Rotation**
+
 - Primary: DevOps Engineer
 - Secondary: Backend Engineer
 - Escalation: CTO
 
 ### **Incident Response**
+
 1. Alert triggered (Azure Monitor, Defender, or manual report)
 2. On-call engineer investigates (use runbooks)
 3. Escalate to secondary if needed
@@ -1046,6 +1104,7 @@ PowerVision is a HIPAA/SOC 2 compliant Employee Assistance Program (EAP) case ma
 
 **Prepared By**: Solutions Architecture Team
 **Reviewed By**:
+
 - ✅ Development Team Lead
 - ✅ DevOps Engineer
 - ✅ Security Officer
