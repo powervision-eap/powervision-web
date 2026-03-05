@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Unwrap the TransformInterceptor envelope: backend always returns { data: <payload> }
-    const payload = 'data' in data ? data.data : {};
+    const payload = data.data ?? {};
 
     // Check if OTP/MFA is required
     if (payload.requiresOtp || payload.requiresMfa) {
