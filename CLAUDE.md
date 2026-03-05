@@ -224,8 +224,13 @@ Two independent controls in `middleware.ts`:
 - **URL**: `https://powervision-dev-ing.southeastasia.cloudapp.azure.com`
 - **ACR**: `powervisiondevacr.azurecr.io/powervision-web` (multi-arch: amd64+arm64)
 - **Ingress**: ingress-nginx Helm (hostNetwork, cert-manager Let's Encrypt)
-- **Monthly cost**: ~$53/mo (full stack; PG free tier active through ~Feb 2027)
+- **Monthly cost**: ~$53/mo (full stack)
 - **Full infra reference**: `docs/reference/azure-infrastructure.md`
+
+> **⚡ Azure Free Tier**: PostgreSQL B1ms is $0/mo under Azure's 12-month free tier
+> (750 hrs/mo free). Subscription created Feb 2026, expires ~Feb 2027.
+> After expiry, PostgreSQL adds ~$16/mo → total ~$69/mo.
+> Budget alert set at $100/mo.
 
 ### Environment Segregation (SOC 2)
 
