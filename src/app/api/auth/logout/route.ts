@@ -52,8 +52,8 @@ export async function POST(request: NextRequest) {
     });
 
     return res;
-  } catch (error) {
-    logBffError('Logout proxy error', request);
+  } catch (_error) {
+    logBffError('Logout proxy error', request, _error);
     // Still return success - user should be logged out locally
     return NextResponse.json({ message: 'Logged out' });
   }

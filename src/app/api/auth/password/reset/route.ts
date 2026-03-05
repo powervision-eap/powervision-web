@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(text) as ApiResponse;
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    logBffError('Password reset proxy error', request);
+  } catch (_error) {
+    logBffError('Password reset proxy error', request, _error);
     return NextResponse.json({ message: 'Password reset service unavailable' }, { status: 503 });
   }
 }

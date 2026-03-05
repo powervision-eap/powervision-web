@@ -123,8 +123,8 @@ export async function POST(request: NextRequest) {
     });
 
     return res;
-  } catch (error) {
-    logBffError('Login proxy error', request);
+  } catch (_error) {
+    logBffError('Login proxy error', request, _error);
     return NextResponse.json({ message: 'Authentication service unavailable' }, { status: 503 });
   }
 }

@@ -26,8 +26,8 @@ export async function POST(request: NextRequest) {
       { message: 'If an account exists, a reset email has been sent' },
       { status: 200 },
     );
-  } catch (error) {
-    logBffError('Forgot password proxy error', request);
+  } catch (_error) {
+    logBffError('Forgot password proxy error', request, _error);
     // Still return success to prevent enumeration
     return NextResponse.json(
       { message: 'If an account exists, a reset email has been sent' },

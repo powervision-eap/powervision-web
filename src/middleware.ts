@@ -67,19 +67,19 @@ function withSecurityHeaders(res: NextResponse): NextResponse {
   return res;
 }
 
-/** Validate that JWT contains all required claims. */
+/** Validate that JWT contains all required claims with proper types. */
 function validateJwtClaims(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object') {
     console.error('JWT payload is not an object');
     return false;
   }
 
-  const requiredClaims = ['sub', 'email', 'role'];
   const payloadObj = payload as Record<string, unknown>;
+  const requiredClaims = ['sub', 'email', 'role'] as const;
 
   for (const claim of requiredClaims) {
-    if (!payloadObj[claim]) {
-      console.error(`JWT missing required claim: ${claim}`);
+    if (!(claim in payloadObj) || typeof payloadObj[claim] !== 'string' || !payloadObj[claim]) {
+      console.error(`JWT missing or invalid claim: ${claim}`);
       return false;
     }
   }

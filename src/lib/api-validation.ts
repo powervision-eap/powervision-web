@@ -4,9 +4,15 @@ import { z } from 'zod';
 // PowerVision BFF - Runtime Backend Response Validation
 // ═══════════════════════════════════════════════════════════════════════════════
 //
-// Validates backend API responses at runtime using Zod schemas.
-// Prevents malformed backend responses from causing silent failures or exposing
-// internal errors to clients.
+// NOTE: These schemas are currently NOT USED in runtime validation.
+// They were created as part of tech debt remediation but enforcement was deferred
+// because the BFF routes handle various edge cases (missing tokens, flat vs wrapped
+// responses) that are difficult to capture in strict Zod unions without breaking
+// existing tests. Runtime enforcement should be added in a future PR with proper
+// discriminated unions and stakeholder input on error handling strategy.
+//
+// Current state: BFF routes use plain JSON.parse with TypeScript type assertions.
+// Future work: Call validateBackendResponse() in each route's try block.
 //
 // All backend responses follow NestJS TransformInterceptor pattern:
 //   Success: { data: <payload> }

@@ -68,8 +68,8 @@ export async function POST(request: NextRequest) {
     });
 
     return res;
-  } catch (error) {
-    logBffError('Set initial password error', request);
+  } catch (_error) {
+    logBffError('Set initial password error', request, _error);
     return NextResponse.json({ message: 'Service unavailable' }, { status: 503 });
   }
 }

@@ -78,8 +78,8 @@ export async function POST(request: NextRequest) {
     });
 
     return res;
-  } catch (error) {
-    logBffError('Token refresh proxy error', request);
+  } catch (_error) {
+    logBffError('Token refresh proxy error', request, _error);
     return NextResponse.json({ message: 'Token refresh service unavailable' }, { status: 503 });
   }
 }

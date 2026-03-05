@@ -70,8 +70,8 @@ export async function GET(request: NextRequest) {
     // Backend returns { data: { ...profile, roleEntity } } via TransformInterceptor.
     // Pass through as-is; auth-store handles the response shape.
     return NextResponse.json(data, { headers: NO_STORE });
-  } catch (error) {
-    logBffError('Get user proxy error', request);
+  } catch (_error) {
+    logBffError('Get user proxy error', request, _error);
     return NextResponse.json(
       { message: 'User service unavailable' },
       { status: 503, headers: NO_STORE },

@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(text) as ApiResponse;
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    logBffError('OTP resend proxy error', request);
+  } catch (_error) {
+    logBffError('OTP resend proxy error', request, _error);
     return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }
