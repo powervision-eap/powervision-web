@@ -3,6 +3,11 @@ import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 import { isRouteEnabled } from '@/lib/sprint-config';
 
+// Validate required environment variables on startup
+if (!process.env.BACKEND_API_URL && process.env.NODE_ENV === 'production') {
+  throw new Error('BACKEND_API_URL must be set in production');
+}
+
 // Encode the JWT secret once at module load (Edge Runtime-safe).
 // Named `jwtSecretKey` (Uint8Array) to distinguish from the raw
 // `process.env.JWT_SECRET` string used in the guard below.
@@ -60,6 +65,26 @@ function withSecurityHeaders(res: NextResponse): NextResponse {
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('X-XSS-Protection', '1; mode=block');
   return res;
+}
+
+/** Validate that JWT contains all required claims. */
+function validateJwtClaims(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') {
+    console.error('JWT payload is not an object');
+    return false;
+  }
+
+  const requiredClaims = ['sub', 'email', 'role'];
+  const payloadObj = payload as Record<string, unknown>;
+
+  for (const claim of requiredClaims) {
+    if (!payloadObj[claim]) {
+      console.error(`JWT missing required claim: ${claim}`);
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export async function middleware(request: NextRequest) {
@@ -149,6 +174,14 @@ export async function middleware(request: NextRequest) {
       // Cryptographically verify JWT signature and expiry, then check admin access flag.
       // Algorithm pinned to HS256 to prevent algorithm-confusion attacks.
       const { payload } = await jwtVerify(authToken, jwtSecretKey, { algorithms: ['HS256'] });
+
+      // Validate required claims are present
+      if (!validateJwtClaims(payload)) {
+        return withSecurityHeaders(
+          NextResponse.redirect(new URL('/login?session=invalid', request.url)),
+        );
+      }
+
       const decoded = payload as { role?: string; adminAccess?: boolean };
       if (!decoded.adminAccess) {
         // User doesn't have admin access - redirect to dashboard

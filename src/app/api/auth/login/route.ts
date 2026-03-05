@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { BackendResponseSchema, validateBackendResponse } from '@/lib/api-validation';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -51,7 +52,11 @@ export async function POST(request: NextRequest) {
 
     // Parse response as text first, then JSON (avoids undici streaming issues)
     const responseText = await response.text();
-    const data = JSON.parse(responseText) as BackendLoginResponse;
+    const rawData = JSON.parse(responseText) as unknown;
+
+    // Validate response structure
+    validateBackendResponse(rawData, BackendResponseSchema);
+    const data = rawData as BackendLoginResponse;
 
     if (!response.ok) {
       return NextResponse.json(
