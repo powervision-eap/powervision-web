@@ -521,10 +521,11 @@ See runbook: `docs/sessions/2026-03-02-jacob-runbook-entra-cleanup.md`
 
 ### Staging
 
-| Blocker                                          | Owner |
-| ------------------------------------------------ | ----- |
-| CI/CD `staging` job `if: false` → enable         | Dev   |
-| DNS: `cms-staging.powervision.com` on Cloudflare | Mikee |
+| Blocker                                                              | Owner |
+| -------------------------------------------------------------------- | ----- |
+| CI/CD `staging` job `if: false` → enable when ready                  | Dev   |
+| DNS: `cms-staging.powervision.com` on Cloudflare                     | Mikee |
+| Run `./infra/scripts/deploy-staging.sh` to provision Azure resources | Dev   |
 
 ### Prod
 
