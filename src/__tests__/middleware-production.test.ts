@@ -216,17 +216,17 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.status).toBe(200);
     });
 
-    it('redirects unauthenticated user from admin route (branding, Phase 2) to dashboard via sprint gate', async () => {
-      // Branding is Phase 2 — sprint gate fires before auth check → redirects to /dashboard
+    it('redirects unauthenticated user from admin route (branding) to login (Sprint 2 enabled)', async () => {
+      // Branding is Sprint 2 — sprint gate passes, auth check fires → redirects to /login
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding');
       const res = await middleware(req);
       expect(res.status).toBe(307);
-      expect(res.headers.get('location')).toContain('/dashboard');
+      expect(res.headers.get('location')).toContain('/login');
     });
 
-    it('redirects admin user from branding route to dashboard (Phase 2 sprint gate)', async () => {
-      // Even admins are blocked — branding is not in SPRINT_1_ROUTES yet
+    it('allows admin user to access branding route (Sprint 2 now enabled)', async () => {
+      // Branding is in SPRINT_2_ROUTES — admin with valid JWT can access it
       const adminJwt = await signTestJwt({
         role: 'Super_Admin',
         adminAccess: true,
@@ -236,11 +236,11 @@ describe('Middleware (DEV_MODE=false)', () => {
       const middleware = getMiddleware();
       const req = createRequest('/dashboard/settings/branding', { 'auth-token': adminJwt });
       const res = await middleware(req);
-      expect(res.status).toBe(307);
-      expect(res.headers.get('location')).toContain('/dashboard');
+      expect(res.status).toBe(200);
     });
 
-    it('redirects non-admin user from branding route to dashboard (Phase 2 sprint gate)', async () => {
+    it('redirects non-admin user from branding route to dashboard (admin-only gate)', async () => {
+      // Branding is admin-only — non-admin is blocked by adminOnlyRoutes check
       const employeeJwt = await signTestJwt({
         role: 'Regular_User',
         adminAccess: false,

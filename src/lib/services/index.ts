@@ -27,8 +27,11 @@ export type {
   UtilizationReport,
   UtilizationDetailed,
   AccountReport,
+  AccountsListingItem,
   HrDashboard,
   EngagementReport,
+  UserSummaryReport,
+  AccountSummaryReport,
 } from './reports';
 
 export { usersService } from './users';
@@ -52,6 +55,15 @@ export type { AuditLog, AuditLogParams } from './audit-logs';
 
 export { categorySetsService } from './category-sets';
 export type { CategorySet, Category } from './category-sets';
+
+export { serviceCodesService } from './service-codes';
+export type { ServiceCode } from './service-codes';
+
+export { serviceOrdersService } from './service-orders';
+export type { ServiceOrder, CreateServiceOrderDto, UpdateServiceOrderDto } from './service-orders';
+
+export { problemCategoriesService } from './problem-categories';
+export type { ProblemCategory, ProblemSubcategory } from './problem-categories';
 
 export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';

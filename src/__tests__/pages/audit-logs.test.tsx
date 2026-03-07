@@ -17,6 +17,10 @@ jest.mock('@/lib/services', () => ({
 
 jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
+  // Export the real constant so <RoleGuard allowedRoles={ADMIN_ROLES}> receives the
+  // correct array in tests — without this the page gets undefined and RoleGuard
+  // shows the fallback for every non-Super_Admin role.
+  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -60,10 +64,17 @@ function makePageResponse(logs = [makeLog('1'), makeLog('2')], hasNext = false, 
 }
 
 function setupAuthStore(role: string) {
+  const isAdmin = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'].includes(
+    role,
+  );
   mockedUseAuthStore.mockReturnValue({
     isAuthenticated: true,
     isLoading: false,
-    user: { id: 'u1', role },
+    user: {
+      id: 'u1',
+      role,
+      roleEntity: { adminAccess: isAdmin, cmsAccess: true, mobileAccess: false },
+    },
     can: jest.fn().mockReturnValue(false),
   });
 }

@@ -22,6 +22,7 @@ export default function AccountPOCsPage() {
   const { addToast } = useToast();
 
   const [showAddPOC, setShowAddPOC] = useState(false);
+  const [editingPoc, setEditingPoc] = useState<AccountPoc | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [pocs, setPocs] = useState<AccountPoc[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,7 +54,6 @@ export default function AccountPOCsPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
-      // Collect authorizations from checkboxes
       const authorizations: string[] = [];
       if (formData.get('auth_booking') === 'on') authorizations.push('booking');
       if (formData.get('auth_reports') === 'on') authorizations.push('reports');
@@ -93,6 +93,53 @@ export default function AccountPOCsPage() {
     }
   };
 
+  const handleEditPoc = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingPoc) return;
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const authorizations: string[] = [];
+      if (formData.get('auth_booking') === 'on') authorizations.push('booking');
+      if (formData.get('auth_reports') === 'on') authorizations.push('reports');
+      if (formData.get('auth_billing') === 'on') authorizations.push('billing');
+      if (formData.get('auth_employee_management') === 'on')
+        authorizations.push('employee_management');
+
+      const res = await accountsService.updatePoc(accountId, editingPoc.id, {
+        firstName: formData.get('firstName') as string,
+        lastName: formData.get('lastName') as string,
+        email: formData.get('email') as string,
+        phone: (formData.get('phone') as string) || null,
+        designation: (formData.get('designation') as string) || null,
+        jobTitle: (formData.get('jobTitle') as string) || null,
+        contactLevel: (formData.get('contactLevel') as string) || null,
+        department: (formData.get('department') as string) || null,
+        address: (formData.get('address') as string) || null,
+        authorizations: authorizations.length > 0 ? authorizations : null,
+      });
+      setPocs((prev) => prev.map((p) => (p.id === editingPoc.id ? res.data.data : p)));
+      setEditingPoc(null);
+      addToast({ type: 'success', title: 'Updated', message: 'POC updated.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeletePoc = async (pocId: string) => {
+    if (!confirm('Delete this POC?')) return;
+    try {
+      await accountsService.deletePoc(accountId, pocId);
+      setPocs((prev) => prev.filter((p) => p.id !== pocId));
+      addToast({ type: 'success', title: 'Deleted', message: 'POC removed.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -114,6 +161,101 @@ export default function AccountPOCsPage() {
   }
 
   const accountName = account?.name ?? 'Account';
+
+  /** Shared form fields used by both Add and Edit dialogs */
+  const PocFormFields = ({ poc }: { poc?: AccountPoc }) => (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Input
+        label="First Name"
+        name="firstName"
+        placeholder="Jane"
+        defaultValue={poc?.firstName ?? ''}
+        required
+      />
+      <Input
+        label="Last Name"
+        name="lastName"
+        placeholder="Smith"
+        defaultValue={poc?.lastName ?? ''}
+        required
+      />
+      <Input
+        label="Email"
+        name="email"
+        type="email"
+        placeholder="jane@company.com"
+        defaultValue={poc?.email ?? ''}
+        required
+      />
+      <Input
+        label="Phone"
+        name="phone"
+        type="tel"
+        placeholder="+63 912 345 6789"
+        defaultValue={poc?.phone ?? ''}
+      />
+      <Input
+        label="Designation"
+        name="designation"
+        placeholder="HR Director"
+        defaultValue={poc?.designation ?? ''}
+      />
+      <Input
+        label="Job Title"
+        name="jobTitle"
+        placeholder="Senior Manager"
+        defaultValue={poc?.jobTitle ?? ''}
+      />
+      <Input
+        label="Contact Level"
+        name="contactLevel"
+        placeholder="Executive"
+        defaultValue={poc?.contactLevel ?? ''}
+      />
+      <Input
+        label="Department"
+        name="department"
+        placeholder="Human Resources"
+        defaultValue={poc?.department ?? ''}
+      />
+      {!poc && <Input label="POC Code" name="code" placeholder="POC-001" required />}
+      <div className="md:col-span-2">
+        <label className="mb-2 block text-sm font-medium text-secondary-700">Address</label>
+        <textarea
+          name="address"
+          rows={2}
+          placeholder="Complete address..."
+          defaultValue={poc?.address ?? ''}
+          className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+        />
+      </div>
+      <div className="md:col-span-2">
+        <label className="mb-2 block text-sm font-medium text-secondary-700">Authorizations</label>
+        <div className="space-y-2">
+          {[
+            { name: 'auth_booking', label: 'Booking Management', key: 'booking' },
+            { name: 'auth_reports', label: 'Reports Access', key: 'reports' },
+            { name: 'auth_billing', label: 'Billing & Invoices', key: 'billing' },
+            {
+              name: 'auth_employee_management',
+              label: 'Employee Management',
+              key: 'employee_management',
+            },
+          ].map(({ name, label, key }) => (
+            <label key={name} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                name={name}
+                defaultChecked={poc?.authorizations?.includes(key) ?? false}
+                className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+              />
+              <span className="text-sm text-secondary-700">{label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -140,6 +282,7 @@ export default function AccountPOCsPage() {
         }
       />
 
+      {/* Add POC Form */}
       {showAddPOC && (
         <Card>
           <CardHeader>
@@ -147,79 +290,54 @@ export default function AccountPOCsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAddPoc}>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <Input label="First Name" name="firstName" placeholder="Jane" required />
-                <Input label="Last Name" name="lastName" placeholder="Smith" required />
-                <Input
-                  label="Email"
-                  name="email"
-                  type="email"
-                  placeholder="jane@company.com"
-                  required
-                />
-                <Input label="Phone" name="phone" type="tel" placeholder="+63 912 345 6789" />
-                <Input label="Designation" name="designation" placeholder="HR Director" />
-                <Input label="Job Title" name="jobTitle" placeholder="Senior Manager" />
-                <Input label="Contact Level" name="contactLevel" placeholder="Executive" />
-                <Input label="Department" name="department" placeholder="Human Resources" />
-                <Input label="POC Code" name="code" placeholder="POC-001" required />
-                <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Address
-                  </label>
-                  <textarea
-                    name="address"
-                    rows={2}
-                    placeholder="Complete address..."
-                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Authorizations
-                  </label>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name="auth_booking"
-                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-secondary-700">Booking Management</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name="auth_reports"
-                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-secondary-700">Reports Access</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name="auth_billing"
-                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-secondary-700">Billing & Invoices</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name="auth_employee_management"
-                        className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-secondary-700">Employee Management</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
+              <PocFormFields />
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="outline" type="button" onClick={() => setShowAddPOC(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Adding...' : 'Send Invitation'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Edit POC Dialog */}
+      {editingPoc && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>
+                Edit — {editingPoc.firstName} {editingPoc.lastName}
+              </CardTitle>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                onClick={() => setEditingPoc(null)}
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleEditPoc}>
+              <PocFormFields poc={editingPoc} />
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="outline" type="button" onClick={() => setEditingPoc(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>
             </form>
@@ -305,7 +423,12 @@ export default function AccountPOCsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="ghost" size="icon-sm">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setEditingPoc(poc)}
+                        title="Edit POC"
+                      >
                         <svg
                           className="h-4 w-4"
                           fill="none"
@@ -320,7 +443,12 @@ export default function AccountPOCsPage() {
                           />
                         </svg>
                       </Button>
-                      <Button variant="ghost" size="icon-sm">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => void handleDeletePoc(poc.id)}
+                        title="Delete POC"
+                      >
                         <svg
                           className="h-4 w-4 text-danger-500"
                           fill="none"
@@ -337,7 +465,7 @@ export default function AccountPOCsPage() {
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-4 border-t border-secondary-100 pt-4">
+                  <div className="mt-4 border-t-2 border-secondary-100 pt-4">
                     <p className="text-xs text-secondary-400">
                       Added: {new Date(poc.createdAt).toLocaleDateString()}
                     </p>

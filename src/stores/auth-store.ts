@@ -12,6 +12,7 @@ import {
   type PermissionAction,
 } from '@/lib/services/roles';
 import { settingsService } from '@/lib/services/settings';
+import { appInsightsService } from '@/lib/services/appInsights';
 
 // Per requirements workshop (TC-9.1, TC-9.4, TC-9.6):
 // - Admin/Super Admin: 15 min inactivity timeout (configurable via /settings/session-timeout)
@@ -24,6 +25,18 @@ const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
 export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
+export const INTAKE_ROLES = ['EAPIntakeSupport_Manager', 'EAPIntakeSupport_Staff'];
+export const TRAINING_ROLES = ['TrainingServices_Manager', 'TrainingServices_Staff'];
+export const ACCOUNTING_ROLES = ['Accounting_Manager', 'Accounting_Staff'];
+export const ADMIN_ROLES = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
+
+export const MANAGER_ROLES = [
+  'EAPCounseling_Manager',
+  'EAPIntakeSupport_Manager',
+  'TrainingServices_Manager',
+  'Accounting_Manager',
+  'AccountManagement_Manager',
+];
 
 // Uses the DB-sourced adminAccess flag — no hardcoded role list needed.
 function getRoleTimeoutMinutes(
@@ -446,8 +459,16 @@ export const useAuthStore = create<AuthState>()(
             const timeoutRes = await settingsService.getSessionTimeout();
             adminMin = timeoutRes.data.data.adminTimeoutMinutes;
             defaultMin = timeoutRes.data.data.defaultTimeoutMinutes;
-          } catch {
+          } catch (e) {
             // API unreachable — use hardcoded defaults
+            if (process.env.NEXT_PUBLIC_APP_ENV === 'development') {
+              console.warn('[auth-store] Session timeout config API unreachable, using defaults:', {
+                adminMin,
+                defaultMin,
+              }); // eslint-disable-line no-console
+            }
+            // Track in production telemetry — security-relevant config fetch failure must be observable
+            appInsightsService.trackException(e, { source: 'auth-store:fetchSessionTimeout' });
           }
 
           set({

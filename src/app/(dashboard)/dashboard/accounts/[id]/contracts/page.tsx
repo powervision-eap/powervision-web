@@ -14,19 +14,23 @@ import {
 } from '@/components/ui';
 import { accountsService, Account, Contract } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 const statusConfig: Record<
   string,
-  { label: string; variant: 'success' | 'warning' | 'secondary' }
+  { label: string; variant: 'success' | 'warning' | 'secondary' | 'danger' }
 > = {
   active: { label: 'Active', variant: 'success' },
   pending: { label: 'Pending', variant: 'warning' },
   expired: { label: 'Expired', variant: 'secondary' },
+  draft: { label: 'Draft', variant: 'warning' },
+  terminated: { label: 'Terminated', variant: 'danger' },
 };
 
 export default function AccountContractsPage() {
   const params = useParams();
   const accountId = params.id as string;
+  const { addToast } = useToast();
 
   const [showNewContract, setShowNewContract] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -34,6 +38,7 @@ export default function AccountContractsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -81,6 +86,24 @@ export default function AccountContractsPage() {
       setError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleStatusUpdate = async (contractId: string, newStatus: string) => {
+    if (!confirm(`Change contract status to ${newStatus}?`)) return;
+    setUpdatingStatus(contractId);
+    try {
+      const res = await accountsService.updateContractStatus(accountId, contractId, newStatus);
+      setContracts((prev) => prev.map((c) => (c.id === contractId ? res.data.data : c)));
+      addToast({
+        type: 'success',
+        title: 'Updated',
+        message: `Contract status changed to ${newStatus}.`,
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setUpdatingStatus(null);
     }
   };
 
@@ -245,8 +268,9 @@ export default function AccountContractsPage() {
           <div className="divide-y divide-secondary-100">
             {contracts.length > 0 ? (
               contracts.map((contract) => {
-                const isExpired = new Date(contract.endDate) < new Date();
-                const statusKey = isExpired ? 'expired' : 'active';
+                const statusKey =
+                  contract.status ||
+                  (new Date(contract.endDate) < new Date() ? 'expired' : 'active');
                 const status = statusConfig[statusKey] ?? {
                   label: statusKey,
                   variant: 'secondary' as const,
@@ -296,7 +320,7 @@ export default function AccountContractsPage() {
                         <p className="text-sm text-secondary-500">sessions used</p>
                       </div>
                     </div>
-                    <div className="mt-4 grid grid-cols-3 gap-4 border-t border-secondary-100 pt-4">
+                    <div className="mt-4 grid grid-cols-3 gap-4 border-t-2 border-secondary-100 pt-4">
                       <div>
                         <p className="text-xs text-secondary-500">Period</p>
                         <p className="text-sm font-medium text-secondary-900">
@@ -310,7 +334,27 @@ export default function AccountContractsPage() {
                           {contract.sessionsUsed}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="flex justify-end gap-2">
+                        {contract.status === 'draft' && (
+                          <Button
+                            variant="success"
+                            size="sm"
+                            onClick={() => void handleStatusUpdate(contract.id, 'active')}
+                            disabled={updatingStatus === contract.id}
+                          >
+                            {updatingStatus === contract.id ? 'Activating...' : 'Activate'}
+                          </Button>
+                        )}
+                        {contract.status === 'active' && (
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => void handleStatusUpdate(contract.id, 'terminated')}
+                            disabled={updatingStatus === contract.id}
+                          >
+                            {updatingStatus === contract.id ? 'Terminating...' : 'Terminate'}
+                          </Button>
+                        )}
                         <Button variant="outline" size="sm">
                           View Details
                         </Button>

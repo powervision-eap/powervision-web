@@ -14,6 +14,7 @@ import {
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
 import api, { getErrorMessage, type User } from '@/lib/api';
+import { usersService } from '@/lib/services';
 
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
@@ -49,22 +50,49 @@ export default function ProfilePage() {
 
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'User';
 
-  // TODO(sprint-2): wire to real upload API — currently shows a stub toast only
   const handleUploadPhoto = () => {
-    addToast({
-      type: 'info',
-      title: 'Upload photo',
-      message: 'Photo upload dialog would open here.',
-    });
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png,image/gif';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        addToast({ type: 'error', title: 'File too large', message: 'Maximum size is 2MB.' });
+        return;
+      }
+      const validMimeTypes = ['image/jpeg', 'image/png', 'image/gif'];
+      if (!validMimeTypes.includes(file.type)) {
+        addToast({
+          type: 'error',
+          title: 'Invalid format',
+          message: 'Only JPEG, PNG, and GIF images are allowed.',
+        });
+        return;
+      }
+      try {
+        const res = await usersService.uploadProfilePhoto(file);
+        if (user) {
+          setUser({ ...user, avatarUrl: res.data.data.avatarUrl });
+        }
+        addToast({ type: 'success', title: 'Photo uploaded', message: 'Profile photo updated.' });
+      } catch (err) {
+        addToast({ type: 'error', title: 'Upload failed', message: getErrorMessage(err) });
+      }
+    };
+    input.click();
   };
 
-  // TODO(sprint-2): wire to real remove API — currently shows a stub toast only
-  const handleRemovePhoto = () => {
-    addToast({
-      type: 'info',
-      title: 'Coming soon',
-      message: 'Photo removal will be available in a future release.',
-    });
+  const handleRemovePhoto = async () => {
+    try {
+      await usersService.removeProfilePhoto();
+      if (user) {
+        setUser({ ...user, avatarUrl: null });
+      }
+      addToast({ type: 'success', title: 'Photo removed', message: 'Profile photo removed.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Remove failed', message: getErrorMessage(err) });
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -79,8 +107,8 @@ export default function ProfilePage() {
       // The backend's updateProfile calls getProfile() before returning, so this
       // is already a live DB read — no extra fetchUser needed and doing so can
       // race and overwrite with a stale cached response on slow connections.
-      if (response.data?.data) {
-        setUser({ ...user!, ...response.data.data });
+      if (response.data?.data && user) {
+        setUser({ ...user, ...response.data.data });
       }
       setIsEditing(false);
       addToast({
@@ -117,7 +145,7 @@ export default function ProfilePage() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-6">
-            <Avatar name={fullName} size="xl" />
+            <Avatar name={fullName} size="xl" src={user?.avatarUrl ?? undefined} />
             <div>
               <div className="flex gap-3">
                 <Button variant="outline" size="sm" onClick={handleUploadPhoto}>

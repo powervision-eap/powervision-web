@@ -14,16 +14,19 @@ import {
 } from '@/components/ui';
 import { accountsService, Account, HeadcountHistory } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function AccountHeadcountPage() {
   const params = useParams();
   const accountId = params.id as string;
+  const { addToast } = useToast();
 
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
   const [headcountHistory, setHeadcountHistory] = useState<HeadcountHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -43,6 +46,32 @@ export default function AccountHeadcountPage() {
     };
     void fetchData();
   }, [accountId]);
+
+  const handleSubmitHeadcount = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const result = await accountsService.submitHeadcount(accountId, {
+        headcount: Number(formData.get('headcount')),
+        effectiveDate: formData.get('effectiveDate') as string,
+        notes: (formData.get('notes') as string) || undefined,
+      });
+      setHeadcountHistory((prev) => [result.data.data, ...prev]);
+      setShowUpdateForm(false);
+      (e.target as HTMLFormElement).reset();
+      addToast({
+        type: 'success',
+        title: 'Headcount submitted',
+        message: 'Headcount has been updated successfully.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -124,57 +153,45 @@ export default function AccountHeadcountPage() {
         </Card>
       </div>
 
+      {/* Monthly Submission Form */}
       {showUpdateForm && (
         <Card>
           <CardHeader>
-            <CardTitle>Update Headcount</CardTitle>
+            <CardTitle>Submit Monthly Headcount</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Reporting Period
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="feb-2024">February 2024</option>
-                  <option value="mar-2024">March 2024</option>
-                </select>
+            <form onSubmit={handleSubmitHeadcount}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input label="Effective Date" name="effectiveDate" type="date" required />
+                <Input
+                  label="Headcount"
+                  name="headcount"
+                  type="number"
+                  min="0"
+                  placeholder={String(currentHeadcount?.headcount ?? 0)}
+                  required
+                />
               </div>
-              <Input
-                label="New Headcount"
-                type="number"
-                defaultValue={String(currentHeadcount?.headcount ?? 0)}
-              />
-              <div>
+              <div className="mt-4">
                 <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Change Reason
+                  Notes (Optional)
                 </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select reason</option>
-                  <option value="new-hires">New Hires</option>
-                  <option value="terminations">Terminations</option>
-                  <option value="layoffs">Layoffs</option>
-                  <option value="acquisition">Acquisition</option>
-                  <option value="correction">Data Correction</option>
-                </select>
+                <textarea
+                  name="notes"
+                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  rows={2}
+                  placeholder="Add any notes about this headcount update..."
+                />
               </div>
-            </div>
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Notes (Optional)
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                rows={2}
-                placeholder="Add any notes about this headcount update..."
-              />
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setShowUpdateForm(false)}>
-                Cancel
-              </Button>
-              <Button>Submit Update</Button>
-            </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="outline" type="button" onClick={() => setShowUpdateForm(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Submitting...' : 'Submit Update'}
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       )}

@@ -3,32 +3,44 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import BrandingSettingsPage from '@/app/(dashboard)/dashboard/settings/branding/page';
 
+jest.mock('@/lib/services', () => ({
+  accountsService: {
+    updateBrandColor: jest.fn().mockResolvedValue({ data: { data: {} } }),
+  },
+}));
+
+jest.mock('@/stores/ui-store', () => ({
+  useToast: () => ({ addToast: jest.fn() }),
+}));
+
 describe('BrandingSettingsPage', () => {
-  it('renders "Coming Soon" banner with badge', () => {
+  it('renders page header with title', () => {
     render(<BrandingSettingsPage />);
-    expect(screen.getByText('Coming Soon')).toBeInTheDocument();
-    expect(screen.getByText(/read-only previews/i)).toBeInTheDocument();
+    expect(screen.getByText('Branding Settings')).toBeInTheDocument();
   });
 
-  it('renders all input fields in disabled state', () => {
+  it('does NOT render "Coming Soon" banner (Sprint 2 functional)', () => {
     render(<BrandingSettingsPage />);
+    expect(screen.queryByText('Coming Soon')).not.toBeInTheDocument();
+  });
 
-    // Color pickers
-    const colorInputs = screen.getAllByDisplayValue(/#[0-9a-fA-F]+/);
+  it('renders color picker input', () => {
+    render(<BrandingSettingsPage />);
+    const colorInputs = screen.getAllByDisplayValue(/#[0-9a-fA-F]+/i);
+    expect(colorInputs.length).toBeGreaterThan(0);
+  });
+
+  it('renders color inputs as enabled (functional in Sprint 2)', () => {
+    render(<BrandingSettingsPage />);
+    const colorInputs = screen.getAllByDisplayValue(/#[0-9a-fA-F]+/i);
     colorInputs.forEach((input) => {
-      expect(input).toBeDisabled();
+      expect(input).not.toBeDisabled();
     });
-
-    // Text inputs (Portal Title, Support Email, Support Phone)
-    expect(screen.getByDisplayValue('PowerVision EAP Portal')).toBeDisabled();
-    expect(screen.getByDisplayValue('support@powervision.com')).toBeDisabled();
-    expect(screen.getByDisplayValue('1-800-EAP-HELP')).toBeDisabled();
   });
 
-  it('renders textarea with welcome message in disabled state', () => {
+  it('renders Save Color button', () => {
     render(<BrandingSettingsPage />);
-    const textarea = screen.getByPlaceholderText(/welcome message displayed/i);
-    expect(textarea).toBeDisabled();
+    expect(screen.getByRole('button', { name: /save color/i })).toBeInTheDocument();
   });
 
   it('renders "Back to Settings" link pointing to /dashboard/settings', () => {
@@ -37,16 +49,10 @@ describe('BrandingSettingsPage', () => {
     expect(link).toHaveAttribute('href', '/dashboard/settings');
   });
 
-  it('renders read-only preview section with primary and outline buttons', () => {
+  it('renders preview section with primary and outline buttons', () => {
     render(<BrandingSettingsPage />);
     expect(screen.getByText('Preview')).toBeInTheDocument();
     expect(screen.getByText('Primary Button')).toBeInTheDocument();
     expect(screen.getByText('Outline Button')).toBeInTheDocument();
-  });
-
-  it('renders the account-specific branding toggle in disabled state', () => {
-    render(<BrandingSettingsPage />);
-    const toggle = screen.getByRole('checkbox');
-    expect(toggle).toBeDisabled();
   });
 });

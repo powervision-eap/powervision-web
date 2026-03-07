@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import { useToast } from '@/stores/ui-store';
 
 const dashboardWidgets = [
   { id: 'utilization', name: 'Utilization Overview', enabled: true, position: 1 },
@@ -27,7 +28,7 @@ const reportAccess = [
 export default function HRDashboardSettingsPage() {
   const [widgets, setWidgets] = useState(dashboardWidgets);
   const [reports, setReports] = useState(reportAccess);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { addToast } = useToast();
 
   const toggleWidget = (id: string) => {
     setWidgets(widgets.map((w) => (w.id === id ? { ...w, enabled: !w.enabled } : w)));
@@ -37,13 +38,16 @@ export default function HRDashboardSettingsPage() {
     setReports(reports.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
   };
 
-  // TODO: Sprint 7 — Wire to real HR Dashboard settings API when endpoint is available.
-  // Currently a UI stub with no backend connection. Changes are silently discarded.
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Sprint 7 stub — HR Dashboard settings are not yet connected to the backend.
+  // Changes entered here are NOT persisted. Full implementation planned for Sprint 7.
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
+    addToast({
+      type: 'info',
+      title: 'Preview mode',
+      message:
+        'HR Dashboard settings are not yet connected to the backend. Changes have not been saved.',
+    });
   };
 
   return (
@@ -56,6 +60,29 @@ export default function HRDashboardSettingsPage() {
           { label: 'HR Dashboard' },
         ]}
       />
+
+      {/* Sprint 7 notice — this page is a UI stub, not wired to any backend */}
+      <Card className="mb-6 border-2 border-amber-200 bg-amber-50">
+        <CardContent className="flex items-center gap-3 py-4">
+          <svg
+            className="h-5 w-5 shrink-0 text-amber-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"
+            />
+          </svg>
+          <p className="text-sm font-medium text-amber-800">
+            <span className="font-bold">Preview Only</span> — This page is not connected to the
+            backend yet. Changes will not be saved. Full implementation is planned for Sprint 7.
+          </p>
+        </CardContent>
+      </Card>
 
       <form onSubmit={handleSubmit}>
         {/* Dashboard Widgets */}
@@ -220,9 +247,7 @@ export default function HRDashboardSettingsPage() {
           </Button>
           <div className="flex gap-3">
             <Button variant="outline">Reset to Default</Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
-            </Button>
+            <Button type="submit">Save Changes</Button>
           </div>
         </div>
       </form>

@@ -59,7 +59,7 @@ src/
     session.ts           # Cookie-based session utilities
     validators.ts        # Zod schemas
   stores/
-    auth-store.ts        # Zustand: user, login, OTP, session timeout (admin: 15min · others: 30min · warning at 5min remaining · absolute limit: 8hr)
+    auth-store.ts        # Zustand: user, login, OTP, session timeout (admin: 15min · others: 30min · warning at 2min remaining · absolute limit: 8hr)
     ui-store.ts          # Zustand: toasts, UI state
   types/
     index.ts             # All TypeScript interfaces
@@ -260,7 +260,7 @@ Three separate environments with different `.env` files:
 - **ALWAYS validate forms with Zod** before submission
 - **ALWAYS type API responses** with TypeScript interfaces (from `src/types/index.ts`). Zod is used for **form validation only** — not for parsing API responses.
 
-> **Two `User` interfaces exist:** `@/lib/api` (has `isFirstLogin`, `accountId`, `isActive`, `mfaEnabled`, `lockedUntil`) and `@/types` (has `department`, `updatedAt`). Auth-related code imports from `@/lib/api`; general module code imports from `@/types`. Unify in a future sprint.
+> **Single `User` interface** lives in `@/types/index.ts`. `@/lib/api` re-exports it for backward compatibility. Always import from `@/types` for new code.
 
 - **ALWAYS include RBAC checks** on pages and actions
 - **ALWAYS use `'use client'`** on any page/component that fetches data, uses state, or handles events — virtually all dashboard pages are client components. Pure layout or static pages can be Server Components.
@@ -271,7 +271,7 @@ Three separate environments with different `.env` files:
 - **SOC 2 Type II**: Audit logging, access controls, encryption, monitoring
 - **HIPAA**: PHI protection, role-dependent session timeout (admin: 15 min · non-admin: 30 min), minimum necessary access
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
-- **Security headers**: X-Frame-Options (DENY), X-Content-Type-Options (nosniff), X-XSS-Protection (configured in middleware.ts). HSTS and CSP are **not yet implemented** — planned for AKS ingress.
+- **Security headers**: HSTS, CSP, X-Frame-Options (DENY), X-Content-Type-Options (nosniff), Referrer-Policy, Permissions-Policy — all configured in `next.config.mjs` `headers()`. Additional headers (COOP, CORP) set per-response in `middleware.ts`. X-XSS-Protection intentionally omitted (deprecated by OWASP; CSP is the replacement).
 
 ## Design System (v3.1 — February 2026)
 

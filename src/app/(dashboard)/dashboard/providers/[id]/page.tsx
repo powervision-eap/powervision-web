@@ -95,11 +95,11 @@ export default function ProviderDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={provider.licenseNumber}
+        title={provider.licenseNumber ?? ''}
         description={provider.specializations.join(', ') || 'No specializations'}
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
-          { label: provider.licenseNumber },
+          { label: provider.licenseNumber ?? '' },
         ]}
         actions={
           <div className="flex gap-3">

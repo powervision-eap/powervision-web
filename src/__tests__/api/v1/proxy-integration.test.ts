@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 /**
  * @jest-environment node
  *
@@ -215,5 +215,56 @@ describe('BFF Proxy Route Integration', () => {
       expect.stringContaining('?page=1&limit=10'),
       expect.any(Object),
     );
+  });
+
+  it('forwards multipart/form-data body as FormData (not JSON string) when uploading a file', async () => {
+    // This test exercises the multipart detection branch:
+    //   if (contentType.includes('multipart/form-data')) { formData = await request.formData(); … }
+    // Verifies the branch is reached and fetch receives a FormData body — not JSON.stringify output.
+    const mockFormData = new FormData();
+    const formDataSpy = jest.fn().mockResolvedValue(mockFormData);
+
+    mockProxyFetch.mockResolvedValueOnce({
+      status: 200,
+      headers: { get: () => 'application/json' },
+      text: () => Promise.resolve('{"data":{"avatarUrl":"https://cdn.example.com/photo.jpg"}}'),
+    });
+
+    const { POST } = await import('@/app/api/v1/[...path]/route');
+
+    // Build a request-like object with multipart content-type.
+    // Uses a plain object (not MockNextRequest) so we can supply headers.get() and
+    // formData() — the two methods the multipart branch depends on.
+    const req = {
+      url: 'http://localhost:3001/api/v1/auth/profile/photo',
+      method: 'POST',
+      cookies: { get: () => undefined },
+      headers: {
+        get: (key: string) =>
+          key === 'content-type'
+            ? 'multipart/form-data; boundary=----FormBoundary7MA4YWxkTrZu0gW'
+            : null,
+      },
+      formData: formDataSpy,
+    };
+
+    await POST(req as any, {
+      params: Promise.resolve({ path: ['auth', 'profile', 'photo'] }),
+    });
+
+    // formData() must have been called — NOT json()
+    expect(formDataSpy).toHaveBeenCalled();
+    // fetch must be called with the actual FormData object as the body, not a JSON string
+    expect(mockProxyFetch).toHaveBeenCalledWith(
+      expect.stringContaining('auth/profile/photo'),
+      expect.objectContaining({ body: mockFormData }),
+    );
+    // Content-Type must NOT be forced to application/json for multipart requests —
+    // the browser/fetch layer must set it (with boundary) automatically.
+    const [, fetchOpts] = mockProxyFetch.mock.calls[0] as [
+      string,
+      RequestInit & { headers: Record<string, string> },
+    ];
+    expect(fetchOpts.headers?.['Content-Type']).toBeUndefined();
   });
 });

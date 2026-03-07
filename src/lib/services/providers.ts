@@ -3,7 +3,7 @@ import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
 export interface Provider {
   id: string;
   userId: string;
-  licenseNumber: string;
+  licenseNumber: string | null;
   specializations: string[];
   languages: string[];
   sessionModes: string[];
@@ -14,6 +14,17 @@ export interface Provider {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  personnelId: string | null;
+  team: string | null;
+  activities: string[] | null;
+  serviceTypes: string[] | null;
+  startDate: string | null;
+  endDate: string | null;
+  providerStatus: string;
 }
 
 export const providersService = {

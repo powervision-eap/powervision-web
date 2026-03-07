@@ -8,14 +8,37 @@ import {
   CardTitle,
   CardContent,
   Button,
-  Badge,
   PageHeader,
   Input,
 } from '@/components/ui';
+import { accountsService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function BrandingSettingsPage() {
-  const [primaryColor] = useState('#12722E');
+  const [primaryColor, setPrimaryColor] = useState('#12722E');
   const [secondaryColor] = useState('#64748b');
+  const [isSavingColor, setIsSavingColor] = useState(false);
+  // Account selector not yet wired — null until an account is selected
+  const [accountId] = useState<string | null>(null);
+  const { addToast } = useToast();
+
+  const handleSaveColor = async () => {
+    if (!accountId) return;
+    setIsSavingColor(true);
+    try {
+      await accountsService.updateBrandColor(accountId, primaryColor);
+      addToast({
+        type: 'success',
+        title: 'Brand color saved',
+        message: 'Primary color has been updated.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setIsSavingColor(false);
+    }
+  };
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -25,16 +48,26 @@ export default function BrandingSettingsPage() {
         breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Branding' }]}
       />
 
-      {/* Coming Soon Banner */}
-      <Card className="mb-6 border-2 border-warning-200 bg-warning-50">
-        <CardContent className="flex items-center gap-3 py-4">
-          <Badge variant="warning">Coming Soon</Badge>
-          <p className="text-sm text-secondary-700">
-            Branding customization will be available in a future release. The settings below are
-            read-only previews.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Account selector note */}
+      <div className="flex items-center gap-3 rounded-xl border-2 border-primary-200 bg-primary-50 px-4 py-3">
+        <svg
+          className="h-5 w-5 flex-shrink-0 text-primary-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+        <p className="text-sm text-primary-800">
+          Color changes affect the selected account. Account selector will be available in a future
+          update.
+        </p>
+      </div>
 
       {/* Logo Upload */}
       <Card className="mb-6">
@@ -47,7 +80,16 @@ export default function BrandingSettingsPage() {
               <label className="mb-2 block text-sm font-medium text-secondary-700">
                 Primary Logo
               </label>
-              <div className="cursor-not-allowed rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center opacity-60">
+              <div
+                className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
+                onClick={() =>
+                  addToast({
+                    type: 'info',
+                    title: 'Coming soon',
+                    message: 'Logo upload will be available in a future update.',
+                  })
+                }
+              >
                 <svg
                   className="mx-auto mb-3 h-12 w-12 text-secondary-400"
                   fill="none"
@@ -68,7 +110,16 @@ export default function BrandingSettingsPage() {
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-secondary-700">Favicon</label>
-              <div className="cursor-not-allowed rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center opacity-60">
+              <div
+                className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
+                onClick={() =>
+                  addToast({
+                    type: 'info',
+                    title: 'Coming soon',
+                    message: 'Favicon upload will be available in a future update.',
+                  })
+                }
+              >
                 <svg
                   className="mx-auto mb-3 h-12 w-12 text-secondary-400"
                   fill="none"
@@ -105,14 +156,14 @@ export default function BrandingSettingsPage() {
                 <input
                   type="color"
                   value={primaryColor}
-                  disabled
-                  className="h-12 w-12 cursor-not-allowed rounded-xl border-2 border-secondary-200 opacity-60"
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="h-12 w-12 cursor-pointer rounded-xl border-2 border-secondary-200 transition-all duration-200 hover:border-primary-400"
                 />
                 <input
                   type="text"
                   value={primaryColor}
-                  disabled
-                  className="flex-1 cursor-not-allowed rounded-xl border-2 border-secondary-200 px-4 py-2 font-mono opacity-60"
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="flex-1 rounded-xl border-2 border-secondary-200 px-4 py-2 font-mono transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                 />
               </div>
               <p className="mt-2 text-xs text-secondary-500">
@@ -127,13 +178,13 @@ export default function BrandingSettingsPage() {
                 <input
                   type="color"
                   value={secondaryColor}
-                  disabled
+                  readOnly
                   className="h-12 w-12 cursor-not-allowed rounded-xl border-2 border-secondary-200 opacity-60"
                 />
                 <input
                   type="text"
                   value={secondaryColor}
-                  disabled
+                  readOnly
                   className="flex-1 cursor-not-allowed rounded-xl border-2 border-secondary-200 px-4 py-2 font-mono opacity-60"
                 />
               </div>
@@ -141,30 +192,38 @@ export default function BrandingSettingsPage() {
             </div>
           </div>
 
-          {/* Color Preview */}
+          {/* Live Color Preview */}
           <div className="mt-6 rounded-xl bg-secondary-50 p-4">
             <p className="mb-3 text-sm font-medium text-secondary-700">Preview</p>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <button
                 type="button"
-                disabled
-                className="cursor-not-allowed rounded-xl px-4 py-2 font-medium text-ivory opacity-60 transition-all duration-200"
+                className="rounded-xl px-4 py-2 font-medium text-ivory transition-all duration-200 hover:opacity-90"
                 style={{ backgroundColor: primaryColor }}
               >
                 Primary Button
               </button>
               <button
                 type="button"
-                disabled
-                className="cursor-not-allowed rounded-xl border-2 px-4 py-2 font-medium opacity-60 transition-all duration-200"
+                className="rounded-xl border-2 px-4 py-2 font-medium transition-all duration-200 hover:opacity-90"
                 style={{ borderColor: primaryColor, color: primaryColor }}
               >
                 Outline Button
               </button>
-              <span className="px-4 py-2 opacity-60" style={{ color: primaryColor }}>
+              <span className="px-4 py-2" style={{ color: primaryColor }}>
                 Link Text
               </span>
             </div>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button
+              onClick={() => void handleSaveColor()}
+              disabled={isSavingColor || !accountId}
+              title={!accountId ? 'Select an account to save the brand color' : undefined}
+            >
+              {isSavingColor ? 'Saving...' : 'Save Color'}
+            </Button>
           </div>
         </CardContent>
       </Card>

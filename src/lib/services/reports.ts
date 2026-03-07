@@ -41,6 +41,24 @@ export interface AccountReport {
   contractEndDate: string;
 }
 
+/**
+ * Shape returned by GET /api/v1/reports/accounts/listing
+ * Matches the backend getAccountsListing() response exactly.
+ */
+export interface AccountsListingItem {
+  id: string;
+  name: string;
+  headcount: number;
+  employeeCount: number;
+  caseCount: number;
+  activeContract: {
+    contractNumber: string;
+    endDate: string;
+    sessionLimit: number;
+    sessionsUsed: number;
+  } | null;
+}
+
 export interface HrDashboard {
   accountId: string;
   totalEmployees: number;
@@ -58,6 +76,20 @@ export interface EngagementReport {
   byMonth: { month: string; calls: number; sessions: number }[];
 }
 
+export interface UserSummaryReport {
+  totalEmployees: number;
+  activeEmployees: number;
+  inactiveEmployees: number;
+}
+
+export interface AccountSummaryReport {
+  id: string;
+  name: string;
+  headcount: number;
+  isActive: boolean;
+  companyCode: string | null;
+}
+
 export const reportsService = {
   getDashboard: () => api.get<{ data: DashboardReport }>('/api/v1/reports/dashboard'),
 
@@ -68,7 +100,7 @@ export const reportsService = {
     api.get<{ data: UtilizationDetailed }>('/api/v1/reports/utilization/detailed', { params }),
 
   getAccountsListing: (params?: { search?: string; sortBy?: string; order?: 'asc' | 'desc' }) =>
-    api.get<{ data: AccountReport[] }>('/api/v1/reports/accounts/listing', { params }),
+    api.get<{ data: AccountsListingItem[] }>('/api/v1/reports/accounts/listing', { params }),
 
   getAccountReport: (accountId: string, params?: { period?: string }) =>
     api.get<{ data: AccountReport }>(`/api/v1/reports/account/${accountId}`, { params }),
@@ -84,4 +116,9 @@ export const reportsService = {
     format: 'csv' | 'xlsx' | 'pdf';
     filters?: Record<string, string>;
   }) => api.post('/api/v1/reports/export', data, { responseType: 'blob' }),
+
+  getUserSummary: () => api.get<{ data: UserSummaryReport }>('/api/v1/reports/user-summary'),
+
+  getAccountSummary: (params?: { search?: string; status?: string }) =>
+    api.get<{ data: AccountSummaryReport[] }>('/api/v1/reports/account-summary', { params }),
 };

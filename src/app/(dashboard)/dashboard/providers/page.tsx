@@ -312,7 +312,7 @@ export default function ProvidersPage() {
               <CardContent className="p-6">
                 <div className="flex flex-col items-center text-center">
                   <Avatar
-                    name={provider.licenseNumber}
+                    name={provider.licenseNumber ?? undefined}
                     size="xl"
                     status={isActive ? 'online' : 'offline'}
                   />

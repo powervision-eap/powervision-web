@@ -37,6 +37,7 @@ export interface Account {
   billingCountry: string | null;
   billingSameAsMailing: boolean;
   infomercialsFormat: string | null;
+  categorySetId?: string | null;
 }
 
 export interface Contract {
@@ -86,6 +87,9 @@ export interface HeadcountHistory {
   accountId: string;
   headcount: number;
   effectiveDate: string;
+  source: string;
+  notes: string | null;
+  createdAt: string;
 }
 
 export interface ProgramScope {
@@ -136,4 +140,37 @@ export const accountsService = {
 
   updateContract: (accountId: string, contractId: string, data: Partial<Contract>) =>
     api.patch<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts/${contractId}`, data),
+
+  updateContractStatus: (accountId: string, contractId: string, status: string) =>
+    api.patch<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts/${contractId}/status`, {
+      status,
+    }),
+
+  updatePoc: (accountId: string, pocId: string, data: Partial<AccountPoc>) =>
+    api.patch<{ data: AccountPoc }>(`/api/v1/accounts/${accountId}/pocs/${pocId}`, data),
+
+  deletePoc: (accountId: string, pocId: string) =>
+    api.delete(`/api/v1/accounts/${accountId}/pocs/${pocId}`),
+
+  submitHeadcount: (
+    accountId: string,
+    data: { headcount: number; effectiveDate: string; notes?: string },
+  ) => api.post<{ data: HeadcountHistory }>(`/api/v1/accounts/${accountId}/headcount`, data),
+
+  updateScope: (
+    accountId: string,
+    contractId: string,
+    scopeId: string,
+    data: Partial<ProgramScope>,
+  ) =>
+    api.patch<{ data: ProgramScope }>(
+      `/api/v1/accounts/${accountId}/contracts/${contractId}/scopes/${scopeId}`,
+      data,
+    ),
+
+  deleteScope: (accountId: string, contractId: string, scopeId: string) =>
+    api.delete(`/api/v1/accounts/${accountId}/contracts/${contractId}/scopes/${scopeId}`),
+
+  updateBrandColor: (accountId: string, brandColor: string) =>
+    api.patch<{ data: Account }>(`/api/v1/accounts/${accountId}/branding/color`, { brandColor }),
 };

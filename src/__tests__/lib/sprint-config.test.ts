@@ -1,6 +1,7 @@
 import {
   SPRINT,
   SPRINT_1_ROUTES,
+  SPRINT_2_ROUTES,
   isRouteEnabled,
   getSprintLabel,
   SPRINT_LABELS,
@@ -8,19 +9,19 @@ import {
 
 describe('sprint-config', () => {
   describe('constants', () => {
-    it('SPRINT equals 1', () => {
-      expect(SPRINT).toBe(1);
+    it('SPRINT equals 2', () => {
+      expect(SPRINT).toBe(2);
     });
 
     it('SPRINT_1_ROUTES is a Set', () => {
       expect(SPRINT_1_ROUTES).toBeInstanceOf(Set);
     });
 
+    it('SPRINT_2_ROUTES is a Set', () => {
+      expect(SPRINT_2_ROUTES).toBeInstanceOf(Set);
+    });
+
     it('SPRINT_1_ROUTES has exactly 11 routes (immutable manifest check)', () => {
-      // This assertion acts as a guard: if a route is accidentally added to or
-      // removed from Sprint 1, this test will fail immediately — even before
-      // a feature-specific isRouteEnabled() test would catch it.
-      //
       // The 11 Sprint 1 routes:
       //   1. /dashboard
       //   2. /dashboard/users
@@ -33,8 +34,7 @@ describe('sprint-config', () => {
       //   9. /dashboard/settings/email-templates
       //  10. /dashboard/settings/security/history
       //  11. /dashboard/settings/security/session-timeout  (TC-9.6)
-      // Note: /brand-review is a public route not gated by sprint middleware.
-      // Note: /dashboard/settings/branding is Phase 2 — its own page shows "Coming Soon".
+      // Note: /dashboard/settings/branding is Sprint 2 — now in SPRINT_2_ROUTES.
       expect(SPRINT_1_ROUTES.size).toBe(11);
     });
 
@@ -50,8 +50,24 @@ describe('sprint-config', () => {
       expect(SPRINT_1_ROUTES.has('/dashboard/settings/audit-logs')).toBe(true);
     });
 
-    it('SPRINT_1_ROUTES does NOT contain /dashboard/settings/branding (Phase 2)', () => {
+    it('SPRINT_1_ROUTES does NOT contain /dashboard/settings/branding (Sprint 2)', () => {
       expect(SPRINT_1_ROUTES.has('/dashboard/settings/branding')).toBe(false);
+    });
+
+    it('SPRINT_2_ROUTES contains /dashboard/settings/branding', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/settings/branding')).toBe(true);
+    });
+
+    it('SPRINT_2_ROUTES contains /dashboard/accounts', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/accounts')).toBe(true);
+    });
+
+    it('SPRINT_2_ROUTES contains /dashboard/settings/service-codes', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/settings/service-codes')).toBe(true);
+    });
+
+    it('SPRINT_2_ROUTES contains /dashboard/settings/problem-categories', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/settings/problem-categories')).toBe(true);
     });
 
     it('SPRINT_1_ROUTES contains /dashboard/settings/email-templates', () => {
@@ -84,12 +100,57 @@ describe('sprint-config', () => {
       expect(isRouteEnabled('/dashboard/users/abc-123/edit')).toBe(true);
     });
 
-    it('returns false for a route not in Sprint 1 — /dashboard/cases', () => {
+    it('returns false for a route not in any sprint — /dashboard/cases', () => {
       expect(isRouteEnabled('/dashboard/cases')).toBe(false);
     });
 
-    it('returns false for /accounts (not in any Sprint 1 route)', () => {
+    it('returns false for /accounts (root path not in any sprint)', () => {
       expect(isRouteEnabled('/accounts')).toBe(false);
+    });
+
+    // Sprint 2 routes
+    it('returns true for /dashboard/accounts (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/accounts')).toBe(true);
+    });
+
+    it('returns true for /dashboard/accounts/new (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/accounts/new')).toBe(true);
+    });
+
+    it('returns true for dynamic account route /dashboard/accounts/abc-123', () => {
+      expect(isRouteEnabled('/dashboard/accounts/abc-123')).toBe(true);
+    });
+
+    it('returns true for /dashboard/settings/branding (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/settings/branding')).toBe(true);
+    });
+
+    it('returns true for /dashboard/settings/service-codes (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/settings/service-codes')).toBe(true);
+    });
+
+    it('returns true for /dashboard/settings/problem-categories (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/settings/problem-categories')).toBe(true);
+    });
+
+    it('returns true for /dashboard/reports (Sprint 2 hub page)', () => {
+      expect(isRouteEnabled('/dashboard/reports')).toBe(true);
+    });
+
+    it('returns true for /dashboard/reports/user-summary (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/reports/user-summary')).toBe(true);
+    });
+
+    it('returns true for /dashboard/reports/engagement (Sprint 2 catch-all)', () => {
+      expect(isRouteEnabled('/dashboard/reports/engagement')).toBe(true);
+    });
+
+    it('returns true for /dashboard/reports/utilization (Sprint 2 catch-all)', () => {
+      expect(isRouteEnabled('/dashboard/reports/utilization')).toBe(true);
+    });
+
+    it('returns true for /dashboard/reports/surveys (Sprint 2 catch-all)', () => {
+      expect(isRouteEnabled('/dashboard/reports/surveys')).toBe(true);
     });
 
     it('returns true for /dashboard/settings/email-templates (now in Sprint 1)', () => {

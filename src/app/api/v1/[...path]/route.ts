@@ -45,13 +45,27 @@ async function proxyRequest(
     // DELETE intentionally excluded — sending Content-Type: application/json
     // with an empty body causes NestJS to reject with 400 "Body cannot be empty".
     if (['POST', 'PATCH', 'PUT'].includes(method)) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        const body = await request.json();
-        fetchOptions.body = JSON.stringify(body);
-        headers['Content-Type'] = 'application/json';
-      } catch {
-        // No body or invalid JSON — that's ok for some requests
+      const contentType = request.headers.get('content-type') || '';
+      if (contentType.includes('multipart/form-data')) {
+        // File upload: forward as-is so Fastify can parse the multipart body.
+        // Do NOT set Content-Type manually — fetch preserves the original
+        // Content-Type header (including the boundary parameter) from FormData.
+        try {
+          const formData = await request.formData();
+          fetchOptions.body = formData;
+          // Let fetch set Content-Type with boundary automatically
+        } catch {
+          // No multipart body — fall through
+        }
+      } else {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const body = await request.json();
+          fetchOptions.body = JSON.stringify(body);
+          headers['Content-Type'] = 'application/json';
+        } catch {
+          // No body or invalid JSON — that's ok for some requests
+        }
       }
     }
 

@@ -5,13 +5,12 @@
  * Update SPRINT constant as development progresses.
  */
 
-export const SPRINT = 1;
+export const SPRINT = 2;
 
 /**
  * Sprint 1 enabled routes
  */
 export const SPRINT_1_ROUTES = new Set([
-  // Note: /brand-review is a public route (not gated by sprint middleware)
   '/dashboard',
   '/dashboard/users',
   '/dashboard/users/invite',
@@ -26,19 +25,38 @@ export const SPRINT_1_ROUTES = new Set([
 ]);
 
 /**
+ * Sprint 2 enabled routes
+ */
+export const SPRINT_2_ROUTES = new Set([
+  '/dashboard/accounts',
+  '/dashboard/accounts/new',
+  '/dashboard/settings/branding',
+  '/dashboard/settings/service-codes',
+  '/dashboard/settings/problem-categories',
+  '/dashboard/reports', // reports hub page
+  '/dashboard/reports/account',
+  '/dashboard/reports/user-summary',
+]);
+
+/**
  * Check if a route is enabled in the current phase
- *
- * Uses exact match for defined routes + prefix match for dynamic user routes
  */
 export function isRouteEnabled(href: string): boolean {
-  // Check exact match
   if (SPRINT_1_ROUTES.has(href)) return true;
+  if (SPRINT_2_ROUTES.has(href)) return true;
 
-  // Allow dynamic routes under /dashboard/users/ (e.g., /dashboard/users/[id], /dashboard/users/[id]/edit)
-  // This enables user detail/edit pages which are part of Sprint 1
-  if (href.startsWith('/dashboard/users/')) {
-    return true;
-  }
+  // Dynamic routes under /dashboard/users/
+  if (href.startsWith('/dashboard/users/')) return true;
+
+  // Dynamic routes under /dashboard/accounts/
+  if (href.startsWith('/dashboard/accounts/')) return true;
+
+  // Dynamic routes under /dashboard/reports/
+  if (href.startsWith('/dashboard/reports/')) return true;
+
+  // Sprint 2 settings
+  if (href.startsWith('/dashboard/settings/service-codes')) return true;
+  if (href.startsWith('/dashboard/settings/problem-categories')) return true;
 
   return false;
 }

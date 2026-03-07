@@ -1,21 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { reportsService, AccountReport } from '@/lib/services';
+import { reportsService, AccountsListingItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function AccountReportPage() {
   const searchParams = useSearchParams();
   const accountIdParam = searchParams.get('id') || '';
   const [selectedAccount, setSelectedAccount] = useState(accountIdParam || 'all');
-  const [accounts, setAccounts] = useState<AccountReport[]>([]);
+  const [accounts, setAccounts] = useState<AccountsListingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [utilizationFilter, setUtilizationFilter] = useState<'all' | 'high' | 'low'>('all');
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -34,6 +36,23 @@ export default function AccountReportPage() {
   }, []);
 
   const currentAccount = accounts.find((a) => a.id === selectedAccount) || accounts[0];
+
+  const filteredAccounts = useMemo(() => {
+    return accounts.filter((account) => {
+      const matchesSearch =
+        searchQuery === '' || account.name.toLowerCase().includes(searchQuery.toLowerCase());
+      // Compute utilization from nested activeContract — utilizationRate is not in the response
+      const utilRate =
+        account.activeContract && account.activeContract.sessionLimit > 0
+          ? (account.activeContract.sessionsUsed / account.activeContract.sessionLimit) * 100
+          : 0;
+      const matchesUtilization =
+        utilizationFilter === 'all' ||
+        (utilizationFilter === 'high' && utilRate >= 70) ||
+        (utilizationFilter === 'low' && utilRate < 70);
+      return matchesSearch && matchesUtilization;
+    });
+  }, [accounts, searchQuery, utilizationFilter]);
 
   const handleExportPDF = async () => {
     try {
@@ -153,8 +172,8 @@ export default function AccountReportPage() {
             <div className="text-right text-sm text-secondary-500">
               <p>
                 Contract End:{' '}
-                {currentAccount?.contractEndDate
-                  ? new Date(currentAccount.contractEndDate).toLocaleDateString()
+                {currentAccount?.activeContract?.endDate
+                  ? new Date(currentAccount.activeContract.endDate).toLocaleDateString()
                   : 'N/A'}
               </p>
             </div>
@@ -172,18 +191,25 @@ export default function AccountReportPage() {
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Active Cases</p>
-          <p className="text-xl font-bold text-primary-600">{currentAccount?.activeCases ?? 0}</p>
+          <p className="text-xl font-bold text-primary-600">{currentAccount?.caseCount ?? 0}</p>
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Sessions Used</p>
           <p className="text-xl font-bold text-secondary-900">
-            {currentAccount?.sessionsUsed ?? 0}
+            {currentAccount?.activeContract?.sessionsUsed ?? 0}
           </p>
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Rate</p>
           <p className="text-xl font-bold text-success-600">
-            {currentAccount?.utilizationRate ?? 0}%
+            {currentAccount?.activeContract && currentAccount.activeContract.sessionLimit > 0
+              ? (
+                  (currentAccount.activeContract.sessionsUsed /
+                    currentAccount.activeContract.sessionLimit) *
+                  100
+                ).toFixed(1)
+              : 0}
+            %
           </p>
         </Card>
       </div>
@@ -191,7 +217,44 @@ export default function AccountReportPage() {
       {/* All Accounts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>All Accounts ({accounts.length})</CardTitle>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>All Accounts ({filteredAccounts.length})</CardTitle>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {/* Search */}
+              <div className="relative">
+                <svg
+                  className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search accounts..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-xl border-2 border-secondary-200 py-2 pl-9 pr-4 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20 sm:w-48"
+                />
+              </div>
+              {/* Utilization filter */}
+              <select
+                value={utilizationFilter}
+                onChange={(e) => setUtilizationFilter(e.target.value as 'all' | 'high' | 'low')}
+                className="rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              >
+                <option value="all">All Utilization</option>
+                <option value="high">High ≥ 70%</option>
+                <option value="low">Low &lt; 70%</option>
+              </select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <table className="w-full">
@@ -215,21 +278,36 @@ export default function AccountReportPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {accounts.map((account) => (
-                <tr key={account.id} className="hover:bg-secondary-50/50">
-                  <td className="px-4 py-3 font-medium text-secondary-900">{account.name}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">
-                    {account.headcount.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{account.activeCases}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">
-                    {account.sessionsUsed}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-secondary-900">
-                    {account.utilizationRate}%
+              {filteredAccounts.length > 0 ? (
+                filteredAccounts.map((account) => (
+                  <tr key={account.id} className="hover:bg-secondary-50/50">
+                    <td className="px-4 py-3 font-medium text-secondary-900">{account.name}</td>
+                    <td className="px-4 py-3 text-right text-secondary-600">
+                      {account.headcount.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-right text-secondary-600">{account.caseCount}</td>
+                    <td className="px-4 py-3 text-right text-secondary-600">
+                      {account.activeContract?.sessionsUsed ?? 0}
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium text-secondary-900">
+                      {account.activeContract && account.activeContract.sessionLimit > 0
+                        ? (
+                            (account.activeContract.sessionsUsed /
+                              account.activeContract.sessionLimit) *
+                            100
+                          ).toFixed(1)
+                        : 0}
+                      %
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-secondary-500">
+                    No accounts match your filters.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </CardContent>

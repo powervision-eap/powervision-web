@@ -28,7 +28,8 @@ jest.mock('next/navigation', () => ({
 // 'NEXT_REDIRECT;replace;/login;307') which is an internal Next.js detail.
 // We use a simple digest === 'NEXT_REDIRECT' convention here — consistent with
 // the redirectError object constructed in the re-throw test below.
-jest.mock('next/dist/client/components/redirect', () => ({
+// Next.js 15: isRedirectError moved to 'redirect-error' sub-module
+jest.mock('next/dist/client/components/redirect-error', () => ({
   isRedirectError: (error: unknown): boolean =>
     typeof error === 'object' &&
     error !== null &&
@@ -59,7 +60,8 @@ describe('assertAdminRole', () => {
     process.env.PORT = '3001';
 
     // Wire cookies() → { get: mockCookiesGet }
-    mockCookies.mockReturnValue({ get: mockCookiesGet });
+    // Next.js 15: cookies() is async — mock must resolve as a Promise
+    mockCookies.mockResolvedValue({ get: mockCookiesGet });
 
     // Default: valid auth-token cookie
     mockCookiesGet.mockImplementation((name: string) => {

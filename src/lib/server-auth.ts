@@ -11,7 +11,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isRedirectError } from 'next/dist/client/components/redirect';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 
 /** Shape of the /api/auth/me response (supports multiple BFF formats). */
 interface MeResponse {
@@ -40,7 +40,7 @@ interface MeResponse {
  * Usage: `await assertAdminRole()` at the top of an async Server Component or layout.
  */
 export async function assertAdminRole(): Promise<void> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const authToken = cookieStore.get('auth-token')?.value;
 
   if (!authToken) {

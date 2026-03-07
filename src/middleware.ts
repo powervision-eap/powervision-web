@@ -56,6 +56,8 @@ const adminOnlyRoutes = [
   '/dashboard/settings/branding',
   '/dashboard/settings/email-templates',
   '/dashboard/settings/roles',
+  '/dashboard/settings/service-codes',
+  '/dashboard/settings/problem-categories',
   '/dashboard/users',
 ];
 

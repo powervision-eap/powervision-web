@@ -14,16 +14,19 @@ import {
 } from '@/components/ui';
 import { accountsService, Account, Contract, ProgramScope } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function ProgramScopePage() {
   const params = useParams();
   const accountId = params.id as string;
+  const { addToast } = useToast();
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [editingScope, setEditingScope] = useState<ProgramScope | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [scopes, setScopes] = useState<ProgramScope[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmittingScope, setIsSubmittingScope] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +40,6 @@ export default function ProgramScopePage() {
         setAccount(accountRes.data.data);
         setContracts(contractsRes.data.data);
 
-        // If there's an active contract, fetch its scopes
         const firstContract = contractsRes.data.data[0];
         if (firstContract) {
           const scopesRes = await accountsService.getScopes(accountId, firstContract.id);
@@ -51,6 +53,40 @@ export default function ProgramScopePage() {
     };
     void fetchData();
   }, [accountId]);
+
+  const handleDeleteScope = async (scopeId: string) => {
+    if (!activeContract) return;
+    if (!confirm('Delete this scope entry?')) return;
+    try {
+      await accountsService.deleteScope(accountId, activeContract.id, scopeId);
+      setScopes((prev) => prev.filter((s) => s.id !== scopeId));
+      addToast({ type: 'success', title: 'Deleted', message: 'Scope entry removed.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    }
+  };
+
+  const handleEditScope = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingScope || !activeContract) return;
+    setIsSubmittingScope(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const res = await accountsService.updateScope(accountId, activeContract.id, editingScope.id, {
+        mode: formData.get('mode') as string,
+        sessionsIncluded: Number(formData.get('sessionsIncluded')),
+        ppuRate: formData.get('ppuRate') ? Number(formData.get('ppuRate')) : null,
+      });
+      setScopes((prev) => prev.map((s) => (s.id === editingScope.id ? res.data.data : s)));
+      setEditingScope(null);
+      addToast({ type: 'success', title: 'Updated', message: 'Scope entry updated.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setIsSubmittingScope(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -92,13 +128,78 @@ export default function ProgramScopePage() {
         actions={
           <Button
             size="sm"
-            variant={isEditing ? 'primary' : 'outline'}
-            onClick={() => setIsEditing(!isEditing)}
+            variant="outline"
+            disabled
+            title="Session Limits and Access Settings editing coming in a future sprint"
           >
-            {isEditing ? 'Save Changes' : 'Edit Scope'}
+            Edit Session Limits &amp; Access
           </Button>
         }
       />
+
+      {/* Edit Scope Entry Dialog */}
+      {editingScope && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Edit Scope — {editingScope.mode}</CardTitle>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                onClick={() => setEditingScope(null)}
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleEditScope}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Input
+                  label="Mode"
+                  name="mode"
+                  placeholder="e.g. face-to-face"
+                  defaultValue={editingScope.mode}
+                  required
+                />
+                <Input
+                  label="Sessions Included"
+                  name="sessionsIncluded"
+                  type="number"
+                  min="0"
+                  defaultValue={String(editingScope.sessionsIncluded)}
+                  required
+                />
+                <Input
+                  label="PPU Rate (optional)"
+                  name="ppuRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  defaultValue={editingScope.ppuRate !== null ? String(editingScope.ppuRate) : ''}
+                  placeholder="0.00"
+                />
+              </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="outline" type="button" onClick={() => setEditingScope(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmittingScope}>
+                  {isSubmittingScope ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Program Scopes from API */}
@@ -121,6 +222,46 @@ export default function ProgramScopePage() {
                     <div className="flex items-center gap-2">
                       <Badge variant="secondary">{scope.sessionsIncluded} sessions</Badge>
                       {scope.ppuRate && <Badge variant="info">${scope.ppuRate}/session</Badge>}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setEditingScope(scope)}
+                        title="Edit scope"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                          />
+                        </svg>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => void handleDeleteScope(scope.id)}
+                        title="Delete scope"
+                      >
+                        <svg
+                          className="h-4 w-4 text-danger-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
+                        </svg>
+                      </Button>
                     </div>
                   </div>
                 ))
@@ -176,7 +317,7 @@ export default function ProgramScopePage() {
           </CardContent>
         </Card>
 
-        {/* Session Limits */}
+        {/* Session Limits — editing coming in a future sprint */}
         <Card>
           <CardHeader>
             <CardTitle>Session Limits</CardTitle>
@@ -187,43 +328,27 @@ export default function ProgramScopePage() {
                 <label className="mb-2 block text-sm font-medium text-secondary-700">
                   Sessions per Issue
                 </label>
-                {isEditing ? (
-                  <Input type="number" defaultValue={String(activeContract?.sessionLimit ?? 12)} />
-                ) : (
-                  <p className="text-lg font-bold text-secondary-900">
-                    {activeContract?.sessionLimit ?? 12} sessions
-                  </p>
-                )}
+                <p className="text-lg font-bold text-secondary-900">
+                  {activeContract?.sessionLimit ?? 12} sessions
+                </p>
               </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-secondary-700">
                   Annual Maximum per Person
                 </label>
-                {isEditing ? (
-                  <Input type="number" defaultValue="24" />
-                ) : (
-                  <p className="text-lg font-bold text-secondary-900">24 sessions</p>
-                )}
+                <p className="text-lg font-bold text-secondary-900">24 sessions</p>
               </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-secondary-700">
                   Rollover Policy
                 </label>
-                {isEditing ? (
-                  <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                    <option value="none">No Rollover</option>
-                    <option value="partial">Partial Rollover (50%)</option>
-                    <option value="full">Full Rollover</option>
-                  </select>
-                ) : (
-                  <p className="text-lg font-bold text-secondary-900">No Rollover</p>
-                )}
+                <p className="text-lg font-bold text-secondary-900">No Rollover</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Access Settings */}
+        {/* Access Settings — editing coming in a future sprint */}
         <Card>
           <CardHeader>
             <CardTitle>Access Settings</CardTitle>
@@ -238,7 +363,7 @@ export default function ProgramScopePage() {
                 <input
                   type="checkbox"
                   defaultChecked
-                  disabled={!isEditing}
+                  disabled
                   className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>
@@ -250,7 +375,7 @@ export default function ProgramScopePage() {
                 <input
                   type="checkbox"
                   defaultChecked
-                  disabled={!isEditing}
+                  disabled
                   className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>
@@ -262,7 +387,7 @@ export default function ProgramScopePage() {
                 <input
                   type="checkbox"
                   defaultChecked
-                  disabled={!isEditing}
+                  disabled
                   className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                 />
               </div>

@@ -33,7 +33,7 @@ export interface User {
   role: UserRole;
   /** UUID of the linked Role entity — used to load dynamic module permissions */
   roleId?: string | null;
-  /** Not in the backend user entity yet; kept optional for future use */
+  /** URL of the user's profile photo (stored in Azure Blob / local uploads) */
   avatarUrl?: string | null;
   /** Not in the backend user entity; kept optional for future use */
   accountId?: string | null;
@@ -302,23 +302,9 @@ export interface RiskAssessment {
 // SERVICE ORDER TYPES
 // ===========================================
 
-export type ServiceOrderStatus = 'pending' | 'processing' | 'scheduled' | 'completed' | 'cancelled';
-
-export interface ServiceOrder {
-  id: string;
-  accountId: string;
-  service: string;
-  quantity: number;
-  status: ServiceOrderStatus;
-  priority: 'normal' | 'high' | 'urgent';
-  requestedBy: string;
-  requestedAt: string;
-  scheduledDate?: string;
-  completedAt?: string;
-  notes?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+// ServiceOrder types are canonical in @/lib/services/service-orders.
+// Do NOT redefine them here — import from '@/lib/services' directly.
+// Example: import { serviceOrdersService, type ServiceOrder } from '@/lib/services';
 
 // ===========================================
 // HOTLINE TYPES

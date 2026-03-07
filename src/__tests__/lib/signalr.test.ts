@@ -135,9 +135,9 @@ describe('SignalRService', () => {
     it('skips connection when negotiateUrl is empty', async () => {
       (signalRService as any).negotiateUrl = '';
       await signalRService.connect('test-token');
-      expect(warnSpy).toHaveBeenCalledWith(
-        '[SignalR] NEXT_PUBLIC_SIGNALR_URL not configured. Skipping connection.',
-      );
+      // Logger.warn is dev-only; assert behavior instead
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('skips connection when already connected', async () => {
@@ -148,8 +148,10 @@ describe('SignalRService', () => {
       // Set state to Connected
       mockConnectionState = 2; // Connected
 
+      // Second connect should not start a new connection
       await signalRService.connect('test-token');
-      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
+      // Logger.log is dev-only; assert behavior: start() called exactly once
+      expect(mockConnectionStart).toHaveBeenCalledTimes(1);
     });
 
     it('skips connection when connecting', async () => {
@@ -157,8 +159,10 @@ describe('SignalRService', () => {
       await signalRService.connect('test-token');
 
       mockConnectionState = 1; // Connecting
+      // Second connect should bail early
       await signalRService.connect('test-token');
-      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
+      // Logger.log is dev-only; assert behavior: start() called exactly once
+      expect(mockConnectionStart).toHaveBeenCalledTimes(1);
     });
 
     it('handles connection failure', async () => {
@@ -224,7 +228,7 @@ describe('SignalRService', () => {
       expect(closedCb).toHaveBeenCalled();
     });
 
-    it('returns early (warns) when negotiateWithBackend returns null due to non-ok response', async () => {
+    it('returns early when negotiateWithBackend returns null due to non-ok response', async () => {
       // Override fetch to simulate a failed negotiate response (e.g., 401)
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: false,
@@ -234,29 +238,23 @@ describe('SignalRService', () => {
 
       await signalRService.connect('test-token');
 
-      // Should warn and not start the connection
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SignalR] Negotiate returned no result'),
-      );
+      // Logger.warn is dev-only; assert behavior: connection never started
       expect(mockConnectionStart).not.toHaveBeenCalled();
     });
 
-    it('returns early (warns) when negotiateWithBackend throws (network error)', async () => {
+    it('returns early when negotiateWithBackend throws (network error)', async () => {
       // Override fetch to throw a network error during negotiate
       global.fetch = jest.fn().mockRejectedValueOnce(new Error('Network error during negotiate'));
 
       await signalRService.connect('test-token');
 
-      // negotiateWithBackend catch block logs via console.error first
+      // signalRLogger.error always fires (errors always visible) — verify it was called
       expect(errorSpy).toHaveBeenCalledWith('[SignalR] Negotiate error:', expect.any(Error));
-      // Then the outer connect() function warns when it gets null back
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SignalR] Negotiate returned no result'),
-      );
+      // Logger.warn is dev-only; assert behavior: connection never started
       expect(mockConnectionStart).not.toHaveBeenCalled();
     });
 
-    it('returns early (warns) when negotiateWithBackend returns empty url and token', async () => {
+    it('returns early when negotiateWithBackend returns empty url and token', async () => {
       // Simulate a negotiate response with empty url/accessToken
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
@@ -265,9 +263,7 @@ describe('SignalRService', () => {
 
       await signalRService.connect('test-token');
 
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SignalR] Negotiate returned no result'),
-      );
+      // Logger.warn is dev-only; assert behavior: connection never started
       expect(mockConnectionStart).not.toHaveBeenCalled();
     });
 

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { useToast } from '@/stores/ui-store';
-import { useAuthStore } from '@/stores/auth-store';
+import { useAuthStore, ADMIN_ROLES } from '@/stores/auth-store';
 import { auditLogsService, AuditLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
@@ -249,7 +249,7 @@ export default function AuditLogsPage() {
 
   return (
     <RoleGuard
-      allowedRoles={['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin']}
+      allowedRoles={ADMIN_ROLES}
       fallback={
         <div className="p-8 text-center">
           <p className="mb-4 text-danger-600">Access Denied</p>

@@ -70,4 +70,36 @@ describe('usersService', () => {
     await usersService.unlock('user-123');
     expect(mockApi.post).toHaveBeenCalledWith('/api/v1/users/user-123/unlock');
   });
+
+  it('uploadProfilePhoto sends FormData to POST /api/v1/auth/profile/photo with undefined Content-Type', async () => {
+    mockApi.post.mockResolvedValue({
+      data: { data: { avatarUrl: 'local://user-photos/test.jpg' } },
+    });
+    const file = new File(['img'], 'avatar.jpg', { type: 'image/jpeg' });
+
+    await usersService.uploadProfilePhoto(file);
+
+    expect(mockApi.post).toHaveBeenCalledWith(
+      '/api/v1/auth/profile/photo',
+      expect.any(FormData),
+      expect.objectContaining({ headers: { 'Content-Type': undefined } }),
+    );
+
+    // Verify FormData contains 'file' field
+    const call = mockApi.post.mock.calls[0] as [string, FormData, unknown];
+    const formData = call[1];
+    expect(formData.get('file')).toBe(file);
+  });
+
+  it('removeProfilePhoto calls DELETE /api/v1/auth/profile/photo', async () => {
+    mockApi.delete.mockResolvedValue({ data: { data: { message: 'Profile photo removed' } } });
+    await usersService.removeProfilePhoto();
+    expect(mockApi.delete).toHaveBeenCalledWith('/api/v1/auth/profile/photo');
+  });
+
+  it('uploadProfilePhoto rejects when API call fails', async () => {
+    mockApi.post.mockRejectedValue(new Error('Upload failed'));
+    const file = new File(['img'], 'avatar.jpg', { type: 'image/jpeg' });
+    await expect(usersService.uploadProfilePhoto(file)).rejects.toThrow('Upload failed');
+  });
 });
