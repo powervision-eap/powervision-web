@@ -1,0 +1,52 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import NewAccountPage from '@/app/(dashboard)/dashboard/accounts/new/page';
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  usePathname: () => '/dashboard/accounts/new',
+}));
+
+jest.mock('@/lib/services', () => ({
+  accountsService: {
+    create: jest.fn().mockResolvedValue({ data: { data: { id: 'new-1' } } }),
+  },
+}));
+
+jest.mock('@/stores/ui-store', () => ({
+  useToast: () => ({ addToast: jest.fn() }),
+}));
+
+describe('NewAccountPage', () => {
+  it('renders page header with "Add Account"', () => {
+    render(<NewAccountPage />);
+    // 'Add Account' appears in both the h1 and the breadcrumb
+    expect(screen.getAllByText('Add Account').length).toBeGreaterThan(0);
+  });
+
+  it('renders company name input (required)', () => {
+    render(<NewAccountPage />);
+    expect(screen.getByLabelText(/company name/i)).toBeInTheDocument();
+  });
+
+  it('renders submit button', () => {
+    render(<NewAccountPage />);
+    expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
+  });
+
+  it('renders cancel link pointing to /dashboard/accounts', () => {
+    render(<NewAccountPage />);
+    const cancelLink = screen.getByRole('link', { name: /cancel/i });
+    expect(cancelLink).toHaveAttribute('href', '/dashboard/accounts');
+  });
+
+  it('renders all form sections', () => {
+    render(<NewAccountPage />);
+    expect(screen.getByText('Company Information')).toBeInTheDocument();
+    expect(screen.getByText('Company Address')).toBeInTheDocument();
+    expect(screen.getByText('Primary Contact (HR POC)')).toBeInTheDocument();
+    expect(screen.getByText('Contract Details')).toBeInTheDocument();
+    expect(screen.getByText('Included Services')).toBeInTheDocument();
+    expect(screen.getByText('Billing Information')).toBeInTheDocument();
+  });
+});
