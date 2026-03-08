@@ -24,6 +24,7 @@ export default function UploadResultsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (!jobId) {
       setError('No import job ID provided.');
       setIsLoading(false);
@@ -34,14 +35,23 @@ export default function UploadResultsPage() {
       try {
         setIsLoading(true);
         const response = await employeesService.getImportJob(jobId);
-        setJob(response.data.data);
+        if (!cancelled) {
+          setJob(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchJob();
+    return () => {
+      cancelled = true;
+    };
   }, [jobId]);
 
   // Poll for updates if the job is still processing

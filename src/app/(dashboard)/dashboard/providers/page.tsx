@@ -116,6 +116,7 @@ export default function ProvidersPage() {
   const [meta, setMeta] = useState<PaginatedResponse<Provider>['meta'] | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchProviders = async () => {
       try {
         setIsLoading(true);
@@ -124,15 +125,24 @@ export default function ProvidersPage() {
           limit: 12,
           search: search || undefined,
         });
-        setProviders(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setProviders(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchProviders();
+    return () => {
+      cancelled = true;
+    };
   }, [page, search]);
 
   const handleExport = () => {

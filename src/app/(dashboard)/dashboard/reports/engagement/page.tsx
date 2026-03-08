@@ -16,18 +16,28 @@ export default function EngagementReportPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await reportsService.getEngagement({ period: dateRange });
-        setEngagementData(response.data.data);
+        if (!cancelled) {
+          setEngagementData(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [dateRange]);
 
   if (isLoading) {

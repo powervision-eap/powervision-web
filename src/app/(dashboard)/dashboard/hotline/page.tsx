@@ -53,19 +53,29 @@ export default function HotlinePage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
         const response = await hotlineService.list({ page: 1, limit: 20 });
-        setLogs(response.data.data);
+        if (!cancelled) {
+          setLogs(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const pendingLogs = logs.filter((l) => l.status === 'pending' || l.status === 'open');

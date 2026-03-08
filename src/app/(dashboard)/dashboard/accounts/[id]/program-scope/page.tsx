@@ -30,6 +30,7 @@ export default function ProgramScopePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -37,21 +38,32 @@ export default function ProgramScopePage() {
           accountsService.getById(accountId),
           accountsService.getContracts(accountId),
         ]);
-        setAccount(accountRes.data.data);
-        setContracts(contractsRes.data.data);
+        if (!cancelled) {
+          setAccount(accountRes.data.data);
+          setContracts(contractsRes.data.data);
+        }
 
         const firstContract = contractsRes.data.data[0];
         if (firstContract) {
           const scopesRes = await accountsService.getScopes(accountId, firstContract.id);
-          setScopes(scopesRes.data.data);
+          if (!cancelled) {
+            setScopes(scopesRes.data.data);
+          }
         }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
   const handleDeleteScope = async (scopeId: string) => {

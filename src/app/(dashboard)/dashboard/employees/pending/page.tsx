@@ -25,19 +25,29 @@ export default function PendingEmployeesPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         const response = await employeesService.getPending({ page, limit: 20 });
-        setEmployees(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setEmployees(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const toggleSelect = (id: string) => {

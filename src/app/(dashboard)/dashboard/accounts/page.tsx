@@ -67,6 +67,7 @@ export default function AccountsPage() {
   }, [search]);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -76,15 +77,24 @@ export default function AccountsPage() {
           limit: 10,
           search: debouncedSearch || undefined,
         });
-        setAccounts(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setAccounts(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page, debouncedSearch]);
 
   const handleExport = () => {

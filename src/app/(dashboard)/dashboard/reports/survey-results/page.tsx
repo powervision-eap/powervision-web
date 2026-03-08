@@ -16,20 +16,30 @@ export default function SurveyResultsPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await surveysService.getResults({
           period: dateRange !== 'all' ? dateRange : undefined,
         });
-        setResults(response.data.data);
+        if (!cancelled) {
+          setResults(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [dateRange]);
 
   if (isLoading) {

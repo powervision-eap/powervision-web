@@ -30,6 +30,7 @@ export default function AccountPOCsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -37,15 +38,24 @@ export default function AccountPOCsPage() {
           accountsService.getById(accountId),
           accountsService.getPocs(accountId),
         ]);
-        setAccount(accountRes.data.data);
-        setPocs(pocsRes.data.data);
+        if (!cancelled) {
+          setAccount(accountRes.data.data);
+          setPocs(pocsRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
   const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {

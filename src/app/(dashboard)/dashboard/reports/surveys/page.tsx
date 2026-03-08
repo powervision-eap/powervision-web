@@ -30,18 +30,28 @@ export default function SurveysPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await surveysService.getPending();
-        setSurveys(response.data.data);
+        if (!cancelled) {
+          setSurveys(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {

@@ -52,6 +52,7 @@ export default function CriticalCasesPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -60,16 +61,25 @@ export default function CriticalCasesPage() {
           criticalCasesService.list({ page, limit: 10 }),
           criticalCasesService.getDashboard(),
         ]);
-        setCriticalCases(listResponse.data.data);
-        setMeta(listResponse.data.meta);
-        setDashboard(dashboardResponse.data.data);
+        if (!cancelled) {
+          setCriticalCases(listResponse.data.data);
+          setMeta(listResponse.data.meta);
+          setDashboard(dashboardResponse.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const handleTakeAction = (caseId: string) => {

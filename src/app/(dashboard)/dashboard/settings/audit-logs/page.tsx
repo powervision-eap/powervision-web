@@ -72,6 +72,7 @@ export default function AuditLogsPage() {
   const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
@@ -106,17 +107,26 @@ export default function AuditLogsPage() {
         const response = await auditLogsService.list(
           params as Parameters<typeof auditLogsService.list>[0],
         );
-        setAuditLogs(response.data.data);
-        setTotalEntries(response.data.meta.total);
-        setHasNext(response.data.meta.hasNext);
-        setHasPrev(response.data.meta.hasPrev);
+        if (!cancelled) {
+          setAuditLogs(response.data.data);
+          setTotalEntries(response.data.meta.total);
+          setHasNext(response.data.meta.hasNext);
+          setHasPrev(response.data.meta.hasPrev);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page, actionFilter, dateRange]);
 
   const handleExport = async () => {

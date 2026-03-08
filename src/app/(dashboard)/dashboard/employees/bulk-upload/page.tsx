@@ -29,18 +29,26 @@ export default function BulkUploadPage() {
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchAccounts = async () => {
       try {
         setIsLoadingAccounts(true);
         const response = await accountsService.list({ limit: 100 });
-        setAccounts(response.data.data);
+        if (!cancelled) {
+          setAccounts(response.data.data);
+        }
       } catch {
         // Silently fail — accounts dropdown will be empty
       } finally {
-        setIsLoadingAccounts(false);
+        if (!cancelled) {
+          setIsLoadingAccounts(false);
+        }
       }
     };
     void fetchAccounts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleDrop = (e: React.DragEvent) => {

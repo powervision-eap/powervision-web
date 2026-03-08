@@ -44,20 +44,28 @@ export default function SessionLogPage() {
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
     if (caseIdParam) {
       const fetchCase = async () => {
         try {
           setIsLoadingCase(true);
           const response = await casesService.getById(caseIdParam);
-          setCaseData(response.data.data);
+          if (!cancelled) {
+            setCaseData(response.data.data);
+          }
         } catch (err) {
           // Case may not exist, that's okay
         } finally {
-          setIsLoadingCase(false);
+          if (!cancelled) {
+            setIsLoadingCase(false);
+          }
         }
       };
       void fetchCase();
     }
+    return () => {
+      cancelled = true;
+    };
   }, [caseIdParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {

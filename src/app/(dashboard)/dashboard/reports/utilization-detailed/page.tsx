@@ -24,19 +24,29 @@ export default function UtilizationDetailedPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const params = selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined;
         const response = await reportsService.getUtilizationDetailed(params);
-        setDetailedReport(response.data.data);
+        if (!cancelled) {
+          setDetailedReport(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedAccount]);
 
   if (isLoading) {

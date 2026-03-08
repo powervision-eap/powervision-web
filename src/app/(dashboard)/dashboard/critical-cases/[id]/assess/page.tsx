@@ -47,6 +47,7 @@ export default function AssessCriticalCasePage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -55,24 +56,35 @@ export default function AssessCriticalCasePage() {
           criticalCasesService.getById(criticalCaseId),
           criticalCasesService.getRiskFactors(criticalCaseId),
         ]);
-        setCriticalCase(caseResponse.data.data);
-        setRiskFactors(riskResponse.data.data);
-        setUpdatedRiskLevel(caseResponse.data.data.riskLevel);
+        if (!cancelled) {
+          setCriticalCase(caseResponse.data.data);
+          setRiskFactors(riskResponse.data.data);
+          setUpdatedRiskLevel(caseResponse.data.data.riskLevel);
+        }
 
         // Try to load safety plan (may not exist yet)
         try {
           const safetyResponse = await criticalCasesService.getSafetyPlan(criticalCaseId);
-          setSafetyPlan(safetyResponse.data.data);
+          if (!cancelled) {
+            setSafetyPlan(safetyResponse.data.data);
+          }
         } catch {
           // Safety plan may not exist yet, that's OK
         }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [criticalCaseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {

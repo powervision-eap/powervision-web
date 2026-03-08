@@ -452,6 +452,45 @@ export default function MyPage() {
 
 **`void` prefix on floating promises**: `useEffect` callbacks must be `void` or explicitly handled to satisfy the no-floating-promises ESLint rule.
 
+### useEffect Cleanup — `cancelled` Flag Pattern
+
+All async `useEffect` hooks that update React state after an `await` MUST use the `cancelled` boolean flag pattern to prevent "state update on unmounted component" warnings:
+
+```tsx
+useEffect(() => {
+  let cancelled = false;
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await someService.list({ page, limit: 10 });
+      if (!cancelled) {
+        setData(response.data.data);
+        setMeta(response.data.meta);
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(getErrorMessage(err));
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoading(false);
+      }
+    }
+  };
+  void fetchData();
+  return () => {
+    cancelled = true;
+  };
+}, [page]);
+```
+
+**Why `cancelled` flag instead of `AbortController`**: The service layer methods don't currently accept `signal?: AbortSignal`. The `cancelled` flag prevents React state updates on unmounted components without requiring service method signature changes. The HTTP request still completes in the background — this is acceptable for a CMS with no streaming responses.
+
+**Sprint 2 enhancement**: Add `signal?: AbortSignal` to all service methods for true HTTP request cancellation. Until then, use the `cancelled` flag as shown above.
+
+**Exceptions**: useEffect hooks that call Zustand store actions (e.g., `fetchUser`) or make no state updates after an await do not need the cancelled flag.
+
 ## Git Workflow
 
 - **Identity**: `mikee.quimson@powervisioneap.com` / `Mikee Quimson`

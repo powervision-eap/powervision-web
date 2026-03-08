@@ -72,18 +72,28 @@ export default function ActiveSessionsPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await api.get<{ data: ActiveSession[] }>('/api/v1/auth/sessions');
-        setSessions(response.data.data);
+        if (!cancelled) {
+          setSessions(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSignOut = async (sessionId: string) => {

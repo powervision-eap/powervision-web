@@ -29,6 +29,7 @@ export default function AccountHeadcountPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -36,15 +37,24 @@ export default function AccountHeadcountPage() {
           accountsService.getById(accountId),
           accountsService.getHeadcount(accountId),
         ]);
-        setAccount(accountRes.data.data);
-        setHeadcountHistory(headcountRes.data.data);
+        if (!cancelled) {
+          setAccount(accountRes.data.data);
+          setHeadcountHistory(headcountRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
   const handleSubmitHeadcount = async (e: React.FormEvent<HTMLFormElement>) => {

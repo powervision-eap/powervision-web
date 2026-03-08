@@ -116,18 +116,28 @@ export default function ReportsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchDashboard() {
       try {
         setIsLoading(true);
         const response = await reportsService.getDashboard();
-        setDashboard(response.data.data);
+        if (!cancelled) {
+          setDashboard(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchDashboard();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleScheduleReport = () => {

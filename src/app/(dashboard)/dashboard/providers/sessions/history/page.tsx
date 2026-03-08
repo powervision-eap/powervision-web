@@ -41,19 +41,29 @@ export default function SessionHistoryPage() {
   const [meta, setMeta] = useState<PaginatedResponse<Session>['meta'] | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchSessions = async () => {
       try {
         setIsLoading(true);
         const response = await sessionsService.list({ page, limit: 20 });
-        setSessions(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setSessions(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchSessions();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const completedCount = sessions.filter((s) => s.status === 'completed').length;

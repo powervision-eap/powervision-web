@@ -37,20 +37,30 @@ export default function CallHistoryPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
         const response = await hotlineService.list({ page, limit: 10 });
-        setLogs(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setLogs(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const handleExport = () => {

@@ -31,6 +31,7 @@ export default function CaseNotesPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -38,15 +39,24 @@ export default function CaseNotesPage() {
           casesService.getById(caseId),
           casesService.getNotes(caseId),
         ]);
-        setCaseData(caseResponse.data.data);
-        setNotes(notesResponse.data.data);
+        if (!cancelled) {
+          setCaseData(caseResponse.data.data);
+          setNotes(notesResponse.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [caseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {

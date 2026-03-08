@@ -50,18 +50,28 @@ export default function QuickBookingPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchProviders = async () => {
       try {
         setIsLoadingProviders(true);
         const response = await providersService.getActive({ page: 1, limit: 50 });
-        setProviders(response.data.data);
+        if (!cancelled) {
+          setProviders(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoadingProviders(false);
+        if (!cancelled) {
+          setIsLoadingProviders(false);
+        }
       }
     };
     void fetchProviders();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleBook = async () => {

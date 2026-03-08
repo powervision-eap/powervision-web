@@ -48,6 +48,7 @@ export default function LoginHistoryPage() {
   const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
@@ -57,12 +58,18 @@ export default function LoginHistoryPage() {
           summary?: LoginHistorySummary;
         }>('/api/v1/auth/login-history', { params: { page, limit: 20 } });
         if (page === 1) {
-          setLoginHistory(response.data.data);
+          if (!cancelled) {
+            setLoginHistory(response.data.data);
+          }
         } else {
-          setLoginHistory((prev) => [...prev, ...response.data.data]);
+          if (!cancelled) {
+            setLoginHistory((prev) => [...prev, ...response.data.data]);
+          }
         }
         if (response.data.summary) {
-          setSummary(response.data.summary);
+          if (!cancelled) {
+            setSummary(response.data.summary);
+          }
         } else {
           // Derive summary from all loaded data (current page + previously loaded pages)
           const newEvents = response.data.data || [];
@@ -77,14 +84,23 @@ export default function LoginHistoryPage() {
             });
           }
         }
-        setHasMore(response.data.meta?.hasNext ?? false);
+        if (!cancelled) {
+          setHasMore(response.data.meta?.hasNext ?? false);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]); // loginHistory intentionally omitted — reading stale value is correct for cross-page accumulation
 

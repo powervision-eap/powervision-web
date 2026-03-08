@@ -29,18 +29,28 @@ export default function LinkCasePage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchCases = async () => {
       try {
         setIsLoadingCases(true);
         const response = await casesService.list({ page: 1, limit: 20 });
-        setCases(response.data.data);
+        if (!cancelled) {
+          setCases(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoadingCases(false);
+        if (!cancelled) {
+          setIsLoadingCases(false);
+        }
       }
     };
     void fetchCases();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleLink = async () => {

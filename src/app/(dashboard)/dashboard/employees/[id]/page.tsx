@@ -50,6 +50,7 @@ export default function EmployeeDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -57,15 +58,24 @@ export default function EmployeeDetailPage() {
           employeesService.getById(employeeId),
           casesService.getByEmployee(employeeId, { limit: 10 }),
         ]);
-        setEmployee(employeeRes.data.data);
-        setCases(casesRes.data.data);
+        if (!cancelled) {
+          setEmployee(employeeRes.data.data);
+          setCases(casesRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [employeeId]);
 
   if (isLoading) {

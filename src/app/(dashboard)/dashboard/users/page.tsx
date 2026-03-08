@@ -116,6 +116,7 @@ export default function UsersPage() {
   });
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
@@ -126,15 +127,24 @@ export default function UsersPage() {
           status: filter !== 'all' ? (filter as 'active' | 'inactive' | 'locked') : undefined,
           role: roleFilter !== 'all' ? roleFilter : undefined,
         });
-        setUsers(response.data.data);
-        setTotalUsers(response.data.meta.total);
+        if (!cancelled) {
+          setUsers(response.data.data);
+          setTotalUsers(response.data.meta.total);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page, searchTerm, filter, roleFilter]);
 
   useEffect(() => {

@@ -43,19 +43,29 @@ export default function ProviderCasesPage() {
   const [meta, setMeta] = useState<PaginatedResponse<Case>['meta'] | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchCases = async () => {
       try {
         setIsLoading(true);
         const response = await casesService.list({ page, limit: 20 });
-        setCases(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setCases(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchCases();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const filteredCases = filter === 'all' ? cases : cases.filter((c) => c.status === filter);

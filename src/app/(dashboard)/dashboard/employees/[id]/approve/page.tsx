@@ -32,18 +32,28 @@ export default function ApproveEmployeePage() {
   const [showRejectForm, setShowRejectForm] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         const response = await employeesService.getById(employeeId);
-        setEmployee(response.data.data);
+        if (!cancelled) {
+          setEmployee(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [employeeId]);
 
   const handleApprove = async () => {

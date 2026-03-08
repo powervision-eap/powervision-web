@@ -65,6 +65,7 @@ export default function NewAppointmentPage() {
   const [sessionNotes, setSessionNotes] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -72,15 +73,24 @@ export default function NewAppointmentPage() {
           providersService.getActive({ page: 1, limit: 50 }),
           casesService.list({ page: 1, limit: 50 }),
         ]);
-        setProviders(providersRes.data.data);
-        setCases(casesRes.data.data);
+        if (!cancelled) {
+          setProviders(providersRes.data.data);
+          setCases(casesRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId);

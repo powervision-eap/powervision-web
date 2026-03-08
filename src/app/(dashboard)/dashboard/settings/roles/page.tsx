@@ -349,20 +349,30 @@ function DeleteConfirm({
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchUserCount = async () => {
       try {
         const res = await rolesService.getUserCount(role.id);
-        setUserCount(res.data.data.count);
-        setFetchError(null);
+        if (!cancelled) {
+          setUserCount(res.data.data.count);
+          setFetchError(null);
+        }
       } catch (err) {
         console.error('Failed to fetch user count:', err);
         setUserCount(null); // Keep it null to distinguish from "0 users"
-        setFetchError(getErrorMessage(err));
+        if (!cancelled) {
+          setFetchError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoadingCount(false);
+        if (!cancelled) {
+          setIsLoadingCount(false);
+        }
       }
     };
     void fetchUserCount();
+    return () => {
+      cancelled = true;
+    };
   }, [role.id]);
 
   return (

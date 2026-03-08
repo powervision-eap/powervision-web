@@ -43,18 +43,28 @@ export default function EmailTemplatesPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await emailTemplatesService.list();
-        setEmailTemplates(response.data.data);
+        if (!cancelled) {
+          setEmailTemplates(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {

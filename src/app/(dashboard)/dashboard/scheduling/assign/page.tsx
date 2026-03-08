@@ -30,6 +30,7 @@ export default function SchedulingAssignPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -37,15 +38,24 @@ export default function SchedulingAssignPage() {
           sessionsService.getUnscheduled({ page: 1, limit: 20 }),
           providersService.getActive({ page: 1, limit: 50 }),
         ]);
-        setUnscheduledSessions(sessionsRes.data.data);
-        setProviders(providersRes.data.data);
+        if (!cancelled) {
+          setUnscheduledSessions(sessionsRes.data.data);
+          setProviders(providersRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAssign = async () => {

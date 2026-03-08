@@ -41,6 +41,7 @@ export default function AccountContractsPage() {
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -48,15 +49,24 @@ export default function AccountContractsPage() {
           accountsService.getById(accountId),
           accountsService.getContracts(accountId),
         ]);
-        setAccount(accountRes.data.data);
-        setContracts(contractsRes.data.data);
+        if (!cancelled) {
+          setAccount(accountRes.data.data);
+          setContracts(contractsRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [accountId]);
 
   const handleCreateContract = async (e: React.FormEvent<HTMLFormElement>) => {

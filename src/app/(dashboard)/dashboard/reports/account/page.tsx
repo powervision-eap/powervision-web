@@ -21,18 +21,28 @@ export default function AccountReportPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await reportsService.getAccountsListing();
-        setAccounts(response.data.data);
+        if (!cancelled) {
+          setAccounts(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const currentAccount = accounts.find((a) => a.id === selectedAccount) || accounts[0];

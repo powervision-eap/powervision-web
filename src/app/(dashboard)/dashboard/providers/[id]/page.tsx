@@ -34,26 +34,38 @@ export default function ProviderDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchProvider = async () => {
       try {
         setIsLoading(true);
         const response = await providersService.getById(providerId);
-        setProvider(response.data.data);
+        if (!cancelled) {
+          setProvider(response.data.data);
+        }
 
         // Also fetch provider sessions
         try {
           const sessionsResponse = await sessionsService.getByProvider(providerId, { limit: 10 });
-          setSessions(sessionsResponse.data.data);
+          if (!cancelled) {
+            setSessions(sessionsResponse.data.data);
+          }
         } catch {
           // Sessions may not be available yet, that's okay
         }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchProvider();
+    return () => {
+      cancelled = true;
+    };
   }, [providerId]);
 
   const tabs: { id: TabType; label: string }[] = [

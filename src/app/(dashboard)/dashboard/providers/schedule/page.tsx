@@ -36,18 +36,28 @@ export default function ProviderSchedulePage() {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const fetchSessions = async () => {
       try {
         setIsLoading(true);
         const response = await sessionsService.list({ page: 1, limit: 50 });
-        setSessions(response.data.data);
+        if (!cancelled) {
+          setSessions(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchSessions();
+    return () => {
+      cancelled = true;
+    };
   }, [currentWeekStart]);
 
   // Build a schedule map from sessions

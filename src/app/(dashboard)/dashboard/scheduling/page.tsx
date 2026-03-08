@@ -119,6 +119,7 @@ export default function SchedulingPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -126,15 +127,24 @@ export default function SchedulingPage() {
           sessionsService.list({ page: 1, limit: 20 }),
           sessionsService.getUnscheduled({ page: 1, limit: 10 }),
         ]);
-        setSessions(sessionsRes.data.data);
-        setUnscheduled(unscheduledRes.data.data);
+        if (!cancelled) {
+          setSessions(sessionsRes.data.data);
+          setUnscheduled(unscheduledRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
     void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const today = new Date().toISOString().split('T')[0] || '';
