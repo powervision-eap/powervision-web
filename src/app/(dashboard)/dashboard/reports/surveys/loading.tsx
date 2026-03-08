@@ -1,15 +1,13 @@
-import { Skeleton } from '@/components/ui';
-
 export default function SurveysLoading() {
   return (
-    <div className="max-w-3xl space-y-6">
-      <Skeleton className="h-8 w-36" />
-      <div className="space-y-4 rounded-2xl border-2 border-secondary-100 bg-ivory p-6">
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-48" />
+    <div className="space-y-6">
+      <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-32 animate-pulse rounded-2xl bg-secondary-100" />
+        ))}
       </div>
+      <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
     </div>
   );
 }

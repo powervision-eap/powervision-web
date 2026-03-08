@@ -15,16 +15,21 @@ export default function UserSummaryReportPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void (async () => {
+    let cancelled = false;
+    async function fetchData() {
       try {
         const res = await reportsService.getUserSummary();
-        setReport(res.data.data);
+        if (!cancelled) setReport(res.data.data);
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    })();
+    }
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {

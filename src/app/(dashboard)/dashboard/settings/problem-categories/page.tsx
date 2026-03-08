@@ -39,20 +39,27 @@ export default function ProblemCategoriesPage() {
   const [filterCategorySet, setFilterCategorySet] = useState('');
 
   useEffect(() => {
-    void (async () => {
+    let cancelled = false;
+    async function fetchData() {
       try {
         const [catRes, setRes] = await Promise.all([
           problemCategoriesService.list({ page: 1, limit: 100 }),
           categorySetsService.list({ page: 1, limit: 100 }),
         ]);
-        setCategories(catRes.data.data);
-        setCategorySets(setRes.data.data);
+        if (!cancelled) {
+          setCategories(catRes.data.data);
+          setCategorySets(setRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    })();
+    }
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

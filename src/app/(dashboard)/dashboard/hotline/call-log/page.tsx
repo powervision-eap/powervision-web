@@ -29,7 +29,7 @@ export default function CallLogPage() {
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (isTimerRunning) {
       interval = setInterval(() => {
         setCallDuration((prev) => prev + 1);

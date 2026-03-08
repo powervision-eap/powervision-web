@@ -24,20 +24,27 @@ export default function BrandingSettingsPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
-    void accountsService
-      .list({ limit: 100 })
-      .then((res) => {
-        const list = res.data.data ?? [];
-        setAccounts(list);
-        const first = list[0];
-        if (first) {
-          setAccountId(first.id);
-          setPrimaryColor(first.brandColor ?? '#12722E');
+    let cancelled = false;
+    async function fetchAccounts() {
+      try {
+        const res = await accountsService.list({ limit: 100 });
+        if (!cancelled) {
+          const list = res.data.data ?? [];
+          setAccounts(list);
+          const first = list[0];
+          if (first) {
+            setAccountId(first.id);
+            setPrimaryColor(first.brandColor ?? '#12722E');
+          }
         }
-      })
-      .catch(() => {
+      } catch {
         // Non-fatal — account selector remains empty
-      });
+      }
+    }
+    void fetchAccounts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSaveColor = async () => {

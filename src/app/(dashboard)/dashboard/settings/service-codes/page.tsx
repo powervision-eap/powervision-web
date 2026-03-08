@@ -26,16 +26,21 @@ export default function ServiceCodesPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    void (async () => {
+    let cancelled = false;
+    async function fetchData() {
       try {
         const res = await serviceCodesService.list({ page: 1, limit: 100 });
-        setServiceCodes(res.data.data);
+        if (!cancelled) setServiceCodes(res.data.data);
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    })();
+    }
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

@@ -87,14 +87,24 @@ export default function SessionTimeoutPage() {
   // Load current configuration
   useEffect(() => {
     if (!isAdmin) return;
-    settingsService
-      .getSessionTimeout()
-      .then((res) => {
-        setConfig(res.data.data);
-        setSavedConfig(res.data.data);
-      })
-      .catch((err) => setLoadError(getErrorMessage(err)))
-      .finally(() => setIsLoading(false));
+    let cancelled = false;
+    async function fetchConfig() {
+      try {
+        const res = await settingsService.getSessionTimeout();
+        if (!cancelled) {
+          setConfig(res.data.data);
+          setSavedConfig(res.data.data);
+        }
+      } catch (err) {
+        if (!cancelled) setLoadError(getErrorMessage(err));
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void fetchConfig();
+    return () => {
+      cancelled = true;
+    };
   }, [isAdmin]);
 
   const isDirty =

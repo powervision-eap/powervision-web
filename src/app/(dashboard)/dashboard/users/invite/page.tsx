@@ -45,20 +45,29 @@ export default function InviteUserPage() {
 
   // Fetch available roles on mount
   useEffect(() => {
+    let cancelled = false;
     async function loadRoles() {
       try {
         const response = await rolesService.list();
         const roles = response.data.data ?? [];
         // Filter to roles with CMS access (staff roles only)
         const staffRoles = roles.filter((r) => r.cmsAccess);
-        setAvailableRoles(staffRoles);
+        if (!cancelled) setAvailableRoles(staffRoles);
       } catch (error) {
-        addToast({ type: 'error', title: 'Failed to load roles', message: getErrorMessage(error) });
+        if (!cancelled)
+          addToast({
+            type: 'error',
+            title: 'Failed to load roles',
+            message: getErrorMessage(error),
+          });
       } finally {
-        setIsLoadingRoles(false);
+        if (!cancelled) setIsLoadingRoles(false);
       }
     }
     void loadRoles();
+    return () => {
+      cancelled = true;
+    };
   }, [addToast]);
 
   async function onSubmit(data: InviteUserForm) {
