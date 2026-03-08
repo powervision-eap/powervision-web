@@ -53,17 +53,10 @@ export default function UtilizationReportPage() {
         format: 'pdf',
         filters: { period: dateRange },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `utilization-report-${dateRange}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The PDF has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({

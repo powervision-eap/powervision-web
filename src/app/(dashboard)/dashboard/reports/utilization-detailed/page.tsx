@@ -1,6 +1,5 @@
 'use client';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { useState, useEffect } from 'react';
 import {
   Card,
@@ -73,20 +72,10 @@ export default function UtilizationDetailedPage() {
         format: 'xlsx',
         filters: selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined,
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        `utilization-detailed-${new Date().toISOString().split('T')[0]}.xlsx`,
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The Excel file has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({

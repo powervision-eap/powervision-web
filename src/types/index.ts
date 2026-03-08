@@ -87,44 +87,9 @@ export interface AuthSession {
 
 export type AccountStatus = 'active' | 'inactive' | 'pending' | 'suspended';
 
-export interface Account {
-  id: string;
-  name: string;
-  companyCode: string;
-  industry: string;
-  logoUrl: string | null;
-  secondaryLogoUrl: string | null;
-  faviconUrl: string | null;
-  brandColor: string | null;
-  headcount: number;
-  vatStatus: string | null;
-  tin: string | null;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  country: string;
-  zipCode: string | null;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
-  inceptionDate: string | null;
-  terminationDate: string | null;
-  accountType: string | null;
-  alias: string | null;
-  primaryOffice: string | null;
-  managerId: string | null;
-  parentAccountId: string | null;
-  billingAddress: string | null;
-  billingCity: string | null;
-  billingState: string | null;
-  billingZipCode: string | null;
-  billingCountry: string | null;
-  billingSameAsMailing: boolean;
-  infomercialsFormat: string | null;
-}
+// Canonical definition lives in src/lib/services/accounts.ts.
+// Re-exported here so consumers can import from either location without duplication.
+export type { Account } from '@/lib/services/accounts';
 
 export interface Contract {
   id: string;

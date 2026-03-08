@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -11,7 +11,7 @@ import {
   PageHeader,
   Input,
 } from '@/components/ui';
-import { accountsService } from '@/lib/services';
+import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
@@ -19,9 +19,26 @@ export default function BrandingSettingsPage() {
   const [primaryColor, setPrimaryColor] = useState('#12722E');
   const [secondaryColor] = useState('#64748b');
   const [isSavingColor, setIsSavingColor] = useState(false);
-  // Account selector not yet wired — null until an account is selected
-  const [accountId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const { addToast } = useToast();
+
+  useEffect(() => {
+    void accountsService
+      .list({ limit: 100 })
+      .then((res) => {
+        const list = res.data.data ?? [];
+        setAccounts(list);
+        const first = list[0];
+        if (first) {
+          setAccountId(first.id);
+          setPrimaryColor(first.brandColor ?? '#12722E');
+        }
+      })
+      .catch(() => {
+        // Non-fatal — account selector remains empty
+      });
+  }, []);
 
   const handleSaveColor = async () => {
     if (!accountId) return;
@@ -48,25 +65,45 @@ export default function BrandingSettingsPage() {
         breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Branding' }]}
       />
 
-      {/* Account selector note */}
-      <div className="flex items-center gap-3 rounded-xl border-2 border-primary-200 bg-primary-50 px-4 py-3">
-        <svg
-          className="h-5 w-5 flex-shrink-0 text-primary-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <p className="text-sm text-primary-800">
-          Color changes affect the selected account. Account selector will be available in a future
-          update.
-        </p>
+      {/* Account selector */}
+      <div className="flex flex-col gap-3 rounded-xl border-2 border-primary-200 bg-primary-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <svg
+            className="h-5 w-5 flex-shrink-0 text-primary-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <p className="text-sm text-primary-800">
+            Color changes apply to the selected account portal.
+          </p>
+        </div>
+        {accounts.length > 0 ? (
+          <select
+            value={accountId ?? ''}
+            onChange={(e) => {
+              setAccountId(e.target.value);
+              const selected = accounts.find((a) => a.id === e.target.value);
+              if (selected?.brandColor) setPrimaryColor(selected.brandColor);
+            }}
+            className="rounded-xl border-2 border-primary-300 bg-ivory px-3 py-2 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+          >
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="text-sm italic text-primary-600">Loading accounts…</span>
+        )}
       </div>
 
       {/* Logo Upload */}

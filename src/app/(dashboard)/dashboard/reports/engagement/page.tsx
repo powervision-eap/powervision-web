@@ -68,17 +68,10 @@ export default function EngagementReportPage() {
         format: 'xlsx',
         filters: { period: dateRange },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `engagement-report-${dateRange}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The Excel file has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -211,7 +204,9 @@ export default function EngagementReportPage() {
         <Button variant="outline" asChild>
           <Link href="/dashboard/reports">Back to Reports</Link>
         </Button>
-        <Button>Download Full Report</Button>
+        <Button onClick={() => void handleExport()} disabled={isExporting}>
+          {isExporting ? 'Exporting...' : 'Download Full Report'}
+        </Button>
       </div>
     </div>
   );

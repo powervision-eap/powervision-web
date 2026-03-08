@@ -62,20 +62,10 @@ export default function AccountReportPage() {
         format: 'pdf',
         filters: { accountId: selectedAccount },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        `account-report-${currentAccount?.name?.replace(/\s+/g, '-')}.pdf`,
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The PDF has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -146,7 +136,15 @@ export default function AccountReportPage() {
               </svg>
               {isExporting ? 'Exporting...' : 'Export PDF'}
             </Button>
-            <Button>
+            <Button
+              onClick={() =>
+                addToast({
+                  type: 'info',
+                  title: 'Coming soon',
+                  message: 'Email to HR will be available in a future sprint.',
+                })
+              }
+            >
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -319,8 +317,29 @@ export default function AccountReportPage() {
           <Link href="/dashboard/reports">Back to Reports</Link>
         </Button>
         <div className="flex gap-3">
-          <Button variant="outline">Schedule Recurring</Button>
-          <Button>Share with Account</Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              addToast({
+                type: 'info',
+                title: 'Coming soon',
+                message: 'Recurring scheduling will be available in a future sprint.',
+              })
+            }
+          >
+            Schedule Recurring
+          </Button>
+          <Button
+            onClick={() =>
+              addToast({
+                type: 'info',
+                title: 'Coming soon',
+                message: 'Account sharing will be available in a future sprint.',
+              })
+            }
+          >
+            Share with Account
+          </Button>
         </div>
       </div>
     </div>

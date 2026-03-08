@@ -59,15 +59,22 @@ export default function AccountsPage() {
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Account>['meta'] | null>(null);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        setError(null);
         const response = await accountsService.list({
           page,
           limit: 10,
-          search: search || undefined,
+          search: debouncedSearch || undefined,
         });
         setAccounts(response.data.data);
         setMeta(response.data.meta);
@@ -78,7 +85,7 @@ export default function AccountsPage() {
       }
     };
     void fetchData();
-  }, [page, search]);
+  }, [page, debouncedSearch]);
 
   const handleExport = () => {
     addToast({
@@ -89,8 +96,10 @@ export default function AccountsPage() {
   };
 
   const totalAccounts = meta?.total ?? 0;
-  const activeAccounts = accounts.filter((a) => a.isActive).length;
-  const totalEmployees = accounts.reduce((sum, a) => sum + (a.headcount || 0), 0);
+  // NOTE: activeAccounts and totalEmployees intentionally omitted — the accounts[]
+  // array is a single page slice (≤ limit records), so aggregating it here would
+  // produce misleading per-page counts. These stats will be restored once the
+  // backend exposes a GET /accounts/summary endpoint with SQL-level aggregation.
 
   const stats = [
     {
@@ -111,42 +120,8 @@ export default function AccountsPage() {
       color: 'primary',
     },
     {
-      label: 'Active Accounts',
-      value: activeAccounts,
-      change: '',
-      changeType: 'positive' as const,
-      icon: (
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      ),
-      color: 'success',
-    },
-    {
-      label: 'Employees Covered',
-      value: totalEmployees.toLocaleString(),
-      change: '',
-      changeType: 'positive' as const,
-      icon: (
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-          />
-        </svg>
-      ),
-      color: 'info',
-    },
-    {
       label: 'Current Page',
-      value: `${page}/${meta?.totalPages ?? 1}`,
+      value: `${page} / ${meta?.totalPages ?? 1}`,
       change: '',
       changeType: 'positive' as const,
       icon: (
@@ -156,6 +131,43 @@ export default function AccountsPage() {
             strokeLinejoin="round"
             strokeWidth={1.5}
             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+          />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Showing',
+      value:
+        totalAccounts === 0
+          ? '0'
+          : `${(page - 1) * (meta?.limit ?? 10) + 1}–${Math.min(page * (meta?.limit ?? 10), totalAccounts)}`,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M4 6h16M4 10h16M4 14h10M4 18h6"
+          />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Results Per Page',
+      value: meta?.limit ?? 10,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
           />
         </svg>
       ),
@@ -334,7 +346,7 @@ export default function AccountsPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className="font-mono text-sm text-secondary-500">
-                  {account.companyCode}
+                  {account.companyCode ?? '—'}
                 </TableCell>
                 <TableCell className="text-sm text-secondary-500">
                   {new Date(account.createdAt).toLocaleDateString()}

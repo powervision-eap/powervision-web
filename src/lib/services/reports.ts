@@ -115,7 +115,7 @@ export const reportsService = {
     type: string;
     format: 'csv' | 'xlsx' | 'pdf';
     filters?: Record<string, string>;
-  }) => api.post('/api/v1/reports/export', data, { responseType: 'blob' }),
+  }) => api.post<{ data: { jobId: string } }>('/api/v1/reports/export', data),
 
   getUserSummary: () => api.get<{ data: UserSummaryReport }>('/api/v1/reports/user-summary'),
 

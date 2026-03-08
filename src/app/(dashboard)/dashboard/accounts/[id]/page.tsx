@@ -237,7 +237,7 @@ export default function AccountDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Company Code</p>
-                  <p className="font-mono text-secondary-900">{account.companyCode}</p>
+                  <p className="font-mono text-secondary-900">{account.companyCode ?? '—'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Tax ID</p>
