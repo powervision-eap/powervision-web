@@ -15,7 +15,6 @@ jest.mock('@/lib/services', () => ({
       data: { data: { id: 'acc-1', name: 'Acme Corp' } },
     }),
     getContracts: jest.fn().mockResolvedValue({ data: { data: [] } }),
-    getScopes: jest.fn().mockResolvedValue({ data: { data: [] } }),
   },
 }));
 

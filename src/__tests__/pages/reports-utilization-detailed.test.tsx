@@ -21,7 +21,6 @@ jest.mock('@/lib/services', () => ({
         },
       },
     }),
-    exportReport: jest.fn().mockResolvedValue({ data: { data: { jobId: 'job-1' } } }),
   },
 }));
 

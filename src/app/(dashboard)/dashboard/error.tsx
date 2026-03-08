@@ -42,6 +42,7 @@ export default function DashboardError({
         )}
         <div className="flex justify-center gap-3">
           <Button onClick={reset}>Try Again</Button>
+          {/* Use <a> not <Link> — full reload resets the broken React tree */}
           <Button variant="outline" asChild>
             <a href="/dashboard">Back to Dashboard</a>
           </Button>

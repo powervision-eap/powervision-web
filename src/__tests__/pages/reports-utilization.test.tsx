@@ -11,7 +11,6 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/services', () => ({
   reportsService: {
     getUtilization: jest.fn().mockResolvedValue({ data: { data: [] } }),
-    exportReport: jest.fn().mockResolvedValue({ data: { data: { jobId: 'job-1' } } }),
   },
 }));
 
