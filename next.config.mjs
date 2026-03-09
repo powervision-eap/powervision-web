@@ -18,7 +18,9 @@ const nextConfig = {
 
   // Silence "multiple lockfiles" warning — tells Next.js standalone
   // output tracing where the true workspace root is.
-  outputFileTracingRoot: join(__dirname, '../'),
+  // Only set in development; in production (Docker) __dirname is /app and
+  // pointing to the parent would break standalone server.js output.
+  ...(isDev && { outputFileTracingRoot: join(__dirname, '../') }),
 
   // Strict mode for better development
   reactStrictMode: true,
