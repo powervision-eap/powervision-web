@@ -1,4 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 const { version } = JSON.parse(readFileSync('./package.json', 'utf8'));
 
 /** @type {import('next').NextConfig} */
@@ -9,6 +14,10 @@ const nextConfig = {
 
   // Enable standalone output for Docker deployment
   output: 'standalone',
+
+  // Silence "multiple lockfiles" warning — tells Next.js standalone
+  // output tracing where the true workspace root is.
+  outputFileTracingRoot: join(__dirname, '../'),
 
   // Strict mode for better development
   reactStrictMode: true,
