@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const { version } = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf8'));
+const isDev = process.env.NODE_ENV !== 'production';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -92,7 +93,7 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' https://*.blob.core.windows.net data: blob:",
               "font-src 'self'",
@@ -115,10 +116,10 @@ const nextConfig = {
   // Compression
   compress: true,
 
-  // Disable ETags — BFF API routes return user-scoped data that must not be
-  // cached.  ETags would let browsers serve stale 304 responses for
-  // /api/auth/me and /api/v1/* after mutations (profile update, user edits).
-  generateEtags: false,
+  // Note: ETags are intentionally left enabled (Next.js default) so that
+  // static assets and public pages retain free cache-revalidation efficiency.
+  // BFF API routes are protected from stale responses by the
+  // Cache-Control: no-store header applied in the headers() callback above.
 };
 
 export default nextConfig;
