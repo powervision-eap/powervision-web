@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const { version } = JSON.parse(readFileSync('./package.json', 'utf8'));
+const { version } = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf8'));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
