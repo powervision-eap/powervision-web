@@ -600,11 +600,12 @@ describe('validators', () => {
   // ─── inviteUserSchema ─────────────────────────────────
   describe('inviteUserSchema', () => {
     // department removed — backend CreateUserDto has no such field
+    // roleId must be a UUID (matches the actual invite page which uses roleId from the Roles API)
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
       email: 'jane@example.com',
-      role: 'admin',
+      roleId: '550e8400-e29b-41d4-a716-446655440000',
     };
 
     it('passes with valid input', () => {
@@ -625,12 +626,21 @@ describe('validators', () => {
       expect(inviteUserSchema.safeParse({ ...valid, email: 'bad' }).success).toBe(false);
     });
 
-    it('accepts any non-empty role string', () => {
-      expect(inviteUserSchema.safeParse({ ...valid, role: 'Custom_Role' }).success).toBe(true);
+    it('accepts any valid UUID for roleId', () => {
+      expect(
+        inviteUserSchema.safeParse({
+          ...valid,
+          roleId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
     });
 
-    it('fails with empty role', () => {
-      expect(inviteUserSchema.safeParse({ ...valid, role: '' }).success).toBe(false);
+    it('fails with non-UUID roleId', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, roleId: 'not-a-uuid' }).success).toBe(false);
+    });
+
+    it('fails with empty roleId', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, roleId: '' }).success).toBe(false);
     });
   });
 

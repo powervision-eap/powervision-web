@@ -244,7 +244,7 @@ export const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: emailField(),
-  role: z.string().min(1, 'Role is required'),
+  roleId: z.string().uuid('Please select a valid role'),
   // Note: backend CreateUserDto has no 'department' field — omitted intentionally
 });
 
