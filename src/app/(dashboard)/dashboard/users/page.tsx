@@ -131,6 +131,14 @@ export default function UsersPage() {
   });
 
   const newPasswordValue = watch('newPassword', '');
+  const confirmPasswordValue = watch('confirmPassword', '');
+
+  // Disable Save when the admin has started typing a new password but it is
+  // not yet valid or the confirm field doesn't match.
+  const passwordBlocksSave =
+    !!newPasswordValue &&
+    (!getPasswordChecks(newPasswordValue).every((c) => c.valid) ||
+      newPasswordValue !== confirmPasswordValue);
 
   useEffect(() => {
     let cancelled = false;
@@ -867,7 +875,7 @@ export default function UsersPage() {
                 type="submit"
                 isLoading={isSaving}
                 loadingText="Saving..."
-                disabled={isLoadingRoles || !!rolesError}
+                disabled={isLoadingRoles || !!rolesError || passwordBlocksSave}
               >
                 Save Changes
               </Button>
