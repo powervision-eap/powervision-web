@@ -59,6 +59,14 @@ export default function InviteUserPage() {
   });
 
   const passwordValue = watch('password', '');
+  const confirmPasswordValue = watch('confirmPassword', '');
+
+  // Disable submit when the admin has started typing a password but it is
+  // not yet valid or the confirm field doesn't match.
+  const passwordBlocksSave =
+    !!passwordValue &&
+    (!getPasswordChecks(passwordValue).every((c) => c.valid) ||
+      passwordValue !== confirmPasswordValue);
 
   // Fetch available roles on mount
   useEffect(() => {
@@ -433,7 +441,12 @@ export default function InviteUserPage() {
               <Button variant="outline" type="button" asChild>
                 <Link href="/dashboard/users">Cancel</Link>
               </Button>
-              <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+              <Button
+                type="submit"
+                isLoading={isSubmitting}
+                loadingText="Creating..."
+                disabled={passwordBlocksSave}
+              >
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"

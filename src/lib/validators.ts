@@ -57,7 +57,7 @@ export function getPasswordChecks(password: string) {
     { label: 'One uppercase letter', valid: /[A-Z]/.test(password) },
     { label: 'One lowercase letter', valid: /[a-z]/.test(password) },
     { label: 'One number', valid: /[0-9]/.test(password) },
-    { label: 'One special character (@$!%*?&#)', valid: /[@$!%*?&#]/.test(password) },
+    { label: 'One special character (@$!%*?&\u0023)', valid: /[@$!%*?&#]/.test(password) },
   ];
 }
 
