@@ -26,7 +26,8 @@ import { COUNSELOR_ROLES } from '@/stores/auth-store';
 import { usersService } from '@/lib/services';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
-import { emailField } from '@/lib/validators';
+import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
+import { cn } from '@/lib/cn';
 
 const roleConfig: Record<
   string,
@@ -55,12 +56,22 @@ const statusConfig = {
   locked: { label: 'Locked', variant: 'danger' as const },
 };
 
-const editUserSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: emailField(),
-  role: z.string().min(1, 'Role is required'),
-});
+const editUserSchema = z
+  .object({
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    email: emailField(),
+    role: z.string().min(1, 'Role is required'),
+    newPassword: z.union([strongPasswordField, z.literal('')]).optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (!data.newPassword) return true;
+      return data.newPassword === data.confirmPassword;
+    },
+    { message: 'Passwords do not match', path: ['confirmPassword'] },
+  );
 
 type EditUserForm = z.infer<typeof editUserSchema>;
 
@@ -84,6 +95,8 @@ export default function UsersPage() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
   const [rolesError, setRolesError] = useState<string | null>(null);
@@ -110,10 +123,14 @@ export default function UsersPage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<EditUserForm>({
     resolver: zodResolver(editUserSchema),
+    mode: 'onChange',
   });
+
+  const newPasswordValue = watch('newPassword', '');
 
   useEffect(() => {
     let cancelled = false;
@@ -189,11 +206,15 @@ export default function UsersPage() {
 
   const handleEditUser = (user: User) => {
     setEditingUser(user);
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
     reset({
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
       role: user.roleEntity?.name ?? user.role ?? '',
+      newPassword: '',
+      confirmPassword: '',
     });
   };
 
@@ -201,13 +222,22 @@ export default function UsersPage() {
     if (!editingUser) return;
     setIsSaving(true);
     try {
-      const response = await usersService.update(editingUser.id, data as Partial<User>);
+      const payload: Partial<User> & { password?: string } = {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        role: data.role as User['role'],
+        ...(data.newPassword ? { password: data.newPassword } : {}),
+      };
+      const response = await usersService.update(editingUser.id, payload);
       setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? response.data.data : u)));
       setEditingUser(null);
       addToast({
         type: 'success',
         title: 'User updated',
-        message: `${data.firstName} ${data.lastName} has been updated.`,
+        message: data.newPassword
+          ? `${data.firstName} ${data.lastName} has been updated and password reset.`
+          : `${data.firstName} ${data.lastName} has been updated.`,
       });
     } catch (err) {
       addToast({
@@ -653,6 +683,175 @@ export default function UsersPage() {
               {errors.role && !rolesError && (
                 <p className="mt-1 text-xs text-danger-600">{errors.role.message}</p>
               )}
+            </div>
+
+            {/* Reset Password (optional) */}
+            <div className="border-t border-secondary-100 pt-4">
+              <p className="mb-3 text-sm font-medium text-secondary-700">
+                Reset Password{' '}
+                <span className="font-normal text-secondary-400">
+                  (optional — leave blank to keep current)
+                </span>
+              </p>
+              <div className="space-y-3">
+                <div>
+                  <div className="relative">
+                    <input
+                      {...register('newPassword')}
+                      type={showNewPassword ? 'text' : 'password'}
+                      placeholder="New password"
+                      className={`${errors.newPassword ? inputErrorClasses : inputClasses} pr-11`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                      tabIndex={-1}
+                    >
+                      {showNewPassword ? (
+                        <svg
+                          className="h-5 w-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                          />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="h-5 w-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {errors.newPassword && (
+                    <p className="mt-1 text-xs text-danger-600">{errors.newPassword.message}</p>
+                  )}
+                </div>
+
+                {/* Strength checklist + confirm — only when typing */}
+                {!!newPasswordValue && (
+                  <>
+                    <div className="rounded-xl bg-secondary-50 p-3">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {getPasswordChecks(newPasswordValue ?? '').map((check, i) => (
+                          <div key={i} className="flex items-center gap-1.5">
+                            <div
+                              className={cn(
+                                'flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full transition-colors',
+                                check.valid ? 'bg-primary-500' : 'bg-secondary-200',
+                              )}
+                            >
+                              {check.valid && (
+                                <svg
+                                  className="h-2 w-2 text-ivory"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={3}
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M5 13l4 4L19 7"
+                                  />
+                                </svg>
+                              )}
+                            </div>
+                            <span
+                              className={cn(
+                                'text-xs transition-colors',
+                                check.valid ? 'text-primary-700' : 'text-secondary-500',
+                              )}
+                            >
+                              {check.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="relative">
+                        <input
+                          {...register('confirmPassword')}
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          placeholder="Confirm new password"
+                          className={`${errors.confirmPassword ? inputErrorClasses : inputClasses} pr-11`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                          tabIndex={-1}
+                        >
+                          {showConfirmPassword ? (
+                            <svg
+                              className="h-5 w-5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                              />
+                            </svg>
+                          ) : (
+                            <svg
+                              className="h-5 w-5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                              />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                      {errors.confirmPassword && (
+                        <p className="mt-1 text-xs text-danger-600">
+                          {errors.confirmPassword.message}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
             <DialogFooter>
