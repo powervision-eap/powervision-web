@@ -30,6 +30,38 @@ export const emailField = (label = 'email address') =>
     });
 
 // ===========================================
+// SHARED PASSWORD RULES
+// ===========================================
+
+/**
+ * Reusable strong-password Zod field.
+ * Used in: resetPasswordSchema, changePasswordSchema, inviteUserSchema
+ * Rules: 12–128 chars, uppercase, lowercase, number, special char (@$!%*?&#)
+ */
+export const strongPasswordField = z
+  .string()
+  .min(12, 'Password must be at least 12 characters')
+  .max(128, 'Password must not exceed 128 characters')
+  .regex(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
+    'Password must contain uppercase, lowercase, number, and special character',
+  );
+
+/**
+ * Returns live password strength check results for a given password string.
+ * Use in any form that shows the strength checklist UI.
+ */
+export function getPasswordChecks(password: string) {
+  return [
+    { label: 'At least 12 characters', valid: password.length >= 12 },
+    { label: 'One uppercase letter', valid: /[A-Z]/.test(password) },
+    { label: 'One lowercase letter', valid: /[a-z]/.test(password) },
+    { label: 'One number', valid: /[0-9]/.test(password) },
+    { label: 'One special character (@$!%*?&#)', valid: /[@$!%*?&#]/.test(password) },
+  ];
+}
+
+// ===========================================
 // AUTH VALIDATORS
 // ===========================================
 
@@ -51,14 +83,7 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: z
-      .string()
-      .min(12, 'Password must be at least 12 characters')
-      .max(128, 'Password must not exceed 128 characters')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
-        'Password must contain uppercase, lowercase, number, and special character',
-      ),
+    password: strongPasswordField,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -69,19 +94,16 @@ export const resetPasswordSchema = z
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z
-      .string()
-      .min(12, 'New password must be at least 12 characters')
-      .max(128, 'New password must not exceed 128 characters')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
-        'Password must contain uppercase, lowercase, number, and special character',
-      ),
+    newPassword: strongPasswordField,
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Passwords do not match',
     path: ['confirmPassword'],
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: 'New password must be different from current password',
+    path: ['newPassword'],
   });
 
 // ===========================================

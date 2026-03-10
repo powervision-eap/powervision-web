@@ -10,6 +10,7 @@ import { Button } from '@/components/ui';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
+import { getPasswordChecks } from '@/lib/validators';
 
 const firstLoginSchema = z
   .object({
@@ -54,13 +55,7 @@ export default function FirstLoginPage() {
 
   const newPassword = watch('newPassword', '');
 
-  const checks = [
-    { label: 'At least 12 characters', valid: newPassword.length >= 12 },
-    { label: 'One uppercase letter', valid: /[A-Z]/.test(newPassword) },
-    { label: 'One lowercase letter', valid: /[a-z]/.test(newPassword) },
-    { label: 'One number', valid: /[0-9]/.test(newPassword) },
-    { label: 'One special character (@ $ ! % * ? & #)', valid: /[@$!%*?&#]/.test(newPassword) },
-  ];
+  const checks = getPasswordChecks(newPassword);
 
   // Redirect if not in first-login flow
   useEffect(() => {

@@ -11,14 +11,25 @@ import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
-import { emailField } from '@/lib/validators';
+import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
+import { cn } from '@/lib/cn';
 
-const inviteUserSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: emailField(),
-  roleId: z.string().uuid('Please select a valid role'),
-});
+const inviteUserSchema = z
+  .object({
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    email: emailField(),
+    roleId: z.string().uuid('Please select a valid role'),
+    password: z.union([strongPasswordField, z.literal('')]).optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (!data.password) return true; // no password set — skip confirm check
+      return data.password === data.confirmPassword;
+    },
+    { message: 'Passwords do not match', path: ['confirmPassword'] },
+  );
 
 type InviteUserForm = z.infer<typeof inviteUserSchema>;
 
@@ -34,14 +45,20 @@ export default function InviteUserPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
   const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<InviteUserForm>({
     resolver: zodResolver(inviteUserSchema),
+    mode: 'onChange',
   });
+
+  const passwordValue = watch('password', '');
 
   // Fetch available roles on mount
   useEffect(() => {
@@ -78,11 +95,14 @@ export default function InviteUserPage() {
         lastName: data.lastName,
         email: data.email,
         roleId: data.roleId,
+        ...(data.password ? { password: data.password } : {}),
       });
       addToast({
         type: 'success',
         title: 'User invited',
-        message: 'Account created. Temporary password sent to their email.',
+        message: data.password
+          ? 'Account created. Share the password you set with the user directly.'
+          : 'Account created. Temporary password sent to their email.',
       });
       router.push('/dashboard/users');
     } catch (error) {
@@ -203,7 +223,187 @@ export default function InviteUserPage() {
               )}
             </div>
 
-            {/* Auto-generated password notice */}
+            {/* Password (optional) */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-secondary-700">
+                Password{' '}
+                <span className="font-normal text-secondary-400">
+                  (optional — leave blank to auto-generate)
+                </span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter password"
+                  className={`${errors.password ? inputErrorClasses : inputClasses} pr-11`}
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                  tabIndex={-1}
+                >
+                  {showPassword ? (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                      />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                      />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm text-danger-600">
+                  <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  {errors.password.message}
+                </p>
+              )}
+            </div>
+
+            {/* Password strength checklist — only shown when typing */}
+            {!!passwordValue && (
+              <>
+                <div className="rounded-xl bg-secondary-50 p-4">
+                  <p className="mb-3 text-sm font-medium text-secondary-700">
+                    Password requirements:
+                  </p>
+                  <div className="space-y-2">
+                    {getPasswordChecks(passwordValue ?? '').map((check, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <div
+                          className={cn(
+                            'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
+                            check.valid ? 'bg-primary-500' : 'bg-secondary-200',
+                          )}
+                        >
+                          {check.valid && (
+                            <svg
+                              className="h-2.5 w-2.5 text-ivory"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              strokeWidth={3}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 13l4 4L19 7"
+                              />
+                            </svg>
+                          )}
+                        </div>
+                        <span
+                          className={cn(
+                            'text-sm transition-colors',
+                            check.valid ? 'text-primary-700' : 'text-secondary-500',
+                          )}
+                        >
+                          {check.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Confirm Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder="Confirm password"
+                      className={`${errors.confirmPassword ? inputErrorClasses : inputClasses} pr-11`}
+                      {...register('confirmPassword')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                      tabIndex={-1}
+                    >
+                      {showConfirmPassword ? (
+                        <svg
+                          className="h-5 w-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                          />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="h-5 w-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {errors.confirmPassword && (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-danger-600">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                      {errors.confirmPassword.message}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* First login notice */}
             <div className="rounded-xl bg-secondary-50 p-4">
               <div className="flex items-start gap-3">
                 <svg
@@ -220,10 +420,9 @@ export default function InviteUserPage() {
                   />
                 </svg>
                 <div>
-                  <p className="text-sm font-medium text-secondary-700">Auto-generated password</p>
+                  <p className="text-sm font-medium text-secondary-700">First login</p>
                   <p className="mt-0.5 text-sm text-secondary-500">
-                    A secure temporary password will be generated and sent directly to the
-                    user&apos;s email. They will be required to change it on first login.
+                    The user will be required to change their password on first login.
                   </p>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
 import { cn } from '@/lib/cn';
+import { changePasswordSchema, getPasswordChecks } from '@/lib/validators';
 import {
   Button,
   Input,
@@ -16,27 +17,6 @@ import {
   CardContent,
   PageHeader,
 } from '@/components/ui';
-
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z
-      .string()
-      .min(12, 'Password must be at least 12 characters')
-      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-      .regex(/[0-9]/, 'Password must contain at least one number')
-      .regex(/[@$!%*?&#]/, 'Password must contain at least one of: @ $ ! % * ? & #'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  })
-  .refine((data) => data.currentPassword !== data.newPassword, {
-    message: 'New password must be different from current password',
-    path: ['newPassword'],
-  });
 
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
 
@@ -57,13 +37,7 @@ export default function ChangePasswordPage() {
   });
 
   const newPassword = watch('newPassword', '');
-  const passwordChecks = [
-    { label: 'At least 12 characters', valid: newPassword.length >= 12 },
-    { label: 'One uppercase letter', valid: /[A-Z]/.test(newPassword) },
-    { label: 'One lowercase letter', valid: /[a-z]/.test(newPassword) },
-    { label: 'One number', valid: /[0-9]/.test(newPassword) },
-    { label: 'One special character (@ $ ! % * ? & #)', valid: /[@$!%*?&#]/.test(newPassword) },
-  ];
+  const passwordChecks = getPasswordChecks(newPassword);
 
   async function onSubmit(data: ChangePasswordForm) {
     clearError();

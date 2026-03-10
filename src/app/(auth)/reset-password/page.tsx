@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/cn';
-import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validators';
+import { resetPasswordSchema, getPasswordChecks, type ResetPasswordInput } from '@/lib/validators';
 
 const DEV_MODE = false;
 
@@ -86,13 +86,7 @@ export default function ResetPasswordPage() {
     );
 
   // Password strength checks
-  const checks = [
-    { label: 'At least 12 characters', valid: password.length >= 12 },
-    { label: 'One uppercase letter', valid: /[A-Z]/.test(password) },
-    { label: 'One lowercase letter', valid: /[a-z]/.test(password) },
-    { label: 'One number', valid: /[0-9]/.test(password) },
-    { label: 'One special character', valid: /[^A-Za-z0-9]/.test(password) },
-  ];
+  const checks = getPasswordChecks(password);
 
   if (!token) {
     return null;
