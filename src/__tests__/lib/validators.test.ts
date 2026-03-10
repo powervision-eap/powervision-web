@@ -721,6 +721,49 @@ describe('validators', () => {
     });
   });
 
+  // ─── strongPasswordField — injection vectors ────────────
+  describe('strongPasswordField — injection vectors', () => {
+    it('rejects passwords containing HTML/script tags', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@<script>alert(1)</script>',
+        confirmPassword: 'MyPass123!@<script>alert(1)</script>',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with SQL injection payload', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: "MyPass123!@' OR 1=1 --",
+        confirmPassword: "MyPass123!@' OR 1=1 --",
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with angle brackets', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@<div>',
+        confirmPassword: 'MyPass123!@<div>',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with parentheses', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@alert()',
+        confirmPassword: 'MyPass123!@alert()',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('accepts valid strong password with only allowed special chars', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyStr0ng!Pass#',
+        confirmPassword: 'MyStr0ng!Pass#',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
   // ─── emailField — sub-addressing domain policy ──────────
   describe('emailField (sub-address policy)', () => {
     const schema = emailField();

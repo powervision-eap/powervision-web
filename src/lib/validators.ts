@@ -43,8 +43,8 @@ export const strongPasswordField = z
   .min(12, 'Password must be at least 12 characters')
   .max(128, 'Password must not exceed 128 characters')
   .regex(
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
-    'Password must contain uppercase, lowercase, number, and special character',
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]+$/,
+    'Password must contain uppercase, lowercase, number, and special character (@$!%*?&#), with no other characters allowed',
   );
 
 /**
