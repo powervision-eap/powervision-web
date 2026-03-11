@@ -71,6 +71,7 @@ git commit -m "chore(deps): update tailwind to 3.4.0"
 ```
 
 Commit message format:
+
 ```
 type(scope): subject
 
@@ -90,6 +91,7 @@ gh pr create --title "feat(accounts): add bulk employee upload" --body "Closes #
 ```
 
 In the PR description:
+
 - Link to the Jira ticket
 - Explain the changes and why they're needed
 - Mention any breaking changes
@@ -151,6 +153,7 @@ export function CaseCard({ caseId, clientName, status, onClick }: CaseCardProps)
 ```
 
 Key patterns:
+
 - **Props interface** — Defined above component in same file
 - **Named function components** — Not arrow functions
 - **Destructured props** — Explicit parameter names
@@ -181,6 +184,7 @@ export default async function CasesPage() {
 ```
 
 **Use Client Components ONLY for:**
+
 - `useState`, `useReducer` (state management)
 - `useEffect`, `useCallback`, `useMemo` (lifecycle/optimization)
 - Event handlers (onClick, onChange, etc.)
@@ -352,6 +356,7 @@ Does it navigate to a different URL or page?
 ### Component Examples
 
 **Card**
+
 ```typescript
 <div className="rounded-2xl border-2 border-secondary-100 bg-white p-6 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200">
   <h3 className="text-lg font-semibold text-secondary-900">Title</h3>
@@ -360,6 +365,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Button**
+
 ```typescript
 <Button className="rounded-xl border-2 shadow-sm shadow-primary-600/25 hover:shadow-lg hover:shadow-primary-600/40">
   Primary Action
@@ -367,6 +373,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Input**
+
 ```typescript
 <input
   className="rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20"
@@ -375,6 +382,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Badge**
+
 ```typescript
 <span className="inline-flex items-center rounded-xl bg-primary-100 px-3 py-1 text-sm font-medium text-primary-700">
   Badge
@@ -491,6 +499,7 @@ export const useCasesStore = create<CasesStore>((set) => ({
 ```
 
 Usage in component:
+
 ```typescript
 'use client';
 
@@ -740,6 +749,7 @@ export function CreateCaseForm() {
 ### Roles
 
 PowerVision has the following roles:
+
 - `admin` — Full system access
 - `manager` — Account and employee management
 - `coordinator` — Case management and scheduling
@@ -776,6 +786,7 @@ export async function requireRole(role: string | string[]) {
 Routes are protected in `middleware.ts`. Check `CLAUDE.md` for the full configuration.
 
 Admin-only actions:
+
 ```typescript
 'use client';
 
@@ -796,6 +807,7 @@ export function AdminPanel() {
 ```
 
 Server component with role check:
+
 ```typescript
 // app/(dashboard)/admin/page.tsx
 import { requireRole } from '@/lib/auth';
@@ -1077,3 +1089,84 @@ export function ModuleCard({ title, description }: ModuleCardProps) {
 - **CLAUDE.md**: Project architecture and design system
 - **Backend API**: `../powervision-backend/docs/API/endpoints.md`
 - **Backend Architecture**: `../powervision-backend/docs/CODEMAPS/INDEX.md`
+
+---
+
+## PowerVision-Specific Data Fetching Pattern
+
+All Sprint 1 dashboard pages use `useEffect` + the service layer (not React Query directly). Always follow this pattern:
+
+```tsx
+'use client';
+import { useEffect, useState } from 'react';
+import { usersService } from '@/lib/services';
+
+export default function MyPage() {
+  const [data, setData] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await usersService.list({ page: 1, limit: 20 });
+        setData(res.data.data); // ← double .data (TransformInterceptor envelope)
+      } catch {
+        setError('Failed to load');
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, []);
+
+  if (isLoading) return <SkeletonTableRow />;
+  if (error) return <EmptyState title="Error" description={error} />;
+}
+```
+
+Key rules:
+
+- **Always call via service** (`src/lib/services/`), never `api.*` directly in components
+- **Double `.data`** for response envelope: `response.data.data` (backend TransformInterceptor wraps all responses)
+- **`void` prefix on floating promises**: `useEffect` callbacks must be `void` or explicitly handled to satisfy the `no-floating-promises` ESLint rule
+
+---
+
+## useEffect Cancelled Flag Pattern
+
+All async `useEffect` hooks that update React state after an `await` MUST use the `cancelled` boolean flag pattern to prevent "state update on unmounted component" warnings:
+
+```tsx
+useEffect(() => {
+  let cancelled = false;
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await someService.list({ page, limit: 10 });
+      if (!cancelled) {
+        setData(response.data.data);
+        setMeta(response.data.meta);
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(getErrorMessage(err));
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoading(false);
+      }
+    }
+  };
+  void fetchData();
+  return () => {
+    cancelled = true;
+  };
+}, [page]);
+```
+
+**Why `cancelled` flag instead of `AbortController`**: The service layer methods don't currently accept `signal?: AbortSignal`. The `cancelled` flag prevents React state updates on unmounted components without requiring service method signature changes. The HTTP request still completes in the background — acceptable for a CMS with no streaming responses.
+
+**Sprint 2 enhancement**: Add `signal?: AbortSignal` to all service methods for true HTTP request cancellation. Until then, use the `cancelled` flag as shown above.
+
+**Exceptions**: `useEffect` hooks that call Zustand store actions (e.g., `fetchUser`) or make no state updates after an `await` do not need the cancelled flag.
