@@ -110,6 +110,7 @@ These patterns are live in production — use them consistently:
 - **`passwordBlocksSave`**: boolean derived from form state (`watch('newPassword')`) that disables the save/submit button while the password fails strength validation. Used in `users/page.tsx` and `users/invite/page.tsx`. Apply this pattern on any form with a password field.
 - **`strongPasswordField`**: Zod schema exported from `src/lib/validators.ts` for password input fields with strength rules. Import and use in any Zod schema that includes a password: `import { strongPasswordField } from '@/lib/validators'`.
 - **`getPasswordChecks(password)`**: companion utility (also in `validators.ts`) that returns per-rule pass/fail for the password strength UI indicator.
+- **`inviteUserSchema` uses `roleId: z.string().uuid()`** — the invite form POSTs a UUID (`role.id`). The edit-user modal uses `role: string` (role name string) and the backend resolves it to `roleId` internally. Do NOT mix these patterns: invite → `roleId`, edit → `role`.
 
 ### NEVER:
 
