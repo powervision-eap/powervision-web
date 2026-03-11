@@ -165,13 +165,29 @@ All unit tests passing. Coverage enforced in CI.
 
 ### Data Fetching
 
-Sprint 1 pages use `useEffect` + service layer. See `docs/GUIDES/development.md` for the full data fetching pattern and `cancelled` flag pattern for async cleanup.
+**Sprint 1** pages use `useEffect` + service layer with a `cancelled` flag. See `docs/GUIDES/development.md` for the full pattern and async cleanup details.
+
+**Sprint 2+** pages use **TanStack Query** (`@tanstack/react-query` v5). `<QueryProvider>` is already installed and wraps the app in `layout.tsx`. Pattern:
+
+```tsx
+// In src/hooks/use-my-query.ts
+export function useMyQuery(params?: MyParams) {
+  return useQuery({
+    queryKey: ['my-resource', params],
+    queryFn: ({ signal }) => myService.list(params, signal).then((res) => res.data),
+  });
+}
+```
+
+Export all Sprint 2+ query hooks from `src/hooks/index.ts`. See `src/hooks/use-users-query.ts` for the canonical example. Full docs: `docs/GUIDES/development.md#sprint-2-tanstack-query-pattern`.
 
 Key points:
 
 - Call services, never `api.*` directly
 - Double `.data` for response envelope: `response.data.data`
-- `void` prefix on floating promises in `useEffect`
+- `void` prefix on floating promises in `useEffect` (Sprint 1 only)
+- `signal` is passed automatically by TanStack Query — never create one manually
+- **Never mix `useEffect` and `useQuery` patterns in the same component**
 
 ## Git & Deployment
 

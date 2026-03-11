@@ -1165,9 +1165,7 @@ useEffect(() => {
 }, [page]);
 ```
 
-**Why `cancelled` flag instead of `AbortController`**: The service layer methods don't currently accept `signal?: AbortSignal`. The `cancelled` flag prevents React state updates on unmounted components without requiring service method signature changes. The HTTP request still completes in the background — acceptable for a CMS with no streaming responses.
-
-**Sprint 2 enhancement**: Add `signal?: AbortSignal` to all service methods for true HTTP request cancellation. Until then, use the `cancelled` flag as shown above.
+**Why `cancelled` flag instead of `AbortController`**: Sprint 1 service methods were built without `signal?: AbortSignal` support. The `cancelled` flag prevents React state updates on unmounted components without requiring service method signature changes. The HTTP request still completes in the background — acceptable for a CMS with no streaming responses.
 
 **Exceptions**: `useEffect` hooks that call Zustand store actions (e.g., `fetchUser`) or make no state updates after an `await` do not need the cancelled flag.
 
