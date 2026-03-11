@@ -37,29 +37,38 @@ export interface ProviderSchedule {
 }
 
 export const sessionsService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Session>>('/api/v1/sessions', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Session>>('/api/v1/sessions', { params, signal }),
 
   create: (data: Partial<Session>) => api.post<{ data: Session }>('/api/v1/sessions', data),
 
-  getUnscheduled: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Session>>('/api/v1/sessions/unscheduled', { params }),
+  getUnscheduled: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Session>>('/api/v1/sessions/unscheduled', { params, signal }),
 
-  getByCase: (caseId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<Session>>(`/api/v1/sessions/case/${caseId}`, { params }),
+  getByCase: (caseId: string, params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Session>>(`/api/v1/sessions/case/${caseId}`, { params, signal }),
 
-  getSessionLimit: (caseId: string) =>
-    api.get<{ data: SessionLimit }>(`/api/v1/sessions/case/${caseId}/session-limit`),
+  getSessionLimit: (caseId: string, signal?: AbortSignal) =>
+    api.get<{ data: SessionLimit }>(`/api/v1/sessions/case/${caseId}/session-limit`, { signal }),
 
-  getByProvider: (providerId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<Session>>(`/api/v1/sessions/provider/${providerId}`, { params }),
-
-  getProviderSchedule: (providerId: string, params?: { date?: string; week?: string }) =>
-    api.get<{ data: ProviderSchedule }>(`/api/v1/sessions/provider/${providerId}/schedule`, {
+  getByProvider: (providerId: string, params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Session>>(`/api/v1/sessions/provider/${providerId}`, {
       params,
+      signal,
     }),
 
-  getById: (id: string) => api.get<{ data: Session }>(`/api/v1/sessions/${id}`),
+  getProviderSchedule: (
+    providerId: string,
+    params?: { date?: string; week?: string },
+    signal?: AbortSignal,
+  ) =>
+    api.get<{ data: ProviderSchedule }>(`/api/v1/sessions/provider/${providerId}/schedule`, {
+      params,
+      signal,
+    }),
+
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Session }>(`/api/v1/sessions/${id}`, { signal }),
 
   update: (id: string, data: Partial<Session>) =>
     api.patch<{ data: Session }>(`/api/v1/sessions/${id}`, data),

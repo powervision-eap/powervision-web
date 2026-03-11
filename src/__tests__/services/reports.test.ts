@@ -19,7 +19,7 @@ describe('reportsService', () => {
   it('getDashboard calls GET /api/v1/reports/dashboard', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await reportsService.getDashboard();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reports/dashboard');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reports/dashboard', { signal: undefined });
   });
 
   it('getUtilization calls GET /api/v1/reports/utilization with params', async () => {

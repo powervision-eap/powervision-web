@@ -1,12 +1,14 @@
 import api, { PaginatedResponse, UsersListParams, User } from '@/lib/api';
 
 export const usersService = {
-  list: (params?: UsersListParams) => api.get<PaginatedResponse<User>>('/api/v1/users', { params }),
+  list: (params?: UsersListParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<User>>('/api/v1/users', { params, signal }),
 
   create: (data: Partial<User> & { password?: string }) =>
     api.post<{ data: User }>('/api/v1/users', data),
 
-  getById: (id: string) => api.get<{ data: User }>(`/api/v1/users/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: User }>(`/api/v1/users/${id}`, { signal }),
 
   update: (id: string, data: Partial<User>) =>
     api.patch<{ data: User }>(`/api/v1/users/${id}`, data),

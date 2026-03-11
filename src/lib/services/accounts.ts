@@ -102,10 +102,11 @@ export interface ProgramScope {
 }
 
 export const accountsService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Account>>('/api/v1/accounts', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Account>>('/api/v1/accounts', { params, signal }),
 
-  getById: (id: string) => api.get<{ data: Account }>(`/api/v1/accounts/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Account }>(`/api/v1/accounts/${id}`, { signal }),
 
   create: (data: Partial<Account>) => api.post<{ data: Account }>('/api/v1/accounts', data),
 
@@ -114,19 +115,22 @@ export const accountsService = {
 
   archive: (id: string) => api.delete(`/api/v1/accounts/${id}`),
 
-  getContracts: (id: string) => api.get<{ data: Contract[] }>(`/api/v1/accounts/${id}/contracts`),
+  getContracts: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Contract[] }>(`/api/v1/accounts/${id}/contracts`, { signal }),
 
-  getPocs: (id: string) => api.get<{ data: AccountPoc[] }>(`/api/v1/accounts/${id}/pocs`),
+  getPocs: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: AccountPoc[] }>(`/api/v1/accounts/${id}/pocs`, { signal }),
 
   createPoc: (accountId: string, data: Partial<AccountPoc>) =>
     api.post<{ data: AccountPoc }>(`/api/v1/accounts/${accountId}/pocs`, data),
 
-  getHeadcount: (id: string) =>
-    api.get<{ data: HeadcountHistory[] }>(`/api/v1/accounts/${id}/headcount-history`),
+  getHeadcount: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: HeadcountHistory[] }>(`/api/v1/accounts/${id}/headcount-history`, { signal }),
 
-  getScopes: (accountId: string, contractId: string) =>
+  getScopes: (accountId: string, contractId: string, signal?: AbortSignal) =>
     api.get<{ data: ProgramScope[] }>(
       `/api/v1/accounts/${accountId}/contracts/${contractId}/scopes`,
+      { signal },
     ),
 
   createScope: (accountId: string, contractId: string, data: Partial<ProgramScope>) =>

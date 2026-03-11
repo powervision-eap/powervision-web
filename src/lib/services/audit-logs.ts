@@ -27,6 +27,6 @@ export interface AuditLogParams {
 }
 
 export const auditLogsService = {
-  list: (params?: AuditLogParams) =>
-    api.get<PaginatedResponse<AuditLog>>('/api/v1/audit-logs', { params }),
+  list: (params?: AuditLogParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<AuditLog>>('/api/v1/audit-logs', { params, signal }),
 };

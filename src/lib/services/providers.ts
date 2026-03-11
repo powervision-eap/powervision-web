@@ -28,17 +28,19 @@ export interface Provider {
 }
 
 export const providersService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Provider>>('/api/v1/providers', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Provider>>('/api/v1/providers', { params, signal }),
 
   create: (data: Partial<Provider>) => api.post<{ data: Provider }>('/api/v1/providers', data),
 
-  getActive: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Provider>>('/api/v1/providers/active', { params }),
+  getActive: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Provider>>('/api/v1/providers/active', { params, signal }),
 
-  getByUser: (userId: string) => api.get<{ data: Provider }>(`/api/v1/providers/user/${userId}`),
+  getByUser: (userId: string, signal?: AbortSignal) =>
+    api.get<{ data: Provider }>(`/api/v1/providers/user/${userId}`, { signal }),
 
-  getById: (id: string) => api.get<{ data: Provider }>(`/api/v1/providers/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Provider }>(`/api/v1/providers/${id}`, { signal }),
 
   update: (id: string, data: Partial<Provider>) =>
     api.patch<{ data: Provider }>(`/api/v1/providers/${id}`, data),

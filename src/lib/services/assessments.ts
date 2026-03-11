@@ -41,10 +41,11 @@ export interface AssessmentConfig {
 }
 
 export const assessmentsService = {
-  getTemplates: () => api.get<{ data: AssessmentTemplate[] }>('/api/v1/assessments/templates'),
+  getTemplates: (signal?: AbortSignal) =>
+    api.get<{ data: AssessmentTemplate[] }>('/api/v1/assessments/templates', { signal }),
 
-  getTemplate: (id: string) =>
-    api.get<{ data: AssessmentTemplate }>(`/api/v1/assessments/templates/${id}`),
+  getTemplate: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: AssessmentTemplate }>(`/api/v1/assessments/templates/${id}`, { signal }),
 
   submit: (data: {
     templateId: string;
@@ -53,14 +54,16 @@ export const assessmentsService = {
     answers: { questionId: string; answer: string | number }[];
   }) => api.post<{ data: AssessmentResult }>('/api/v1/assessments/submit', data),
 
-  getResultsByEmployee: (employeeId: string) =>
-    api.get<{ data: AssessmentResult[] }>(`/api/v1/assessments/results/${employeeId}`),
+  getResultsByEmployee: (employeeId: string, signal?: AbortSignal) =>
+    api.get<{ data: AssessmentResult[] }>(`/api/v1/assessments/results/${employeeId}`, { signal }),
 
-  getResultsByCase: (caseId: string) =>
-    api.get<{ data: AssessmentResult[] }>(`/api/v1/assessments/results/case/${caseId}`),
+  getResultsByCase: (caseId: string, signal?: AbortSignal) =>
+    api.get<{ data: AssessmentResult[] }>(`/api/v1/assessments/results/case/${caseId}`, { signal }),
 
-  getConfig: (accountId: string) =>
-    api.get<{ data: AssessmentConfig }>(`/api/v1/assessments/account/${accountId}/config`),
+  getConfig: (accountId: string, signal?: AbortSignal) =>
+    api.get<{ data: AssessmentConfig }>(`/api/v1/assessments/account/${accountId}/config`, {
+      signal,
+    }),
 
   updateConfig: (accountId: string, data: Partial<AssessmentConfig>) =>
     api.put<{ data: AssessmentConfig }>(`/api/v1/assessments/account/${accountId}/config`, data),

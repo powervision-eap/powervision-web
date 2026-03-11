@@ -39,7 +39,7 @@ describe('employeesService', () => {
   it('getById calls GET /api/v1/employees/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await employeesService.getById('emp-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/employees/emp-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/employees/emp-123', { signal: undefined });
   });
 
   it('getPending calls GET /api/v1/employees/pending', async () => {
@@ -95,7 +95,7 @@ describe('employeesService', () => {
   it('getImportJob calls GET /api/v1/import/jobs/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await employeesService.getImportJob('job-1');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/import/jobs/job-1');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/import/jobs/job-1', { signal: undefined });
   });
 
   it('exportEmployees calls GET /api/v1/export/employees with blob', async () => {

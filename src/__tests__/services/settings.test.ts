@@ -22,7 +22,9 @@ describe('settingsService', () => {
 
       await settingsService.getSessionTimeout();
 
-      expect(mockApi.get).toHaveBeenCalledWith('/api/v1/settings/session-timeout');
+      expect(mockApi.get).toHaveBeenCalledWith('/api/v1/settings/session-timeout', {
+        signal: undefined,
+      });
     });
 
     it('returns the axios response from the backend', async () => {

@@ -26,10 +26,11 @@ export interface ProblemSubcategory {
 }
 
 export const problemCategoriesService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<ProblemCategory>>('/api/v1/problem-categories', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<ProblemCategory>>('/api/v1/problem-categories', { params, signal }),
 
-  getById: (id: string) => api.get<{ data: ProblemCategory }>(`/api/v1/problem-categories/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: ProblemCategory }>(`/api/v1/problem-categories/${id}`, { signal }),
 
   create: (data: Partial<ProblemCategory>) =>
     api.post<{ data: ProblemCategory }>('/api/v1/problem-categories', data),
@@ -39,9 +40,10 @@ export const problemCategoriesService = {
 
   archive: (id: string) => api.delete(`/api/v1/problem-categories/${id}`),
 
-  getSubcategories: (categoryId: string) =>
+  getSubcategories: (categoryId: string, signal?: AbortSignal) =>
     api.get<{ data: ProblemSubcategory[] }>(
       `/api/v1/problem-categories/${categoryId}/subcategories`,
+      { signal },
     ),
 
   createSubcategory: (categoryId: string, data: Partial<ProblemSubcategory>) =>

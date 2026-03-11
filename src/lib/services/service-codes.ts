@@ -14,10 +14,11 @@ export interface ServiceCode {
 }
 
 export const serviceCodesService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<ServiceCode>>('/api/v1/service-codes', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<ServiceCode>>('/api/v1/service-codes', { params, signal }),
 
-  getById: (id: string) => api.get<{ data: ServiceCode }>(`/api/v1/service-codes/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: ServiceCode }>(`/api/v1/service-codes/${id}`, { signal }),
 
   create: (data: Partial<ServiceCode>) =>
     api.post<{ data: ServiceCode }>('/api/v1/service-codes', data),

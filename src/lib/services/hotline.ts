@@ -30,26 +30,34 @@ export interface EmployeeLookupResult {
 }
 
 export const hotlineService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline', { params, signal }),
 
   create: (data: Partial<HotlineLog>) => api.post<{ data: HotlineLog }>('/api/v1/hotline', data),
 
-  lookupEmployee: (params: { search: string; accountId?: string }) =>
-    api.get<{ data: EmployeeLookupResult[] }>('/api/v1/hotline/lookup-employee', { params }),
-
-  getLateLogs: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline/late-logs', { params }),
-
-  getCallHistory: (employeeId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/call-history/${employeeId}`, {
+  lookupEmployee: (params: { search: string; accountId?: string }, signal?: AbortSignal) =>
+    api.get<{ data: EmployeeLookupResult[] }>('/api/v1/hotline/lookup-employee', {
       params,
+      signal,
     }),
 
-  getByAccount: (accountId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/account/${accountId}`, { params }),
+  getLateLogs: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<HotlineLog>>('/api/v1/hotline/late-logs', { params, signal }),
 
-  getById: (id: string) => api.get<{ data: HotlineLog }>(`/api/v1/hotline/${id}`),
+  getCallHistory: (employeeId: string, params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/call-history/${employeeId}`, {
+      params,
+      signal,
+    }),
+
+  getByAccount: (accountId: string, params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<HotlineLog>>(`/api/v1/hotline/account/${accountId}`, {
+      params,
+      signal,
+    }),
+
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: HotlineLog }>(`/api/v1/hotline/${id}`, { signal }),
 
   update: (id: string, data: Partial<HotlineLog>) =>
     api.patch<{ data: HotlineLog }>(`/api/v1/hotline/${id}`, data),

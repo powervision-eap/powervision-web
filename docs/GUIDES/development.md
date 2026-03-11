@@ -1170,3 +1170,50 @@ useEffect(() => {
 **Sprint 2 enhancement**: Add `signal?: AbortSignal` to all service methods for true HTTP request cancellation. Until then, use the `cancelled` flag as shown above.
 
 **Exceptions**: `useEffect` hooks that call Zustand store actions (e.g., `fetchUser`) or make no state updates after an `await` do not need the cancelled flag.
+
+---
+
+## Sprint 2+: TanStack Query Pattern
+
+For Sprint 2 pages and beyond, use **TanStack Query** (`@tanstack/react-query` v5) instead of bare `useEffect`. It provides automatic caching, background refetch, and built-in request cancellation via `AbortSignal`.
+
+> `@tanstack/react-query` v5.28.0 is already installed and `<QueryProvider>` already wraps the app in `layout.tsx`. No install or setup needed.
+
+### How it works
+
+TanStack Query passes an `AbortSignal` into every `queryFn` call automatically. All service GET methods now accept an optional `signal?: AbortSignal` as their last parameter, so wiring cancellation is zero-config:
+
+```tsx
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { usersService } from '@/lib/services';
+import type { UsersListParams } from '@/lib/api';
+
+export function useUsersQuery(params?: UsersListParams) {
+  return useQuery({
+    queryKey: ['users', params],
+    queryFn: ({ signal }) => usersService.list(params, signal).then((res) => res.data),
+  });
+}
+```
+
+`signal` is automatically provided by TanStack Query — you **never** create or manage it yourself. When the component unmounts or the query key changes before the request completes, TanStack Query aborts the in-flight HTTP request automatically.
+
+### Reference hook
+
+See `src/hooks/use-users-query.ts` for the canonical example. Export new query hooks from `src/hooks/index.ts`. All Sprint 2 query hooks follow the same pattern:
+
+1. `queryKey` — stable array that uniquely identifies the query (include all filter params)
+2. `queryFn` — destructure `{ signal }` and pass it as the last arg to the service method
+3. `.then(res => res.data)` — unwrap the Axios response envelope (TransformInterceptor wrapper)
+
+### useMutation (write operations)
+
+TanStack Query's `useMutation` does **not** pass `AbortSignal`. Mutation service methods (POST/PATCH/DELETE) are intentionally unchanged — do not add `signal` to them.
+
+### Migration rule
+
+- **Sprint 1 pages** — keep the `cancelled` flag pattern as-is. Do not migrate.
+- **Sprint 2+ pages** — use `useQuery` / hook pattern from the start.
+- **Never mix both patterns in the same component.**

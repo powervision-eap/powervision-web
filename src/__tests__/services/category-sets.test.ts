@@ -33,7 +33,9 @@ describe('categorySetsService', () => {
   it('getById calls GET /api/v1/category-sets/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await categorySetsService.getById('set-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/category-sets/set-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/category-sets/set-123', {
+      signal: undefined,
+    });
   });
 
   it('create calls POST /api/v1/category-sets', async () => {

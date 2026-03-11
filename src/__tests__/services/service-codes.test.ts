@@ -33,7 +33,9 @@ describe('serviceCodesService', () => {
   it('getById calls GET /api/v1/service-codes/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await serviceCodesService.getById('sc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/service-codes/sc-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/service-codes/sc-123', {
+      signal: undefined,
+    });
   });
 
   it('create calls POST /api/v1/service-codes', async () => {

@@ -33,7 +33,9 @@ describe('emailTemplatesService', () => {
   it('getById calls GET /api/v1/email-templates/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await emailTemplatesService.getById('template-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/email-templates/template-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/email-templates/template-123', {
+      signal: undefined,
+    });
   });
 
   it('create calls POST /api/v1/email-templates', async () => {

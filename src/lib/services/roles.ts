@@ -264,9 +264,10 @@ export function hasAtLeastLevel(
 // ── Service ───────────────────────────────────────────────────────────────────
 
 export const rolesService = {
-  list: () => api.get<{ data: Role[] }>('/api/v1/roles'),
+  list: (signal?: AbortSignal) => api.get<{ data: Role[] }>('/api/v1/roles', { signal }),
 
-  getById: (id: string) => api.get<{ data: Role }>(`/api/v1/roles/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Role }>(`/api/v1/roles/${id}`, { signal }),
 
   create: (data: CreateRolePayload) => api.post<{ data: Role }>('/api/v1/roles', data),
 
@@ -275,11 +276,11 @@ export const rolesService = {
 
   remove: (id: string) => api.delete(`/api/v1/roles/${id}`),
 
-  getUserCount: (roleId: string) =>
-    api.get<{ data: { count: number } }>(`/api/v1/roles/${roleId}/user-count`),
+  getUserCount: (roleId: string, signal?: AbortSignal) =>
+    api.get<{ data: { count: number } }>(`/api/v1/roles/${roleId}/user-count`, { signal }),
 
-  getPermissions: (roleId: string) =>
-    api.get<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`),
+  getPermissions: (roleId: string, signal?: AbortSignal) =>
+    api.get<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`, { signal }),
 
   setPermissions: (roleId: string, data: SetPermissionsPayload) =>
     api.post<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`, data),

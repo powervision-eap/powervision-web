@@ -29,13 +29,13 @@ describe('rolesService', () => {
   it('list calls GET /api/v1/roles', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await rolesService.list();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles', { signal: undefined });
   });
 
   it('getById calls GET /api/v1/roles/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await rolesService.getById('role-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123', { signal: undefined });
   });
 
   it('create calls POST /api/v1/roles', async () => {
@@ -65,7 +65,9 @@ describe('rolesService', () => {
   it('getPermissions calls GET /api/v1/roles/:roleId/permissions', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await rolesService.getPermissions('role-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/permissions');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/permissions', {
+      signal: undefined,
+    });
   });
 
   it('setPermissions calls POST /api/v1/roles/:roleId/permissions with accessLevel', async () => {
@@ -84,7 +86,9 @@ describe('rolesService', () => {
   it('getUserCount calls GET /api/v1/roles/:roleId/user-count', async () => {
     mockApi.get.mockResolvedValue({ data: { data: { count: 5 } } });
     const res = await rolesService.getUserCount('role-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/user-count');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/roles/role-123/user-count', {
+      signal: undefined,
+    });
     expect(res.data.data.count).toBe(5);
   });
 

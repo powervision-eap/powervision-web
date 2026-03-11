@@ -38,7 +38,7 @@ describe('usersService', () => {
   it('getById calls GET /api/v1/users/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await usersService.getById('user-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/users/user-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/users/user-123', { signal: undefined });
   });
 
   it('update calls PATCH /api/v1/users/:id', async () => {

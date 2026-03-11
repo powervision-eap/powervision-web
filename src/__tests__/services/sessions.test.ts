@@ -60,7 +60,7 @@ describe('sessionsService', () => {
   it('getById calls GET /api/v1/sessions/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await sessionsService.getById('sess-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/sessions/sess-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/sessions/sess-123', { signal: undefined });
   });
 
   it('archive calls DELETE /api/v1/sessions/:id', async () => {
@@ -80,7 +80,9 @@ describe('sessionsService', () => {
   it('getSessionLimit calls GET /api/v1/sessions/case/:caseId/session-limit', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await sessionsService.getSessionLimit('case-1');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/sessions/case/case-1/session-limit');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/sessions/case/case-1/session-limit', {
+      signal: undefined,
+    });
   });
 
   it('getByProvider calls GET /api/v1/sessions/provider/:providerId', async () => {

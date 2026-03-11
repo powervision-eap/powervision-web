@@ -15,13 +15,14 @@ export interface EmailTemplate {
 }
 
 export const emailTemplatesService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<EmailTemplate>>('/api/v1/email-templates', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<EmailTemplate>>('/api/v1/email-templates', { params, signal }),
 
   create: (data: Partial<EmailTemplate>) =>
     api.post<{ data: EmailTemplate }>('/api/v1/email-templates', data),
 
-  getById: (id: string) => api.get<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`, { signal }),
 
   update: (id: string, data: Partial<EmailTemplate>) =>
     api.patch<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`, data),

@@ -33,7 +33,9 @@ describe('problemCategoriesService', () => {
   it('getById calls GET /api/v1/problem-categories/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await problemCategoriesService.getById('pc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/problem-categories/pc-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/problem-categories/pc-123', {
+      signal: undefined,
+    });
   });
 
   it('create calls POST /api/v1/problem-categories', async () => {
@@ -59,7 +61,9 @@ describe('problemCategoriesService', () => {
   it('getSubcategories calls GET /api/v1/problem-categories/:categoryId/subcategories', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await problemCategoriesService.getSubcategories('pc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/problem-categories/pc-123/subcategories');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/problem-categories/pc-123/subcategories', {
+      signal: undefined,
+    });
   });
 
   it('createSubcategory calls POST /api/v1/problem-categories/:categoryId/subcategories', async () => {

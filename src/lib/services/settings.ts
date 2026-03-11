@@ -6,8 +6,8 @@ export interface SessionTimeoutConfig {
 }
 
 export const settingsService = {
-  getSessionTimeout: () =>
-    api.get<{ data: SessionTimeoutConfig }>('/api/v1/settings/session-timeout'),
+  getSessionTimeout: (signal?: AbortSignal) =>
+    api.get<{ data: SessionTimeoutConfig }>('/api/v1/settings/session-timeout', { signal }),
 
   updateSessionTimeout: (data: { adminTimeoutMinutes: number; defaultTimeoutMinutes: number }) =>
     api.patch<{ data: SessionTimeoutConfig }>('/api/v1/settings/session-timeout', data),

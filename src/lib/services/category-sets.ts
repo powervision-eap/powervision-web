@@ -17,13 +17,14 @@ export interface Category {
 }
 
 export const categorySetsService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<CategorySet>>('/api/v1/category-sets', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<CategorySet>>('/api/v1/category-sets', { params, signal }),
 
   create: (data: Partial<CategorySet>) =>
     api.post<{ data: CategorySet }>('/api/v1/category-sets', data),
 
-  getById: (id: string) => api.get<{ data: CategorySet }>(`/api/v1/category-sets/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: CategorySet }>(`/api/v1/category-sets/${id}`, { signal }),
 
   update: (id: string, data: Partial<CategorySet>) =>
     api.patch<{ data: CategorySet }>(`/api/v1/category-sets/${id}`, data),

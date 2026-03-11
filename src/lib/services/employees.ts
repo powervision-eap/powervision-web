@@ -37,18 +37,22 @@ export interface ImportJob {
 }
 
 export const employeesService = {
-  list: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Employee>>('/api/v1/employees', { params }),
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Employee>>('/api/v1/employees', { params, signal }),
 
   create: (data: Partial<Employee>) => api.post<{ data: Employee }>('/api/v1/employees', data),
 
-  getPending: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<Employee>>('/api/v1/employees/pending', { params }),
+  getPending: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Employee>>('/api/v1/employees/pending', { params, signal }),
 
-  getByAccount: (accountId: string, params?: PaginationParams) =>
-    api.get<PaginatedResponse<Employee>>(`/api/v1/employees/account/${accountId}`, { params }),
+  getByAccount: (accountId: string, params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<Employee>>(`/api/v1/employees/account/${accountId}`, {
+      params,
+      signal,
+    }),
 
-  getById: (id: string) => api.get<{ data: Employee }>(`/api/v1/employees/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: Employee }>(`/api/v1/employees/${id}`, { signal }),
 
   update: (id: string, data: Partial<Employee>) =>
     api.patch<{ data: Employee }>(`/api/v1/employees/${id}`, data),
@@ -66,11 +70,14 @@ export const employeesService = {
     });
   },
 
-  getImportJobs: (params?: PaginationParams) =>
-    api.get<PaginatedResponse<ImportJob>>('/api/v1/import/jobs', { params }),
+  getImportJobs: (params?: PaginationParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<ImportJob>>('/api/v1/import/jobs', { params, signal }),
 
-  getImportJob: (id: string) => api.get<{ data: ImportJob }>(`/api/v1/import/jobs/${id}`),
+  getImportJob: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: ImportJob }>(`/api/v1/import/jobs/${id}`, { signal }),
 
-  exportEmployees: (params?: { accountId?: string; format?: 'csv' | 'xlsx' }) =>
-    api.get('/api/v1/export/employees', { params, responseType: 'blob' }),
+  exportEmployees: (
+    params?: { accountId?: string; format?: 'csv' | 'xlsx' },
+    signal?: AbortSignal,
+  ) => api.get('/api/v1/export/employees', { params, responseType: 'blob', signal }),
 };

@@ -38,10 +38,11 @@ export interface ServiceOrdersListParams {
 // NOTE(sprint-2): Backend ServiceOrder module/controller not yet implemented.
 // This client is ready and will work automatically when the backend lands.
 export const serviceOrdersService = {
-  list: (params?: ServiceOrdersListParams) =>
-    api.get<PaginatedResponse<ServiceOrder>>('/api/v1/service-orders', { params }),
+  list: (params?: ServiceOrdersListParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<ServiceOrder>>('/api/v1/service-orders', { params, signal }),
 
-  getById: (id: string) => api.get<{ data: ServiceOrder }>(`/api/v1/service-orders/${id}`),
+  getById: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: ServiceOrder }>(`/api/v1/service-orders/${id}`, { signal }),
 
   create: (data: CreateServiceOrderDto) =>
     api.post<{ data: ServiceOrder }>('/api/v1/service-orders', data),

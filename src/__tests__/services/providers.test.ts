@@ -34,7 +34,7 @@ describe('providersService', () => {
   it('getById calls GET /api/v1/providers/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await providersService.getById('prov-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/prov-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/prov-123', { signal: undefined });
   });
 
   it('getActive calls GET /api/v1/providers/active', async () => {
@@ -61,7 +61,9 @@ describe('providersService', () => {
   it('getByUser calls GET /api/v1/providers/user/:userId', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await providersService.getByUser('user-456');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/user/user-456');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/providers/user/user-456', {
+      signal: undefined,
+    });
   });
 
   it('rejects on API error', async () => {

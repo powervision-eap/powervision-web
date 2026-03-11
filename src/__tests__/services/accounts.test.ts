@@ -33,7 +33,7 @@ describe('accountsService', () => {
   it('getById calls GET /api/v1/accounts/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await accountsService.getById('abc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123', { signal: undefined });
   });
 
   it('create calls POST /api/v1/accounts', async () => {
@@ -59,13 +59,17 @@ describe('accountsService', () => {
   it('getContracts calls GET /api/v1/accounts/:id/contracts', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await accountsService.getContracts('abc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123/contracts');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123/contracts', {
+      signal: undefined,
+    });
   });
 
   it('getPocs calls GET /api/v1/accounts/:id/pocs', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await accountsService.getPocs('abc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123/pocs');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/abc-123/pocs', {
+      signal: undefined,
+    });
   });
 
   it('createPoc calls POST /api/v1/accounts/:id/pocs', async () => {
@@ -78,13 +82,17 @@ describe('accountsService', () => {
   it('getHeadcount calls GET /api/v1/accounts/:id/headcount-history', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await accountsService.getHeadcount('acc-1');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/headcount-history');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/headcount-history', {
+      signal: undefined,
+    });
   });
 
   it('getScopes calls GET /api/v1/accounts/:accountId/contracts/:contractId/scopes', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await accountsService.getScopes('acc-1', 'con-1');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/contracts/con-1/scopes');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/acc-1/contracts/con-1/scopes', {
+      signal: undefined,
+    });
   });
 
   it('createScope calls POST /api/v1/accounts/:accountId/contracts/:contractId/scopes', async () => {
