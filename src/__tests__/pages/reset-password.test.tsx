@@ -158,7 +158,9 @@ describe('ResetPasswordPage', () => {
       fireEvent.change(inputs[1]!, { target: { value: 'DifferentPass@1!' } });
       // Submit the form element directly to trigger validation errors regardless of button state
       fireEvent.submit(inputs[0]!.closest('form')!);
-      await waitFor(() => expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText(/passwords you entered do not match/i)).toBeInTheDocument(),
+      );
     });
   });
 

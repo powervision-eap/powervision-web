@@ -44,7 +44,7 @@ export const strongPasswordField = z
   .max(128, 'Password must not exceed 128 characters')
   .regex(
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]+$/,
-    'Password must contain uppercase, lowercase, number, and special character (@$!%*?&#), with no other characters allowed',
+    'For your security, your password must include at least one uppercase letter, one lowercase letter, one number, and one special character.',
   );
 
 /**
@@ -87,7 +87,7 @@ export const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
+    message: 'The passwords you entered do not match. Please try again.',
     path: ['confirmPassword'],
   });
 
@@ -98,7 +98,7 @@ export const changePasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
+    message: 'The passwords you entered do not match. Please try again.',
     path: ['confirmPassword'],
   })
   .refine((data) => data.currentPassword !== data.newPassword, {

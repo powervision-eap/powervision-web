@@ -15,7 +15,7 @@ import pkg from '../../../../package.json';
 
 const loginSchema = z.object({
   email: emailField(),
-  password: z.string().min(1, 'Password is required'),
+  password: z.string().min(1, 'A password is required to proceed. Please enter your password.'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -138,7 +138,7 @@ export default function LoginPage() {
           <div>
             <p className="text-success-800 text-sm font-medium">Signed out successfully</p>
             <p className="mt-0.5 text-sm text-success-700">
-              You have been signed out. Sign in again to continue.
+              You have been signed out. Please sign in again to continue.
             </p>
           </div>
         </div>
@@ -158,7 +158,9 @@ export default function LoginPage() {
           </div>
           <div>
             <p className="text-sm font-medium text-amber-800">Session expired</p>
-            <p className="mt-0.5 text-sm text-amber-700">Please sign in again to continue.</p>
+            <p className="mt-0.5 text-sm text-amber-700">
+              Your session has expired. Please sign in again to continue.
+            </p>
           </div>
         </div>
       )}
@@ -179,8 +181,8 @@ export default function LoginPage() {
             <p className="text-sm font-medium text-amber-800">Too many failed attempts</p>
             <p className="mt-0.5 text-sm text-amber-700">
               {loginAttempts >= 5
-                ? 'Your account has been locked for 15 minutes. Please try again later or reset your password.'
-                : `${5 - loginAttempts} attempt${5 - loginAttempts === 1 ? '' : 's'} remaining before your account is locked.`}
+                ? 'For security reasons, your account has been temporarily locked for 15 minutes. Please try again later or reset your password if needed.'
+                : `You have ${5 - loginAttempts} attempt${5 - loginAttempts === 1 ? '' : 's'} remaining before your account is temporarily locked. Please ensure your login details are correct.`}
             </p>
           </div>
         </div>

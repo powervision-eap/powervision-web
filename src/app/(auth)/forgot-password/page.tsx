@@ -72,12 +72,13 @@ export default function ForgotPasswordPage() {
 
         <h1 className="mb-2 text-2xl font-semibold">Check Your Email</h1>
         <p className="mb-6 text-secondary-600">
-          If this email is registered in our system, a reset link will be sent to it.
+          If this email address is registered in our system, a password reset link will be sent to
+          it.
         </p>
 
         <div className="mb-8 rounded-xl bg-secondary-50 p-4">
           <p className="text-sm text-secondary-600">
-            Didn&apos;t receive the email? Check your spam folder or try again.
+            Didn&apos;t receive the email? Please check your spam or junk folder, or try again.
           </p>
         </div>
 
@@ -238,8 +239,8 @@ export default function ForgotPasswordPage() {
             </svg>
           </div>
           <p className="text-xs text-secondary-600">
-            For security reasons, if the email exists in our system, you will receive a password
-            reset link shortly. The link expires in 1 hour.
+            For security reasons, if the email address exists in our system, you will receive a
+            password reset link shortly. The link will expire in 1 hour.
           </p>
         </div>
       </div>

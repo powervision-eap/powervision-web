@@ -175,7 +175,9 @@ describe('SetPasswordPage', () => {
         target: { value: 'Different@Pass99!' },
       });
       fireEvent.submit(screen.getByPlaceholderText(/create a strong password/i).closest('form')!);
-      await waitFor(() => expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText(/passwords you entered do not match/i)).toBeInTheDocument(),
+      );
     });
   });
 

@@ -18,7 +18,7 @@ const firstLoginSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
+    message: 'The passwords you entered do not match. Please try again.',
     path: ['confirmPassword'],
   });
 

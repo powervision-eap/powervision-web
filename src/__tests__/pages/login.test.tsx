@@ -266,7 +266,7 @@ describe('LoginPage', () => {
     it('shows account locked message at 5 failed attempts', () => {
       buildStore({ loginAttempts: 5 });
       render(<LoginPage />);
-      expect(screen.getByText(/account has been locked/i)).toBeInTheDocument();
+      expect(screen.getByText(/temporarily locked for 15 minutes/i)).toBeInTheDocument();
     });
   });
 

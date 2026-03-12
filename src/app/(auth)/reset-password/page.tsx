@@ -109,8 +109,8 @@ export default function ResetPasswordPage() {
 
         <h1 className="mb-2 text-2xl font-semibold">Password Reset!</h1>
         <p className="mb-8 text-secondary-600">
-          Your password has been successfully reset. Redirecting to sign in in {countdown}{' '}
-          seconds...
+          Your password has been successfully reset. You will be redirected to the sign-in page in{' '}
+          {countdown} seconds.
         </p>
 
         <TextLink

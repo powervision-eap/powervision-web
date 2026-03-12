@@ -109,7 +109,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
               {/* Error Description */}
               <p className="mb-6 text-center text-secondary-600">
-                We&apos;ve been notified about this issue and are working on a fix. Please try
+                We&apos;ve been notified of this issue and are working to resolve it. Please try
                 reloading the page.
               </p>
 
@@ -163,13 +163,14 @@ export class ErrorBoundary extends Component<Props, State> {
 
               {/* Support Text */}
               <p className="mt-4 text-center text-xs text-secondary-500">
-                If the problem persists, please contact{' '}
+                If the issue persists, please contact our{' '}
                 <a
                   href="mailto:support@powervisioneap.com"
                   className="font-semibold text-primary-600 underline hover:text-primary-700"
                 >
-                  support
-                </a>
+                  support team
+                </a>{' '}
+                for assistance.
               </p>
             </div>
           </div>

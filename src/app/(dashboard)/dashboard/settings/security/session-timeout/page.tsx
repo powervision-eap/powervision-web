@@ -230,7 +230,7 @@ export default function SessionTimeoutPage() {
             <div className={cn('rounded-xl border-2 border-warning-200 bg-warning-50 px-4 py-3')}>
               <p className="text-warning-900 text-sm font-semibold">Unsaved changes</p>
               <p className="mt-0.5 text-sm text-warning-700">
-                Click <strong>Save Changes</strong> to apply the new timeout values.
+                Please click <strong>Save Changes</strong> to apply the updated timeout settings.
               </p>
             </div>
           )}

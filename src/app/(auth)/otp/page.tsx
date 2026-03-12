@@ -210,8 +210,8 @@ export default function OtpPage() {
           <div>
             <p className="text-danger-800 text-sm font-medium">OTP entry locked</p>
             <p className="mt-0.5 text-sm text-danger-700">
-              Too many incorrect attempts. This code is no longer valid — please request a new one
-              below.
+              Too many incorrect attempts have been made. For your security, this code is no longer
+              valid. Please request a new code below.
             </p>
           </div>
         </div>
@@ -261,11 +261,11 @@ export default function OtpPage() {
       <div className="mt-6 text-center">
         {resendCount >= MAX_RESENDS ? (
           <p className="text-sm text-secondary-500">
-            Maximum resend limit reached. Please{' '}
+            You have reached the maximum number of resend attempts. Please{' '}
             <a href="/login" className="text-primary-600 hover:underline">
-              start over
-            </a>
-            .
+              start the process again
+            </a>{' '}
+            to request a new code.
           </p>
         ) : (
           <p className="text-sm text-secondary-500">
@@ -311,7 +311,9 @@ export default function OtpPage() {
 
       {/* Footer */}
       <div className="mt-8 rounded-xl bg-secondary-50 p-4 text-center">
-        <p className="text-xs text-secondary-500">Code expires in 5 minutes</p>
+        <p className="text-xs text-secondary-500">
+          This code will expire in 5 minutes. Please enter it promptly to continue.
+        </p>
       </div>
     </div>
   );

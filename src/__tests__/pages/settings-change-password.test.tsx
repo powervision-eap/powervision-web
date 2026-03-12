@@ -99,7 +99,7 @@ describe('ChangePasswordPage', () => {
     expect(screen.getByText('One number')).toBeInTheDocument();
   });
 
-  it('shows "Passwords do not match" error when confirm differs from new password', async () => {
+  it('shows "passwords do not match" error when confirm differs from new password', async () => {
     setupMocks({ changePassword: jest.fn().mockResolvedValue(false) });
     render(<ChangePasswordPage />);
 
@@ -111,7 +111,11 @@ describe('ChangePasswordPage', () => {
 
     fireEvent.submit(screen.getByRole('button', { name: /update password/i }).closest('form')!);
 
-    await waitFor(() => expect(screen.getByText('Passwords do not match')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.getByText('The passwords you entered do not match. Please try again.'),
+      ).toBeInTheDocument(),
+    );
   });
 
   it('shows "must be different" error when new password equals current password', async () => {

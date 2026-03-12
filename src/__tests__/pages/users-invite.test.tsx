@@ -124,7 +124,7 @@ describe('InviteUserPage', () => {
 
     await waitFor(() => expect(screen.queryByText(/loading roles/i)).not.toBeInTheDocument());
 
-    expect(screen.getByText(/no roles available/i)).toBeInTheDocument();
+    expect(screen.getByText(/no roles are currently available/i)).toBeInTheDocument();
   });
 
   it('validation: submitting empty form shows required field errors', async () => {

@@ -281,7 +281,7 @@ describe('RolesPage', () => {
     // DeleteConfirm modal opens — wait for user count to load
     await waitFor(() => expect(mockGetUserCount).toHaveBeenCalledWith('r-custom'));
     await waitFor(() =>
-      expect(screen.getByText(/no users currently assigned/i)).toBeInTheDocument(),
+      expect(screen.getByText(/currently no users assigned/i)).toBeInTheDocument(),
     );
 
     // Confirm delete

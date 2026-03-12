@@ -83,7 +83,7 @@ describe('ForgotPasswordPage', () => {
     it('shows the 1-hour expiry info note', () => {
       buildStore();
       render(<ForgotPasswordPage />);
-      expect(screen.getByText(/link expires in 1 hour/i)).toBeInTheDocument();
+      expect(screen.getByText(/link will expire in 1 hour/i)).toBeInTheDocument();
     });
   });
 
@@ -112,7 +112,9 @@ describe('ForgotPasswordPage', () => {
         expect(screen.getByRole('heading', { name: /check your email/i })).toBeInTheDocument(),
       );
       expect(
-        screen.getByText(/if this email is registered.*a reset link will be sent/i),
+        screen.getByText(
+          /if this email address is registered.*a password reset link will be sent/i,
+        ),
       ).toBeInTheDocument();
       expect(forgotPassword).toHaveBeenCalledWith('known@company.com');
     });
@@ -129,7 +131,9 @@ describe('ForgotPasswordPage', () => {
       );
       // Exact same message — no "email not found" distinction
       expect(
-        screen.getByText(/if this email is registered.*a reset link will be sent/i),
+        screen.getByText(
+          /if this email address is registered.*a password reset link will be sent/i,
+        ),
       ).toBeInTheDocument();
     });
 

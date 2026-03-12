@@ -28,7 +28,10 @@ const inviteUserSchema = z
       if (!data.password) return true; // no password set — skip confirm check
       return data.password === data.confirmPassword;
     },
-    { message: 'Passwords do not match', path: ['confirmPassword'] },
+    {
+      message: 'The passwords you entered do not match. Please try again.',
+      path: ['confirmPassword'],
+    },
   );
 
 type InviteUserForm = z.infer<typeof inviteUserSchema>;
@@ -110,7 +113,7 @@ export default function InviteUserPage() {
         title: 'User invited',
         message: data.password
           ? 'Account created. Share the password you set with the user directly.'
-          : 'Account created. Temporary password sent to their email.',
+          : 'The account has been successfully created. A temporary password has been sent to the user\u2019s registered email address.',
       });
       router.push('/dashboard/users');
     } catch (error) {
@@ -226,7 +229,8 @@ export default function InviteUserPage() {
               )}
               {!isLoadingRoles && availableRoles.length === 0 && (
                 <p className="mt-1.5 text-sm text-danger-600">
-                  No roles available. Contact administrator.
+                  No roles are currently available. Please contact your administrator for
+                  assistance.
                 </p>
               )}
             </div>

@@ -484,7 +484,9 @@ describe('auth-store', () => {
       const result = await useAuthStore.getState().setInitialPassword('NewPassword123!');
 
       expect(result).toBe(false);
-      expect(useAuthStore.getState().error).toBe('Session expired. Please log in again.');
+      expect(useAuthStore.getState().error).toBe(
+        'Your session has expired. Please sign in again to continue.',
+      );
       expect(authApi.setInitialPassword).not.toHaveBeenCalled();
     });
 

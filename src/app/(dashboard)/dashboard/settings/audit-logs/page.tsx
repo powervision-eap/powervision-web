@@ -191,7 +191,7 @@ export default function AuditLogsPage() {
         addToast({
           type: 'warning',
           title: 'Export capped',
-          message: `Exported first ${EXPORT_CAP.toLocaleString()} of ${totalEntries.toLocaleString()} entries. Use filters to narrow the date range.`,
+          message: `The first ${EXPORT_CAP.toLocaleString()} entries of ${totalEntries.toLocaleString()} have been exported. Please use filters to narrow the date range if you need to export additional records.`,
         });
       } else {
         addToast({

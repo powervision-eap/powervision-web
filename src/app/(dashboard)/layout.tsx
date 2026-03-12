@@ -433,10 +433,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
             <p id="session-warning-dialog-desc" className="mb-6 text-sm text-secondary-600">
-              Your session will expire due to inactivity. Time remaining:{' '}
+              Your session will expire soon due to inactivity. Time remaining:{' '}
               <span aria-hidden="true">{countdownDisplay}</span>
-              <span className="sr-only">{countdownDisplaySR}</span>. Click below to continue your
-              session.
+              <span className="sr-only">{countdownDisplaySR}</span>. Please click below to continue
+              your session.
             </p>
             <div className="flex gap-3">
               <Button

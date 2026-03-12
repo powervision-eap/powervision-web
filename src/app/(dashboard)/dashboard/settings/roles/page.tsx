@@ -403,16 +403,16 @@ function DeleteConfirm({
             <span className="mt-2 block text-sm text-secondary-400">Loading user count...</span>
           ) : fetchError ? (
             <span className="mt-2 block text-sm text-danger-600">
-              ⚠️ Could not load user count. {fetchError}
+              We were unable to load the user count at this time. Please try again later.
             </span>
           ) : userCount !== null && userCount > 0 ? (
             <span className="mt-2 block text-sm font-semibold text-danger-600">
-              ⚠️ This role has {userCount} user{userCount > 1 ? 's' : ''} assigned. They will lose
-              all access.
+              This role currently has {userCount} user{userCount > 1 ? 's' : ''} assigned. Removing
+              this role will revoke their access.
             </span>
           ) : (
             <span className="mt-2 block text-sm text-secondary-500">
-              No users currently assigned to this role.
+              There are currently no users assigned to this role.
             </span>
           )}
         </p>
@@ -517,7 +517,7 @@ function CreateRoleModal({
           </div>
 
           <p className="rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
-            💡 Module permissions can be configured after the role is created.
+            Module permissions can be configured after the role has been created.
           </p>
         </div>
         <div className="flex justify-end gap-3 border-t border-secondary-100 px-6 py-4">
@@ -805,8 +805,8 @@ function RoleEditor({
             </h4>
             {role.isSystem && !isSuperAdmin && (
               <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700">
-                ⚠️ This is a system role. Only Super Administrators can edit system role
-                permissions.
+                ⚠️ This is a system-defined role. Only Super Administrators are authorized to modify
+                its permissions.
               </p>
             )}
 
@@ -859,7 +859,8 @@ function RoleEditor({
                 {!cmsAccess && !mobileAccess && (
                   <div className="rounded-xl border border-secondary-200 bg-secondary-50 px-6 py-10 text-center">
                     <p className="text-sm text-secondary-400">
-                      Enable CMS or Mobile platform access above to configure module permissions.
+                      Please enable CMS or Mobile platform access above to configure module
+                      permissions.
                     </p>
                   </div>
                 )}
@@ -1126,9 +1127,11 @@ export default function RolesPage() {
                     />
                   </svg>
                 </div>
-                <p className="font-medium text-secondary-600">Select a role to configure</p>
+                <p className="font-medium text-secondary-600">
+                  Please select a role to begin configuration.
+                </p>
                 <p className="mt-1 text-sm text-secondary-400">
-                  Choose a role from the list on the left
+                  Kindly choose a role from the list on the left to continue.
                 </p>
               </div>
             </div>

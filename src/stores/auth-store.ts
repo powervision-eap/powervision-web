@@ -382,7 +382,7 @@ export const useAuthStore = create<AuthState>()(
       setInitialPassword: async (newPassword: string) => {
         const { firstLoginTempToken } = get();
         if (!firstLoginTempToken) {
-          set({ error: 'Session expired. Please log in again.' });
+          set({ error: 'Your session has expired. Please sign in again to continue.' });
           return false;
         }
         set({ isLoading: true, error: null });
