@@ -70,7 +70,10 @@ const editUserSchema = z
       if (!data.newPassword) return true;
       return data.newPassword === data.confirmPassword;
     },
-    { message: 'Passwords do not match', path: ['confirmPassword'] },
+    {
+      message: 'The passwords you entered do not match. Please try again.',
+      path: ['confirmPassword'],
+    },
   );
 
 type EditUserForm = z.infer<typeof editUserSchema>;
