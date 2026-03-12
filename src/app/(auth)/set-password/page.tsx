@@ -6,11 +6,11 @@ import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui';
+import { Button, PasswordStrengthIndicator } from '@/components/ui';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
-import { strongPasswordField, getPasswordChecks } from '@/lib/validators';
+import { strongPasswordField } from '@/lib/validators';
 
 const firstLoginSchema = z
   .object({
@@ -48,8 +48,6 @@ export default function FirstLoginPage() {
   });
 
   const newPassword = watch('newPassword', '');
-
-  const checks = getPasswordChecks(newPassword);
 
   // Redirect if not in first-login flow
   useEffect(() => {
@@ -235,41 +233,7 @@ export default function FirstLoginPage() {
         </div>
 
         {/* Live password requirements */}
-        <div className="rounded-xl bg-secondary-50 p-4">
-          <p className="mb-3 text-sm font-medium text-secondary-700">Password requirements:</p>
-          <div className="space-y-2">
-            {checks.map((check, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    'flex h-4 w-4 items-center justify-center rounded-full transition-colors',
-                    check.valid ? 'bg-primary-500' : 'bg-secondary-200',
-                  )}
-                >
-                  {check.valid && (
-                    <svg
-                      className="h-2.5 w-2.5 text-ivory"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      strokeWidth={3}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
-                <span
-                  className={cn(
-                    'text-sm transition-colors',
-                    check.valid ? 'text-primary-700' : 'text-secondary-500',
-                  )}
-                >
-                  {check.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <PasswordStrengthIndicator password={newPassword} />
 
         <Button
           type="submit"

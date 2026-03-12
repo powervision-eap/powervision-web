@@ -183,3 +183,10 @@ export type { TableProps } from './table';
 
 // Toast
 export { ToastContainer, toastVariants } from './toast';
+
+// ===========================================
+// PASSWORD
+// ===========================================
+
+export { PasswordStrengthIndicator } from './password-strength';
+export type { PasswordStrengthIndicatorProps } from './password-strength';
