@@ -110,6 +110,8 @@ export interface Contract {
   rate: number | null;
   rateType: string | null;
   dataDestructionRequired: boolean;
+  retentionPeriodMonths: number | null;
+  premiumAccess: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -193,7 +195,18 @@ export interface CaseNote {
 // PROVIDER TYPES
 // ===========================================
 
-export type ProviderStatus = 'available' | 'busy' | 'offline' | 'on_leave';
+export type ProviderStatus =
+  | 'active'
+  | 'inactive'
+  | 'onboarding'
+  | 'probationary'
+  | 'on_leave'
+  | 'suspended'
+  | 'do_not_assign'
+  | 'terminated'
+  | 'resigned'
+  | 'non_compliant'
+  | 'pending_renewal';
 
 export interface Provider {
   id: string;

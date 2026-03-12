@@ -331,7 +331,7 @@ export default function ProvidersPage() {
                   </h3>
                   <p className="text-sm text-secondary-500">{provider.location ?? 'No location'}</p>
                   <p className="mt-1 text-sm font-medium text-primary-600">
-                    {provider.specializations.join(', ') || 'No specializations'}
+                    {(provider.specializations ?? []).join(', ') || 'No specializations'}
                   </p>
 
                   <Badge

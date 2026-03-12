@@ -11,6 +11,8 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { casesService, Case, CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -161,25 +163,23 @@ export default function CaseNotesPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Note Type</label>
-              <select
+            <div className="mb-4 md:w-64">
+              <NativeSelectField
+                label="Note Type"
                 value={noteType}
                 onChange={(e) => setNoteType(e.target.value)}
-                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20 md:w-64"
               >
                 <option value="general">General Note</option>
                 <option value="clinical">Clinical Observation</option>
                 <option value="treatment">Treatment Plan Update</option>
                 <option value="admin">Administrative Note</option>
-              </select>
+              </NativeSelectField>
             </div>
-            <textarea
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+            <Textarea
               rows={4}
               placeholder="Enter your note here..."
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
             />
             <div className="mt-4 flex items-center justify-between">
               <label className="flex cursor-pointer items-center gap-2">

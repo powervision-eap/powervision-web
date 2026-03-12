@@ -27,6 +27,10 @@ export {
   SelectField,
 } from './select';
 
+// Native Select (HTML <select>)
+export { NativeSelect, NativeSelectField, nativeSelectVariants } from './native-select';
+export type { NativeSelectProps, NativeSelectFieldProps } from './native-select';
+
 // Badge
 export { Badge, StatusBadge, PriorityBadge, badgeVariants } from './badge';
 export type { BadgeProps } from './badge';

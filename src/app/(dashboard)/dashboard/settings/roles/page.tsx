@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button, PageHeader } from '@/components/ui';
+import { Badge, Button, Input, PageHeader, Textarea } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import {
   rolesService,
@@ -304,31 +304,30 @@ function Field({
   multiline?: boolean;
   disabled?: boolean;
 }) {
-  const base =
-    'w-full rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition-all';
+  if (multiline) {
+    return (
+      <Textarea
+        label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        hint={hint}
+        disabled={disabled}
+        rows={2}
+        textareaSize="sm"
+      />
+    );
+  }
+
   return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-secondary-700">{label}</label>
-      {multiline ? (
-        <textarea
-          className={cn(base, 'resize-none')}
-          rows={2}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          disabled={disabled}
-        />
-      ) : (
-        <input
-          className={base}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          disabled={disabled}
-        />
-      )}
-      {hint && <p className="mt-1 text-xs text-secondary-400">{hint}</p>}
-    </div>
+    <Input
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      hint={hint}
+      disabled={disabled}
+    />
   );
 }
 

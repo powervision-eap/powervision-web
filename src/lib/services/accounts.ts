@@ -59,6 +59,8 @@ export interface Contract {
   rate: number | null;
   rateType: string | null;
   dataDestructionRequired: boolean;
+  retentionPeriodMonths: number | null;
+  premiumAccess: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -97,6 +99,7 @@ export interface ProgramScope {
   contractId: string;
   serviceCodeId: string;
   mode: string;
+  subModality: string | null;
   sessionsIncluded: number;
   ppuRate: number | null;
 }

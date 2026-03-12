@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -11,57 +13,69 @@ import {
   Button,
   Input,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { accountsService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { accountSchema, type AccountInput } from '@/lib/validators';
 
 export default function NewAccountPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [billingSameAsMailing, setBillingSameAsMailing] = useState(true);
-  const [inceptionDate, setInceptionDate] = useState<string>('');
+  const [apiError, setApiError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<AccountInput>({
+    resolver: zodResolver(accountSchema),
+    defaultValues: {
+      billingSameAsMailing: true,
+    },
+  });
+
+  const billingSameAsMailing = watch('billingSameAsMailing', true);
+  const inceptionDate = watch('inceptionDate', '');
+
+  const onSubmit = async (data: AccountInput) => {
     setIsSubmitting(true);
-    setError(null);
-
-    const formData = new FormData(e.currentTarget);
+    setApiError(null);
 
     try {
-      const industry = formData.get('industry') as string;
       await accountsService.create({
-        name: formData.get('companyName') as string,
-        companyCode: (formData.get('companyCode') as string) || undefined,
-        alias: (formData.get('alias') as string) || undefined,
-        accountType: (formData.get('accountType') as string) || undefined,
-        industry: industry === '' ? undefined : industry,
-        headcount: Number(formData.get('employees')) || 0,
-        primaryOffice: (formData.get('primaryOffice') as string) || undefined,
-        inceptionDate: (formData.get('inceptionDate') as string) || undefined,
-        terminationDate: (formData.get('terminationDate') as string) || undefined,
-        tin: (formData.get('taxId') as string) || undefined,
+        name: data.name ?? '',
+        companyCode: data.companyCode || undefined,
+        alias: data.alias || undefined,
+        accountType: data.accountType || undefined,
+        industry: data.industry || undefined,
+        headcount: data.headcount ?? 0,
+        primaryOffice: data.primaryOffice || undefined,
+        inceptionDate: data.inceptionDate || undefined,
+        terminationDate: data.terminationDate || undefined,
+        tin: data.tin || undefined,
         vatStatus: null,
         logoUrl: null,
         brandColor: null,
-        infomercialsFormat: (formData.get('infomercialsFormat') as string) || undefined,
-        address: (formData.get('street') as string) || undefined,
-        city: (formData.get('city') as string) || undefined,
-        state: (formData.get('state') as string) || undefined,
-        zipCode: (formData.get('zip') as string) || undefined,
-        country: (formData.get('country') as string) || undefined,
-        phone: (formData.get('contactPhone') as string) || undefined,
-        email: (formData.get('contactEmail') as string) || undefined,
-        website: (formData.get('website') as string) || undefined,
-        billingSameAsMailing: billingSameAsMailing,
-        billingAddress: (formData.get('billingAddress') as string) || undefined,
-        billingCity: (formData.get('billingCity') as string) || undefined,
-        billingState: (formData.get('billingState') as string) || undefined,
-        billingZipCode: (formData.get('billingZipCode') as string) || undefined,
-        billingCountry: (formData.get('billingCountry') as string) || undefined,
+        infomercialsFormat: data.infomercialsFormat || undefined,
+        address: data.address || undefined,
+        city: data.city || undefined,
+        state: data.state || undefined,
+        zipCode: data.zipCode || undefined,
+        country: data.country || undefined,
+        phone: data.contactPhone || undefined,
+        email: data.contactEmail || undefined,
+        website: data.website || undefined,
+        billingSameAsMailing: data.billingSameAsMailing ?? true,
+        billingAddress: data.billingAddress || undefined,
+        billingCity: data.billingCity || undefined,
+        billingState: data.billingState || undefined,
+        billingZipCode: data.billingZipCode || undefined,
+        billingCountry: data.billingCountry || undefined,
         managerId: undefined,
         parentAccountId: undefined,
       });
@@ -74,7 +88,7 @@ export default function NewAccountPage() {
 
       router.push('/dashboard/accounts');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -88,20 +102,13 @@ export default function NewAccountPage() {
         breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: 'Add Account' }]}
       />
 
-      {error && (
+      {apiError && (
         <div className="mb-6 rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-600">{error}</p>
+          <p className="text-danger-600">{apiError}</p>
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && isSubmitting) {
-            e.preventDefault();
-          }
-        }}
-      >
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Company Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -111,89 +118,86 @@ export default function NewAccountPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Company Name"
-                name="companyName"
                 placeholder="Acme Corporation"
                 required
+                error={errors.name?.message}
+                {...register('name')}
               />
-              <Input label="Company Code" name="companyCode" placeholder="ACME-001" />
-              <Input label="Alias" name="alias" placeholder="ACME" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Account Type
-                </label>
-                <select
-                  name="accountType"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select account type</option>
-                  <option value="corporate">Corporate</option>
-                  <option value="enterprise">Enterprise</option>
-                  <option value="smb">SMB</option>
-                  <option value="government">Government</option>
-                  <option value="nonprofit">Non-Profit</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Industry
-                </label>
-                <select
-                  name="industry"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select industry</option>
-                  <option value="technology">Technology</option>
-                  <option value="healthcare">Healthcare</option>
-                  <option value="finance">Finance & Banking</option>
-                  <option value="manufacturing">Manufacturing</option>
-                  <option value="retail">Retail</option>
-                  <option value="education">Education</option>
-                  <option value="government">Government</option>
-                  <option value="nonprofit">Non-Profit</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+              <Input label="Company Code" placeholder="ACME-001" {...register('companyCode')} />
+              <Input label="Alias" placeholder="ACME" {...register('alias')} />
+              <NativeSelectField
+                label="Account Type"
+                error={errors.accountType?.message}
+                {...register('accountType')}
+              >
+                <option value="">Select account type</option>
+                <option value="corporate">Corporate</option>
+                <option value="enterprise">Enterprise</option>
+                <option value="smb">SMB</option>
+                <option value="government">Government</option>
+                <option value="nonprofit">Non-Profit</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Industry"
+                error={errors.industry?.message}
+                {...register('industry')}
+              >
+                <option value="">Select industry</option>
+                <option value="technology">Technology</option>
+                <option value="healthcare">Healthcare</option>
+                <option value="finance">Finance &amp; Banking</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="retail">Retail</option>
+                <option value="education">Education</option>
+                <option value="government">Government</option>
+                <option value="nonprofit">Non-Profit</option>
+                <option value="other">Other</option>
+              </NativeSelectField>
               <Input
                 label="Number of Employees"
-                name="employees"
                 type="number"
                 placeholder="e.g., 500"
-                required
+                error={errors.headcount?.message}
+                {...register('headcount')}
               />
-              <Input label="Primary Office" name="primaryOffice" placeholder="New York HQ" />
+              <Input
+                label="Primary Office"
+                placeholder="New York HQ"
+                {...register('primaryOffice')}
+              />
               <Input
                 label="Inception Date"
-                name="inceptionDate"
                 type="date"
                 max={new Date().toISOString().split('T')[0]}
-                value={inceptionDate}
-                onChange={(e) => setInceptionDate(e.target.value)}
                 required
+                error={errors.inceptionDate?.message}
+                {...register('inceptionDate')}
               />
               <Input
                 label="Termination Date"
-                name="terminationDate"
                 type="date"
                 min={inceptionDate || undefined}
+                {...register('terminationDate')}
               />
-              <Input label="Tax ID / EIN" name="taxId" placeholder="XX-XXXXXXX" />
-              <Input label="Website" name="website" type="url" placeholder="https://company.com" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Infomercials Format
-                </label>
-                <select
-                  name="infomercialsFormat"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select format</option>
-                  <option value="video">Video</option>
-                  <option value="pdf">PDF</option>
-                  <option value="email">Email</option>
-                  <option value="webinar">Webinar</option>
-                  <option value="none">None</option>
-                </select>
-              </div>
+              <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" {...register('tin')} />
+              <Input
+                label="Website"
+                type="url"
+                placeholder="https://company.com"
+                {...register('website')}
+              />
+              <NativeSelectField
+                label="Infomercials Format"
+                error={errors.infomercialsFormat?.message}
+                {...register('infomercialsFormat')}
+              >
+                <option value="">Select format</option>
+                <option value="video">Video</option>
+                <option value="pdf">PDF</option>
+                <option value="email">Email</option>
+                <option value="webinar">Webinar</option>
+                <option value="none">None</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -208,25 +212,19 @@ export default function NewAccountPage() {
               <div className="md:col-span-2">
                 <Input
                   label="Street Address"
-                  name="street"
                   placeholder="123 Business Ave, Suite 100"
+                  {...register('address')}
                 />
               </div>
-              <Input label="City" name="city" placeholder="New York" />
-              <Input label="State" name="state" placeholder="NY" />
-              <Input label="ZIP Code" name="zip" placeholder="10001" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Country</label>
-                <select
-                  name="country"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select country</option>
-                  <option value="us">United States</option>
-                  <option value="ca">Canada</option>
-                  <option value="uk">United Kingdom</option>
-                </select>
-              </div>
+              <Input label="City" placeholder="New York" {...register('city')} />
+              <Input label="State" placeholder="NY" {...register('state')} />
+              <Input label="ZIP Code" placeholder="10001" {...register('zipCode')} />
+              <NativeSelectField label="Country" {...register('country')}>
+                <option value="">Select country</option>
+                <option value="us">United States</option>
+                <option value="ca">Canada</option>
+                <option value="uk">United Kingdom</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -238,21 +236,28 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input label="Contact Name" name="contactName" placeholder="Jane Smith" required />
-              <Input label="Title" name="contactTitle" placeholder="HR Director" />
+              <Input
+                label="Contact Name"
+                placeholder="Jane Smith"
+                required
+                error={errors.contactName?.message}
+                {...register('contactName')}
+              />
+              <Input label="Title" placeholder="HR Director" {...register('contactTitle')} />
               <Input
                 label="Email"
-                name="contactEmail"
                 type="email"
                 placeholder="jane.smith@company.com"
                 required
+                error={errors.contactEmail?.message}
+                {...register('contactEmail')}
               />
               <Input
                 label="Phone"
-                name="contactPhone"
                 type="tel"
                 placeholder="(555) 123-4567"
                 required
+                {...register('contactPhone')}
               />
             </div>
           </CardContent>
@@ -265,50 +270,41 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Contract Type
-                </label>
-                <select
-                  name="contractType"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select contract type</option>
-                  <option value="per-employee">Per Employee Per Month (PEPM)</option>
-                  <option value="flat-rate">Flat Rate Annual</option>
-                  <option value="pay-per-use">Pay Per Use</option>
-                  <option value="hybrid">Hybrid Model</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  EAP Plan
-                </label>
-                <select
-                  name="eapPlan"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select EAP plan</option>
-                  <option value="standard">Standard - 6 Sessions</option>
-                  <option value="enhanced">Enhanced - 12 Sessions</option>
-                  <option value="premium">Premium - Unlimited</option>
-                  <option value="custom">Custom Plan</option>
-                </select>
-              </div>
-
+              <NativeSelectField
+                label="Contract Type"
+                error={errors.contractType?.message}
+                {...register('contractType')}
+              >
+                <option value="">Select contract type</option>
+                <option value="per-employee">Per Employee Per Month (PEPM)</option>
+                <option value="flat-rate">Flat Rate Annual</option>
+                <option value="pay-per-use">Pay Per Use</option>
+                <option value="hybrid">Hybrid Model</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="EAP Plan"
+                error={errors.eapPlan?.message}
+                {...register('eapPlan')}
+              >
+                <option value="">Select EAP plan</option>
+                <option value="standard">Standard - 6 Sessions</option>
+                <option value="enhanced">Enhanced - 12 Sessions</option>
+                <option value="premium">Premium - Unlimited</option>
+                <option value="custom">Custom Plan</option>
+              </NativeSelectField>
               <Input
                 label="Eligible Employees"
-                name="eligibleEmployees"
                 type="number"
                 placeholder="e.g., 500"
                 hint="Number of employees covered"
+                {...register('eligibleEmployees')}
               />
               <Input
                 label="Monthly Rate"
-                name="monthlyRate"
                 type="number"
                 placeholder="e.g., 5000"
                 hint="USD per month"
+                {...register('monthlyRate')}
               />
             </div>
           </CardContent>
@@ -357,20 +353,23 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input label="Billing Contact" name="billingContact" placeholder="Accounts Payable" />
+              <Input
+                label="Billing Contact"
+                placeholder="Accounts Payable"
+                {...register('billingContact')}
+              />
               <Input
                 label="Billing Email"
-                name="billingEmail"
                 type="email"
                 placeholder="ap@company.com"
+                {...register('billingEmail')}
               />
               <div className="md:col-span-2">
                 <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1">
                   <input
                     type="checkbox"
-                    name="billingSameAsMailing"
                     checked={billingSameAsMailing}
-                    onChange={(e) => setBillingSameAsMailing(e.currentTarget.checked)}
+                    onChange={(e) => setValue('billingSameAsMailing', e.currentTarget.checked)}
                     className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                   />
                   <span className="text-sm font-medium text-secondary-700">
@@ -383,58 +382,46 @@ export default function NewAccountPage() {
                   <div className="md:col-span-2">
                     <Input
                       label="Billing Address"
-                      name="billingAddress"
                       placeholder="123 Billing Ave, Suite 200"
+                      {...register('billingAddress')}
                     />
                   </div>
-                  <Input label="Billing City" name="billingCity" placeholder="New York" />
-                  <Input label="Billing State" name="billingState" placeholder="NY" />
-                  <Input label="Billing ZIP Code" name="billingZipCode" placeholder="10001" />
-                  <div>
-                    <label className="mb-2 block text-sm font-medium text-secondary-700">
-                      Billing Country
-                    </label>
-                    <select
-                      name="billingCountry"
-                      className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                    >
-                      <option value="">Select country</option>
-                      <option value="us">United States</option>
-                      <option value="ca">Canada</option>
-                      <option value="uk">United Kingdom</option>
-                    </select>
-                  </div>
+                  <Input label="Billing City" placeholder="New York" {...register('billingCity')} />
+                  <Input label="Billing State" placeholder="NY" {...register('billingState')} />
+                  <Input
+                    label="Billing ZIP Code"
+                    placeholder="10001"
+                    {...register('billingZipCode')}
+                  />
+                  <NativeSelectField label="Billing Country" {...register('billingCountry')}>
+                    <option value="">Select country</option>
+                    <option value="us">United States</option>
+                    <option value="ca">Canada</option>
+                    <option value="uk">United Kingdom</option>
+                  </NativeSelectField>
                 </>
               )}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Payment Terms
-                </label>
-                <select
-                  name="paymentTerms"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select payment terms</option>
-                  <option value="net15">Net 15</option>
-                  <option value="net30">Net 30</option>
-                  <option value="net45">Net 45</option>
-                  <option value="net60">Net 60</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Invoice Frequency
-                </label>
-                <select
-                  name="invoiceFrequency"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select frequency</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="annually">Annually</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Payment Terms"
+                error={errors.paymentTerms?.message}
+                {...register('paymentTerms')}
+              >
+                <option value="">Select payment terms</option>
+                <option value="net15">Net 15</option>
+                <option value="net30">Net 30</option>
+                <option value="net45">Net 45</option>
+                <option value="net60">Net 60</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Invoice Frequency"
+                error={errors.invoiceFrequency?.message}
+                {...register('invoiceFrequency')}
+              >
+                <option value="">Select frequency</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="annually">Annually</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>

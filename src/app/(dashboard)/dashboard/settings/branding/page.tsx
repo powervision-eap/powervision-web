@@ -10,6 +10,8 @@ import {
   Button,
   PageHeader,
   Input,
+  NativeSelect,
+  Textarea,
 } from '@/components/ui';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -93,21 +95,21 @@ export default function BrandingSettingsPage() {
           </p>
         </div>
         {accounts.length > 0 ? (
-          <select
+          <NativeSelect
+            selectSize="sm"
             value={accountId ?? ''}
             onChange={(e) => {
               setAccountId(e.target.value);
               const selected = accounts.find((a) => a.id === e.target.value);
               if (selected?.brandColor) setPrimaryColor(selected.brandColor);
             }}
-            className="rounded-xl border-2 border-primary-300 bg-ivory px-3 py-2 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
           >
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         ) : (
           <span className="text-sm italic text-primary-600">Loading accounts…</span>
         )}
@@ -286,12 +288,9 @@ export default function BrandingSettingsPage() {
               disabled
             />
             <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Welcome Message
-              </label>
-              <textarea
+              <Textarea
+                label="Welcome Message"
                 disabled
-                className="w-full cursor-not-allowed resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 opacity-60"
                 rows={3}
                 defaultValue="Welcome to your Employee Assistance Program. We're here to support you with confidential counseling and resources."
                 placeholder="Welcome message displayed on login page..."

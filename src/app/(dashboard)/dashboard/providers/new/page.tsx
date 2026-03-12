@@ -10,7 +10,9 @@ import {
   CardContent,
   Button,
   Input,
+  Textarea,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { providersService } from '@/lib/services';
@@ -44,7 +46,10 @@ export default function NewProviderPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['en']);
+  const [title, setTitle] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
+  const [licenseType, setLicenseType] = useState('');
+  const [paymentTerms, setPaymentTerms] = useState('');
   const [location, setLocation] = useState('');
   const [bio, setBio] = useState('');
   const [maxCaseload, setMaxCaseload] = useState('');
@@ -77,6 +82,9 @@ export default function NewProviderPage() {
 
     try {
       await providersService.create({
+        // title, licenseType, and paymentTerms are captured in state above but not
+        // sent to the API — the backend Provider DTO does not yet include these fields.
+        // Track in PV backlog to extend the DTO when needed.
         licenseNumber,
         specializations: selectedSpecialties,
         languages: selectedLanguages,
@@ -123,16 +131,17 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Title</label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select title</option>
-                  <option value="dr">Dr.</option>
-                  <option value="mr">Mr.</option>
-                  <option value="ms">Ms.</option>
-                  <option value="mrs">Mrs.</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              >
+                <option value="">Select title</option>
+                <option value="dr">Dr.</option>
+                <option value="mr">Mr.</option>
+                <option value="ms">Ms.</option>
+                <option value="mrs">Mrs.</option>
+              </NativeSelectField>
               <div />
               <Input label="First Name" placeholder="Sarah" required />
               <Input label="Last Name" placeholder="Smith" required />
@@ -157,20 +166,20 @@ export default function NewProviderPage() {
                 value={licenseNumber}
                 onChange={(e) => setLicenseNumber(e.target.value)}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  License Type <span className="text-danger-500">*</span>
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select license type</option>
-                  <option value="lcsw">LCSW - Licensed Clinical Social Worker</option>
-                  <option value="lpc">LPC - Licensed Professional Counselor</option>
-                  <option value="psychologist">Psychologist</option>
-                  <option value="psychiatrist">Psychiatrist</option>
-                  <option value="mft">MFT - Marriage & Family Therapist</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="License Type"
+                required
+                value={licenseType}
+                onChange={(e) => setLicenseType(e.target.value)}
+              >
+                <option value="">Select license type</option>
+                <option value="lcsw">LCSW - Licensed Clinical Social Worker</option>
+                <option value="lpc">LPC - Licensed Professional Counselor</option>
+                <option value="psychologist">Psychologist</option>
+                <option value="psychiatrist">Psychiatrist</option>
+                <option value="mft">MFT - Marriage &amp; Family Therapist</option>
+                <option value="other">Other</option>
+              </NativeSelectField>
               <Input label="License State" placeholder="e.g., NY, CA, TX" />
               <Input label="License Expiration" type="date" />
               <Input
@@ -250,7 +259,7 @@ export default function NewProviderPage() {
         {/* Location & Availability */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Location & Availability</CardTitle>
+            <CardTitle>Location &amp; Availability</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -304,7 +313,7 @@ export default function NewProviderPage() {
         {/* Rates & Billing */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Rates & Billing</CardTitle>
+            <CardTitle>Rates &amp; Billing</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -314,17 +323,18 @@ export default function NewProviderPage() {
                 placeholder="150"
                 hint="Standard session rate in USD"
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Payment Terms
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select payment terms</option>
-                  <option value="net15">Net 15</option>
-                  <option value="net30">Net 30</option>
-                  <option value="net45">Net 45</option>
-                </select>
-              </div>
+              {/* paymentTerms is captured but not yet sent — backend provider DTO
+                  does not currently include a paymentTerms field. Track in PV backlog. */}
+              <NativeSelectField
+                label="Payment Terms"
+                value={paymentTerms}
+                onChange={(e) => setPaymentTerms(e.target.value)}
+              >
+                <option value="">Select payment terms</option>
+                <option value="net15">Net 15</option>
+                <option value="net30">Net 30</option>
+                <option value="net45">Net 45</option>
+              </NativeSelectField>
               <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" />
             </div>
           </CardContent>
@@ -336,10 +346,9 @@ export default function NewProviderPage() {
             <CardTitle>Bio</CardTitle>
           </CardHeader>
           <CardContent>
-            <textarea
+            <Textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               rows={4}
               placeholder="Brief bio or professional summary..."
             />

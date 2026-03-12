@@ -167,8 +167,8 @@ export default function QuickBookingPage() {
                     )}
                   >
                     <p className="font-medium text-secondary-900">{provider.userId}</p>
-                    {provider.specializations.length > 0 && (
-                      <p className="text-sm text-secondary-500">{provider.specializations[0]}</p>
+                    {(provider.specializations ?? []).length > 0 && (
+                      <p className="text-sm text-secondary-500">{provider.specializations?.[0]}</p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <Badge variant={provider.isActive ? 'success' : 'secondary'} size="sm">

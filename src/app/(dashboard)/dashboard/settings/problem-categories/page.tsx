@@ -4,12 +4,17 @@ import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Button,
   Badge,
   PageHeader,
   Input,
+  Textarea,
+  NativeSelectField,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from '@/components/ui';
 import {
   problemCategoriesService,
@@ -38,6 +43,15 @@ export default function ProblemCategoriesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategorySet, setFilterCategorySet] = useState('');
 
+  // Controlled form state for dialog
+  const [formName, setFormName] = useState('');
+  const [formCode, setFormCode] = useState('');
+  const [formType, setFormType] = useState('');
+  const [formCategorySetId, setFormCategorySetId] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [formSequence, setFormSequence] = useState(0);
+  const [formIsActive, setFormIsActive] = useState(true);
+
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
@@ -62,22 +76,36 @@ export default function ProblemCategoriesPage() {
     };
   }, []);
 
+  const openDialog = (cat: ProblemCategory | null) => {
+    setEditingCategory(cat);
+    setFormName(cat?.name ?? '');
+    setFormCode(cat?.code ?? '');
+    setFormType(cat?.type ?? '');
+    setFormCategorySetId(cat?.categorySetId ?? '');
+    setFormDescription(cat?.description ?? '');
+    setFormSequence(cat?.sequence ?? 0);
+    setFormIsActive(cat ? cat.isActive : true);
+    setShowAddDialog(true);
+  };
+
+  const closeDialog = () => {
+    setShowAddDialog(false);
+    setEditingCategory(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
 
     try {
-      const categorySetId = (formData.get('categorySetId') as string) || undefined;
-      const typeValue = (formData.get('type') as string) || undefined;
       const data: Partial<ProblemCategory> = {
-        name: formData.get('name') as string,
-        code: formData.get('code') as string,
-        description: (formData.get('description') as string) || undefined,
-        categorySetId: categorySetId ?? null,
-        type: typeValue ?? null,
-        sequence: parseInt(formData.get('sequence') as string, 10) || 0,
-        isActive: formData.get('isActive') === 'on',
+        name: formName,
+        code: formCode,
+        description: formDescription || undefined,
+        categorySetId: formCategorySetId || null,
+        type: formType || null,
+        sequence: formSequence,
+        isActive: formIsActive,
       };
 
       if (editingCategory) {
@@ -89,8 +117,7 @@ export default function ProblemCategoriesPage() {
         setCategories((prev) => [...prev, res.data.data]);
         addToast({ type: 'success', title: 'Created', message: 'Problem category created.' });
       }
-      setShowAddDialog(false);
-      setEditingCategory(null);
+      closeDialog();
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
@@ -146,16 +173,7 @@ export default function ProblemCategoriesPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Problem Categories' },
         ]}
-        actions={
-          <Button
-            onClick={() => {
-              setEditingCategory(null);
-              setShowAddDialog(true);
-            }}
-          >
-            + Add Category
-          </Button>
-        }
+        actions={<Button onClick={() => openDialog(null)}>+ Add Category</Button>}
       />
 
       {/* Filters */}
@@ -169,10 +187,9 @@ export default function ProblemCategoriesPage() {
           />
         </div>
         <div>
-          <select
+          <NativeSelectField
             value={filterCategorySet}
             onChange={(e) => setFilterCategorySet(e.target.value)}
-            className="rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
           >
             <option value="">All Category Sets</option>
             {categorySets.map((cs) => (
@@ -180,12 +197,12 @@ export default function ProblemCategoriesPage() {
                 {cs.name}
               </option>
             ))}
-          </select>
+          </NativeSelectField>
         </div>
       </div>
 
       {/* Table */}
-      <Card className="border-2 border-secondary-100 bg-ivory">
+      <Card className="border-2 border-secondary-100 bg-white">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -242,10 +259,7 @@ export default function ProblemCategoriesPage() {
                           variant="outline"
                           size="sm"
                           className="mr-2"
-                          onClick={() => {
-                            setEditingCategory(cat);
-                            setShowAddDialog(true);
-                          }}
+                          onClick={() => openDialog(cat)}
                         >
                           Edit
                         </Button>
@@ -267,127 +281,93 @@ export default function ProblemCategoriesPage() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      {showAddDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-lg border-2 border-secondary-200 bg-ivory">
-            <CardHeader>
-              <CardTitle>
-                {editingCategory ? 'Edit Problem Category' : 'Add Problem Category'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Name *
-                  </label>
-                  <Input
-                    name="name"
-                    defaultValue={editingCategory?.name}
-                    required
-                    maxLength={100}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Code *
-                  </label>
-                  <Input
-                    name="code"
-                    defaultValue={editingCategory?.code}
-                    required
-                    maxLength={20}
-                    readOnly={!!editingCategory}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">Type</label>
-                  <select
-                    name="type"
-                    defaultValue={editingCategory?.type ?? ''}
-                    className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
-                  >
-                    <option value="">Select type...</option>
-                    <option value="personal">Personal</option>
-                    <option value="work">Work</option>
-                    <option value="family">Family</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Category Set
-                  </label>
-                  <select
-                    name="categorySetId"
-                    defaultValue={editingCategory?.categorySetId ?? ''}
-                    className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
-                  >
-                    <option value="">None</option>
-                    {categorySets.map((cs) => (
-                      <option key={cs.id} value={cs.id}>
-                        {cs.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Description
-                  </label>
-                  <textarea
-                    name="description"
-                    defaultValue={editingCategory?.description ?? ''}
-                    maxLength={500}
-                    rows={3}
-                    className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Sequence
-                  </label>
-                  <Input
-                    name="sequence"
-                    type="number"
-                    min={0}
-                    defaultValue={editingCategory?.sequence ?? 0}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="isActive"
-                    id="isActive"
-                    defaultChecked={editingCategory ? editingCategory.isActive : true}
-                    className="rounded-lg"
-                  />
-                  <label htmlFor="isActive" className="text-sm text-secondary-900">
-                    Active
-                  </label>
-                </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setShowAddDialog(false);
-                      setEditingCategory(null);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving...' : editingCategory ? 'Update' : 'Create'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <Dialog
+        open={showAddDialog}
+        onOpenChange={(open) => {
+          if (!open) closeDialog();
+        }}
+      >
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editingCategory ? 'Edit Problem Category' : 'Add Problem Category'}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <Input
+              label="Name"
+              required
+              maxLength={100}
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+            />
+            <Input
+              label="Code"
+              required
+              maxLength={20}
+              readOnly={!!editingCategory}
+              value={formCode}
+              onChange={(e) => setFormCode(e.target.value)}
+            />
+            <NativeSelectField
+              label="Type"
+              value={formType}
+              onChange={(e) => setFormType(e.target.value)}
+            >
+              <option value="">Select type...</option>
+              <option value="personal">Personal</option>
+              <option value="work">Work</option>
+              <option value="family">Family</option>
+            </NativeSelectField>
+            <NativeSelectField
+              label="Category Set"
+              value={formCategorySetId}
+              onChange={(e) => setFormCategorySetId(e.target.value)}
+            >
+              <option value="">None</option>
+              {categorySets.map((cs) => (
+                <option key={cs.id} value={cs.id}>
+                  {cs.name}
+                </option>
+              ))}
+            </NativeSelectField>
+            <Textarea
+              label="Description"
+              maxLength={500}
+              rows={3}
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+            />
+            <Input
+              label="Sequence"
+              type="number"
+              min={0}
+              value={formSequence}
+              onChange={(e) => setFormSequence(parseInt(e.target.value, 10) || 0)}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="isActive"
+                checked={formIsActive}
+                onChange={(e) => setFormIsActive(e.target.checked)}
+                className="rounded-lg"
+              />
+              <label htmlFor="isActive" className="text-sm text-secondary-900">
+                Active
+              </label>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={closeDialog}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Saving...' : editingCategory ? 'Update' : 'Create'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

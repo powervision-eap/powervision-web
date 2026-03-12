@@ -10,6 +10,7 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  NativeSelectField,
 } from '@/components/ui';
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
@@ -151,41 +152,29 @@ export default function SessionHistoryPage() {
       <Card>
         <CardContent>
           <div className="flex flex-wrap items-center gap-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Date Range
-              </label>
-              <select
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              >
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="quarter">This Quarter</option>
-                <option value="year">This Year</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Status</label>
-              <select className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                <option value="">All Statuses</option>
-                <option value="completed">Completed</option>
-                <option value="no_show">No Show</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Session Type
-              </label>
-              <select className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                <option value="">All Types</option>
-                <option value="video">Video</option>
-                <option value="phone">Phone</option>
-                <option value="face_to_face">In-Person</option>
-              </select>
-            </div>
+            <NativeSelectField
+              label="Date Range"
+              selectSize="sm"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+            >
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="quarter">This Quarter</option>
+              <option value="year">This Year</option>
+            </NativeSelectField>
+            <NativeSelectField label="Status" selectSize="sm">
+              <option value="">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="no_show">No Show</option>
+              <option value="cancelled">Cancelled</option>
+            </NativeSelectField>
+            <NativeSelectField label="Session Type" selectSize="sm">
+              <option value="">All Types</option>
+              <option value="video">Video</option>
+              <option value="phone">Phone</option>
+              <option value="face_to_face">In-Person</option>
+            </NativeSelectField>
           </div>
         </CardContent>
       </Card>

@@ -2,7 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  NativeSelect,
+} from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 
 const dashboardWidgets = [
@@ -203,12 +211,12 @@ export default function HRDashboardSettingsPage() {
                     Data not shown if group is smaller than this number
                   </p>
                 </div>
-                <select className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
+                <NativeSelect selectSize="sm">
                   <option value="5">5 employees</option>
                   <option value="10">10 employees</option>
                   <option value="25">25 employees</option>
                   <option value="50">50 employees</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </CardContent>

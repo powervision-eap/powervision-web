@@ -10,6 +10,7 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelect,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, UtilizationReport } from '@/lib/services';
@@ -112,16 +113,17 @@ export default function UtilizationReportPage() {
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'Utilization' }]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select date range"
+              selectSize="sm"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="ytd">Year to Date</option>
               <option value="q1">Q1 2024</option>
               <option value="q2">Q2 2024</option>
               <option value="last12">Last 12 Months</option>
-            </select>
+            </NativeSelect>
             <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

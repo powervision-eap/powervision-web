@@ -3,30 +3,44 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  Input,
+  Textarea,
+  NativeSelectField,
+} from '@/components/ui';
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { callLogSchema, type CallLogInput } from '@/lib/validators';
 
 export default function CallLogPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [callDuration, setCallDuration] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const router = useRouter();
   const { addToast } = useToast();
 
-  // Form state
-  const [callerName, setCallerName] = useState('');
-  const [callerPhone, setCallerPhone] = useState('');
-  const [callType, setCallType] = useState<
-    'inquiry' | 'crisis' | 'follow_up' | 'referral' | 'complaint'
-  >('inquiry');
-  const [riskLevel, setRiskLevel] = useState<'none' | 'low' | 'medium' | 'high' | 'critical'>(
-    'none',
-  );
-  const [summary, setSummary] = useState('');
-  const [notes, setNotes] = useState('');
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CallLogInput>({
+    resolver: zodResolver(callLogSchema),
+    defaultValues: {
+      callType: 'inquiry',
+      riskLevel: 'none',
+      reason: '',
+    },
+  });
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -44,20 +58,19 @@ export default function CallLogPage() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (data: CallLogInput) => {
     setIsSubmitting(true);
     setIsTimerRunning(false);
-    setError(null);
+    setApiError(null);
 
     try {
       await hotlineService.create({
-        callerName,
-        callerPhone,
-        callType,
-        riskLevel,
-        summary,
-        notes: notes || undefined,
+        callerName: data.callerName,
+        callerPhone: data.callerPhone,
+        callType: data.callType ?? 'inquiry',
+        riskLevel: data.riskLevel ?? 'none',
+        summary: data.summary ?? data.reason,
+        notes: data.notes || undefined,
         callDuration,
       });
       addToast({
@@ -67,7 +80,7 @@ export default function CallLogPage() {
       });
       router.push('/dashboard/hotline');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
       setIsSubmitting(false);
     }
   };
@@ -115,13 +128,13 @@ export default function CallLogPage() {
         </CardContent>
       </Card>
 
-      {error && (
+      {apiError && (
         <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-700">{error}</p>
+          <p className="text-danger-700">{apiError}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Caller Info */}
         <Card className="mb-6">
           <CardHeader>
@@ -129,32 +142,21 @@ export default function CallLogPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Caller Name <span className="text-danger-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  placeholder="Caller's name"
-                  value={callerName}
-                  onChange={(e) => setCallerName(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Phone <span className="text-danger-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  placeholder="(555) 123-4567"
-                  value={callerPhone}
-                  onChange={(e) => setCallerPhone(e.target.value)}
-                  required
-                />
-              </div>
+              <Input
+                label="Caller Name"
+                placeholder="Caller's name"
+                required
+                error={errors.callerName?.message}
+                {...register('callerName')}
+              />
+              <Input
+                label="Phone"
+                type="tel"
+                placeholder="(555) 123-4567"
+                required
+                error={errors.callerPhone?.message}
+                {...register('callerPhone')}
+              />
             </div>
           </CardContent>
         </Card>
@@ -166,51 +168,37 @@ export default function CallLogPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Call Type <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={callType}
-                  onChange={(e) => setCallType(e.target.value as typeof callType)}
-                  required
-                >
-                  <option value="inquiry">Inquiry</option>
-                  <option value="crisis">Crisis</option>
-                  <option value="follow_up">Follow-up</option>
-                  <option value="referral">Referral</option>
-                  <option value="complaint">Complaint</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Risk Level
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={riskLevel}
-                  onChange={(e) => setRiskLevel(e.target.value as typeof riskLevel)}
-                >
-                  <option value="none">No Risk Identified</option>
-                  <option value="low">Low Risk</option>
-                  <option value="medium">Medium Risk</option>
-                  <option value="high">High Risk</option>
-                  <option value="critical">Critical Risk</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Call Type"
+                required
+                error={errors.callType?.message}
+                {...register('callType')}
+              >
+                <option value="inquiry">Inquiry</option>
+                <option value="crisis">Crisis</option>
+                <option value="follow_up">Follow-up</option>
+                <option value="referral">Referral</option>
+                <option value="complaint">Complaint</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Risk Level"
+                error={errors.riskLevel?.message}
+                {...register('riskLevel')}
+              >
+                <option value="none">No Risk Identified</option>
+                <option value="low">Low Risk</option>
+                <option value="medium">Medium Risk</option>
+                <option value="high">High Risk</option>
+                <option value="critical">Critical Risk</option>
+              </NativeSelectField>
             </div>
             <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Summary <span className="text-danger-500">*</span>
-              </label>
-              <input
-                type="text"
-                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Input
+                label="Summary / Reason"
                 placeholder="Brief summary of the call"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
                 required
+                error={errors.reason?.message}
+                {...register('reason')}
               />
             </div>
           </CardContent>
@@ -222,17 +210,13 @@ export default function CallLogPage() {
             <CardTitle>Call Notes</CardTitle>
           </CardHeader>
           <CardContent>
-            <textarea
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+            <Textarea
               rows={5}
               placeholder="Enter detailed notes about the call..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              hint="Include presenting issue, caller's emotional state, actions taken, and any follow-up required."
+              error={errors.notes?.message}
+              {...register('notes')}
             />
-            <p className="mt-2 text-xs text-secondary-400">
-              Include presenting issue, caller&apos;s emotional state, actions taken, and any
-              follow-up required.
-            </p>
           </CardContent>
         </Card>
 

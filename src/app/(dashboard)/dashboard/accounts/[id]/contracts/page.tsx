@@ -11,10 +11,13 @@ import {
   Badge,
   PageHeader,
   Input,
+  Textarea,
+  NativeSelectField,
 } from '@/components/ui';
 import { accountsService, Account, Contract } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { createContractSchema } from '@/lib/validators/account-schemas';
 
 const statusConfig: Record<
   string,
@@ -33,6 +36,7 @@ export default function AccountContractsPage() {
   const { addToast } = useToast();
 
   const [showNewContract, setShowNewContract] = useState(false);
+  const [dataDestructionChecked, setDataDestructionChecked] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,6 +79,39 @@ export default function AccountContractsPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const isDataDestructionRequired = formData.get('dataDestructionRequired') === 'on';
+      const retentionMonthsRaw = formData.get('retentionPeriodMonths') as string;
+
+      // Validate form data against Zod schema before submitting to the API.
+      // This catches the dataDestructionRequired → retentionPeriodMonths conditional
+      // and the retentionPeriodMonths range (1–120) client-side, not just via HTML `required`.
+      const parseResult = createContractSchema.safeParse({
+        contractNumber: formData.get('contractNumber'),
+        startDate: formData.get('startDate'),
+        endDate: formData.get('endDate'),
+        sessionLimit: formData.get('sessionLimit'),
+        programType: formData.get('programType') || undefined,
+        contractType: formData.get('contractType') || undefined,
+        clientType: formData.get('clientType') || undefined,
+        currency: formData.get('currency') || 'PHP',
+        rate: formData.get('rate') || undefined,
+        rateType: formData.get('rateType') || undefined,
+        dataDestructionRequired: isDataDestructionRequired,
+        retentionPeriodMonths: retentionMonthsRaw || undefined,
+        premiumAccess: formData.get('premiumAccess') === 'on',
+      });
+
+      if (!parseResult.success) {
+        const firstError = parseResult.error.errors[0];
+        addToast({
+          type: 'error',
+          title: 'Validation Error',
+          message: firstError?.message ?? 'Validation error',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       const response = await accountsService.createContract(accountId, {
         contractNumber: formData.get('contractNumber') as string,
         contractType: formData.get('contractType') as string,
@@ -87,10 +124,14 @@ export default function AccountContractsPage() {
         currency: (formData.get('currency') as string) || 'PHP',
         rate: formData.get('rate') ? Number(formData.get('rate')) : null,
         rateType: (formData.get('rateType') as string) || null,
-        dataDestructionRequired: formData.get('dataDestructionRequired') === 'on',
+        dataDestructionRequired: isDataDestructionRequired,
+        retentionPeriodMonths:
+          isDataDestructionRequired && retentionMonthsRaw ? Number(retentionMonthsRaw) : null,
+        premiumAccess: formData.get('premiumAccess') === 'on',
       });
       setContracts((prev) => [...prev, response.data.data]);
       setShowNewContract(false);
+      setDataDestructionChecked(false);
       (e.target as HTMLFormElement).reset();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -178,36 +219,18 @@ export default function AccountContractsPage() {
                   placeholder="CNT-2026-001"
                   required
                 />
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Contract Type
-                  </label>
-                  <select
-                    name="contractType"
-                    required
-                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  >
-                    <option value="">Select type</option>
-                    <option value="pepm">Per Employee Per Month (PEPM)</option>
-                    <option value="flat">Flat Rate Annual</option>
-                    <option value="payperuse">Pay Per Use</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Program Type
-                  </label>
-                  <select
-                    name="programType"
-                    required
-                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  >
-                    <option value="">Select plan</option>
-                    <option value="standard">Standard - 6 Sessions</option>
-                    <option value="enhanced">Enhanced - 12 Sessions</option>
-                    <option value="premium">Premium - Unlimited</option>
-                  </select>
-                </div>
+                <NativeSelectField label="Contract Type" name="contractType" required>
+                  <option value="">Select type</option>
+                  <option value="pepm">Per Employee Per Month (PEPM)</option>
+                  <option value="flat">Flat Rate Annual</option>
+                  <option value="payperuse">Pay Per Use</option>
+                </NativeSelectField>
+                <NativeSelectField label="Program Type" name="programType" required>
+                  <option value="">Select plan</option>
+                  <option value="standard">Standard - 6 Sessions</option>
+                  <option value="enhanced">Enhanced - 12 Sessions</option>
+                  <option value="premium">Premium - Unlimited</option>
+                </NativeSelectField>
                 <Input label="Client Type" name="clientType" placeholder="Corporate" />
                 <Input label="Start Date" name="startDate" type="date" required />
                 <Input label="End Date" name="endDate" type="date" required />
@@ -220,29 +243,18 @@ export default function AccountContractsPage() {
                 />
                 <Input label="Currency" name="currency" placeholder="PHP" defaultValue="PHP" />
                 <Input label="Rate" name="rate" type="number" step="0.01" placeholder="5000.00" />
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Rate Type
-                  </label>
-                  <select
-                    name="rateType"
-                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  >
-                    <option value="">Select rate type</option>
-                    <option value="pepm">PEPM</option>
-                    <option value="monthly_fee">Monthly Fee</option>
-                    <option value="tiered">Tiered</option>
-                  </select>
-                </div>
+                <NativeSelectField label="Rate Type" name="rateType">
+                  <option value="">Select rate type</option>
+                  <option value="pepm">PEPM</option>
+                  <option value="monthly_fee">Monthly Fee</option>
+                  <option value="tiered">Tiered</option>
+                </NativeSelectField>
                 <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-secondary-700">
-                    Description
-                  </label>
-                  <textarea
+                  <Textarea
+                    label="Description"
                     name="description"
                     rows={3}
                     placeholder="Contract description..."
-                    className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -250,15 +262,49 @@ export default function AccountContractsPage() {
                     type="checkbox"
                     name="dataDestructionRequired"
                     id="dataDestructionRequired"
+                    checked={dataDestructionChecked}
+                    onChange={(e) => setDataDestructionChecked(e.target.checked)}
                     className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
                   />
                   <label htmlFor="dataDestructionRequired" className="text-sm text-secondary-700">
                     Data Destruction Required
                   </label>
                 </div>
+                {dataDestructionChecked && (
+                  <div>
+                    <Input
+                      label="Retention Period (months)"
+                      type="number"
+                      name="retentionPeriodMonths"
+                      min={1}
+                      max={120}
+                      placeholder="e.g. 36"
+                      required
+                      hint="Number of months to retain data before destruction"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="premiumAccess"
+                    id="premiumAccess"
+                    className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <label htmlFor="premiumAccess" className="text-sm text-secondary-700">
+                    Premium Access (Wellbeing Assessment Reports)
+                  </label>
+                </div>
               </div>
               <div className="mt-6 flex justify-end gap-3">
-                <Button variant="outline" type="button" onClick={() => setShowNewContract(false)}>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => {
+                    setShowNewContract(false);
+                    setDataDestructionChecked(false);
+                  }}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
@@ -318,7 +364,15 @@ export default function AccountContractsPage() {
                           )}
                           {contract.dataDestructionRequired && (
                             <span className="rounded-lg bg-warning-100 px-2 py-1 text-warning-700">
-                              Data Destruction Required
+                              Data Destruction
+                              {contract.retentionPeriodMonths
+                                ? ` (${contract.retentionPeriodMonths}mo)`
+                                : ''}
+                            </span>
+                          )}
+                          {contract.premiumAccess && (
+                            <span className="rounded-lg bg-primary-100 px-2 py-1 text-primary-700">
+                              Premium Access
                             </span>
                           )}
                         </div>

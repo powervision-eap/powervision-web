@@ -14,12 +14,16 @@ import {
   Badge,
   PageHeader,
   Avatar,
+  Input,
+  NativeSelect,
+  NativeSelectField,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  PasswordStrengthIndicator,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { COUNSELOR_ROLES } from '@/stores/auth-store';
@@ -27,7 +31,6 @@ import { usersService } from '@/lib/services';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
 import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
-import { cn } from '@/lib/cn';
 
 const roleConfig: Record<
   string,
@@ -77,12 +80,6 @@ const editUserSchema = z
   );
 
 type EditUserForm = z.infer<typeof editUserSchema>;
-
-const inputClasses =
-  'w-full rounded-xl border-2 border-secondary-200 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20';
-
-const inputErrorClasses =
-  'w-full rounded-xl border-2 border-danger-400 px-4 py-2.5 text-secondary-900 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/10';
 
 const PAGE_SIZE = 20;
 
@@ -422,10 +419,10 @@ export default function UsersPage() {
                 className="w-full rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               />
             </div>
-            <select
+            <NativeSelect
+              selectSize="sm"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm text-secondary-700 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               disabled={isLoadingRoles}
             >
               <option value="all">{isLoadingRoles ? 'Loading roles…' : 'All Roles'}</option>
@@ -434,7 +431,7 @@ export default function UsersPage() {
                   {r.displayName}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <div className="flex gap-2">
               {['all', 'active', 'inactive', 'locked'].map((f) => (
                 <button
@@ -617,53 +614,31 @@ export default function UsersPage() {
 
           <form onSubmit={handleSubmit(handleSaveUser)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-secondary-700">
-                  First Name
-                </label>
-                <input
-                  {...register('firstName')}
-                  className={errors.firstName ? inputErrorClasses : inputClasses}
-                  placeholder="First name"
-                />
-                {errors.firstName && (
-                  <p className="mt-1 text-xs text-danger-600">{errors.firstName.message}</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-secondary-700">
-                  Last Name
-                </label>
-                <input
-                  {...register('lastName')}
-                  className={errors.lastName ? inputErrorClasses : inputClasses}
-                  placeholder="Last name"
-                />
-                {errors.lastName && (
-                  <p className="mt-1 text-xs text-danger-600">{errors.lastName.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-secondary-700">
-                Email Address
-              </label>
-              <input
-                {...register('email')}
-                type="email"
-                className={errors.email ? inputErrorClasses : inputClasses}
-                placeholder="user@company.com"
+              <Input
+                label="First Name"
+                placeholder="First name"
+                error={errors.firstName?.message}
+                {...register('firstName')}
               />
-              {errors.email && (
-                <p className="mt-1 text-xs text-danger-600">{errors.email.message}</p>
-              )}
+              <Input
+                label="Last Name"
+                placeholder="Last name"
+                error={errors.lastName?.message}
+                {...register('lastName')}
+              />
             </div>
 
+            <Input
+              label="Email Address"
+              type="email"
+              placeholder="user@company.com"
+              error={errors.email?.message}
+              {...register('email')}
+            />
+
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-secondary-700">Role</label>
               {isLoadingRoles ? (
-                <div className="h-[42px] w-full animate-pulse rounded-xl bg-secondary-100" />
+                <div className="h-12 w-full animate-pulse rounded-xl bg-secondary-100" />
               ) : rolesError ? (
                 <div className="flex items-center gap-2 text-sm text-danger-600">
                   <span>Could not load roles.</span>
@@ -676,10 +651,11 @@ export default function UsersPage() {
                   </button>
                 </div>
               ) : (
-                <select
-                  {...register('role')}
-                  className={errors.role ? inputErrorClasses : inputClasses}
+                <NativeSelectField
+                  label="Role"
+                  error={errors.role?.message}
                   disabled={availableRoles.length === 0}
+                  {...register('role')}
                 >
                   <option value="" disabled>
                     Select a role…
@@ -689,35 +665,26 @@ export default function UsersPage() {
                       {r.displayName}
                     </option>
                   ))}
-                </select>
-              )}
-              {errors.role && !rolesError && (
-                <p className="mt-1 text-xs text-danger-600">{errors.role.message}</p>
+                </NativeSelectField>
               )}
             </div>
 
             {/* Reset Password (optional) */}
             <div className="border-t border-secondary-100 pt-4">
-              <p className="mb-3 text-sm font-medium text-secondary-700">
-                Reset Password{' '}
-                <span className="font-normal text-secondary-400">
-                  (optional — leave blank to keep current)
-                </span>
-              </p>
               <div className="space-y-3">
-                <div>
-                  <div className="relative">
-                    <input
-                      {...register('newPassword')}
-                      type={showNewPassword ? 'text' : 'password'}
-                      placeholder="New password"
-                      className={`${errors.newPassword ? inputErrorClasses : inputClasses} pr-11`}
-                    />
+                <Input
+                  label="Reset Password"
+                  labelSuffix="(optional — leave blank to keep current)"
+                  type={showNewPassword ? 'text' : 'password'}
+                  placeholder="New password"
+                  autoComplete="new-password"
+                  error={errors.newPassword?.message}
+                  action={
                     <button
                       type="button"
-                      onClick={() => setShowNewPassword((v) => !v)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
                       tabIndex={-1}
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      className="text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
                     >
                       {showNewPassword ? (
                         <svg
@@ -755,67 +722,27 @@ export default function UsersPage() {
                         </svg>
                       )}
                     </button>
-                  </div>
-                  {errors.newPassword && (
-                    <p className="mt-1 text-xs text-danger-600">{errors.newPassword.message}</p>
-                  )}
-                </div>
+                  }
+                  {...register('newPassword')}
+                />
 
                 {/* Strength checklist + confirm — only when typing */}
                 {!!newPasswordValue && (
                   <>
-                    <div className="rounded-xl bg-secondary-50 p-3">
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {getPasswordChecks(newPasswordValue ?? '').map((check, i) => (
-                          <div key={i} className="flex items-center gap-1.5">
-                            <div
-                              className={cn(
-                                'flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full transition-colors',
-                                check.valid ? 'bg-primary-500' : 'bg-secondary-200',
-                              )}
-                            >
-                              {check.valid && (
-                                <svg
-                                  className="h-2 w-2 text-ivory"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={3}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              )}
-                            </div>
-                            <span
-                              className={cn(
-                                'text-xs transition-colors',
-                                check.valid ? 'text-primary-700' : 'text-secondary-500',
-                              )}
-                            >
-                              {check.label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    <PasswordStrengthIndicator password={newPasswordValue ?? ''} />
 
-                    <div>
-                      <div className="relative">
-                        <input
-                          {...register('confirmPassword')}
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          placeholder="Confirm new password"
-                          className={`${errors.confirmPassword ? inputErrorClasses : inputClasses} pr-11`}
-                        />
+                    <Input
+                      label="Confirm Password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder="Confirm new password"
+                      autoComplete="new-password"
+                      error={errors.confirmPassword?.message}
+                      action={
                         <button
                           type="button"
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
                           tabIndex={-1}
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          className="text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
                         >
                           {showConfirmPassword ? (
                             <svg
@@ -853,13 +780,9 @@ export default function UsersPage() {
                             </svg>
                           )}
                         </button>
-                      </div>
-                      {errors.confirmPassword && (
-                        <p className="mt-1 text-xs text-danger-600">
-                          {errors.confirmPassword.message}
-                        </p>
-                      )}
-                    </div>
+                      }
+                      {...register('confirmPassword')}
+                    />
                   </>
                 )}
               </div>

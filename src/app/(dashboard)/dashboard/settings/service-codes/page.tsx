@@ -4,12 +4,17 @@ import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Button,
   Badge,
   PageHeader,
   Input,
+  Textarea,
+  NativeSelectField,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from '@/components/ui';
 import { serviceCodesService, ServiceCode } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -24,6 +29,14 @@ export default function ServiceCodesPage() {
   const [editingCode, setEditingCode] = useState<ServiceCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Controlled form state for the dialog (uses FormData approach, keep simple)
+  const [formCode, setFormCode] = useState('');
+  const [formName, setFormName] = useState('');
+  const [formCategory, setFormCategory] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [formEmail, setFormEmail] = useState('');
+  const [formBillable, setFormBillable] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,19 +56,34 @@ export default function ServiceCodesPage() {
     };
   }, []);
 
+  const openDialog = (sc: ServiceCode | null) => {
+    setEditingCode(sc);
+    setFormCode(sc?.code ?? '');
+    setFormName(sc?.name ?? '');
+    setFormCategory(sc?.category ?? '');
+    setFormDescription(sc?.description ?? '');
+    setFormEmail(sc?.requestProcessorEmail ?? '');
+    setFormBillable(sc ? sc.isBillable : true);
+    setShowAddDialog(true);
+  };
+
+  const closeDialog = () => {
+    setShowAddDialog(false);
+    setEditingCode(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
 
     try {
       const data = {
-        code: formData.get('code') as string,
-        name: formData.get('name') as string,
-        description: (formData.get('description') as string) || undefined,
-        category: formData.get('category') as string,
-        requestProcessorEmail: (formData.get('requestProcessorEmail') as string) || undefined,
-        isBillable: formData.get('isBillable') === 'on',
+        code: formCode,
+        name: formName,
+        description: formDescription || undefined,
+        category: formCategory,
+        requestProcessorEmail: formEmail || undefined,
+        isBillable: formBillable,
         isActive: true,
       };
 
@@ -70,8 +98,7 @@ export default function ServiceCodesPage() {
         setServiceCodes((prev) => [...prev, res.data.data]);
         addToast({ type: 'success', title: 'Created', message: 'Service code created.' });
       }
-      setShowAddDialog(false);
-      setEditingCode(null);
+      closeDialog();
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
@@ -126,16 +153,7 @@ export default function ServiceCodesPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Service Codes' },
         ]}
-        actions={
-          <Button
-            onClick={() => {
-              setEditingCode(null);
-              setShowAddDialog(true);
-            }}
-          >
-            + Add Service Code
-          </Button>
-        }
+        actions={<Button onClick={() => openDialog(null)}>+ Add Service Code</Button>}
       />
 
       {/* Search */}
@@ -149,7 +167,7 @@ export default function ServiceCodesPage() {
       </div>
 
       {/* Table */}
-      <Card className="border-2 border-secondary-100 bg-ivory">
+      <Card className="border-2 border-secondary-100 bg-white">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -193,10 +211,7 @@ export default function ServiceCodesPage() {
                           variant="outline"
                           size="sm"
                           className="mr-2"
-                          onClick={() => {
-                            setEditingCode(sc);
-                            setShowAddDialog(true);
-                          }}
+                          onClick={() => openDialog(sc)}
                         >
                           Edit
                         </Button>
@@ -218,114 +233,83 @@ export default function ServiceCodesPage() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      {showAddDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-lg border-2 border-secondary-200 bg-ivory">
-            <CardHeader>
-              <CardTitle>{editingCode ? 'Edit Service Code' : 'Add Service Code'}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Code *
-                  </label>
-                  <Input
-                    name="code"
-                    defaultValue={editingCode?.code}
-                    required
-                    maxLength={20}
-                    readOnly={!!editingCode}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Name *
-                  </label>
-                  <Input
-                    name="name"
-                    defaultValue={editingCode?.name}
-                    required
-                    maxLength={100}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Category *
-                  </label>
-                  <select
-                    name="category"
-                    defaultValue={editingCode?.category}
-                    required
-                    className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
-                  >
-                    <option value="">Select category...</option>
-                    <option value="counseling">Counseling</option>
-                    <option value="training">Training</option>
-                    <option value="webinar">Webinar</option>
-                    <option value="coaching">Coaching</option>
-                    <option value="consultation">Consultation</option>
-                    <option value="assessment">Assessment</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Description
-                  </label>
-                  <textarea
-                    name="description"
-                    defaultValue={editingCode?.description ?? ''}
-                    maxLength={500}
-                    rows={3}
-                    className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-ranger"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-secondary-900">
-                    Request Processor Email
-                  </label>
-                  <Input
-                    name="requestProcessorEmail"
-                    type="email"
-                    defaultValue={editingCode?.requestProcessorEmail ?? ''}
-                    className="rounded-xl border-2 border-secondary-200"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="isBillable"
-                    id="isBillable"
-                    defaultChecked={editingCode ? editingCode.isBillable : true}
-                    className="rounded-lg"
-                  />
-                  <label htmlFor="isBillable" className="text-sm text-secondary-900">
-                    Billable
-                  </label>
-                </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setShowAddDialog(false);
-                      setEditingCode(null);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving...' : editingCode ? 'Update' : 'Create'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <Dialog
+        open={showAddDialog}
+        onOpenChange={(open) => {
+          if (!open) closeDialog();
+        }}
+      >
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{editingCode ? 'Edit Service Code' : 'Add Service Code'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <Input
+              label="Code"
+              required
+              maxLength={20}
+              readOnly={!!editingCode}
+              value={formCode}
+              onChange={(e) => setFormCode(e.target.value)}
+            />
+            <Input
+              label="Name"
+              required
+              maxLength={100}
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+            />
+            <NativeSelectField
+              label="Category"
+              required
+              value={formCategory}
+              onChange={(e) => setFormCategory(e.target.value)}
+            >
+              <option value="">Select category...</option>
+              <option value="counseling">Counseling</option>
+              <option value="training">Training</option>
+              <option value="webinar">Webinar</option>
+              <option value="coaching">Coaching</option>
+              <option value="consultation">Consultation</option>
+              <option value="assessment">Assessment</option>
+              <option value="other">Other</option>
+            </NativeSelectField>
+            <Textarea
+              label="Description"
+              maxLength={500}
+              rows={3}
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+            />
+            <Input
+              label="Request Processor Email"
+              type="email"
+              value={formEmail}
+              onChange={(e) => setFormEmail(e.target.value)}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="isBillable"
+                checked={formBillable}
+                onChange={(e) => setFormBillable(e.target.checked)}
+                className="rounded-lg"
+              />
+              <label htmlFor="isBillable" className="text-sm text-secondary-900">
+                Billable
+              </label>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={closeDialog}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Saving...' : editingCode ? 'Update' : 'Create'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -34,21 +34,36 @@ export const createAccountSchema = z.object({
 
 export type CreateAccountFormData = z.infer<typeof createAccountSchema>;
 
-export const createContractSchema = z.object({
-  contractNumber: z.string().min(1, 'Contract number is required'),
-  startDate: z.string().min(1, 'Start date is required'),
-  endDate: z.string().min(1, 'End date is required'),
-  sessionLimit: z.coerce.number().int().min(0),
-  programType: z.string().optional(),
-  dependentsIncluded: z.boolean().default(false),
-  postEmploymentDays: z.coerce.number().int().min(0).default(0),
-  description: z.string().optional(),
-  contractType: z.string().optional(),
-  clientType: z.string().optional(),
-  currency: z.string().default('PHP'),
-  rate: z.coerce.number().min(0).optional(),
-  rateType: z.string().optional(),
-  dataDestructionRequired: z.boolean().default(false),
-});
+export const createContractSchema = z
+  .object({
+    contractNumber: z.string().min(1, 'Contract number is required'),
+    startDate: z.string().min(1, 'Start date is required'),
+    endDate: z.string().min(1, 'End date is required'),
+    sessionLimit: z.coerce.number().int().min(0),
+    programType: z.string().optional(),
+    dependentsIncluded: z.boolean().default(false),
+    postEmploymentDays: z.coerce.number().int().min(0).default(0),
+    description: z.string().optional(),
+    contractType: z.string().optional(),
+    clientType: z.string().optional(),
+    currency: z.string().min(1, 'Currency is required').default('PHP'),
+    rate: z.coerce.number().min(0).optional(),
+    rateType: z.string().optional(),
+    dataDestructionRequired: z.boolean().default(false),
+    retentionPeriodMonths: z.coerce.number().int().min(1).max(120).optional(),
+    premiumAccess: z.boolean().default(false),
+  })
+  .refine(
+    (data) => {
+      if (data.dataDestructionRequired && !data.retentionPeriodMonths) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: 'Retention period (months) is required when data destruction is required',
+      path: ['retentionPeriodMonths'],
+    },
+  );
 
 export type CreateContractFormData = z.infer<typeof createContractSchema>;

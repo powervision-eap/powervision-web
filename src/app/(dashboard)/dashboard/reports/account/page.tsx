@@ -3,7 +3,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  NativeSelect,
+} from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, AccountsListingItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -124,17 +132,18 @@ export default function AccountReportPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select account"
+              selectSize="sm"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -252,15 +261,16 @@ export default function AccountReportPage() {
                 />
               </div>
               {/* Utilization filter */}
-              <select
+              <NativeSelect
+                aria-label="Filter by utilization"
+                selectSize="sm"
                 value={utilizationFilter}
                 onChange={(e) => setUtilizationFilter(e.target.value as 'all' | 'high' | 'low')}
-                className="rounded-xl border-2 border-secondary-200 px-3 py-2 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
               >
                 <option value="all">All Utilization</option>
                 <option value="high">High ≥ 70%</option>
                 <option value="low">Low &lt; 70%</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </CardHeader>

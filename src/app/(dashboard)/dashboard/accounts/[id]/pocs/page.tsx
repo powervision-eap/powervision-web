@@ -11,6 +11,7 @@ import {
   Badge,
   PageHeader,
   Input,
+  Textarea,
 } from '@/components/ui';
 import { accountsService, Account, AccountPoc } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -75,9 +76,9 @@ export default function AccountPOCsPage() {
         firstName: formData.get('firstName') as string,
         lastName: formData.get('lastName') as string,
         email: formData.get('email') as string,
-        phone: (formData.get('phone') as string) || null,
-        designation: (formData.get('designation') as string) || null,
-        jobTitle: (formData.get('jobTitle') as string) || null,
+        phone: formData.get('phone') as string,
+        designation: formData.get('designation') as string,
+        jobTitle: (formData.get('jobTitle') as string) || undefined,
         contactLevel: (formData.get('contactLevel') as string) || null,
         department: (formData.get('department') as string) || null,
         address: (formData.get('address') as string) || null,
@@ -121,9 +122,9 @@ export default function AccountPOCsPage() {
         firstName: formData.get('firstName') as string,
         lastName: formData.get('lastName') as string,
         email: formData.get('email') as string,
-        phone: (formData.get('phone') as string) || null,
-        designation: (formData.get('designation') as string) || null,
-        jobTitle: (formData.get('jobTitle') as string) || null,
+        phone: formData.get('phone') as string,
+        designation: formData.get('designation') as string,
+        jobTitle: (formData.get('jobTitle') as string) || undefined,
         contactLevel: (formData.get('contactLevel') as string) || null,
         department: (formData.get('department') as string) || null,
         address: (formData.get('address') as string) || null,
@@ -198,17 +199,19 @@ export default function AccountPOCsPage() {
         required
       />
       <Input
-        label="Phone"
+        label="Phone *"
         name="phone"
         type="tel"
         placeholder="+63 912 345 6789"
         defaultValue={poc?.phone ?? ''}
+        required
       />
       <Input
-        label="Designation"
+        label="Designation *"
         name="designation"
         placeholder="HR Director"
         defaultValue={poc?.designation ?? ''}
+        required
       />
       <Input
         label="Job Title"
@@ -230,13 +233,12 @@ export default function AccountPOCsPage() {
       />
       {!poc && <Input label="POC Code" name="code" placeholder="POC-001" required />}
       <div className="md:col-span-2">
-        <label className="mb-2 block text-sm font-medium text-secondary-700">Address</label>
-        <textarea
+        <Textarea
+          label="Address"
           name="address"
           rows={2}
           placeholder="Complete address..."
           defaultValue={poc?.address ?? ''}
-          className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
         />
       </div>
       <div className="md:col-span-2">

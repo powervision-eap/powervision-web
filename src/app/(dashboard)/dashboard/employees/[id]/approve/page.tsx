@@ -12,6 +12,7 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  Textarea,
 } from '@/components/ui';
 import { employeesService, Employee } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -271,10 +272,9 @@ export default function ApproveEmployeePage() {
             <CardTitle className="text-danger-600">Rejection Reason</CardTitle>
           </CardHeader>
           <CardContent>
-            <textarea
+            <Textarea
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-danger-500 focus:outline-none focus:ring-4 focus:ring-danger-500/20"
               rows={3}
               placeholder="Please provide a reason for rejection..."
             />

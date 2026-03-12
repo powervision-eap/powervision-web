@@ -12,6 +12,8 @@ import {
   Badge,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { hotlineService } from '@/lib/services';
@@ -195,23 +197,15 @@ export default function LinkCasePage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Reason for Linking
-              </label>
-              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
+              <NativeSelectField label="Reason for Linking" className="mb-4">
                 <option value="">Select reason</option>
                 <option value="followup">Follow-up call</option>
                 <option value="scheduling">Scheduling inquiry</option>
                 <option value="update">Status update</option>
                 <option value="crisis">Crisis related to case</option>
                 <option value="other">Other</option>
-              </select>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Notes</label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                rows={3}
-                placeholder="Additional notes about this call..."
-              />
+              </NativeSelectField>
+              <Textarea label="Notes" rows={3} placeholder="Additional notes about this call..." />
             </div>
           </CardContent>
         </Card>

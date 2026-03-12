@@ -10,6 +10,7 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { useToast } from '@/stores/ui-store';
@@ -324,58 +325,52 @@ export default function AuditLogsPage() {
                   <span className="font-medium">Searches within current page only</span>
                 </div>
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Action</label>
-                <select
-                  value={actionFilter}
-                  onChange={(e) => setActionFilter(e.target.value)}
-                  className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="all">All Actions</option>
-                  <optgroup label="CRUD Operations">
-                    <option value="CREATE">Create</option>
-                    <option value="UPDATE">Update</option>
-                    <option value="DELETE">Delete</option>
-                    <option value="VIEW">View</option>
-                  </optgroup>
-                  <optgroup label="Authentication">
-                    <option value="LOGIN">Login</option>
-                    <option value="LOGOUT">Logout</option>
-                    <option value="LOGIN_MFA_REQUIRED">MFA Required</option>
-                    <option value="LOGIN_MFA_VERIFIED">MFA Verified</option>
-                    <option value="LOGIN_ENTRA_ID">Entra ID Login</option>
-                    <option value="MOBILE_LOGIN">Mobile Login</option>
-                    <option value="MOBILE_LOGIN_MFA_REQUIRED">Mobile MFA</option>
-                  </optgroup>
-                  <optgroup label="Password Management">
-                    <option value="PASSWORD_CHANGED">Password Changed</option>
-                    <option value="INITIAL_PASSWORD_SET">Initial Password Set</option>
-                    <option value="PASSWORD_RESET_REQUESTED">Reset Requested</option>
-                    <option value="PASSWORD_RESET_COMPLETED">Reset Completed</option>
-                  </optgroup>
-                  <optgroup label="Account Management">
-                    <option value="USER_REGISTERED">Registered</option>
-                    <option value="USER_UNLOCKED">User Unlocked</option>
-                    <option value="ACCOUNT_LOCKED">Account Locked</option>
-                    <option value="MOBILE_REGISTER">Mobile Register</option>
-                  </optgroup>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Date Range
-                </label>
-                <select
-                  value={dateRange}
-                  onChange={(e) => setDateRange(e.target.value)}
-                  className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="all">All Time</option>
-                  <option value="today">Today</option>
-                  <option value="week">Last 7 Days</option>
-                  <option value="month">Last 30 Days</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Action"
+                selectSize="sm"
+                value={actionFilter}
+                onChange={(e) => setActionFilter(e.target.value)}
+              >
+                <option value="all">All Actions</option>
+                <optgroup label="CRUD Operations">
+                  <option value="CREATE">Create</option>
+                  <option value="UPDATE">Update</option>
+                  <option value="DELETE">Delete</option>
+                  <option value="VIEW">View</option>
+                </optgroup>
+                <optgroup label="Authentication">
+                  <option value="LOGIN">Login</option>
+                  <option value="LOGOUT">Logout</option>
+                  <option value="LOGIN_MFA_REQUIRED">MFA Required</option>
+                  <option value="LOGIN_MFA_VERIFIED">MFA Verified</option>
+                  <option value="LOGIN_ENTRA_ID">Entra ID Login</option>
+                  <option value="MOBILE_LOGIN">Mobile Login</option>
+                  <option value="MOBILE_LOGIN_MFA_REQUIRED">Mobile MFA</option>
+                </optgroup>
+                <optgroup label="Password Management">
+                  <option value="PASSWORD_CHANGED">Password Changed</option>
+                  <option value="INITIAL_PASSWORD_SET">Initial Password Set</option>
+                  <option value="PASSWORD_RESET_REQUESTED">Reset Requested</option>
+                  <option value="PASSWORD_RESET_COMPLETED">Reset Completed</option>
+                </optgroup>
+                <optgroup label="Account Management">
+                  <option value="USER_REGISTERED">Registered</option>
+                  <option value="USER_UNLOCKED">User Unlocked</option>
+                  <option value="ACCOUNT_LOCKED">Account Locked</option>
+                  <option value="MOBILE_REGISTER">Mobile Register</option>
+                </optgroup>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Date Range"
+                selectSize="sm"
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+              >
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="week">Last 7 Days</option>
+                <option value="month">Last 30 Days</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>

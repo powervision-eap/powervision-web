@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -11,37 +13,44 @@ import {
   Button,
   Input,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { employeesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
 export default function NewEmployeePage() {
   const router = useRouter();
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<EmployeeInput>({
+    resolver: zodResolver(employeeSchema),
+  });
+
+  const onSubmit = async (data: EmployeeInput) => {
     setIsSubmitting(true);
-    setError(null);
-
-    const formData = new FormData(e.currentTarget);
+    setApiError(null);
 
     try {
       await employeesService.create({
-        firstName: formData.get('firstName') as string,
-        lastName: formData.get('lastName') as string,
-        email: formData.get('email') as string,
-        phone: (formData.get('phone') as string) || null,
-        employeeCode: formData.get('employeeId') as string,
-        accountId: formData.get('accountId') as string,
-        department: (formData.get('department') as string) || null,
-        designation: (formData.get('jobTitle') as string) || null,
-        gender: (formData.get('gender') as string) || null,
-        dateOfBirth: (formData.get('dob') as string) || null,
-        location: (formData.get('workLocation') as string) || null,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone || null,
+        employeeCode: data.employeeId,
+        accountId: data.accountId,
+        department: data.department || null,
+        designation: data.jobTitle || null,
+        gender: data.gender || null,
+        dateOfBirth: data.dateOfBirth || null,
+        location: data.workLocation || null,
       });
 
       addToast({
@@ -52,7 +61,7 @@ export default function NewEmployeePage() {
 
       router.push('/dashboard/employees');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -69,13 +78,13 @@ export default function NewEmployeePage() {
         ]}
       />
 
-      {error && (
+      {apiError && (
         <div className="mb-6 rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-600">{error}</p>
+          <p className="text-danger-600">{apiError}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -83,30 +92,41 @@ export default function NewEmployeePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input label="First Name" name="firstName" placeholder="John" required />
-              <Input label="Last Name" name="lastName" placeholder="Doe" required />
+              <Input
+                label="First Name"
+                placeholder="John"
+                required
+                error={errors.firstName?.message}
+                {...register('firstName')}
+              />
+              <Input
+                label="Last Name"
+                placeholder="Doe"
+                required
+                error={errors.lastName?.message}
+                {...register('lastName')}
+              />
               <Input
                 label="Email"
-                name="email"
                 type="email"
                 placeholder="john.doe@company.com"
                 required
+                error={errors.email?.message}
+                {...register('email')}
               />
-              <Input label="Phone" name="phone" type="tel" placeholder="(555) 123-4567" />
-              <Input label="Date of Birth" name="dob" type="date" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Gender</label>
-                <select
-                  name="gender"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select gender</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                  <option value="prefer-not">Prefer not to say</option>
-                </select>
-              </div>
+              <Input label="Phone" type="tel" placeholder="(555) 123-4567" {...register('phone')} />
+              <Input label="Date of Birth" type="date" {...register('dateOfBirth')} />
+              <NativeSelectField
+                label="Gender"
+                error={errors.gender?.message}
+                {...register('gender')}
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer-not">Prefer not to say</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -120,42 +140,39 @@ export default function NewEmployeePage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Employee ID"
-                name="employeeId"
                 placeholder="EMP-001234"
                 required
                 hint="Unique employee identifier"
+                error={errors.employeeId?.message}
+                {...register('employeeId')}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Account <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  name="accountId"
-                  required
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select company account</option>
-                  <option value="acme">Acme Corporation</option>
-                  <option value="globex">Globex Industries</option>
-                  <option value="initech">Initech</option>
-                  <option value="umbrella">Umbrella Corp</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Account"
+                required
+                error={errors.accountId?.message}
+                {...register('accountId')}
+              >
+                <option value="">Select company account</option>
+                <option value="acme">Acme Corporation</option>
+                <option value="globex">Globex Industries</option>
+                <option value="initech">Initech</option>
+                <option value="umbrella">Umbrella Corp</option>
+              </NativeSelectField>
               <Input
                 label="Department"
-                name="department"
                 placeholder="e.g., Engineering, HR, Sales"
+                {...register('department')}
               />
               <Input
                 label="Job Title"
-                name="jobTitle"
                 placeholder="e.g., Software Engineer, Manager"
+                {...register('jobTitle')}
               />
-              <Input label="Hire Date" name="hireDate" type="date" />
+              <Input label="Hire Date" type="date" {...register('hireDate')} />
               <Input
                 label="Work Location"
-                name="workLocation"
                 placeholder="e.g., New York, Remote"
+                {...register('workLocation')}
               />
             </div>
           </CardContent>
@@ -168,42 +185,34 @@ export default function NewEmployeePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Eligibility Status
-                </label>
-                <select
-                  name="eligibilityStatus"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select status</option>
-                  <option value="eligible">Eligible</option>
-                  <option value="pending">Pending Verification</option>
-                  <option value="ineligible">Ineligible</option>
-                </select>
-              </div>
-              <Input label="Coverage Start Date" name="coverageStart" type="date" />
+              <NativeSelectField
+                label="Eligibility Status"
+                error={errors.eligibilityStatus?.message}
+                {...register('eligibilityStatus')}
+              >
+                <option value="">Select status</option>
+                <option value="eligible">Eligible</option>
+                <option value="pending">Pending Verification</option>
+                <option value="ineligible">Ineligible</option>
+              </NativeSelectField>
+              <Input label="Coverage Start Date" type="date" {...register('coverageStart')} />
               <Input
                 label="Sessions Available"
-                name="sessions"
                 type="number"
                 placeholder="e.g., 6"
                 hint="Number of EAP sessions available"
+                {...register('sessions')}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Plan Type
-                </label>
-                <select
-                  name="planType"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select plan type</option>
-                  <option value="standard">Standard - 6 Sessions</option>
-                  <option value="enhanced">Enhanced - 12 Sessions</option>
-                  <option value="premium">Premium - Unlimited</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Plan Type"
+                error={errors.planType?.message}
+                {...register('planType')}
+              >
+                <option value="">Select plan type</option>
+                <option value="standard">Standard - 6 Sessions</option>
+                <option value="enhanced">Enhanced - 12 Sessions</option>
+                <option value="premium">Premium - Unlimited</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -215,18 +224,23 @@ export default function NewEmployeePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input label="Contact Name" name="emergencyName" placeholder="Jane Doe" />
+              <Input label="Contact Name" placeholder="Jane Doe" {...register('emergencyName')} />
               <Input
                 label="Relationship"
-                name="emergencyRelation"
                 placeholder="e.g., Spouse, Parent"
+                {...register('emergencyRelation')}
               />
-              <Input label="Phone" name="emergencyPhone" type="tel" placeholder="(555) 987-6543" />
+              <Input
+                label="Phone"
+                type="tel"
+                placeholder="(555) 987-6543"
+                {...register('emergencyPhone')}
+              />
               <Input
                 label="Email"
-                name="emergencyEmail"
                 type="email"
                 placeholder="jane.doe@email.com"
+                {...register('emergencyEmail')}
               />
             </div>
           </CardContent>

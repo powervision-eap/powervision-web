@@ -111,9 +111,43 @@ export const changePasswordSchema = z
 // ===========================================
 
 export const accountSchema = z.object({
+  // Original required fields (preserved for backward compat / tests)
   name: z.string().min(2, 'Account name must be at least 2 characters'),
   industry: z.string().min(1, 'Please select an industry'),
-  headcount: z.number().min(1, 'Headcount must be at least 1'),
+  headcount: z.coerce.number().min(1, 'Headcount must be at least 1'),
+  // Extended optional fields
+  companyCode: z.string().optional(),
+  alias: z.string().optional(),
+  accountType: z.string().optional(),
+  primaryOffice: z.string().optional(),
+  inceptionDate: z.string().optional(),
+  terminationDate: z.string().optional(),
+  tin: z.string().optional(),
+  website: z.string().optional(),
+  infomercialsFormat: z.string().optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zipCode: z.string().optional(),
+  country: z.string().optional(),
+  contactName: z.string().optional(),
+  contactTitle: z.string().optional(),
+  contactEmail: z.string().optional(),
+  contactPhone: z.string().optional(),
+  contractType: z.string().optional(),
+  eapPlan: z.string().optional(),
+  eligibleEmployees: z.coerce.number().optional(),
+  monthlyRate: z.coerce.number().optional(),
+  billingSameAsMailing: z.boolean().optional(),
+  billingContact: z.string().optional(),
+  billingEmail: z.string().optional(),
+  billingAddress: z.string().optional(),
+  billingCity: z.string().optional(),
+  billingState: z.string().optional(),
+  billingZipCode: z.string().optional(),
+  billingCountry: z.string().optional(),
+  paymentTerms: z.string().optional(),
+  invoiceFrequency: z.string().optional(),
 });
 
 export const contractSchema = z.object({
@@ -149,6 +183,19 @@ export const employeeSchema = z.object({
   employeeId: z.string().min(1, 'Employee ID is required'),
   department: z.string().optional(),
   accountId: z.string().min(1, 'Please select an account'),
+  gender: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  jobTitle: z.string().optional(),
+  hireDate: z.string().optional(),
+  workLocation: z.string().optional(),
+  eligibilityStatus: z.string().optional(),
+  coverageStart: z.string().optional(),
+  sessions: z.coerce.number().optional(),
+  planType: z.string().optional(),
+  emergencyName: z.string().optional(),
+  emergencyRelation: z.string().optional(),
+  emergencyPhone: z.string().optional(),
+  emergencyEmail: z.string().optional(),
 });
 
 export const bulkUploadSchema = z.object({
@@ -161,11 +208,27 @@ export const bulkUploadSchema = z.object({
 // ===========================================
 
 export const caseSchema = z.object({
+  // Original required/validated fields (preserved for backward compat / tests)
   employeeId: z.string().min(1, 'Please select an employee'),
-  type: z.enum(['individual', 'couples', 'family', 'crisis', 'manager_consultation']),
-  priority: z.enum(['low', 'medium', 'high', 'urgent']),
-  presentingIssue: z.string().min(10, 'Please provide more detail about the presenting issue'),
-  sessionsAuthorized: z.number().min(1).max(20),
+  type: z.enum(['individual', 'couples', 'family', 'crisis', 'manager_consultation']).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent', 'critical']).optional().default('medium'),
+  presentingIssue: z
+    .string()
+    .refine((v) => !v || v.length >= 10, 'Please provide more detail about the presenting issue')
+    .optional(),
+  sessionsAuthorized: z.coerce.number().min(1).max(20).optional(),
+  // Extended optional fields
+  accountId: z.string().optional(),
+  categoryCode: z.string().optional(),
+  summary: z.string().optional(),
+  sessionLimit: z.coerce.number().min(1).optional(),
+  referralSource: z.string().optional(),
+  assignedProvider: z.string().optional(),
+  preferredLanguage: z.string().optional(),
+  preferredDate: z.string().optional(),
+  preferredTime: z.string().optional(),
+  sessionType: z.string().optional(),
+  specialRequirements: z.string().optional(),
 });
 
 export const caseNoteSchema = z.object({
@@ -178,11 +241,19 @@ export const caseNoteSchema = z.object({
 // ===========================================
 
 export const sessionSchema = z.object({
+  // Original required/validated fields (preserved for backward compat / tests)
   caseId: z.string().min(1, 'Case is required'),
   providerId: z.string().min(1, 'Provider is required'),
-  type: z.enum(['in_person', 'video', 'phone']),
+  type: z
+    .enum(['in_person', 'video', 'phone', 'individual', 'couple', 'family', 'group'])
+    .optional(),
   scheduledAt: z.string().min(1, 'Scheduled time is required'),
-  duration: z.number().min(15).max(120),
+  duration: z.coerce.number().min(15).max(120),
+  // Extended optional fields
+  mode: z.string().optional(),
+  scheduledDate: z.string().optional(),
+  scheduledTime: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export const sessionLogSchema = z.object({
@@ -209,7 +280,7 @@ export const providerSchema = z.object({
 
 export const criticalCaseSchema = z.object({
   caseId: z.string().min(1, 'Case is required'),
-  riskLevel: z.enum(['low', 'medium', 'high', 'imminent']),
+  riskLevel: z.enum(['low', 'medium', 'high', 'critical']),
   category: z.string().min(1, 'Category is required'),
   description: z.string().min(20, 'Please provide more detail'),
   protectiveFactors: z.string().optional(),
@@ -217,7 +288,7 @@ export const criticalCaseSchema = z.object({
 });
 
 export const riskAssessmentSchema = z.object({
-  riskLevel: z.enum(['low', 'medium', 'high', 'imminent', 'resolved']),
+  riskLevel: z.enum(['low', 'medium', 'high', 'critical', 'resolved']),
   notes: z.string().min(10, 'Assessment notes are required'),
   actions: z.array(z.string()).optional(),
   nextFollowUp: z.string().optional(),
@@ -260,11 +331,19 @@ export const profileSchema = z.object({
 // ===========================================
 
 export const callLogSchema = z.object({
+  // Original required fields (preserved for backward compat / tests)
   callerName: z.string().min(1, 'Caller name is required'),
   callerPhone: z.string().min(10, 'Please enter a valid phone number'),
   reason: z.string().min(1, 'Reason for call is required'),
   notes: z.string().optional(),
   employeeId: z.string().optional(),
+  // Extended optional fields
+  summary: z.string().optional(),
+  callType: z
+    .enum(['inquiry', 'crisis', 'follow_up', 'referral', 'complaint'])
+    .optional()
+    .default('inquiry'),
+  riskLevel: z.enum(['none', 'low', 'medium', 'high', 'critical']).optional().default('none'),
 });
 
 export const quickRegisterSchema = z.object({
@@ -300,3 +379,5 @@ export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
 export type CallLogInput = z.infer<typeof callLogSchema>;
 export type QuickRegisterInput = z.infer<typeof quickRegisterSchema>;
+
+export type BulkUploadInput = z.infer<typeof bulkUploadSchema>;

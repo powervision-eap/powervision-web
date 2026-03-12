@@ -12,6 +12,8 @@ import {
   Badge,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { sessionsService, casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -206,65 +208,45 @@ export default function SessionLogPage() {
                 value={sessionTime}
                 onChange={(e) => setSessionTime(e.target.value)}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Duration
-                </label>
-                <select
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="30">30 minutes</option>
-                  <option value="45">45 minutes</option>
-                  <option value="60">60 minutes</option>
-                  <option value="90">90 minutes</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Type
-                </label>
-                <select
-                  value={sessionMode}
-                  onChange={(e) => setSessionMode(e.target.value as typeof sessionMode)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="video">Video Call</option>
-                  <option value="phone">Phone Call</option>
-                  <option value="face_to_face">In-Person</option>
-                  <option value="chat">Chat</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Status
-                </label>
-                <select
-                  value={sessionStatus}
-                  onChange={(e) => setSessionStatus(e.target.value as typeof sessionStatus)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="completed">Completed</option>
-                  <option value="no_show">No Show</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Category
-                </label>
-                <select
-                  value={sessionType}
-                  onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="individual">Individual</option>
-                  <option value="couple">Couple</option>
-                  <option value="family">Family</option>
-                  <option value="group">Group</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Duration"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+              >
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes</option>
+                <option value="90">90 minutes</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Session Type"
+                value={sessionMode}
+                onChange={(e) => setSessionMode(e.target.value as typeof sessionMode)}
+              >
+                <option value="video">Video Call</option>
+                <option value="phone">Phone Call</option>
+                <option value="face_to_face">In-Person</option>
+                <option value="chat">Chat</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Session Status"
+                value={sessionStatus}
+                onChange={(e) => setSessionStatus(e.target.value as typeof sessionStatus)}
+              >
+                <option value="completed">Completed</option>
+                <option value="no_show">No Show</option>
+                <option value="cancelled">Cancelled</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Session Category"
+                value={sessionType}
+                onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
+              >
+                <option value="individual">Individual</option>
+                <option value="couple">Couple</option>
+                <option value="family">Family</option>
+                <option value="group">Group</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -276,48 +258,30 @@ export default function SessionLogPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Presenting Issue / Focus of Session
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={3}
-                  placeholder="What was the primary focus of this session?"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Summary
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={5}
-                  placeholder="Summarize the session content and client response..."
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Interventions Used
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={2}
-                  placeholder="List therapeutic interventions or techniques used..."
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Plan / Next Steps
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={2}
-                  placeholder="Treatment plan and goals for next session..."
-                />
-              </div>
+              <Textarea
+                label="Presenting Issue / Focus of Session"
+                rows={3}
+                placeholder="What was the primary focus of this session?"
+              />
+              <Textarea
+                label="Session Summary"
+                rows={5}
+                placeholder="Summarize the session content and client response..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+              <Textarea
+                label="Interventions Used"
+                textareaSize="sm"
+                rows={2}
+                placeholder="List therapeutic interventions or techniques used..."
+              />
+              <Textarea
+                label="Plan / Next Steps"
+                textareaSize="sm"
+                rows={2}
+                placeholder="Treatment plan and goals for next session..."
+              />
             </div>
           </CardContent>
         </Card>
@@ -329,29 +293,19 @@ export default function SessionLogPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Current Risk Level
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="none">No Risk Identified</option>
-                  <option value="low">Low Risk</option>
-                  <option value="medium">Medium Risk</option>
-                  <option value="high">High Risk - Requires Review</option>
-                  <option value="imminent">Imminent Risk - Immediate Action Required</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Client Progress
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="improving">Improving</option>
-                  <option value="stable">Stable</option>
-                  <option value="declining">Declining</option>
-                  <option value="crisis">In Crisis</option>
-                </select>
-              </div>
+              <NativeSelectField label="Current Risk Level">
+                <option value="none">No Risk Identified</option>
+                <option value="low">Low Risk</option>
+                <option value="medium">Medium Risk</option>
+                <option value="high">High Risk - Requires Review</option>
+                <option value="imminent">Imminent Risk - Immediate Action Required</option>
+              </NativeSelectField>
+              <NativeSelectField label="Client Progress">
+                <option value="improving">Improving</option>
+                <option value="stable">Stable</option>
+                <option value="declining">Declining</option>
+                <option value="crisis">In Crisis</option>
+              </NativeSelectField>
             </div>
             <div className="mt-4 rounded-xl bg-warning-50 p-4">
               <p className="text-sm text-warning-700">

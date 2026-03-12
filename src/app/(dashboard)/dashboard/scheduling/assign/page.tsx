@@ -234,7 +234,7 @@ export default function SchedulingAssignPage() {
                     >
                       <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
                       <p className="text-sm text-secondary-500">
-                        {provider.specializations.join(', ') || 'General'}
+                        {(provider.specializations ?? []).join(', ') || 'General'}
                       </p>
                       <p className="mt-1 text-xs text-secondary-400">
                         {provider.location ?? 'No location'}

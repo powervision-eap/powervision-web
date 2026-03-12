@@ -11,6 +11,7 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { employeesService } from '@/lib/services';
@@ -236,13 +237,10 @@ export default function BulkUploadPage() {
 
           {/* Account Selection */}
           <div className="mt-6">
-            <label className="mb-2 block text-sm font-medium text-secondary-700">
-              Target Account
-            </label>
-            <select
+            <NativeSelectField
+              label="Target Account"
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
-              className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="">Select account for these employees</option>
               {isLoadingAccounts ? (
@@ -254,7 +252,7 @@ export default function BulkUploadPage() {
                   </option>
                 ))
               )}
-            </select>
+            </NativeSelectField>
           </div>
 
           {/* Actions */}

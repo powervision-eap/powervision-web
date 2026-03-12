@@ -4,7 +4,8 @@ export interface Provider {
   id: string;
   userId: string;
   licenseNumber: string | null;
-  specializations: string[];
+  specializations: string[] | null;
+  specializationNotes: string | null;
   languages: string[];
   sessionModes: string[];
   location: string | null;

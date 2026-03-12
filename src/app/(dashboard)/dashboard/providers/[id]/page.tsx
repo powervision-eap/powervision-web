@@ -108,7 +108,7 @@ export default function ProviderDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={provider.licenseNumber ?? ''}
-        description={provider.specializations.join(', ') || 'No specializations'}
+        description={(provider.specializations ?? []).join(', ') || 'No specializations'}
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
           { label: provider.licenseNumber ?? '' },
@@ -231,8 +231,8 @@ export default function ProviderDetailPage() {
                 <div>
                   <p className="mb-2 text-sm text-secondary-500">Specialties</p>
                   <div className="flex flex-wrap gap-2">
-                    {provider.specializations.length > 0 ? (
-                      provider.specializations.map((specialty) => (
+                    {(provider.specializations ?? []).length > 0 ? (
+                      (provider.specializations ?? []).map((specialty) => (
                         <Badge key={specialty} variant="secondary">
                           {specialty}
                         </Badge>

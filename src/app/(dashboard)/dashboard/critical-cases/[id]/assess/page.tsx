@@ -12,6 +12,9 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  NativeSelectField,
+  Textarea,
+  Input,
 } from '@/components/ui';
 import {
   criticalCasesService,
@@ -338,42 +341,26 @@ export default function AssessCriticalCasePage() {
         <CardContent>
           <form onSubmit={handleSubmit}>
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Current Risk Level
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={updatedRiskLevel}
-                  onChange={(e) => setUpdatedRiskLevel(e.target.value)}
-                >
-                  <option value="critical">Critical - Active danger</option>
-                  <option value="high">High - Serious concern</option>
-                  <option value="medium">Medium - Elevated risk</option>
-                  <option value="low">Low - Monitoring</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Next Follow-up
-                </label>
-                <input
-                  type="datetime-local"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                />
-              </div>
+              <NativeSelectField
+                label="Current Risk Level"
+                value={updatedRiskLevel}
+                onChange={(e) => setUpdatedRiskLevel(e.target.value)}
+              >
+                <option value="critical">Critical - Active danger</option>
+                <option value="high">High - Serious concern</option>
+                <option value="medium">Medium - Elevated risk</option>
+                <option value="low">Low - Monitoring</option>
+              </NativeSelectField>
+              <Input label="Next Follow-up" type="datetime-local" />
             </div>
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Assessment Notes <span className="text-danger-500">*</span>
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
+                label="Assessment Notes"
+                required
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
                 value={assessmentNotes}
                 onChange={(e) => setAssessmentNotes(e.target.value)}
-                required
               />
             </div>
             <div className="mb-4">

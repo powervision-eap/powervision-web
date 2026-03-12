@@ -2,7 +2,15 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  NativeSelect,
+} from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { surveysService, SurveyResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -92,16 +100,17 @@ export default function SurveyResultsPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select date range"
+              selectSize="sm"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="all">All Time</option>
               <option value="week">Last 7 Days</option>
               <option value="month">Last 30 Days</option>
               <option value="quarter">Last Quarter</option>
-            </select>
+            </NativeSelect>
             <Button variant="outline" onClick={handleExport} disabled={isExporting}>
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

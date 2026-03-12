@@ -11,6 +11,7 @@ import {
   Badge,
   PageHeader,
   Input,
+  Textarea,
 } from '@/components/ui';
 import { accountsService, Account, HeadcountHistory } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -183,12 +184,10 @@ export default function AccountHeadcountPage() {
                 />
               </div>
               <div className="mt-4">
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Notes (Optional)
-                </label>
-                <textarea
+                <Textarea
+                  label="Notes (Optional)"
                   name="notes"
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  textareaSize="sm"
                   rows={2}
                   placeholder="Add any notes about this headcount update..."
                 />

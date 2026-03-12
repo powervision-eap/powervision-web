@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -12,34 +14,45 @@ import {
   Badge,
   PageHeader,
   Input,
+  Textarea,
+  NativeSelectField,
 } from '@/components/ui';
 import { criticalCasesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { criticalCaseSchema, type CriticalCaseInput } from '@/lib/validators';
 
 export default function CreateCriticalCasePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
   const { addToast } = useToast();
 
-  // Form state
-  const [caseId, setCaseId] = useState('');
-  const [riskLevel, setRiskLevel] = useState<'low' | 'medium' | 'high' | 'critical'>('high');
-  const [summary, setSummary] = useState('');
-  const [description, setDescription] = useState('');
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<CriticalCaseInput>({
+    resolver: zodResolver(criticalCaseSchema),
+    defaultValues: {
+      riskLevel: 'high' as const,
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const riskLevel = watch('riskLevel', 'high');
+
+  const onSubmit = async (data: CriticalCaseInput) => {
     setIsSubmitting(true);
-    setError(null);
+    setApiError(null);
 
     try {
       const response = await criticalCasesService.create({
-        caseId,
-        riskLevel,
-        summary,
-        description: description || undefined,
+        caseId: data.caseId,
+        riskLevel: data.riskLevel,
+        summary: data.description,
+        description: data.description ?? null,
       });
       addToast({
         type: 'success',
@@ -48,7 +61,7 @@ export default function CreateCriticalCasePage() {
       });
       router.push(`/dashboard/critical-cases/${response.data.data.id}/assess`);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -91,13 +104,13 @@ export default function CreateCriticalCasePage() {
         </div>
       </div>
 
-      {error && (
+      {apiError && (
         <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-700">{error}</p>
+          <p className="text-danger-700">{apiError}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>
@@ -108,17 +121,11 @@ export default function CreateCriticalCasePage() {
               <Input
                 label="Link to Case ID"
                 placeholder="Enter case ID"
-                value={caseId}
-                onChange={(e) => setCaseId(e.target.value)}
                 required
+                error={errors.caseId?.message}
+                {...register('caseId')}
               />
-              <Input
-                label="Summary"
-                placeholder="Brief summary of the critical situation"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                required
-              />
+              <Input label="Brief Summary" placeholder="Brief summary of the critical situation" />
             </div>
           </CardContent>
         </Card>
@@ -134,6 +141,9 @@ export default function CreateCriticalCasePage() {
                 <label className="mb-2 block text-sm font-medium text-secondary-700">
                   Risk Level <span className="text-danger-500">*</span>
                 </label>
+                {errors.riskLevel && (
+                  <p className="mb-2 text-sm text-danger-600">{errors.riskLevel.message}</p>
+                )}
                 <div className="space-y-2">
                   {[
                     {
@@ -167,10 +177,9 @@ export default function CreateCriticalCasePage() {
                     >
                       <input
                         type="radio"
-                        name="riskLevel"
                         value={level.value}
                         checked={riskLevel === level.value}
-                        onChange={() => setRiskLevel(level.value)}
+                        onChange={() => setValue('riskLevel', level.value)}
                         className="mt-1"
                         required
                       />
@@ -188,26 +197,23 @@ export default function CreateCriticalCasePage() {
                 </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Risk Category <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  required
-                >
-                  <option value="">Select category</option>
-                  <option value="suicidal">Suicidal Ideation</option>
-                  <option value="self-harm">Self-Harm</option>
-                  <option value="homicidal">Homicidal Ideation</option>
-                  <option value="domestic">Domestic Violence</option>
-                  <option value="child-abuse">Child Abuse/Neglect</option>
-                  <option value="elder-abuse">Elder Abuse/Neglect</option>
-                  <option value="substance">Substance Abuse Emergency</option>
-                  <option value="psychotic">Psychotic Episode</option>
-                  <option value="other">Other Critical Risk</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Risk Category"
+                required
+                error={errors.category?.message}
+                {...register('category')}
+              >
+                <option value="">Select category</option>
+                <option value="suicidal">Suicidal Ideation</option>
+                <option value="self-harm">Self-Harm</option>
+                <option value="homicidal">Homicidal Ideation</option>
+                <option value="domestic">Domestic Violence</option>
+                <option value="child-abuse">Child Abuse/Neglect</option>
+                <option value="elder-abuse">Elder Abuse/Neglect</option>
+                <option value="substance">Substance Abuse Emergency</option>
+                <option value="psychotic">Psychotic Episode</option>
+                <option value="other">Other Critical Risk</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -219,39 +225,28 @@ export default function CreateCriticalCasePage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Describe the Risk Situation <span className="text-danger-500">*</span>
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={4}
-                  placeholder="Provide detailed description of the risk situation, including specific statements or behaviors observed..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Protective Factors
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={2}
-                  placeholder="List any protective factors present (support system, future plans, etc.)..."
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Immediate Actions Taken
-                </label>
-                <textarea
-                  className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  rows={2}
-                  placeholder="Document any immediate actions already taken..."
-                />
-              </div>
+              <Textarea
+                label="Describe the Risk Situation"
+                required
+                rows={4}
+                placeholder="Provide detailed description of the risk situation, including specific statements or behaviors observed..."
+                error={errors.description?.message}
+                {...register('description')}
+              />
+              <Textarea
+                label="Protective Factors"
+                rows={2}
+                placeholder="List any protective factors present (support system, future plans, etc.)..."
+                error={errors.protectiveFactors?.message}
+                {...register('protectiveFactors')}
+              />
+              <Textarea
+                label="Immediate Actions Taken"
+                rows={2}
+                placeholder="Document any immediate actions already taken..."
+                error={errors.actionsTaken?.message}
+                {...register('actionsTaken')}
+              />
             </div>
           </CardContent>
         </Card>

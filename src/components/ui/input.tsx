@@ -22,7 +22,7 @@ const Label = React.forwardRef<
 Label.displayName = LabelPrimitive.Root.displayName;
 
 const inputVariants = cva(
-  'flex w-full border-2 bg-ivory px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200',
+  'flex w-full border-2 bg-white px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200',
   {
     variants: {
       variant: {
@@ -53,13 +53,35 @@ export interface InputProps
   label?: string;
   error?: string;
   hint?: string;
+  /** Decorative icon — rendered on the right, not interactive */
   icon?: React.ReactNode;
+  /** Interactive element on the right (e.g. password show/hide toggle) */
+  action?: React.ReactNode;
+  /** Optional label suffix rendered after the label text (e.g. "(optional)") */
+  labelSuffix?: React.ReactNode;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, label, error, hint, variant, inputSize, id, icon, ...props }, ref) => {
+  (
+    {
+      className,
+      type,
+      label,
+      error,
+      hint,
+      variant,
+      inputSize,
+      id,
+      icon,
+      action,
+      labelSuffix,
+      ...props
+    },
+    ref,
+  ) => {
     const inputId = id || props.name;
     const computedVariant = error ? 'error' : variant;
+    const hasRightSlot = !!(icon || action);
 
     return (
       <div className="w-full">
@@ -67,6 +89,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <Label htmlFor={inputId}>
             {label}
             {props.required && <span className="ml-1 text-danger-500">*</span>}
+            {labelSuffix && (
+              <span className="ml-1 font-normal text-secondary-400">{labelSuffix}</span>
+            )}
           </Label>
         )}
         <div className="relative">
@@ -75,12 +100,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             className={cn(
               inputVariants({ variant: computedVariant, inputSize, className }),
-              icon && 'pr-12',
+              hasRightSlot && 'pr-12',
             )}
             ref={ref}
             {...props}
           />
-          {icon && (
+          {action && <div className="absolute right-4 top-1/2 -translate-y-1/2">{action}</div>}
+          {icon && !action && (
             <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
               {icon}
             </div>

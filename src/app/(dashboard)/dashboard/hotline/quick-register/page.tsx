@@ -11,6 +11,8 @@ import {
   Button,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -113,23 +115,18 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Account <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  required
-                >
-                  <option value="">Select company account</option>
-                  <option value="acme">Acme Corporation</option>
-                  <option value="globex">Globex Industries</option>
-                  <option value="initech">Initech</option>
-                  <option value="umbrella">Umbrella Corp</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Account"
+                required
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                <option value="">Select company account</option>
+                <option value="acme">Acme Corporation</option>
+                <option value="globex">Globex Industries</option>
+                <option value="initech">Initech</option>
+                <option value="umbrella">Umbrella Corp</option>
+              </NativeSelectField>
               <Input label="Employee ID" placeholder="EMP-XXXXXX" hint="If known" />
               <Input label="Department" placeholder="e.g., Engineering, HR" />
               <Input label="Job Title" placeholder="e.g., Software Engineer" />
@@ -144,19 +141,14 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Verification Method
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select verification method</option>
-                  <option value="dob">Date of Birth</option>
-                  <option value="ssn">Last 4 SSN</option>
-                  <option value="empid">Employee ID</option>
-                  <option value="manager">Manager Verification</option>
-                  <option value="hr">HR Verification</option>
-                </select>
-              </div>
+              <NativeSelectField label="Verification Method">
+                <option value="">Select verification method</option>
+                <option value="dob">Date of Birth</option>
+                <option value="ssn">Last 4 SSN</option>
+                <option value="empid">Employee ID</option>
+                <option value="manager">Manager Verification</option>
+                <option value="hr">HR Verification</option>
+              </NativeSelectField>
               <Input label="Verification Data" placeholder="Enter verification data" />
               <div className="rounded-xl bg-warning-50 p-4">
                 <p className="text-sm text-warning-700">
@@ -175,10 +167,7 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Reason for Call
-              </label>
-              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
+              <NativeSelectField label="Reason for Call" className="mb-4">
                 <option value="">Select reason</option>
                 <option value="counseling">Counseling Request</option>
                 <option value="crisis">Crisis Support</option>
@@ -186,15 +175,8 @@ export default function QuickRegisterPage() {
                 <option value="worklife">Work-Life Resources</option>
                 <option value="legal">Legal Consultation</option>
                 <option value="financial">Financial Consultation</option>
-              </select>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Additional Notes
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                rows={3}
-                placeholder="Notes about the call..."
-              />
+              </NativeSelectField>
+              <Textarea label="Additional Notes" rows={3} placeholder="Notes about the call..." />
             </div>
           </CardContent>
         </Card>

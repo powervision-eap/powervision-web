@@ -1,10 +1,12 @@
+'use client';
+
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { Label } from './input';
 
 const textareaVariants = cva(
-  'flex min-h-[120px] w-full border-2 bg-ivory px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200 resize-y',
+  'flex min-h-[120px] w-full border-2 bg-white px-4 py-3.5 text-sm transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200 resize-none overflow-y-auto',
   {
     variants: {
       variant: {
@@ -57,6 +59,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id || props.name;
     const computedVariant = error ? 'error' : variant;
     const currentLength = typeof value === 'string' ? value.length : 0;
+
+    if (charCount && !maxLength && process.env.NODE_ENV === 'development') {
+      console.warn('<Textarea charCount> requires maxLength to be set');
+    }
 
     return (
       <div className="w-full">

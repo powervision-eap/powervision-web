@@ -159,7 +159,7 @@ export default function PendingEmployeesPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Current Page</p>
           <p className="text-2xl font-bold text-success-600">
-            {page}/{meta?.totalPages ?? 1}
+            {meta?.totalPages ? page : 1}/{meta?.totalPages || 1}
           </p>
         </Card>
         <Card padding="md">

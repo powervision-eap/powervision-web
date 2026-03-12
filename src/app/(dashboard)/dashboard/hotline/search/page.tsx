@@ -10,6 +10,7 @@ import {
   Button,
   PageHeader,
   Input,
+  NativeSelectField,
 } from '@/components/ui';
 import { hotlineService, type EmployeeLookupResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -68,12 +69,9 @@ export default function HotlineSearchPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">All Accounts</option>
-                </select>
-              </div>
+              <NativeSelectField label="Account">
+                <option value="">All Accounts</option>
+              </NativeSelectField>
               <div className="flex items-end">
                 <Button type="submit" className="w-full" disabled={isSearching}>
                   <svg

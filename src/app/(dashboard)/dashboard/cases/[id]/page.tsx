@@ -12,6 +12,7 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  Textarea,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
@@ -363,8 +364,7 @@ export default function CaseDetailPage() {
           <CardContent>
             {/* Add Note Form */}
             <div className="mb-6">
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
                 rows={3}
                 placeholder="Add a note..."
                 value={newNote}

@@ -158,7 +158,7 @@ export default function EmployeesPage() {
     },
     {
       label: 'Current Page',
-      value: `${page}/${meta?.totalPages ?? 1}`,
+      value: `${meta?.totalPages ? page : 1}/${meta?.totalPages || 1}`,
       change: '',
       changeType: 'positive' as const,
       icon: (
