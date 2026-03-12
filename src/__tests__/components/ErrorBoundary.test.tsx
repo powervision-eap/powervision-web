@@ -130,7 +130,7 @@ describe('ErrorBoundary', () => {
         <ThrowError shouldThrow={true} />
       </ErrorBoundary>,
     );
-    expect(screen.getByText('support')).toHaveAttribute(
+    expect(screen.getByText('support team')).toHaveAttribute(
       'href',
       'mailto:support@powervisioneap.com',
     );
