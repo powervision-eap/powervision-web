@@ -12,9 +12,16 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/services', () => ({
   accountsService: {
     getById: jest.fn().mockResolvedValue({
-      data: { data: { id: 'acc-1', name: 'Acme Corp', headcount: 500 } },
+      data: { data: { id: 'acc-1', name: 'Acme Corp' } },
     }),
+    getContracts: jest.fn().mockResolvedValue({ data: { data: [] } }),
     getHeadcount: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    getContractHeadcount: jest.fn().mockResolvedValue({ data: { data: [] } }),
+  },
+  employeesService: {
+    getCountsByAccount: jest.fn().mockResolvedValue({
+      data: { data: { active: 0, inactive: 0, separated: 0 } },
+    }),
   },
 }));
 

@@ -503,6 +503,14 @@ Based on a **1.25 Major Third** ratio. All sizes in `rem` (base 16px).
 | Error       | Border → `danger-500`, ring → 4px `danger-500` @ 20%   |
 | Disabled    | Background `secondary-50`, text `secondary-500`        |
 
+> **Form control background — approved exception to the "NEVER `bg-white`" rule:**
+> `Input`, `Textarea`, and `NativeSelect` intentionally use `bg-white` as their base background.
+> This is the correct default: white form fields against the `bg-ivory` page background
+> maintain the WCAG contrast ratio required for accessible text entry. Using `bg-ivory`
+> on a control sitting on an ivory page would eliminate the visual affordance entirely.
+> The rule "NEVER `bg-white`" applies to **page backgrounds, cards, and layout containers** —
+> not to interactive form controls.
+
 #### Select, Textarea, Checkbox, Switch
 
 Follow the same border, radius, and state patterns as Text Input. Textarea has no fixed height (min-height: 88px). Checkbox uses `rounded-sm` (4px). Switch uses `rounded-full`.

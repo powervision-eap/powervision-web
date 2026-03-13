@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { emailField } from '@/lib/validators';
-import pkg from '../../../../package.json';
+import { WEB_VERSION, API_VERSION } from '@/generated/versions';
 
 const loginSchema = z.object({
   email: emailField(),
@@ -342,7 +342,10 @@ export default function LoginPage() {
         </Button>
       </form>
       {/* Version */}
-      <p className="mt-8 text-center text-xs text-secondary-400">v{pkg.version}</p>
+      <p className="mt-8 text-center text-xs text-secondary-400">
+        Web v{WEB_VERSION}
+        {API_VERSION ? ` · API v${API_VERSION}` : ''}
+      </p>
     </div>
   );
 }

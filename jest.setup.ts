@@ -20,6 +20,15 @@ jest.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
+// Mock ResizeObserver (required by Radix UI primitives in jsdom)
+if (typeof window !== 'undefined' && !window.ResizeObserver) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}
+
 // Mock window.matchMedia (only in jsdom environment)
 if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {

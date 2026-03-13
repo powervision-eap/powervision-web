@@ -99,6 +99,7 @@ export default function AccountContractsPage() {
         dataDestructionRequired: isDataDestructionRequired,
         retentionPeriodMonths: retentionMonthsRaw || undefined,
         premiumAccess: formData.get('premiumAccess') === 'on',
+        contractedHeadcount: formData.get('contractedHeadcount') || 0,
       });
 
       if (!parseResult.success) {
@@ -128,6 +129,7 @@ export default function AccountContractsPage() {
         retentionPeriodMonths:
           isDataDestructionRequired && retentionMonthsRaw ? Number(retentionMonthsRaw) : null,
         premiumAccess: formData.get('premiumAccess') === 'on',
+        contractedHeadcount: Number(formData.get('contractedHeadcount')) || 0,
       });
       setContracts((prev) => [...prev, response.data.data]);
       setShowNewContract(false);
@@ -221,9 +223,10 @@ export default function AccountContractsPage() {
                 />
                 <NativeSelectField label="Contract Type" name="contractType" required>
                   <option value="">Select type</option>
-                  <option value="pepm">Per Employee Per Month (PEPM)</option>
-                  <option value="flat">Flat Rate Annual</option>
-                  <option value="payperuse">Pay Per Use</option>
+                  <option value="pepm">PEPM (Per Employee Per Month)</option>
+                  <option value="flat_fee">Flat Fee</option>
+                  <option value="pay_per_use">Pay Per Use</option>
+                  <option value="hybrid">Hybrid</option>
                 </NativeSelectField>
                 <NativeSelectField label="Program Type" name="programType" required>
                   <option value="">Select plan</option>
@@ -235,6 +238,14 @@ export default function AccountContractsPage() {
                 <Input label="Start Date" name="startDate" type="date" required />
                 <Input label="End Date" name="endDate" type="date" required />
                 <Input
+                  label="Contracted Headcount"
+                  name="contractedHeadcount"
+                  type="number"
+                  min="0"
+                  placeholder="e.g., 500"
+                  required
+                />
+                <Input
                   label="Session Limit"
                   name="sessionLimit"
                   type="number"
@@ -245,9 +256,10 @@ export default function AccountContractsPage() {
                 <Input label="Rate" name="rate" type="number" step="0.01" placeholder="5000.00" />
                 <NativeSelectField label="Rate Type" name="rateType">
                   <option value="">Select rate type</option>
-                  <option value="pepm">PEPM</option>
+                  <option value="pepm">Per Employee Per Month</option>
                   <option value="monthly_fee">Monthly Fee</option>
                   <option value="tiered">Tiered</option>
+                  <option value="per_session">Per Session</option>
                 </NativeSelectField>
                 <div className="md:col-span-2">
                   <Textarea
@@ -382,6 +394,9 @@ export default function AccountContractsPage() {
                           {contract.sessionsUsed} / {contract.sessionLimit}
                         </p>
                         <p className="text-sm text-secondary-500">sessions used</p>
+                        <p className="mt-1 text-sm text-secondary-500">
+                          {contract.contractedHeadcount} employees
+                        </p>
                       </div>
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-4 border-t-2 border-secondary-100 pt-4">

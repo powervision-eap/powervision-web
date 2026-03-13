@@ -60,9 +60,11 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const computedVariant = error ? 'error' : variant;
     const currentLength = typeof value === 'string' ? value.length : 0;
 
-    if (charCount && !maxLength && process.env.NODE_ENV === 'development') {
-      console.warn('<Textarea charCount> requires maxLength to be set');
-    }
+    React.useEffect(() => {
+      if (charCount && !maxLength && process.env.NODE_ENV === 'development') {
+        console.warn('<Textarea charCount> requires maxLength to be set');
+      }
+    }, [charCount, maxLength]);
 
     return (
       <div className="w-full">

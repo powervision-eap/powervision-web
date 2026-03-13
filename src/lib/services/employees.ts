@@ -1,6 +1,14 @@
 import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
 import { EmployeeStatus } from '@/types';
 
+export interface EmployeeCountsByStatus {
+  active: number;
+  separated: number;
+  inactive: number;
+  pending: number;
+  total: number;
+}
+
 export interface Employee {
   id: string;
   accountId: string;
@@ -75,6 +83,11 @@ export const employeesService = {
 
   getImportJob: (id: string, signal?: AbortSignal) =>
     api.get<{ data: ImportJob }>(`/api/v1/import/jobs/${id}`, { signal }),
+
+  getCountsByAccount: (accountId: string, signal?: AbortSignal) =>
+    api.get<{ data: EmployeeCountsByStatus }>(`/api/v1/employees/account/${accountId}/counts`, {
+      signal,
+    }),
 
   exportEmployees: (
     params?: { accountId?: string; format?: 'csv' | 'xlsx' },

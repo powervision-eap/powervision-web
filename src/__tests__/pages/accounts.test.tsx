@@ -29,7 +29,6 @@ const mockAccount: Account = {
   secondaryLogoUrl: null,
   faviconUrl: null,
   brandColor: null,
-  headcount: 500,
   vatStatus: null,
   tin: null,
   isActive: true,
@@ -58,6 +57,7 @@ const mockAccount: Account = {
   billingSameAsMailing: true,
   infomercialsFormat: null,
   categorySetId: null,
+  birExemptionCertRef: null,
 };
 
 /** Inactive companion — used to verify stat value accuracy. */
@@ -67,7 +67,6 @@ const mockAccountInactive: Account = {
   name: 'Beta Corp',
   industry: 'Healthcare',
   isActive: false,
-  headcount: 250,
 };
 
 describe('AccountsPage', () => {

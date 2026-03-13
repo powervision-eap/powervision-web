@@ -159,7 +159,14 @@ describe('validators', () => {
     const valid = {
       name: 'Acme Corp',
       industry: 'Technology',
-      headcount: 100,
+      companyCode: 'ACME-001',
+      accountType: 'private_company',
+      inceptionDate: '2025-01-01',
+      contactFirstName: 'Jane',
+      contactLastName: 'Smith',
+      contactDesignation: 'HR Director',
+      contactEmail: 'jane@example.com',
+      contactPhone: '1234567890',
     };
 
     it('passes with valid input', () => {
@@ -175,8 +182,9 @@ describe('validators', () => {
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with headcount less than 1', () => {
-      expect(accountSchema.safeParse({ ...valid, headcount: 0 }).success).toBe(false);
+    it('fails without companyCode', () => {
+      const { companyCode, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(false);
     });
   });
 
@@ -189,6 +197,7 @@ describe('validators', () => {
       rate: 50000,
       contractNumber: 'CNT-2026-001',
       sessionLimit: 100,
+      contractedHeadcount: 500,
     };
 
     it('passes with valid input', () => {

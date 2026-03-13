@@ -85,7 +85,7 @@ describe('AccountDetailPage', () => {
   it('renders stat cards after loading', async () => {
     render(<AccountDetailPage />);
     await waitFor(() => {
-      expect(screen.getAllByText('Total Employees').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Contracted Headcount').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Active Cases').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Contracts').length).toBeGreaterThan(0);
       expect(screen.getAllByText('POCs').length).toBeGreaterThan(0);

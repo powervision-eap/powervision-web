@@ -6,6 +6,7 @@ export interface ProblemCategory {
   code: string;
   description: string | null;
   categorySetId: string | null;
+  parentCategoryId: string | null;
   type: string | null;
   sequence: number;
   isActive: boolean;

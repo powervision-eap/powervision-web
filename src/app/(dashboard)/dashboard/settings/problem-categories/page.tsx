@@ -48,6 +48,7 @@ export default function ProblemCategoriesPage() {
   const [formCode, setFormCode] = useState('');
   const [formType, setFormType] = useState('');
   const [formCategorySetId, setFormCategorySetId] = useState('');
+  const [formParentCategoryId, setFormParentCategoryId] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formSequence, setFormSequence] = useState(0);
   const [formIsActive, setFormIsActive] = useState(true);
@@ -82,6 +83,7 @@ export default function ProblemCategoriesPage() {
     setFormCode(cat?.code ?? '');
     setFormType(cat?.type ?? '');
     setFormCategorySetId(cat?.categorySetId ?? '');
+    setFormParentCategoryId(cat?.parentCategoryId ?? '');
     setFormDescription(cat?.description ?? '');
     setFormSequence(cat?.sequence ?? 0);
     setFormIsActive(cat ? cat.isActive : true);
@@ -103,6 +105,7 @@ export default function ProblemCategoriesPage() {
         code: formCode,
         description: formDescription || undefined,
         categorySetId: formCategorySetId || null,
+        parentCategoryId: formParentCategoryId || null,
         type: formType || null,
         sequence: formSequence,
         isActive: formIsActive,
@@ -210,6 +213,7 @@ export default function ProblemCategoriesPage() {
                 <tr className="border-b-2 border-secondary-100 bg-secondary-50">
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Code</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Name</th>
+                  <th className="px-4 py-3 text-left font-medium text-secondary-700">Parent</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Type</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">
                     Category Set
@@ -222,7 +226,7 @@ export default function ProblemCategoriesPage() {
               <tbody>
                 {filteredCategories.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-secondary-500">
+                    <td colSpan={8} className="px-4 py-8 text-center text-secondary-500">
                       No problem categories found.
                     </td>
                   </tr>
@@ -236,6 +240,19 @@ export default function ProblemCategoriesPage() {
                         {cat.code}
                       </td>
                       <td className="px-4 py-3 text-ranger">{cat.name}</td>
+                      <td className="px-4 py-3 text-secondary-600">
+                        {cat.parentCategoryId ? (
+                          <span className="text-sm">
+                            {categories.find((c) => c.id === cat.parentCategoryId)?.name ?? (
+                              <span className="font-mono text-xs text-secondary-400">
+                                {cat.parentCategoryId.slice(0, 8)}…
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-secondary-400">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         {cat.type ? (
                           <Badge variant={TYPE_BADGE_VARIANT[cat.type] ?? 'secondary'}>
@@ -330,6 +347,20 @@ export default function ProblemCategoriesPage() {
                   {cs.name}
                 </option>
               ))}
+            </NativeSelectField>
+            <NativeSelectField
+              label="Parent Category"
+              value={formParentCategoryId}
+              onChange={(e) => setFormParentCategoryId(e.target.value)}
+            >
+              <option value="">None (top-level)</option>
+              {categories
+                .filter((c) => !editingCategory || c.id !== editingCategory.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.name}
+                  </option>
+                ))}
             </NativeSelectField>
             <Textarea
               label="Description"

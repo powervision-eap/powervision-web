@@ -13,7 +13,14 @@ import {
   Input,
   Textarea,
 } from '@/components/ui';
-import { accountsService, Account, HeadcountHistory } from '@/lib/services';
+import {
+  accountsService,
+  Account,
+  Contract,
+  HeadcountHistory,
+  employeesService,
+  EmployeeCountsByStatus,
+} from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
@@ -24,7 +31,9 @@ export default function AccountHeadcountPage() {
 
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
+  const [activeContract, setActiveContract] = useState<Contract | null>(null);
   const [headcountHistory, setHeadcountHistory] = useState<HeadcountHistory[]>([]);
+  const [employeeCounts, setEmployeeCounts] = useState<EmployeeCountsByStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,13 +43,33 @@ export default function AccountHeadcountPage() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const [accountRes, headcountRes] = await Promise.all([
+        const [accountRes, contractsRes, countsRes] = await Promise.all([
           accountsService.getById(accountId),
-          accountsService.getHeadcount(accountId),
+          accountsService.getContracts(accountId),
+          employeesService.getCountsByAccount(accountId),
         ]);
-        if (!cancelled) {
-          setAccount(accountRes.data.data);
-          setHeadcountHistory(headcountRes.data.data);
+        if (cancelled) return;
+
+        const acct = accountRes.data.data;
+        const contracts = contractsRes.data.data;
+        const active = contracts.find((c) => c.status === 'active') ?? null;
+
+        setAccount(acct);
+        setActiveContract(active);
+        setEmployeeCounts(countsRes.data.data);
+
+        // Fetch headcount history scoped to the active contract (or all if none)
+        if (active) {
+          const headcountRes = await accountsService.getContractHeadcount(accountId, active.id);
+          if (!cancelled) {
+            setHeadcountHistory(headcountRes.data.data);
+          }
+        } else {
+          // Fallback: show all account-level headcount history
+          const headcountRes = await accountsService.getHeadcount(accountId);
+          if (!cancelled) {
+            setHeadcountHistory(headcountRes.data.data);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -58,18 +87,65 @@ export default function AccountHeadcountPage() {
     };
   }, [accountId]);
 
+  const accountName = account?.name ?? 'Account';
+  const currentHeadcount = headcountHistory.length > 0 ? headcountHistory[0] : null;
+  const contractedHeadcount = activeContract?.contractedHeadcount ?? 0;
+  const activeEmployees = employeeCounts?.active ?? 0;
+  const separatedEmployees = employeeCounts?.separated ?? 0;
+  const variance = activeEmployees - contractedHeadcount;
+  const utilizationPct =
+    contractedHeadcount > 0 ? Math.round((activeEmployees / contractedHeadcount) * 100) : 0;
+  const utilizationBarWidth = Math.min(utilizationPct, 100);
+  const utilizationColor =
+    utilizationPct > 110
+      ? 'bg-danger-500'
+      : utilizationPct > 100
+        ? 'bg-warning-500'
+        : 'bg-success-500';
+  const varianceColor =
+    variance === 0 ? 'text-success-600' : variance < 0 ? 'text-danger-600' : 'text-warning-600';
+
   const handleSubmitHeadcount = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
+
+    if (!activeContract) {
+      addToast({
+        type: 'error',
+        title: 'No active contract',
+        message: 'Please create and activate a contract before submitting headcount.',
+      });
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
+    const newHeadcount = Number(formData.get('headcount'));
+
+    // Warn if headcount drops ≥ 20% from the previous value
+    if (currentHeadcount && currentHeadcount.headcount > 0) {
+      const percentDrop =
+        ((currentHeadcount.headcount - newHeadcount) / currentHeadcount.headcount) * 100;
+      if (percentDrop >= 20) {
+        const confirmed = confirm(
+          `Headcount has decreased by ${Math.round(percentDrop)}% (from ${currentHeadcount.headcount} to ${newHeadcount}). This may indicate separated employees. Continue?`,
+        );
+        if (!confirmed) return;
+      }
+    }
+
+    setIsSubmitting(true);
 
     try {
-      const result = await accountsService.submitHeadcount(accountId, {
-        headcount: Number(formData.get('headcount')),
+      const result = await accountsService.submitHeadcount(accountId, activeContract.id, {
+        headcount: newHeadcount,
+        separatedEmployees: Number(formData.get('separatedEmployees')) || 0,
         effectiveDate: formData.get('effectiveDate') as string,
         notes: (formData.get('notes') as string) || undefined,
       });
       setHeadcountHistory((prev) => [result.data.data, ...prev]);
+
+      // Update local contract state with new headcount
+      setActiveContract((prev) => (prev ? { ...prev, contractedHeadcount: newHeadcount } : prev));
+
       setShowUpdateForm(false);
       (e.target as HTMLFormElement).reset();
       addToast({
@@ -88,8 +164,8 @@ export default function AccountHeadcountPage() {
     return (
       <div className="space-y-6">
         <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-24 animate-pulse rounded-2xl bg-secondary-100" />
           ))}
         </div>
@@ -109,10 +185,6 @@ export default function AccountHeadcountPage() {
     );
   }
 
-  const accountName = account?.name ?? 'Account';
-  const currentHeadcount = headcountHistory.length > 0 ? headcountHistory[0] : null;
-  const contractMax = account?.headcount ?? 0;
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -124,7 +196,11 @@ export default function AccountHeadcountPage() {
           { label: 'Headcount' },
         ]}
         actions={
-          <Button size="sm" onClick={() => setShowUpdateForm(!showUpdateForm)}>
+          <Button
+            size="sm"
+            onClick={() => setShowUpdateForm(!showUpdateForm)}
+            disabled={!activeContract}
+          >
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -138,8 +214,36 @@ export default function AccountHeadcountPage() {
         }
       />
 
+      {/* No Active Contract Warning */}
+      {!activeContract && (
+        <div className="rounded-2xl border-2 border-warning-200 bg-warning-50 p-4">
+          <p className="text-warning-700">
+            No active contract found. Headcount is tracked per contract.{' '}
+            <a
+              href={`/dashboard/accounts/${accountId}`}
+              className="hover:text-warning-900 font-medium underline"
+            >
+              Create a contract first
+            </a>
+            .
+          </p>
+        </div>
+      )}
+
+      {/* Active Contract Info */}
+      {activeContract && (
+        <div className="rounded-2xl border-2 border-primary-100 bg-primary-50/50 p-4">
+          <p className="text-sm text-secondary-600">
+            Tracking headcount for contract{' '}
+            <span className="font-semibold text-primary-700">{activeContract.contractNumber}</span>{' '}
+            ({new Date(activeContract.startDate).toLocaleDateString()} —{' '}
+            {new Date(activeContract.endDate).toLocaleDateString()})
+          </p>
+        </div>
+      )}
+
       {/* Current Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Current Headcount</p>
           <p className="text-2xl font-bold text-secondary-900">
@@ -147,12 +251,23 @@ export default function AccountHeadcountPage() {
           </p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Account Headcount</p>
-          <p className="text-2xl font-bold text-secondary-900">{contractMax}</p>
+          <p className="text-sm text-secondary-500">Contracted</p>
+          <p className="text-2xl font-bold text-secondary-900">{contractedHeadcount}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Records</p>
-          <p className="text-2xl font-bold text-success-600">{headcountHistory.length}</p>
+          <p className="text-sm text-secondary-500">Active Employees</p>
+          <p className="text-2xl font-bold text-success-600">{activeEmployees}</p>
+        </Card>
+        <Card padding="md">
+          <p className="text-sm text-secondary-500">Separated</p>
+          <p className="text-2xl font-bold text-warning-600">{separatedEmployees}</p>
+        </Card>
+        <Card padding="md">
+          <p className="text-sm text-secondary-500">Variance</p>
+          <p className={`text-2xl font-bold ${varianceColor}`}>
+            {variance > 0 ? '+' : ''}
+            {variance}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Latest Update</p>
@@ -164,11 +279,39 @@ export default function AccountHeadcountPage() {
         </Card>
       </div>
 
+      {/* Utilization Bar */}
+      {contractedHeadcount > 0 && (
+        <Card padding="md">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-sm font-medium text-secondary-700">Headcount Utilization</p>
+            <p className="text-sm font-semibold text-secondary-900">
+              {activeEmployees} of {contractedHeadcount} contracted ({utilizationPct}%)
+            </p>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-secondary-100">
+            <div
+              className={`h-3 rounded-full transition-all duration-500 ${utilizationColor}`}
+              style={{ width: `${utilizationBarWidth}%` }}
+            />
+          </div>
+          {utilizationPct > 110 && (
+            <p className="mt-1.5 text-xs font-medium text-danger-600">
+              ⚠ Over contracted headcount by {variance}
+            </p>
+          )}
+          {utilizationPct > 100 && utilizationPct <= 110 && (
+            <p className="mt-1.5 text-xs font-medium text-warning-600">
+              Active employees slightly above contracted headcount
+            </p>
+          )}
+        </Card>
+      )}
+
       {/* Monthly Submission Form */}
-      {showUpdateForm && (
+      {showUpdateForm && activeContract && (
         <Card>
           <CardHeader>
-            <CardTitle>Submit Monthly Headcount</CardTitle>
+            <CardTitle>Submit Headcount Update</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmitHeadcount}>
@@ -181,6 +324,14 @@ export default function AccountHeadcountPage() {
                   min="0"
                   placeholder={String(currentHeadcount?.headcount ?? 0)}
                   required
+                />
+                <Input
+                  label="Separated Employees"
+                  name="separatedEmployees"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  hint="Number of employees who separated since last submission"
                 />
               </div>
               <div className="mt-4">
@@ -226,7 +377,7 @@ export default function AccountHeadcountPage() {
                   d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
                 />
               </svg>
-              <p className="text-secondary-500">Headcount trend chart would display here</p>
+              {/* TODO: PV-XXX — Recharts trend line */}
             </div>
           </div>
         </CardContent>
@@ -248,6 +399,9 @@ export default function AccountHeadcountPage() {
                   Headcount
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-secondary-500">
+                  Separated
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-secondary-500">
                   Change
                 </th>
               </tr>
@@ -266,6 +420,15 @@ export default function AccountHeadcountPage() {
                         {new Date(record.effectiveDate).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 text-secondary-900">{record.headcount}</td>
+                      <td className="px-6 py-4 text-secondary-900">
+                        {record.separatedEmployees > 0 ? (
+                          <span className="font-medium text-danger-600">
+                            {record.separatedEmployees}
+                          </span>
+                        ) : (
+                          <span className="text-secondary-400">—</span>
+                        )}
+                      </td>
                       <td className="px-6 py-4">
                         {index < headcountHistory.length - 1 ? (
                           <Badge
@@ -283,8 +446,9 @@ export default function AccountHeadcountPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={3} className="px-6 py-8 text-center text-secondary-500">
-                    No headcount history found.
+                  <td colSpan={4} className="px-6 py-8 text-center text-secondary-500">
+                    No headcount history found
+                    {activeContract ? ' for this contract' : ''}.
                   </td>
                 </tr>
               )}

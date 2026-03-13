@@ -321,7 +321,7 @@ export default function NewProviderPage() {
                 label="Hourly Rate"
                 type="number"
                 placeholder="150"
-                hint="Standard session rate in USD"
+                hint="Standard session rate in PHP"
               />
               {/* paymentTerms is captured but not yet sent — backend provider DTO
                   does not currently include a paymentTerms field. Track in PV backlog. */}

@@ -250,6 +250,10 @@ step "Building Docker image"
 # Without this, Mac M-chip builds produce arm64 images that fail with
 # "no match for platform in manifest" when pulled by AKS.
 # GitHub Actions uses ubuntu-latest (amd64) so it builds the right platform automatically.
+# Pre-generate versions.ts so the Docker build includes the backend version
+# (backend repo isn't available inside the Docker context)
+node scripts/generate-versions.mjs
+
 docker build \
   --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_API_URL=/api \

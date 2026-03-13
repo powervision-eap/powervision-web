@@ -36,7 +36,7 @@ const caseStatusConfig: Record<
   cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
-type TabType = 'overview' | 'employees' | 'cases' | 'billing' | 'reports';
+type TabType = 'overview' | 'employees' | 'cases' | 'contacts' | 'billing' | 'reports';
 
 export default function AccountDetailPage() {
   const params = useParams();
@@ -127,13 +127,15 @@ export default function AccountDetailPage() {
 
   const status = account.isActive ? statusConfig.active : statusConfig.expired;
 
-  const activeContract = contracts.length > 0 ? contracts[0] : null;
+  const activeContract = contracts.find((c) => c.status === 'active') ?? contracts[0] ?? null;
+  const contractedHeadcount = activeContract?.contractedHeadcount ?? 0;
   const primaryPoc = pocs.length > 0 ? pocs[0] : null;
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'employees', label: 'Employees' },
     { id: 'cases', label: 'Cases' },
+    { id: 'contacts', label: 'Contacts' },
     { id: 'billing', label: 'Billing' },
     { id: 'reports', label: 'Reports' },
   ];
@@ -142,7 +144,7 @@ export default function AccountDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={account.name}
-        description={`${account.industry || 'N/A'} - ${account.headcount} employees`}
+        description={`${account.industry || 'N/A'} - ${contractedHeadcount} employees`}
         breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: account.name }]}
         actions={
           <div className="flex gap-3">
@@ -188,8 +190,8 @@ export default function AccountDetailPage() {
       {/* Quick Stats */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Employees</p>
-          <p className="text-2xl font-bold text-secondary-900">{account.headcount}</p>
+          <p className="text-sm text-secondary-500">Contracted Headcount</p>
+          <p className="text-2xl font-bold text-secondary-900">{contractedHeadcount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active Cases</p>
@@ -201,10 +203,15 @@ export default function AccountDetailPage() {
           <p className="text-sm text-secondary-500">Contracts</p>
           <p className="text-2xl font-bold text-secondary-900">{contracts.length}</p>
         </Card>
-        <Card padding="md">
-          <p className="text-sm text-secondary-500">POCs</p>
-          <p className="text-2xl font-bold text-success-600">{pocs.length}</p>
-        </Card>
+        <Link
+          href={`/dashboard/accounts/${accountId}/pocs`}
+          className="block transition-transform hover:scale-[1.02]"
+        >
+          <Card padding="md">
+            <p className="text-sm text-secondary-500">POCs</p>
+            <p className="text-2xl font-bold text-success-600">{pocs.length}</p>
+          </Card>
+        </Link>
       </div>
 
       {/* Tabs */}
@@ -259,8 +266,17 @@ export default function AccountDetailPage() {
 
           {/* Primary Contact */}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Primary Contact (HR)</CardTitle>
+              {pocs.length > 0 && (
+                <TextLink
+                  href={`/dashboard/accounts/${accountId}/pocs`}
+                  variant="arrow"
+                  className="text-xs"
+                >
+                  View All ({pocs.length})
+                </TextLink>
+              )}
             </CardHeader>
             <CardContent>
               {primaryPoc ? (
@@ -280,12 +296,32 @@ export default function AccountDetailPage() {
                     <p className="text-secondary-900">{primaryPoc.email}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-secondary-500">Code</p>
-                    <p className="font-mono text-secondary-900">{primaryPoc.code}</p>
+                    <p className="text-sm text-secondary-500">Phone</p>
+                    <p className="text-secondary-900">{primaryPoc.phone || 'N/A'}</p>
                   </div>
                 </div>
               ) : (
-                <p className="py-4 text-center text-secondary-500">No POC assigned</p>
+                <div className="flex flex-col items-center gap-3 py-4">
+                  <p className="text-secondary-500">No POC assigned</p>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={`/dashboard/accounts/${accountId}/pocs`}>
+                      <svg
+                        className="mr-2 h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 4v16m8-8H4"
+                        />
+                      </svg>
+                      Add POC
+                    </Link>
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -314,8 +350,8 @@ export default function AccountDetailPage() {
                   <p className="text-secondary-900">{account.vatStatus || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Headcount</p>
-                  <p className="text-secondary-900">{account.headcount}</p>
+                  <p className="text-sm text-secondary-500">Contracted Headcount</p>
+                  <p className="text-secondary-900">{contractedHeadcount}</p>
                 </div>
               </div>
             </CardContent>
@@ -641,7 +677,7 @@ export default function AccountDetailPage() {
       {activeTab === 'employees' && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Employees ({account.headcount})</CardTitle>
+            <CardTitle className="text-base">Employees ({contractedHeadcount})</CardTitle>
             <div className="flex gap-3">
               <Button variant="outline" size="sm" onClick={handleExport}>
                 Export
@@ -672,6 +708,62 @@ export default function AccountDetailPage() {
               Full case history would be displayed here with filtering by status, type, and date
               range.
             </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeTab === 'contacts' && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-base">Points of Contact ({pocs.length})</CardTitle>
+            <Button size="sm" asChild>
+              <Link href={`/dashboard/accounts/${accountId}/pocs`}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Manage POCs
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="divide-y divide-secondary-100">
+              {pocs.length > 0 ? (
+                pocs.map((poc) => (
+                  <div
+                    key={poc.id}
+                    className="flex items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
+                  >
+                    <div>
+                      <p className="font-medium text-secondary-900">
+                        {poc.firstName} {poc.lastName}
+                      </p>
+                      <p className="text-sm text-secondary-500">
+                        {poc.designation || 'No designation'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm text-secondary-900">{poc.email}</p>
+                      <p className="text-sm text-secondary-500">{poc.phone || 'No phone'}</p>
+                    </div>
+                    <Badge variant={poc.isActive ? 'success' : 'secondary'}>
+                      {poc.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-col items-center gap-3 py-8">
+                  <p className="text-secondary-500">No points of contact yet.</p>
+                  <Button size="sm" asChild>
+                    <Link href={`/dashboard/accounts/${accountId}/pocs`}>Add First POC</Link>
+                  </Button>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}

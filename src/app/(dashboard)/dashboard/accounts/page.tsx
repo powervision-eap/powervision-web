@@ -320,7 +320,7 @@ export default function AccountsPage() {
             <TableRow>
               <TableHead>Company</TableHead>
               <TableHead>Industry</TableHead>
-              <TableHead>Employees</TableHead>
+              <TableHead>Headcount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Company Code</TableHead>
               <TableHead>Created</TableHead>
@@ -343,9 +343,7 @@ export default function AccountsPage() {
                     {account.industry || 'N/A'}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-medium">
-                  {account.headcount?.toLocaleString() ?? 0}
-                </TableCell>
+                <TableCell className="text-sm text-secondary-400">see contract</TableCell>
                 <TableCell>
                   <Badge
                     variant={account.isActive ? statusColors.active : statusColors.inactive}

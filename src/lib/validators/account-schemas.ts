@@ -16,9 +16,9 @@ export const createAccountSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email('Invalid email').optional().or(z.literal('')),
   website: z.string().url('Invalid URL').optional().or(z.literal('')),
-  headcount: z.coerce.number().int().min(0, 'Headcount must be ≥ 0'),
   categorySetId: z.string().uuid().optional().or(z.literal('')),
   accountType: z.string().optional(),
+  vatStatus: z.string().optional(),
   alias: z.string().optional(),
   primaryOffice: z.string().optional(),
   inceptionDate: z.string().optional(),
@@ -52,6 +52,7 @@ export const createContractSchema = z
     dataDestructionRequired: z.boolean().default(false),
     retentionPeriodMonths: z.coerce.number().int().min(1).max(120).optional(),
     premiumAccess: z.boolean().default(false),
+    contractedHeadcount: z.coerce.number().int().min(0, 'Contracted headcount must be ≥ 0'),
   })
   .refine(
     (data) => {

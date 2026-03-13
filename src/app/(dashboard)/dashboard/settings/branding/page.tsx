@@ -126,13 +126,15 @@ export default function BrandingSettingsPage() {
               <label className="mb-2 block text-sm font-medium text-secondary-700">
                 Primary Logo
               </label>
+              {/* TODO: Connect to backend file upload endpoint (POST /api/v1/accounts/:id/branding/logo) when implemented */}
               <div
                 className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
                 onClick={() =>
                   addToast({
                     type: 'info',
-                    title: 'Coming soon',
-                    message: 'Logo upload will be available in a future update.',
+                    title: 'Upload not yet available',
+                    message:
+                      'Logo file upload requires a backend multipart endpoint that is pending implementation.',
                   })
                 }
               >
@@ -156,13 +158,15 @@ export default function BrandingSettingsPage() {
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-secondary-700">Favicon</label>
+              {/* TODO: Connect to backend file upload endpoint (POST /api/v1/accounts/:id/branding/favicon) when implemented */}
               <div
                 className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
                 onClick={() =>
                   addToast({
                     type: 'info',
-                    title: 'Coming soon',
-                    message: 'Favicon upload will be available in a future update.',
+                    title: 'Upload not yet available',
+                    message:
+                      'Favicon file upload requires a backend multipart endpoint that is pending implementation.',
                   })
                 }
               >

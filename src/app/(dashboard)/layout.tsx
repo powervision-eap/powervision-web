@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { Button, NavLink, ToastContainer, SimpleTooltip } from '@/components/ui';
 import { useAuthStore } from '@/stores';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
+import { WEB_VERSION, API_VERSION } from '@/generated/versions';
 
 interface NavItem {
   name: string;
@@ -113,7 +114,7 @@ const navigation: NavItem[] = [
   {
     name: 'Providers',
     href: '/dashboard/providers',
-    sprint: 5,
+    sprint: 2,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -628,7 +629,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* App version */}
           <div className="px-4 pb-3 text-center">
-            <p className="text-xs text-secondary-400">v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
+            <p className="text-xs text-secondary-400">
+              Web v{WEB_VERSION}
+              {API_VERSION ? ` · API v${API_VERSION}` : ''}
+            </p>
           </div>
         </div>
       </aside>

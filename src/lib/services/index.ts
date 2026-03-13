@@ -4,7 +4,7 @@ export { accountsService } from './accounts';
 export type { Account, Contract, AccountPoc, HeadcountHistory, ProgramScope } from './accounts';
 
 export { employeesService } from './employees';
-export type { Employee, ImportJob } from './employees';
+export type { Employee, ImportJob, EmployeeCountsByStatus } from './employees';
 
 export { casesService } from './cases';
 export type { Case, CaseNote } from './cases';

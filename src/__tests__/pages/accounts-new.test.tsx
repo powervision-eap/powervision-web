@@ -10,6 +10,8 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/services', () => ({
   accountsService: {
     create: jest.fn().mockResolvedValue({ data: { data: { id: 'new-1' } } }),
+    list: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    createPoc: jest.fn().mockResolvedValue({ data: { data: {} } }),
   },
 }));
 
@@ -45,8 +47,6 @@ describe('NewAccountPage', () => {
     expect(screen.getByText('Company Information')).toBeInTheDocument();
     expect(screen.getByText('Company Address')).toBeInTheDocument();
     expect(screen.getByText('Primary Contact (HR POC)')).toBeInTheDocument();
-    expect(screen.getByText('Contract Details')).toBeInTheDocument();
-    expect(screen.getByText('Included Services')).toBeInTheDocument();
     expect(screen.getByText('Billing Information')).toBeInTheDocument();
   });
 });

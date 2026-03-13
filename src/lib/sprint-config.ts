@@ -30,6 +30,8 @@ export const SPRINT_1_ROUTES = new Set([
 export const SPRINT_2_ROUTES = new Set([
   '/dashboard/accounts',
   '/dashboard/accounts/new',
+  '/dashboard/providers',
+  '/dashboard/providers/new',
   '/dashboard/settings/branding',
   '/dashboard/settings/service-codes',
   '/dashboard/settings/problem-categories',
@@ -50,6 +52,9 @@ export function isRouteEnabled(href: string): boolean {
 
   // Dynamic routes under /dashboard/accounts/
   if (href.startsWith('/dashboard/accounts/')) return true;
+
+  // Dynamic routes under /dashboard/providers/
+  if (href.startsWith('/dashboard/providers/')) return true;
 
   // Dynamic routes under /dashboard/reports/
   if (href.startsWith('/dashboard/reports/')) return true;

@@ -84,6 +84,7 @@ export default function AccountPOCsPage() {
         address: (formData.get('address') as string) || null,
         code: formData.get('code') as string,
         authorizations: authorizations.length > 0 ? authorizations : null,
+        isPrimary: formData.get('isPrimary') === 'on',
       });
       setPocs((prev) => [...prev, response.data.data]);
       setShowAddPOC(false);
@@ -129,6 +130,7 @@ export default function AccountPOCsPage() {
         department: (formData.get('department') as string) || null,
         address: (formData.get('address') as string) || null,
         authorizations: authorizations.length > 0 ? authorizations : null,
+        isPrimary: formData.get('isPrimary') === 'on',
       });
       setPocs((prev) => prev.map((p) => (p.id === editingPoc.id ? res.data.data : p)));
       setEditingPoc(null);
@@ -240,6 +242,20 @@ export default function AccountPOCsPage() {
           placeholder="Complete address..."
           defaultValue={poc?.address ?? ''}
         />
+      </div>
+      <div className="md:col-span-2">
+        <label className="mb-2 block text-sm font-medium text-secondary-700">Primary Contact</label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="isPrimary"
+            defaultChecked={poc?.isPrimary ?? false}
+            className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+          />
+          <span className="text-sm text-secondary-700">
+            Mark as primary HR contact for this account
+          </span>
+        </label>
       </div>
       <div className="md:col-span-2">
         <label className="mb-2 block text-sm font-medium text-secondary-700">Authorizations</label>
@@ -383,6 +399,7 @@ export default function AccountPOCsPage() {
                           <Badge variant={poc.isActive ? 'success' : 'secondary'}>
                             {poc.isActive ? 'Active' : 'Inactive'}
                           </Badge>
+                          {poc.isPrimary && <Badge variant="info">Primary</Badge>}
                         </div>
                         <p className="text-sm text-secondary-500">{poc.designation || 'N/A'}</p>
                         {poc.jobTitle && (

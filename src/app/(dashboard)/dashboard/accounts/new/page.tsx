@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -14,8 +14,9 @@ import {
   Input,
   PageHeader,
   NativeSelectField,
+  Checkbox,
 } from '@/components/ui';
-import { accountsService } from '@/lib/services';
+import { accountsService, type Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountSchema, type AccountInput } from '@/lib/validators';
@@ -25,15 +26,26 @@ export default function NewAccountPage() {
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [parentAccounts, setParentAccounts] = useState<Account[]>([]);
+
+  useEffect(() => {
+    accountsService
+      .list({ limit: 200 })
+      .then((res) => setParentAccounts(res.data.data ?? []))
+      .catch(() => {
+        // Non-fatal — parent account selector remains empty
+      });
+  }, []);
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<AccountInput>({
     resolver: zodResolver(accountSchema),
+    mode: 'onChange',
     defaultValues: {
       billingSameAsMailing: true,
     },
@@ -47,18 +59,18 @@ export default function NewAccountPage() {
     setApiError(null);
 
     try {
-      await accountsService.create({
+      const accountRes = await accountsService.create({
         name: data.name ?? '',
         companyCode: data.companyCode || undefined,
-        alias: data.alias || undefined,
         accountType: data.accountType || undefined,
+        alias: data.alias || undefined,
         industry: data.industry || undefined,
-        headcount: data.headcount ?? 0,
         primaryOffice: data.primaryOffice || undefined,
         inceptionDate: data.inceptionDate || undefined,
         terminationDate: data.terminationDate || undefined,
         tin: data.tin || undefined,
-        vatStatus: null,
+        vatStatus: data.vatStatus || null,
+        birExemptionCertRef: data.birExemptionCertRef || undefined,
         logoUrl: null,
         brandColor: null,
         infomercialsFormat: data.infomercialsFormat || undefined,
@@ -67,8 +79,6 @@ export default function NewAccountPage() {
         state: data.state || undefined,
         zipCode: data.zipCode || undefined,
         country: data.country || undefined,
-        phone: data.contactPhone || undefined,
-        email: data.contactEmail || undefined,
         website: data.website || undefined,
         billingSameAsMailing: data.billingSameAsMailing ?? true,
         billingAddress: data.billingAddress || undefined,
@@ -77,13 +87,26 @@ export default function NewAccountPage() {
         billingZipCode: data.billingZipCode || undefined,
         billingCountry: data.billingCountry || undefined,
         managerId: undefined,
-        parentAccountId: undefined,
+        parentAccountId: data.parentAccountId || undefined,
+      });
+
+      // Auto-create the primary HR POC from contact fields
+      const newAccountId = accountRes.data.data.id;
+      const pocCode = `${data.companyCode || data.name.substring(0, 6).toUpperCase()}-HR-001`;
+      await accountsService.createPoc(newAccountId, {
+        code: pocCode,
+        firstName: data.contactFirstName,
+        lastName: data.contactLastName,
+        designation: data.contactDesignation,
+        email: data.contactEmail,
+        phone: data.contactPhone,
+        isActive: true,
       });
 
       addToast({
         type: 'success',
         title: 'Account created',
-        message: 'The new account has been created successfully.',
+        message: 'The new account and primary HR contact have been created successfully.',
       });
 
       router.push('/dashboard/accounts');
@@ -123,22 +146,27 @@ export default function NewAccountPage() {
                 error={errors.name?.message}
                 {...register('name')}
               />
-              <Input label="Company Code" placeholder="ACME-001" {...register('companyCode')} />
-              <Input label="Alias" placeholder="ACME" {...register('alias')} />
+              <Input
+                label="Company Code"
+                placeholder="ACME-001"
+                required
+                error={errors.companyCode?.message}
+                {...register('companyCode')}
+              />
               <NativeSelectField
                 label="Account Type"
+                required
                 error={errors.accountType?.message}
                 {...register('accountType')}
               >
                 <option value="">Select account type</option>
-                <option value="corporate">Corporate</option>
-                <option value="enterprise">Enterprise</option>
-                <option value="smb">SMB</option>
-                <option value="government">Government</option>
-                <option value="nonprofit">Non-Profit</option>
+                <option value="private_company">Private Company</option>
+                <option value="government_agency">Government Agency</option>
+                <option value="ngo">NGO</option>
               </NativeSelectField>
               <NativeSelectField
                 label="Industry"
+                required
                 error={errors.industry?.message}
                 {...register('industry')}
               >
@@ -153,13 +181,6 @@ export default function NewAccountPage() {
                 <option value="nonprofit">Non-Profit</option>
                 <option value="other">Other</option>
               </NativeSelectField>
-              <Input
-                label="Number of Employees"
-                type="number"
-                placeholder="e.g., 500"
-                error={errors.headcount?.message}
-                {...register('headcount')}
-              />
               <Input
                 label="Primary Office"
                 placeholder="New York HQ"
@@ -180,6 +201,40 @@ export default function NewAccountPage() {
                 {...register('terminationDate')}
               />
               <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" {...register('tin')} />
+              <NativeSelectField
+                label="VAT Status"
+                error={errors.vatStatus?.message}
+                {...register('vatStatus')}
+              >
+                <option value="">Select VAT status</option>
+                <option value="vat_registered">VAT Registered</option>
+                <option value="non_vat">Non-VAT</option>
+                <option value="vat_exempt">VAT Exempt</option>
+                <option value="zero_rated">Zero-Rated</option>
+              </NativeSelectField>
+              <Input
+                label="BIR Exemption Certificate Ref"
+                placeholder="BIR-2026-XXXX"
+                {...register('birExemptionCertRef')}
+              />
+              <Input
+                label="Alias / Program Branding"
+                placeholder="Wellness Program"
+                {...register('alias')}
+              />
+              <NativeSelectField
+                label="Parent Account"
+                error={errors.parentAccountId?.message}
+                {...register('parentAccountId')}
+              >
+                <option value="">None (top-level account)</option>
+                {parentAccounts.map((acct) => (
+                  <option key={acct.id} value={acct.id}>
+                    {acct.name}
+                    {acct.companyCode ? ` (${acct.companyCode})` : ''}
+                  </option>
+                ))}
+              </NativeSelectField>
               <Input
                 label="Website"
                 type="url"
@@ -237,13 +292,26 @@ export default function NewAccountPage() {
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
-                label="Contact Name"
-                placeholder="Jane Smith"
+                label="First Name"
+                placeholder="Jane"
                 required
-                error={errors.contactName?.message}
-                {...register('contactName')}
+                error={errors.contactFirstName?.message}
+                {...register('contactFirstName')}
               />
-              <Input label="Title" placeholder="HR Director" {...register('contactTitle')} />
+              <Input
+                label="Last Name"
+                placeholder="Smith"
+                required
+                error={errors.contactLastName?.message}
+                {...register('contactLastName')}
+              />
+              <Input
+                label="Designation"
+                placeholder="HR Director"
+                required
+                error={errors.contactDesignation?.message}
+                {...register('contactDesignation')}
+              />
               <Input
                 label="Email"
                 type="email"
@@ -257,91 +325,9 @@ export default function NewAccountPage() {
                 type="tel"
                 placeholder="(555) 123-4567"
                 required
+                error={errors.contactPhone?.message}
                 {...register('contactPhone')}
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Contract Details */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Contract Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField
-                label="Contract Type"
-                error={errors.contractType?.message}
-                {...register('contractType')}
-              >
-                <option value="">Select contract type</option>
-                <option value="per-employee">Per Employee Per Month (PEPM)</option>
-                <option value="flat-rate">Flat Rate Annual</option>
-                <option value="pay-per-use">Pay Per Use</option>
-                <option value="hybrid">Hybrid Model</option>
-              </NativeSelectField>
-              <NativeSelectField
-                label="EAP Plan"
-                error={errors.eapPlan?.message}
-                {...register('eapPlan')}
-              >
-                <option value="">Select EAP plan</option>
-                <option value="standard">Standard - 6 Sessions</option>
-                <option value="enhanced">Enhanced - 12 Sessions</option>
-                <option value="premium">Premium - Unlimited</option>
-                <option value="custom">Custom Plan</option>
-              </NativeSelectField>
-              <Input
-                label="Eligible Employees"
-                type="number"
-                placeholder="e.g., 500"
-                hint="Number of employees covered"
-                {...register('eligibleEmployees')}
-              />
-              <Input
-                label="Monthly Rate"
-                type="number"
-                placeholder="e.g., 5000"
-                hint="USD per month"
-                {...register('monthlyRate')}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Services */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Included Services</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {[
-                { id: 'counseling', label: 'Counseling Services', checked: true },
-                { id: 'crisis', label: '24/7 Crisis Hotline', checked: true },
-                { id: 'legal', label: 'Legal Consultations', checked: false },
-                { id: 'financial', label: 'Financial Consultations', checked: false },
-                { id: 'worklife', label: 'Work-Life Resources', checked: true },
-                { id: 'manager', label: 'Manager Training', checked: false },
-                { id: 'webinars', label: 'Employee Webinars', checked: false },
-                { id: 'reporting', label: 'Utilization Reporting', checked: true },
-              ].map((service) => (
-                <label
-                  key={service.id}
-                  className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-secondary-50"
-                >
-                  <input
-                    type="checkbox"
-                    name={`service_${service.id}`}
-                    defaultChecked={service.checked}
-                    className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-secondary-700 group-hover:text-secondary-900">
-                    {service.label}
-                  </span>
-                </label>
-              ))}
             </div>
           </CardContent>
         </Card>
@@ -365,17 +351,11 @@ export default function NewAccountPage() {
                 {...register('billingEmail')}
               />
               <div className="md:col-span-2">
-                <label className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1">
-                  <input
-                    type="checkbox"
-                    checked={billingSameAsMailing}
-                    onChange={(e) => setValue('billingSameAsMailing', e.currentTarget.checked)}
-                    className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                  />
-                  <span className="text-sm font-medium text-secondary-700">
-                    Billing address is same as company address
-                  </span>
-                </label>
+                <Checkbox
+                  checked={billingSameAsMailing}
+                  onCheckedChange={(checked) => setValue('billingSameAsMailing', checked === true)}
+                  label="Billing address is same as company address"
+                />
               </div>
               {!billingSameAsMailing && (
                 <>
@@ -431,7 +411,7 @@ export default function NewAccountPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/accounts">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Account'}
           </Button>
         </div>

@@ -1,11 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, Button, PageHeader } from '@/components/ui';
+import { Card, CardContent, Button, PageHeader, Input } from '@/components/ui';
 import { reportsService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
 
 export default function UserSummaryReportPage() {
+  const { addToast } = useToast();
+
   const [report, setReport] = useState<{
     totalEmployees: number;
     activeEmployees: number;
@@ -13,24 +16,63 @@ export default function UserSummaryReportPage() {
   } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+
+  const fetchReport = async (signal?: AbortSignal) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const params = {
+        ...(startDate ? { startDate } : {}),
+        ...(endDate ? { endDate } : {}),
+      };
+      const res = await reportsService.getUserSummary(
+        Object.keys(params).length ? params : undefined,
+        signal,
+      );
+      setReport(res.data.data);
+    } catch (err) {
+      if (!signal?.aborted) setError(getErrorMessage(err));
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let cancelled = false;
-    async function fetchData() {
-      try {
-        const res = await reportsService.getUserSummary();
-        if (!cancelled) setReport(res.data.data);
-      } catch (err) {
-        if (!cancelled) setError(getErrorMessage(err));
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-    void fetchData();
-    return () => {
-      cancelled = true;
-    };
+    const controller = new AbortController();
+    void fetchReport(controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleApplyFilters = () => {
+    void fetchReport();
+  };
+
+  const handleExport = async (format: 'csv' | 'xlsx') => {
+    setIsExporting(true);
+    try {
+      await reportsService.exportReport({
+        type: 'user-summary',
+        format,
+        filters: {
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        },
+      });
+      addToast({
+        type: 'success',
+        title: 'Export queued',
+        message: `User summary export (${format.toUpperCase()}) has been queued. Download will be ready shortly.`,
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Export failed', message: getErrorMessage(err) });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -49,7 +91,7 @@ export default function UserSummaryReportPage() {
     return (
       <div className="p-8 text-center">
         <p className="mb-4 text-auburn">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={() => void fetchReport()}>
           Try Again
         </Button>
       </div>
@@ -62,7 +104,64 @@ export default function UserSummaryReportPage() {
         title="User Summary Report"
         description="Overview of user and employee statistics"
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'User Summary' }]}
+        actions={
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isExporting}
+              onClick={() => void handleExport('csv')}
+            >
+              {isExporting ? 'Exporting...' : 'Export CSV'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isExporting}
+              onClick={() => void handleExport('xlsx')}
+            >
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
+          </div>
+        }
       />
+
+      {/* Date Filters */}
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border-2 border-secondary-100 bg-secondary-50 p-4">
+        <div className="min-w-[160px]">
+          <Input
+            label="Start Date"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            max={endDate || undefined}
+          />
+        </div>
+        <div className="min-w-[160px]">
+          <Input
+            label="End Date"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            min={startDate || undefined}
+          />
+        </div>
+        <Button size="sm" onClick={handleApplyFilters}>
+          Apply Filters
+        </Button>
+        {(startDate || endDate) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStartDate('');
+              setEndDate('');
+            }}
+          >
+            Clear
+          </Button>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="border-2 border-secondary-100 bg-ivory">

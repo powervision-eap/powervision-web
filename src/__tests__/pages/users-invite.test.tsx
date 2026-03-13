@@ -124,7 +124,7 @@ describe('InviteUserPage', () => {
 
     await waitFor(() => expect(screen.queryByText(/loading roles/i)).not.toBeInTheDocument());
 
-    expect(screen.getByText(/no roles are currently available/i)).toBeInTheDocument();
+    expect(screen.getByText(/no roles available/i)).toBeInTheDocument();
   });
 
   it('validation: submitting empty form shows required field errors', async () => {
@@ -151,7 +151,7 @@ describe('InviteUserPage', () => {
 
     await userEvent.type(screen.getByPlaceholderText(/first name/i), 'John');
     await userEvent.type(screen.getByPlaceholderText(/last name/i), 'Doe');
-    await userEvent.type(screen.getByPlaceholderText(/email address/i), 'not-an-email');
+    await userEvent.type(screen.getByPlaceholderText(/staff@company.com/i), 'not-an-email');
 
     fireEvent.submit(screen.getByRole('button', { name: /create user/i }).closest('form')!);
 
@@ -171,7 +171,7 @@ describe('InviteUserPage', () => {
 
     await userEvent.type(screen.getByPlaceholderText(/first name/i), 'John');
     await userEvent.type(screen.getByPlaceholderText(/last name/i), 'Doe');
-    await userEvent.type(screen.getByPlaceholderText(/email address/i), 'john@test.com');
+    await userEvent.type(screen.getByPlaceholderText(/staff@company.com/i), 'john@test.com');
 
     // Select the role
     const dropdown = screen.getByRole('combobox');
@@ -207,7 +207,7 @@ describe('InviteUserPage', () => {
 
     await userEvent.type(screen.getByPlaceholderText(/first name/i), 'Jane');
     await userEvent.type(screen.getByPlaceholderText(/last name/i), 'Smith');
-    await userEvent.type(screen.getByPlaceholderText(/email address/i), 'jane@test.com');
+    await userEvent.type(screen.getByPlaceholderText(/staff@company.com/i), 'jane@test.com');
 
     const dropdown = screen.getByRole('combobox');
     await userEvent.selectOptions(dropdown, CMS_ROLE_ID);

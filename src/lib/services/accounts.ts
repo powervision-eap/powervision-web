@@ -9,9 +9,9 @@ export interface Account {
   secondaryLogoUrl: string | null;
   faviconUrl: string | null;
   brandColor: string | null;
-  headcount: number;
   vatStatus: string | null;
   tin: string | null;
+  birExemptionCertRef: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -61,6 +61,7 @@ export interface Contract {
   dataDestructionRequired: boolean;
   retentionPeriodMonths: number | null;
   premiumAccess: boolean;
+  contractedHeadcount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -76,6 +77,7 @@ export interface AccountPoc {
   designation: string | null;
   authorizations: string[] | null;
   isActive: boolean;
+  isPrimary: boolean;
   jobTitle: string | null;
   contactLevel: string | null;
   address: string | null;
@@ -87,7 +89,9 @@ export interface AccountPoc {
 export interface HeadcountHistory {
   id: string;
   accountId: string;
+  contractId: string | null;
   headcount: number;
+  separatedEmployees: number;
   effectiveDate: string;
   source: string;
   notes: string | null;
@@ -161,8 +165,24 @@ export const accountsService = {
 
   submitHeadcount: (
     accountId: string,
-    data: { headcount: number; effectiveDate: string; notes?: string },
-  ) => api.post<{ data: HeadcountHistory }>(`/api/v1/accounts/${accountId}/headcount`, data),
+    contractId: string,
+    data: { headcount: number; separatedEmployees?: number; effectiveDate: string; notes?: string },
+  ) =>
+    api.post<{ data: HeadcountHistory }>(
+      `/api/v1/accounts/${accountId}/contracts/${contractId}/headcount`,
+      data,
+    ),
+
+  getContractHeadcount: (accountId: string, contractId: string, signal?: AbortSignal) =>
+    api.get<{ data: HeadcountHistory[] }>(
+      `/api/v1/accounts/${accountId}/contracts/${contractId}/headcount-history`,
+      { signal },
+    ),
+
+  getActiveContract: (accountId: string, signal?: AbortSignal) =>
+    api.get<{ data: Contract | null }>(`/api/v1/accounts/${accountId}/active-contract`, {
+      signal,
+    }),
 
   updateScope: (
     accountId: string,

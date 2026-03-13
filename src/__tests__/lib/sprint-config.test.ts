@@ -62,6 +62,14 @@ describe('sprint-config', () => {
       expect(SPRINT_2_ROUTES.has('/dashboard/accounts')).toBe(true);
     });
 
+    it('SPRINT_2_ROUTES contains /dashboard/providers (providers moved to Sprint 2)', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/providers')).toBe(true);
+    });
+
+    it('SPRINT_2_ROUTES contains /dashboard/providers/new', () => {
+      expect(SPRINT_2_ROUTES.has('/dashboard/providers/new')).toBe(true);
+    });
+
     it('SPRINT_2_ROUTES contains /dashboard/settings/service-codes', () => {
       expect(SPRINT_2_ROUTES.has('/dashboard/settings/service-codes')).toBe(true);
     });
@@ -119,6 +127,19 @@ describe('sprint-config', () => {
 
     it('returns true for dynamic account route /dashboard/accounts/abc-123', () => {
       expect(isRouteEnabled('/dashboard/accounts/abc-123')).toBe(true);
+    });
+
+    // Providers — moved to Sprint 2 (nav item sprint: 5 → 2)
+    it('returns true for /dashboard/providers (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/providers')).toBe(true);
+    });
+
+    it('returns true for /dashboard/providers/new (Sprint 2)', () => {
+      expect(isRouteEnabled('/dashboard/providers/new')).toBe(true);
+    });
+
+    it('returns true for dynamic provider route /dashboard/providers/prov-456', () => {
+      expect(isRouteEnabled('/dashboard/providers/prov-456')).toBe(true);
     });
 
     it('returns true for /dashboard/settings/branding (Sprint 2)', () => {

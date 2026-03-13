@@ -133,8 +133,8 @@ export const reportsService = {
     filters?: Record<string, string>;
   }) => api.post<{ data: { jobId: string } }>('/api/v1/reports/export', data),
 
-  getUserSummary: (signal?: AbortSignal) =>
-    api.get<{ data: UserSummaryReport }>('/api/v1/reports/user-summary', { signal }),
+  getUserSummary: (params?: { startDate?: string; endDate?: string }, signal?: AbortSignal) =>
+    api.get<{ data: UserSummaryReport }>('/api/v1/reports/user-summary', { params, signal }),
 
   getAccountSummary: (params?: { search?: string; status?: string }, signal?: AbortSignal) =>
     api.get<{ data: AccountSummaryReport[] }>('/api/v1/reports/account-summary', {
