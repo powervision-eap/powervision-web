@@ -142,7 +142,7 @@ const navigation: NavItem[] = [
     ),
   },
   {
-    name: 'Service Codes',
+    name: 'Service Types',
     href: '/dashboard/settings/service-codes',
     sprint: 2,
     adminOnly: true,
@@ -169,6 +169,22 @@ const navigation: NavItem[] = [
           strokeLinejoin="round"
           strokeWidth={2}
           d="M4 6h16M4 10h16M4 14h16M4 18h16"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: 'Reference Data',
+    href: '/dashboard/settings/reference-data',
+    sprint: 2,
+    adminOnly: true,
+    icon: (
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"
         />
       </svg>
     ),
