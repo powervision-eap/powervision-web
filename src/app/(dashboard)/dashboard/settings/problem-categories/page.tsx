@@ -114,11 +114,11 @@ export default function ProblemCategoriesPage() {
       if (editingCategory) {
         const res = await problemCategoriesService.update(editingCategory.id, data);
         setCategories((prev) => prev.map((c) => (c.id === editingCategory.id ? res.data.data : c)));
-        addToast({ type: 'success', title: 'Updated', message: 'Problem category updated.' });
+        addToast({ type: 'success', title: 'Updated', message: 'Issue category updated.' });
       } else {
         const res = await problemCategoriesService.create(data);
         setCategories((prev) => [...prev, res.data.data]);
-        addToast({ type: 'success', title: 'Created', message: 'Problem category created.' });
+        addToast({ type: 'success', title: 'Created', message: 'Issue category created.' });
       }
       closeDialog();
     } catch (err) {
@@ -129,11 +129,11 @@ export default function ProblemCategoriesPage() {
   };
 
   const handleArchive = async (id: string) => {
-    if (!confirm('Archive this problem category?')) return;
+    if (!confirm('Archive this issue category?')) return;
     try {
       await problemCategoriesService.archive(id);
       setCategories((prev) => prev.filter((c) => c.id !== id));
-      addToast({ type: 'success', title: 'Archived', message: 'Problem category archived.' });
+      addToast({ type: 'success', title: 'Archived', message: 'Issue category archived.' });
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     }
@@ -170,11 +170,11 @@ export default function ProblemCategoriesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Problem Categories"
-        description="Manage problem category codes used in case management"
+        title="Issue Categories"
+        description="Manage issue category codes used in case management"
         breadcrumbs={[
           { label: 'Settings', href: '/dashboard/settings' },
-          { label: 'Problem Categories' },
+          { label: 'Issue Categories' },
         ]}
         actions={<Button onClick={() => openDialog(null)}>+ Add Category</Button>}
       />
@@ -227,7 +227,7 @@ export default function ProblemCategoriesPage() {
                 {filteredCategories.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-8 text-center text-secondary-500">
-                      No problem categories found.
+                      No issue categories found.
                     </td>
                   </tr>
                 ) : (
@@ -307,7 +307,7 @@ export default function ProblemCategoriesPage() {
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
-              {editingCategory ? 'Edit Problem Category' : 'Add Problem Category'}
+              {editingCategory ? 'Edit Issue Category' : 'Add Issue Category'}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">

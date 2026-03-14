@@ -27,7 +27,7 @@ describe('ProblemCategoriesPage', () => {
     render(<ProblemCategoriesPage />);
     await waitFor(() => {
       // h1 heading (may also appear in breadcrumb)
-      const headings = screen.getAllByText('Problem Categories');
+      const headings = screen.getAllByText('Issue Categories');
       expect(headings.length).toBeGreaterThan(0);
     });
   });

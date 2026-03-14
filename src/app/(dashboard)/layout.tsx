@@ -158,7 +158,7 @@ const navigation: NavItem[] = [
     ),
   },
   {
-    name: 'Problem Categories',
+    name: 'Issue Categories',
     href: '/dashboard/settings/problem-categories',
     sprint: 2,
     adminOnly: true,
