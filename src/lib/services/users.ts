@@ -1,5 +1,9 @@
 import api, { PaginatedResponse, UsersListParams, User } from '@/lib/api';
 
+// Arbitrary cap for the provider-linking dropdown.
+// Revisit if the number of provider-flagged users ever approaches this limit.
+const PROVIDER_DROPDOWN_LIMIT = 100;
+
 export const usersService = {
   list: (params?: UsersListParams, signal?: AbortSignal) =>
     api.get<PaginatedResponse<User>>('/api/v1/users', { params, signal }),
@@ -16,6 +20,21 @@ export const usersService = {
   archive: (id: string) => api.delete(`/api/v1/users/${id}`),
 
   unlock: (id: string) => api.post<{ data: User }>(`/api/v1/users/${id}/unlock`),
+
+  /** Fetch users flagged as providers — for the provider-linking dropdown. */
+  listProviderUsers: (signal?: AbortSignal) =>
+    api.get<PaginatedResponse<User>>('/api/v1/users', {
+      params: { isProvider: true, unlinked: true, limit: PROVIDER_DROPDOWN_LIMIT },
+      signal,
+    }),
+
+  /** Fetch users flagged as HR Points of Contact who are not yet linked to any account POC.
+   *  Used in the account creation form to avoid showing already-assigned HR POC users. */
+  listHrPocUsers: (signal?: AbortSignal) =>
+    api.get<PaginatedResponse<User>>('/api/v1/users', {
+      params: { isHrPoc: true, unlinked: true, limit: PROVIDER_DROPDOWN_LIMIT },
+      signal,
+    }),
 
   uploadProfilePhoto: (file: File) => {
     const formData = new FormData();

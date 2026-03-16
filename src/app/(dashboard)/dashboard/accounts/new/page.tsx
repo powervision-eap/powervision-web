@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { X, Plus, Lock } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -17,9 +18,11 @@ import {
   Checkbox,
 } from '@/components/ui';
 import { accountsService, type Account } from '@/lib/services';
+import { usersService } from '@/lib/services/users';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountSchema, type AccountInput } from '@/lib/validators';
+import type { User } from '@/types';
 
 export default function NewAccountPage() {
   const router = useRouter();
@@ -28,12 +31,50 @@ export default function NewAccountPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [parentAccounts, setParentAccounts] = useState<Account[]>([]);
 
+  // HR POC user selector
+  const [hrPocUsers, setHrPocUsers] = useState<User[]>([]);
+  const [selectedHrPocUserId, setSelectedHrPocUserId] = useState<string>('');
+  const selectedHrPocUser = hrPocUsers.find((u) => u.id === selectedHrPocUserId) ?? null;
+
+  // Company Name Alias — multi-tag state
+  const [companyNameAliases, setCompanyNameAliases] = useState<string[]>([]);
+  const [companyNameAliasInput, setCompanyNameAliasInput] = useState('');
+  const companyNameAliasInputRef = useRef<HTMLInputElement>(null);
+
+  const addCompanyNameAlias = () => {
+    const trimmed = companyNameAliasInput.trim();
+    if (!trimmed || companyNameAliases.includes(trimmed)) return;
+    setCompanyNameAliases((prev) => [...prev, trimmed]);
+    setCompanyNameAliasInput('');
+    companyNameAliasInputRef.current?.focus();
+  };
+
+  const removeCompanyNameAlias = (index: number) => {
+    setCompanyNameAliases((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const onCompanyNameAliasKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addCompanyNameAlias();
+    } else if (e.key === 'Backspace' && !companyNameAliasInput && companyNameAliases.length > 0) {
+      removeCompanyNameAlias(companyNameAliases.length - 1);
+    }
+  };
+
   useEffect(() => {
     accountsService
       .list({ limit: 200 })
       .then((res) => setParentAccounts(res.data.data ?? []))
       .catch(() => {
         // Non-fatal — parent account selector remains empty
+      });
+
+    usersService
+      .listHrPocUsers()
+      .then((res) => setHrPocUsers(res.data.data ?? []))
+      .catch(() => {
+        // Non-fatal — HR POC selector will fall back to manual entry
       });
   }, []);
 
@@ -54,6 +95,21 @@ export default function NewAccountPage() {
   const billingSameAsMailing = watch('billingSameAsMailing', true);
   const inceptionDate = watch('inceptionDate', '');
 
+  const handleHrPocSelect = (userId: string) => {
+    setSelectedHrPocUserId(userId);
+    const user = hrPocUsers.find((u) => u.id === userId);
+    if (user) {
+      setValue('contactFirstName', user.firstName, { shouldValidate: true, shouldDirty: true });
+      setValue('contactLastName', user.lastName, { shouldValidate: true, shouldDirty: true });
+      setValue('contactEmail', user.email, { shouldValidate: true, shouldDirty: true });
+    } else {
+      // Cleared — reset to empty so user can fill manually
+      setValue('contactFirstName', '', { shouldValidate: false });
+      setValue('contactLastName', '', { shouldValidate: false });
+      setValue('contactEmail', '', { shouldValidate: false });
+    }
+  };
+
   const onSubmit = async (data: AccountInput) => {
     setIsSubmitting(true);
     setApiError(null);
@@ -64,17 +120,18 @@ export default function NewAccountPage() {
         companyCode: data.companyCode || undefined,
         accountType: data.accountType || undefined,
         alias: data.alias || undefined,
+        // companyNameAlias: companyNameAliases.join(', ') || undefined, // TODO: wire up once backend field is added
         industry: data.industry || undefined,
         primaryOffice: data.primaryOffice || undefined,
         inceptionDate: data.inceptionDate || undefined,
         terminationDate: data.terminationDate || undefined,
-        tin: data.tin || undefined,
-        vatStatus: data.vatStatus || null,
+        tin: data.tin,
+        vatStatus: data.vatStatus,
         birExemptionCertRef: data.birExemptionCertRef || undefined,
         logoUrl: null,
         brandColor: null,
         infomercialsFormat: data.infomercialsFormat || undefined,
-        address: data.address || undefined,
+        address: data.address,
         city: data.city || undefined,
         state: data.state || undefined,
         zipCode: data.zipCode || undefined,
@@ -92,9 +149,7 @@ export default function NewAccountPage() {
 
       // Auto-create the primary HR POC from contact fields
       const newAccountId = accountRes.data.data.id;
-      const pocCode = `${data.companyCode || data.name.substring(0, 6).toUpperCase()}-HR-001`;
       await accountsService.createPoc(newAccountId, {
-        code: pocCode,
         firstName: data.contactFirstName,
         lastName: data.contactLastName,
         designation: data.contactDesignation,
@@ -141,21 +196,82 @@ export default function NewAccountPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="Company Name"
-                placeholder="Acme Corporation"
+                placeholder="Jollibee Foods Corporation"
                 required
                 error={errors.name?.message}
                 {...register('name')}
               />
+
+              {/* TODO [PV-backlog]: Uncomment once backend Account entity supports a companyNameAliases column.
+                  Currently this field collects data that is never sent to the API. */}
+              {false && (
+                <div className="flex flex-col">
+                  <label className="mb-2 block text-sm font-medium text-secondary-700">
+                    Company Name Alias
+                  </label>
+                  <div
+                    className="flex min-h-[48px] cursor-text flex-wrap items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-white px-4 py-3.5 transition-all duration-200 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/10 hover:border-secondary-300"
+                    onClick={() => companyNameAliasInputRef.current?.focus()}
+                  >
+                    {companyNameAliases.map((name, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 rounded-lg border-2 border-primary-200 bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-700"
+                      >
+                        {name}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeCompanyNameAlias(i);
+                          }}
+                          className="rounded-full text-primary-400 transition-colors hover:text-primary-700"
+                          aria-label={`Remove "${name}"`}
+                        >
+                          <X size={12} strokeWidth={2.5} />
+                        </button>
+                      </span>
+                    ))}
+                    <input
+                      ref={companyNameAliasInputRef}
+                      type="text"
+                      value={companyNameAliasInput}
+                      onChange={(e) => setCompanyNameAliasInput(e.target.value)}
+                      onKeyDown={onCompanyNameAliasKeyDown}
+                      placeholder={
+                        companyNameAliases.length === 0 ? 'e.g. JFC, Jollibee' : 'Add another…'
+                      }
+                      className="min-w-[140px] flex-1 border-0 bg-transparent text-sm text-ranger outline-none ring-0 placeholder:text-secondary-400 focus:outline-none focus:ring-0 focus-visible:ring-0"
+                    />
+                  </div>
+                  <p className="text-xs text-secondary-500">
+                    Press{' '}
+                    <kbd className="rounded border-2 border-secondary-200 bg-secondary-50 px-1 py-0.5 font-mono text-xs">
+                      Enter
+                    </kbd>{' '}
+                    or{' '}
+                    <button
+                      type="button"
+                      onClick={addCompanyNameAlias}
+                      disabled={!companyNameAliasInput.trim()}
+                      className="inline-flex items-center gap-0.5 font-medium text-primary-600 transition-colors hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus size={11} strokeWidth={2.5} />
+                      Add
+                    </button>{' '}
+                    to add a name. Backspace removes the last one.
+                  </p>
+                </div>
+              )}
+
               <Input
                 label="Company Code"
-                placeholder="ACME-001"
-                required
+                placeholder="JFC-001"
                 error={errors.companyCode?.message}
                 {...register('companyCode')}
               />
               <NativeSelectField
                 label="Account Type"
-                required
                 error={errors.accountType?.message}
                 {...register('accountType')}
               >
@@ -166,7 +282,6 @@ export default function NewAccountPage() {
               </NativeSelectField>
               <NativeSelectField
                 label="Industry"
-                required
                 error={errors.industry?.message}
                 {...register('industry')}
               >
@@ -183,7 +298,7 @@ export default function NewAccountPage() {
               </NativeSelectField>
               <Input
                 label="Primary Office"
-                placeholder="New York HQ"
+                placeholder="Mandaluyong HQ"
                 {...register('primaryOffice')}
               />
               <Input
@@ -200,9 +315,16 @@ export default function NewAccountPage() {
                 min={inceptionDate || undefined}
                 {...register('terminationDate')}
               />
-              <Input label="Tax ID / EIN" placeholder="XX-XXXXXXX" {...register('tin')} />
+              <Input
+                label="Tax ID / TIN"
+                placeholder="XXX-XXX-XXX-XXX"
+                required
+                error={errors.tin?.message}
+                {...register('tin')}
+              />
               <NativeSelectField
                 label="VAT Status"
+                required
                 error={errors.vatStatus?.message}
                 {...register('vatStatus')}
               >
@@ -217,11 +339,13 @@ export default function NewAccountPage() {
                 placeholder="BIR-2026-XXXX"
                 {...register('birExemptionCertRef')}
               />
+              {/* Alias / Program Branding — free text */}
               <Input
                 label="Alias / Program Branding"
-                placeholder="Wellness Program"
+                placeholder="Programang Kalusugan"
                 {...register('alias')}
               />
+
               <NativeSelectField
                 label="Parent Account"
                 error={errors.parentAccountId?.message}
@@ -238,7 +362,7 @@ export default function NewAccountPage() {
               <Input
                 label="Website"
                 type="url"
-                placeholder="https://company.com"
+                placeholder="https://kompanya.com.ph"
                 {...register('website')}
               />
               <NativeSelectField
@@ -267,18 +391,21 @@ export default function NewAccountPage() {
               <div className="md:col-span-2">
                 <Input
                   label="Street Address"
-                  placeholder="123 Business Ave, Suite 100"
+                  placeholder="123 Shaw Blvd, Unit 100"
+                  required
+                  error={errors.address?.message}
                   {...register('address')}
                 />
               </div>
-              <Input label="City" placeholder="New York" {...register('city')} />
-              <Input label="State" placeholder="NY" {...register('state')} />
-              <Input label="ZIP Code" placeholder="10001" {...register('zipCode')} />
+              <Input label="City" placeholder="Mandaluyong" {...register('city')} />
+              <Input label="Province / Region" placeholder="Metro Manila" {...register('state')} />
+              <Input label="ZIP Code" placeholder="1550" {...register('zipCode')} />
               <NativeSelectField label="Country" {...register('country')}>
                 <option value="">Select country</option>
+                <option value="ph">Philippines</option>
                 <option value="us">United States</option>
-                <option value="ca">Canada</option>
-                <option value="uk">United Kingdom</option>
+                <option value="sg">Singapore</option>
+                <option value="jp">Japan</option>
               </NativeSelectField>
             </div>
           </CardContent>
@@ -291,18 +418,63 @@ export default function NewAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* ── HR POC user selector ────────────────────────────────── */}
+              <div className="md:col-span-2">
+                <NativeSelectField
+                  label="Select HR POC User"
+                  value={selectedHrPocUserId}
+                  onChange={(e) => handleHrPocSelect(e.target.value)}
+                >
+                  <option value="">Enter contact details manually</option>
+                  {hrPocUsers.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.firstName} {user.lastName} — {user.email}
+                    </option>
+                  ))}
+                </NativeSelectField>
+                {selectedHrPocUser && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-secondary-500">
+                    <Lock size={11} strokeWidth={2} aria-hidden="true" />
+                    Name and email are pre-filled from the HR POC user profile and are read-only.
+                  </p>
+                )}
+              </div>
+
+              {/* ── Contact fields ──────────────────────────────────────── */}
               <Input
                 label="First Name"
-                placeholder="Jane"
+                placeholder="Maria"
                 required
                 error={errors.contactFirstName?.message}
+                disabled={!!selectedHrPocUser}
+                action={
+                  selectedHrPocUser ? (
+                    <Lock
+                      size={14}
+                      strokeWidth={2}
+                      className="text-secondary-400"
+                      aria-hidden="true"
+                    />
+                  ) : undefined
+                }
                 {...register('contactFirstName')}
               />
               <Input
                 label="Last Name"
-                placeholder="Smith"
+                placeholder="Reyes"
                 required
                 error={errors.contactLastName?.message}
+                disabled={!!selectedHrPocUser}
+                action={
+                  selectedHrPocUser ? (
+                    <Lock
+                      size={14}
+                      strokeWidth={2}
+                      className="text-secondary-400"
+                      aria-hidden="true"
+                    />
+                  ) : undefined
+                }
                 {...register('contactLastName')}
               />
               <Input
@@ -315,15 +487,26 @@ export default function NewAccountPage() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="jane.smith@company.com"
+                placeholder="maria.reyes@kompanya.com.ph"
                 required
                 error={errors.contactEmail?.message}
+                disabled={!!selectedHrPocUser}
+                action={
+                  selectedHrPocUser ? (
+                    <Lock
+                      size={14}
+                      strokeWidth={2}
+                      className="text-secondary-400"
+                      aria-hidden="true"
+                    />
+                  ) : undefined
+                }
                 {...register('contactEmail')}
               />
               <Input
                 label="Phone"
                 type="tel"
-                placeholder="(555) 123-4567"
+                placeholder="(02) 8123-4567"
                 required
                 error={errors.contactPhone?.message}
                 {...register('contactPhone')}
@@ -338,18 +521,10 @@ export default function NewAccountPage() {
             <CardTitle>Billing Information</CardTitle>
           </CardHeader>
           <CardContent>
+            {/* billingContact, billingEmail, paymentTerms, invoiceFrequency removed —
+                no backend entity fields or DTO support. Re-add when Account entity
+                supports these columns (see backlog). */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="Billing Contact"
-                placeholder="Accounts Payable"
-                {...register('billingContact')}
-              />
-              <Input
-                label="Billing Email"
-                type="email"
-                placeholder="ap@company.com"
-                {...register('billingEmail')}
-              />
               <div className="md:col-span-2">
                 <Checkbox
                   checked={billingSameAsMailing}
@@ -362,46 +537,30 @@ export default function NewAccountPage() {
                   <div className="md:col-span-2">
                     <Input
                       label="Billing Address"
-                      placeholder="123 Billing Ave, Suite 200"
+                      placeholder="456 Ortigas Ave, Unit 200"
                       {...register('billingAddress')}
                     />
                   </div>
-                  <Input label="Billing City" placeholder="New York" {...register('billingCity')} />
-                  <Input label="Billing State" placeholder="NY" {...register('billingState')} />
+                  <Input label="Billing City" placeholder="Pasig" {...register('billingCity')} />
+                  <Input
+                    label="Billing Province / Region"
+                    placeholder="Metro Manila"
+                    {...register('billingState')}
+                  />
                   <Input
                     label="Billing ZIP Code"
-                    placeholder="10001"
+                    placeholder="1600"
                     {...register('billingZipCode')}
                   />
                   <NativeSelectField label="Billing Country" {...register('billingCountry')}>
                     <option value="">Select country</option>
+                    <option value="ph">Philippines</option>
                     <option value="us">United States</option>
-                    <option value="ca">Canada</option>
-                    <option value="uk">United Kingdom</option>
+                    <option value="sg">Singapore</option>
+                    <option value="jp">Japan</option>
                   </NativeSelectField>
                 </>
               )}
-              <NativeSelectField
-                label="Payment Terms"
-                error={errors.paymentTerms?.message}
-                {...register('paymentTerms')}
-              >
-                <option value="">Select payment terms</option>
-                <option value="net15">Net 15</option>
-                <option value="net30">Net 30</option>
-                <option value="net45">Net 45</option>
-                <option value="net60">Net 60</option>
-              </NativeSelectField>
-              <NativeSelectField
-                label="Invoice Frequency"
-                error={errors.invoiceFrequency?.message}
-                {...register('invoiceFrequency')}
-              >
-                <option value="">Select frequency</option>
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
-                <option value="annually">Annually</option>
-              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
