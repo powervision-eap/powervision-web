@@ -34,6 +34,7 @@ export default function NewAccountPage() {
   // HR POC user selector
   const [hrPocUsers, setHrPocUsers] = useState<User[]>([]);
   const [selectedHrPocUserId, setSelectedHrPocUserId] = useState<string>('');
+  const [hrPocUserError, setHrPocUserError] = useState<string | null>(null);
   const selectedHrPocUser = hrPocUsers.find((u) => u.id === selectedHrPocUserId) ?? null;
 
   // Company Name Alias — multi-tag state
@@ -97,6 +98,7 @@ export default function NewAccountPage() {
 
   const handleHrPocSelect = (userId: string) => {
     setSelectedHrPocUserId(userId);
+    if (userId) setHrPocUserError(null);
     const user = hrPocUsers.find((u) => u.id === userId);
     if (user) {
       setValue('contactFirstName', user.firstName, { shouldValidate: true, shouldDirty: true });
@@ -111,6 +113,10 @@ export default function NewAccountPage() {
   };
 
   const onSubmit = async (data: AccountInput) => {
+    if (!selectedHrPocUserId) {
+      setHrPocUserError('Please select an HR POC user.');
+      return;
+    }
     setIsSubmitting(true);
     setApiError(null);
 
@@ -424,18 +430,28 @@ export default function NewAccountPage() {
                   label="Select HR POC User"
                   value={selectedHrPocUserId}
                   onChange={(e) => handleHrPocSelect(e.target.value)}
+                  required
+                  error={hrPocUserError ?? undefined}
                 >
-                  <option value="">Enter contact details manually</option>
+                  <option value="" disabled>
+                    {hrPocUsers.length === 0
+                      ? '— No HR POC users available —'
+                      : 'Select an HR POC user…'}
+                  </option>
                   {hrPocUsers.map((user) => (
                     <option key={user.id} value={user.id}>
                       {user.firstName} {user.lastName} — {user.email}
                     </option>
                   ))}
                 </NativeSelectField>
-                {selectedHrPocUser && (
+                {selectedHrPocUser ? (
                   <p className="mt-1.5 flex items-center gap-1.5 text-xs text-secondary-500">
                     <Lock size={11} strokeWidth={2} aria-hidden="true" />
                     Name and email are pre-filled from the HR POC user profile and are read-only.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-secondary-500">
+                    An HR POC user must be selected to fill in the contact details below.
                   </p>
                 )}
               </div>
@@ -443,10 +459,10 @@ export default function NewAccountPage() {
               {/* ── Contact fields ──────────────────────────────────────── */}
               <Input
                 label="First Name"
-                placeholder="Maria"
+                placeholder={selectedHrPocUser ? '' : 'Select an HR POC user first'}
                 required
                 error={errors.contactFirstName?.message}
-                disabled={!!selectedHrPocUser}
+                disabled
                 action={
                   selectedHrPocUser ? (
                     <Lock
@@ -461,10 +477,10 @@ export default function NewAccountPage() {
               />
               <Input
                 label="Last Name"
-                placeholder="Reyes"
+                placeholder={selectedHrPocUser ? '' : 'Select an HR POC user first'}
                 required
                 error={errors.contactLastName?.message}
-                disabled={!!selectedHrPocUser}
+                disabled
                 action={
                   selectedHrPocUser ? (
                     <Lock
@@ -487,10 +503,10 @@ export default function NewAccountPage() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="maria.reyes@kompanya.com.ph"
+                placeholder={selectedHrPocUser ? '' : 'Select an HR POC user first'}
                 required
                 error={errors.contactEmail?.message}
-                disabled={!!selectedHrPocUser}
+                disabled
                 action={
                   selectedHrPocUser ? (
                     <Lock
