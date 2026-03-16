@@ -17,6 +17,9 @@ interface NavItem {
   sprint: number;
   /** If set, item is only shown to users whose role includes adminAccess=true */
   adminOnly?: boolean;
+  /** If set, item is only shown to internal CMS staff (cmsAccess=true).
+   *  Regular_User roles (Client HR, People Leader, Employee, Dependents) are hidden. */
+  staffOnly?: boolean;
 }
 
 const navigation: NavItem[] = [
@@ -115,6 +118,7 @@ const navigation: NavItem[] = [
     name: 'Providers',
     href: '/dashboard/providers',
     sprint: 2,
+    staffOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -130,6 +134,7 @@ const navigation: NavItem[] = [
     name: 'Accounts',
     href: '/dashboard/accounts',
     sprint: 2,
+    staffOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -208,6 +213,7 @@ const navigation: NavItem[] = [
     name: 'Reports',
     href: '/dashboard/reports',
     sprint: 2,
+    staffOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -223,6 +229,7 @@ const navigation: NavItem[] = [
     name: 'User Summary',
     href: '/dashboard/reports/user-summary',
     sprint: 2,
+    staffOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -292,6 +299,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     sessionTimeoutMinutes,
   } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const isCmsUser = user?.roleEntity?.cmsAccess === true;
 
   useEffect(() => {
     if (!user) {
@@ -577,7 +585,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navigation
-              .filter((item) => !item.adminOnly || isAdminUser)
+              .filter((item) => (!item.adminOnly || isAdminUser) && (!item.staffOnly || isCmsUser))
               .map((item) => {
                 const enabled = isRouteEnabled(item.href);
                 return (
