@@ -17,8 +17,9 @@ interface NavItem {
   sprint: number;
   /** If set, item is only shown to users whose role includes adminAccess=true */
   adminOnly?: boolean;
-  /** If set, item is only shown to internal CMS staff (cmsAccess=true).
-   *  Regular_User roles (Client HR, People Leader, Employee, Dependents) are hidden. */
+  /** If set, item is only shown to internal EAP staff (role name does NOT start with
+   *  "Regular_User"). Hides items from Client HR, People Leader, Employee, and Dependents
+   *  regardless of their cmsAccess flag. */
   staffOnly?: boolean;
 }
 
@@ -299,7 +300,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     sessionTimeoutMinutes,
   } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
-  const isCmsUser = user?.roleEntity?.cmsAccess === true;
+  // Client-side roles (Regular_User, Regular_User_Admin) follow the "Regular_User*" naming
+  // convention regardless of cmsAccess. Internal EAP staff roles never start with "Regular_User".
+  const isClientRole = user?.roleEntity?.name?.startsWith('Regular_User') ?? false;
+  const isInternalStaff = !isClientRole;
 
   useEffect(() => {
     if (!user) {
@@ -585,7 +589,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navigation
-              .filter((item) => (!item.adminOnly || isAdminUser) && (!item.staffOnly || isCmsUser))
+              .filter(
+                (item) => (!item.adminOnly || isAdminUser) && (!item.staffOnly || isInternalStaff),
+              )
               .map((item) => {
                 const enabled = isRouteEnabled(item.href);
                 return (
