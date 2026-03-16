@@ -82,7 +82,6 @@ export default function AccountPOCsPage() {
         contactLevel: (formData.get('contactLevel') as string) || null,
         department: (formData.get('department') as string) || null,
         address: (formData.get('address') as string) || null,
-        code: formData.get('code') as string,
         authorizations: authorizations.length > 0 ? authorizations : null,
         isPrimary: formData.get('isPrimary') === 'on',
       });
@@ -233,7 +232,7 @@ export default function AccountPOCsPage() {
         placeholder="Human Resources"
         defaultValue={poc?.department ?? ''}
       />
-      {!poc && <Input label="POC Code" name="code" placeholder="POC-001" required />}
+
       <div className="md:col-span-2">
         <Textarea
           label="Address"
