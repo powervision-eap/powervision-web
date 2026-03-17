@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -12,6 +12,14 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  SubAccountSelector,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
@@ -20,8 +28,11 @@ import {
   Account,
   Contract,
   AccountPoc,
+  AccountDocument,
   serviceCodesService,
   ServiceCode,
+  referenceDataService,
+  ReferenceItem,
 } from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -43,7 +54,14 @@ const caseStatusConfig: Record<
   cancelled: { label: 'Cancelled', variant: 'danger' },
 };
 
-type TabType = 'overview' | 'employees' | 'cases' | 'contacts' | 'billing' | 'reports';
+type TabType =
+  | 'overview'
+  | 'employees'
+  | 'cases'
+  | 'contacts'
+  | 'billing'
+  | 'reports'
+  | 'documents';
 
 export default function AccountDetailPage() {
   const params = useParams();
@@ -56,6 +74,30 @@ export default function AccountDetailPage() {
   const [pocs, setPocs] = useState<AccountPoc[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
+  const [pocTypes, setPocTypes] = useState<ReferenceItem[]>([]);
+  const [parentAccount, setParentAccount] = useState<Account | null>(null);
+  const [subAccounts, setSubAccounts] = useState<Account[]>([]);
+
+  // Documents tab state
+  const [documents, setDocuments] = useState<AccountDocument[]>([]);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [uploadLabel, setUploadLabel] = useState('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [docToDelete, setDocToDelete] = useState<AccountDocument | null>(null);
+  const [deletingDoc, setDeletingDoc] = useState(false);
+  const [editingLabelDoc, setEditingLabelDoc] = useState<AccountDocument | null>(null);
+  const [editingLabelValue, setEditingLabelValue] = useState('');
+  const [savingLabel, setSavingLabel] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const MODALITY_LABELS: Record<string, string> = {
+    face_to_face: 'F2F',
+    online: 'Online',
+    pv_office: 'PV Office',
+    client_office: 'Client Site',
+  };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +131,31 @@ export default function AccountDetailPage() {
         } catch {
           // service codes unavailable — display falls back to UUID prefix
         }
+
+        try {
+          const modalityRes = await referenceDataService.getByCategory('modality');
+          if (!cancelled) setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
+        } catch {
+          /* modality ref data unavailable */
+        }
+
+        try {
+          const pocTypesRes = await referenceDataService.getByCategory('poc_type');
+          if (!cancelled) setPocTypes(pocTypesRes.data.data);
+        } catch {
+          /* poc_type ref data unavailable — label falls back to raw value */
+        }
+
+        try {
+          const hierarchyRes = await accountsService.getHierarchy(accountId);
+          if (!cancelled) {
+            const h = hierarchyRes.data.data;
+            setParentAccount(h.parentAccount);
+            setSubAccounts(h.subAccounts);
+          }
+        } catch {
+          // hierarchy unavailable — non-fatal, selector just won't show
+        }
       } catch (err) {
         if (!cancelled) {
           setError(getErrorMessage(err));
@@ -104,6 +171,136 @@ export default function AccountDetailPage() {
       cancelled = true;
     };
   }, [accountId]);
+
+  const fetchDocuments = async () => {
+    setDocsLoading(true);
+    try {
+      const res = await accountsService.listDocuments(accountId);
+      // Backend wraps list in { data: [...] } via TransformInterceptor
+      const raw = res.data as { data?: AccountDocument[] } | AccountDocument[];
+      setDocuments(Array.isArray(raw) ? raw : ((raw as { data?: AccountDocument[] }).data ?? []));
+    } catch {
+      addToast({ type: 'error', title: 'Failed to load documents' });
+    } finally {
+      setDocsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'documents' && accountId) {
+      void fetchDocuments();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, accountId]);
+
+  const handleUpload = async () => {
+    if (!uploadFile) {
+      addToast({ type: 'warning', title: 'Select a file first' });
+      return;
+    }
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', uploadFile);
+      formData.append('label', uploadLabel.trim() || uploadFile.name);
+      await accountsService.uploadDocument(accountId, formData);
+      addToast({ type: 'success', title: 'Document uploaded' });
+      setUploadFile(null);
+      setUploadLabel('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await fetchDocuments();
+    } catch (err) {
+      addToast({ type: 'error', title: 'Upload failed', message: getErrorMessage(err) });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteDoc = async () => {
+    if (!docToDelete) return;
+    setDeletingDoc(true);
+    try {
+      await accountsService.deleteDocument(accountId, docToDelete.id);
+      addToast({ type: 'success', title: 'Document deleted' });
+      setDocToDelete(null);
+      await fetchDocuments();
+    } catch (err) {
+      addToast({ type: 'error', title: 'Delete failed', message: getErrorMessage(err) });
+    } finally {
+      setDeletingDoc(false);
+    }
+  };
+
+  const handleSaveLabel = async () => {
+    if (!editingLabelDoc || !editingLabelValue.trim()) return;
+    setSavingLabel(true);
+    try {
+      await accountsService.updateDocumentLabel(accountId, editingLabelDoc.id, editingLabelValue);
+      addToast({ type: 'success', title: 'Label updated' });
+      setEditingLabelDoc(null);
+      setEditingLabelValue('');
+      await fetchDocuments();
+    } catch (err) {
+      addToast({ type: 'error', title: 'Update failed', message: getErrorMessage(err) });
+    } finally {
+      setSavingLabel(false);
+    }
+  };
+
+  const formatFileSize = (bytes: number | null): string => {
+    if (!bytes) return '—';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const getFileIcon = (mimeType: string | null): React.ReactNode => {
+    const mt = mimeType ?? '';
+    if (mt.includes('pdf'))
+      return (
+        <svg className="h-5 w-5 text-auburn" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z" />
+        </svg>
+      );
+    if (mt.includes('word') || mt.includes('msword'))
+      return (
+        <svg className="h-5 w-5 text-moonstone" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z" />
+        </svg>
+      );
+    if (mt.includes('sheet') || mt.includes('excel') || mt.includes('csv'))
+      return (
+        <svg className="h-5 w-5 text-forest" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z" />
+        </svg>
+      );
+    if (mt.startsWith('image/'))
+      return (
+        <svg className="h-5 w-5 text-bronze" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+          />
+        </svg>
+      );
+    return (
+      <svg
+        className="h-5 w-5 text-secondary-400"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        />
+      </svg>
+    );
+  };
 
   const handleExport = () => {
     addToast({
@@ -183,6 +380,8 @@ export default function AccountDetailPage() {
   };
   const contractedHeadcount = activeContract?.contractedHeadcount ?? 0;
   const primaryPoc = pocs.length > 0 ? pocs[0] : null;
+  const getPocTypeLabel = (value: string) =>
+    pocTypes.find((t) => t.value === value)?.label ?? value;
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -191,6 +390,7 @@ export default function AccountDetailPage() {
     { id: 'contacts', label: 'Contacts' },
     { id: 'billing', label: 'Billing' },
     { id: 'reports', label: 'Reports' },
+    { id: 'documents', label: 'Documents' },
   ];
 
   return (
@@ -198,7 +398,13 @@ export default function AccountDetailPage() {
       <PageHeader
         title={account.name}
         description={`${account.industry || 'N/A'} - ${contractedHeadcount} employees`}
-        breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: account.name }]}
+        breadcrumbs={[
+          { label: 'Accounts', href: '/dashboard/accounts' },
+          ...(parentAccount
+            ? [{ label: parentAccount.name, href: `/dashboard/accounts/${parentAccount.id}` }]
+            : []),
+          { label: account.name },
+        ]}
         actions={
           <div className="flex gap-3">
             <Button variant="outline" size="sm" asChild>
@@ -231,9 +437,20 @@ export default function AccountDetailPage() {
         }
       />
 
+      {/* Sub-Account Selector */}
+      {(subAccounts.length > 0 || account.parentAccountId) && (
+        <SubAccountSelector
+          currentAccountId={accountId}
+          parentAccount={parentAccount}
+          subAccounts={subAccounts}
+          isSubAccount={!!account.parentAccountId}
+        />
+      )}
+
       {/* Status & Stats Bar */}
       <div className="flex flex-wrap items-center gap-4">
         <Badge variant={status.variant}>{status.label}</Badge>
+        {account.parentAccountId && <Badge variant="info">Sub-Account</Badge>}
         {activeContract && (
           <span className="text-sm text-secondary-500">
             Contract: {new Date(activeContract.startDate).toLocaleDateString()} -{' '}
@@ -303,6 +520,21 @@ export default function AccountDetailPage() {
                   <p className="text-sm text-secondary-500">Company Name</p>
                   <p className="font-medium text-secondary-900">{account.name}</p>
                 </div>
+                {account.companyAliases && account.companyAliases.length > 0 && (
+                  <div>
+                    <p className="text-sm text-secondary-500">Company Aliases</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {account.companyAliases.map((alias, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center rounded-lg border-2 border-primary-200 bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-700"
+                        >
+                          {alias}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <p className="text-sm text-secondary-500">Industry</p>
                   <p className="text-secondary-900">{account.industry || 'N/A'}</p>
@@ -343,8 +575,10 @@ export default function AccountDetailPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-secondary-500">Designation</p>
-                    <p className="text-secondary-900">{primaryPoc.designation || 'N/A'}</p>
+                    <p className="text-sm text-secondary-500">POC Type</p>
+                    <p className="text-secondary-900">
+                      {primaryPoc.designation ? getPocTypeLabel(primaryPoc.designation) : 'N/A'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Email</p>
@@ -428,10 +662,6 @@ export default function AccountDetailPage() {
                   <p className="text-secondary-900">{account.alias || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Primary Office</p>
-                  <p className="text-secondary-900">{account.primaryOffice || 'N/A'}</p>
-                </div>
-                <div>
                   <p className="text-sm text-secondary-500">Inception Date</p>
                   <p className="text-secondary-900">
                     {account.inceptionDate
@@ -511,32 +741,6 @@ export default function AccountDetailPage() {
                       className="inline-flex items-center gap-1 font-mono text-xs"
                     >
                       {account.managerId}
-                      <svg
-                        className="h-3 w-3"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                        />
-                      </svg>
-                    </TextLink>
-                  ) : (
-                    <p className="font-mono text-xs text-secondary-900">N/A</p>
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Parent Account ID</p>
-                  {account.parentAccountId ? (
-                    <TextLink
-                      href={`/dashboard/accounts/${account.parentAccountId}`}
-                      className="inline-flex items-center gap-1 font-mono text-xs"
-                    >
-                      {account.parentAccountId}
                       <svg
                         className="h-3 w-3"
                         fill="none"
@@ -780,12 +984,23 @@ export default function AccountDetailPage() {
                       </div>
                       <div className="divide-y divide-secondary-100">
                         {activeContract.serviceTypeAllocations.map((alloc, idx) => {
+                          const activeModalities: string[] =
+                            alloc.modalities && alloc.modalities.length > 0
+                              ? alloc.modalities
+                              : alloc.modality === 'both'
+                                ? ['face_to_face', 'online']
+                                : alloc.modality
+                                  ? [alloc.modality]
+                                  : [];
                           const modalityLabel =
-                            alloc.modality === 'both'
-                              ? 'F2F + Online'
-                              : alloc.modality === 'face_to_face'
-                                ? 'Face-to-Face'
-                                : 'Online';
+                            activeModalities
+                              .map(
+                                (v) =>
+                                  modalityItems.find((m) => m.value === v)?.label ??
+                                  MODALITY_LABELS[v] ??
+                                  v,
+                              )
+                              .join(' + ') || '—';
                           const sessionLabel =
                             alloc.sessionLimit === null
                               ? '∞ Unlimited'
@@ -998,7 +1213,7 @@ export default function AccountDetailPage() {
                         {poc.firstName} {poc.lastName}
                       </p>
                       <p className="text-sm text-secondary-500">
-                        {poc.designation || 'No designation'}
+                        {poc.designation ? getPocTypeLabel(poc.designation) : 'No type set'}
                       </p>
                     </div>
                     <div className="text-right">
@@ -1070,6 +1285,366 @@ export default function AccountDetailPage() {
             </p>
           </CardContent>
         </Card>
+      )}
+
+      {activeTab === 'documents' && (
+        <>
+          {/* Upload Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Upload Document</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                {/* File picker */}
+                <div className="flex-1">
+                  <label className="mb-1.5 block text-sm font-medium text-secondary-700">
+                    File
+                    <span className="ml-1 text-auburn">*</span>
+                  </label>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      setUploadFile(f);
+                      if (f && !uploadLabel) setUploadLabel(f.name.replace(/\.[^.]+$/, ''));
+                    }}
+                    className="block w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-secondary-900 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100 focus:border-primary-400 focus:outline-none"
+                  />
+                  <p className="mt-1 text-xs text-secondary-400">
+                    PDF, Word, Excel, PowerPoint, images, CSV — max 25 MB
+                  </p>
+                </div>
+
+                {/* Label */}
+                <div className="flex-1">
+                  <label className="mb-1.5 block text-sm font-medium text-secondary-700">
+                    Label (display name)
+                  </label>
+                  <input
+                    type="text"
+                    value={uploadLabel}
+                    onChange={(e) => setUploadLabel(e.target.value)}
+                    placeholder="e.g. MOA 2025, NDA – Tela"
+                    maxLength={255}
+                    className="block w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-400 focus:outline-none"
+                  />
+                  <p className="mt-1 text-xs text-secondary-400">Leave blank to use the filename</p>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleUpload()}
+                  disabled={uploading || !uploadFile}
+                  className="shrink-0"
+                >
+                  {uploading ? (
+                    <>
+                      <svg className="mr-2 h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8v8H4z"
+                        />
+                      </svg>
+                      Uploading…
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        className="mr-2 h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                        />
+                      </svg>
+                      Upload
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Document List */}
+          <Card>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <CardTitle className="text-base">
+                Documents {documents.length > 0 && `(${documents.length})`}
+              </CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => void fetchDocuments()}>
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+              </Button>
+            </CardHeader>
+            <CardContent className="p-0">
+              {docsLoading ? (
+                <div className="divide-y divide-secondary-100">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-center gap-4 px-6 py-4">
+                      <div className="h-9 w-9 animate-pulse rounded-xl bg-secondary-100" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 w-48 animate-pulse rounded bg-secondary-100" />
+                        <div className="h-3 w-32 animate-pulse rounded bg-secondary-100" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : documents.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 py-12">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-50">
+                    <svg
+                      className="h-7 w-7 text-secondary-300"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-medium text-secondary-500">No documents yet</p>
+                  <p className="text-xs text-secondary-400">
+                    Upload the first document using the form above.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-secondary-100">
+                  {documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="flex items-center gap-4 px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
+                    >
+                      {/* File icon */}
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-50">
+                        {getFileIcon(doc.mimeType)}
+                      </div>
+
+                      {/* Info */}
+                      <div className="min-w-0 flex-1">
+                        {editingLabelDoc?.id === doc.id ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={editingLabelValue}
+                              onChange={(e) => setEditingLabelValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') void handleSaveLabel();
+                                if (e.key === 'Escape') {
+                                  setEditingLabelDoc(null);
+                                  setEditingLabelValue('');
+                                }
+                              }}
+                              maxLength={255}
+                              autoFocus
+                              className="w-full rounded-lg border-2 border-primary-300 bg-ivory px-2 py-1 text-sm text-secondary-900 focus:outline-none"
+                            />
+                            <Button
+                              size="xs"
+                              variant="primary"
+                              onClick={() => void handleSaveLabel()}
+                              disabled={savingLabel || !editingLabelValue.trim()}
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => {
+                                setEditingLabelDoc(null);
+                                setEditingLabelValue('');
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-baseline gap-2">
+                            <p className="truncate font-medium text-secondary-900">{doc.label}</p>
+                            <button
+                              onClick={() => {
+                                setEditingLabelDoc(doc);
+                                setEditingLabelValue(doc.label);
+                              }}
+                              className="shrink-0 text-secondary-400 hover:text-primary-600"
+                              title="Edit label"
+                            >
+                              <svg
+                                className="h-3.5 w-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        )}
+                        <p className="mt-0.5 truncate text-xs text-secondary-400">
+                          {doc.originalFilename}
+                          {' · '}
+                          {formatFileSize(doc.fileSize)}
+                          {' · '}
+                          {new Date(doc.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex shrink-0 items-center gap-2">
+                        {/* View — opens inline in new tab */}
+                        <a
+                          href={accountsService.getDocumentViewUrl(accountId, doc.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-secondary-200 bg-ivory text-secondary-500 transition-all hover:border-primary-300 hover:text-primary-600"
+                          title="View"
+                        >
+                          <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                            />
+                          </svg>
+                        </a>
+                        {/* Download — forces save-as */}
+                        <a
+                          href={accountsService.getDocumentDownloadUrl(accountId, doc.id)}
+                          download={doc.originalFilename}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-secondary-200 bg-ivory text-secondary-500 transition-all hover:border-primary-300 hover:text-primary-600"
+                          title="Download"
+                        >
+                          <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                            />
+                          </svg>
+                        </a>
+                        {/* Delete */}
+                        <button
+                          onClick={() => setDocToDelete(doc)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-secondary-200 bg-ivory text-secondary-400 transition-all hover:border-auburn/30 hover:bg-danger-50 hover:text-auburn"
+                          title="Delete document"
+                        >
+                          <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Delete Confirmation Dialog */}
+          <Dialog
+            open={!!docToDelete}
+            onOpenChange={(open) => {
+              if (!open) setDocToDelete(null);
+            }}
+          >
+            <DialogContent size="sm">
+              <DialogHeader>
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-50">
+                  <svg
+                    className="h-6 w-6 text-auburn"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                </div>
+                <DialogTitle>Delete Document?</DialogTitle>
+                <DialogDescription>
+                  <strong className="text-secondary-900">{docToDelete?.label}</strong> will be
+                  permanently removed. This cannot be undone.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <Button
+                  variant="danger"
+                  disabled={deletingDoc}
+                  onClick={() => void handleDeleteDoc()}
+                >
+                  {deletingDoc ? 'Deleting…' : 'Delete Document'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </div>
   );
