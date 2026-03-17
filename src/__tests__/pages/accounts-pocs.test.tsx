@@ -16,6 +16,9 @@ jest.mock('@/lib/services', () => ({
     }),
     getPocs: jest.fn().mockResolvedValue({ data: { data: [] } }),
   },
+  referenceDataService: {
+    getByCategory: jest.fn().mockResolvedValue({ data: { data: [] } }),
+  },
 }));
 
 jest.mock('@/stores/ui-store', () => ({
