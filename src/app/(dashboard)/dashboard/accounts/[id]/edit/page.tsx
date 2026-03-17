@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { X, Plus } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -16,7 +17,12 @@ import {
   NativeSelectField,
   Checkbox,
 } from '@/components/ui';
-import { accountsService, type Account } from '@/lib/services';
+import {
+  accountsService,
+  referenceDataService,
+  type ReferenceItem,
+  type Account,
+} from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountEditSchema, type AccountEditInput } from '@/lib/validators';
@@ -31,7 +37,37 @@ export default function EditAccountPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  const [industryItems, setIndustryItems] = useState<ReferenceItem[]>([]);
+  const [infomercialsItems, setInfomercialsItems] = useState<ReferenceItem[]>([]);
+  const [accountTypeItems, setAccountTypeItems] = useState<ReferenceItem[]>([]);
   const [parentAccounts, setParentAccounts] = useState<Account[]>([]);
+
+  // Company aliases — multi-tag state
+  const [companyAliases, setCompanyAliases] = useState<string[]>([]);
+  const [aliasInput, setAliasInput] = useState('');
+  const aliasInputRef = useRef<HTMLInputElement>(null);
+
+  const addAlias = () => {
+    const trimmed = aliasInput.trim();
+    if (!trimmed || companyAliases.includes(trimmed)) return;
+    setCompanyAliases((prev) => [...prev, trimmed]);
+    setAliasInput('');
+    aliasInputRef.current?.focus();
+  };
+
+  const removeAlias = (index: number) => {
+    setCompanyAliases((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const onAliasKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addAlias();
+    } else if (e.key === 'Backspace' && !aliasInput && companyAliases.length > 0) {
+      removeAlias(companyAliases.length - 1);
+    }
+  };
 
   const {
     register,
@@ -58,14 +94,12 @@ export default function EditAccountPage() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const [accountRes, parentRes] = await Promise.all([
-          accountsService.getById(accountId),
-          // TODO: replace with search endpoint once accounts exceed 200 — dropdown silently truncates beyond this limit
-          accountsService.list({ limit: 200 }).catch(() => ({ data: { data: [] } })),
-        ]);
+        const accountRes = await accountsService.getById(accountId);
         if (!cancelled) {
           const account = accountRes.data.data;
-          setParentAccounts((parentRes.data.data ?? []).filter((a) => a.id !== accountId));
+
+          // Pre-fill aliases tag state
+          setCompanyAliases(account.companyAliases ?? []);
 
           // Pre-fill form from fetched account data
           reset({
@@ -74,7 +108,6 @@ export default function EditAccountPage() {
             accountType: (account.accountType as AccountEditInput['accountType']) ?? undefined,
             alias: account.alias ?? undefined,
             industry: (account.industry as AccountEditInput['industry']) ?? undefined,
-            primaryOffice: account.primaryOffice ?? undefined,
             inceptionDate: account.inceptionDate ? account.inceptionDate.slice(0, 10) : '',
             terminationDate: account.terminationDate
               ? account.terminationDate.slice(0, 10)
@@ -89,19 +122,52 @@ export default function EditAccountPage() {
             state: account.state ?? undefined,
             zipCode: account.zipCode ?? undefined,
             country: account.country ?? undefined,
-            parentAccountId: account.parentAccountId ?? '',
             billingSameAsMailing: account.billingSameAsMailing ?? true,
             billingAddress: account.billingAddress ?? undefined,
             billingCity: account.billingCity ?? undefined,
             billingState: account.billingState ?? undefined,
             billingZipCode: account.billingZipCode ?? undefined,
             billingCountry: account.billingCountry ?? undefined,
+            parentAccountId: account.parentAccountId ?? undefined,
           });
           // Force validation run on pre-filled data so the Save button is enabled
           // immediately. Without this, mode:'onChange' leaves isValid=false until
           // the user interacts with a field.
           void trigger();
         }
+        // Fetch reference data dropdowns — non-fatal
+        referenceDataService
+          .getByCategory('industry')
+          .then((res) => {
+            if (!cancelled) setIndustryItems(res.data.data.filter((i) => i.isActive));
+          })
+          .catch(() => {});
+
+        referenceDataService
+          .getByCategory('infomercials_format')
+          .then((res) => {
+            if (!cancelled) setInfomercialsItems(res.data.data.filter((i) => i.isActive));
+          })
+          .catch(() => {});
+
+        referenceDataService
+          .getByCategory('account_type')
+          .then((res) => {
+            if (!cancelled) setAccountTypeItems(res.data.data.filter((i) => i.isActive));
+          })
+          .catch(() => {});
+
+        accountsService
+          .list({ page: 1, limit: 200 })
+          .then((res) => {
+            if (!cancelled) {
+              // Filter: no parent themselves, and not the current account (no sub-sub-accounts)
+              setParentAccounts(
+                res.data.data.filter((a) => !a.parentAccountId && a.id !== accountId),
+              );
+            }
+          })
+          .catch(() => {});
       } catch (err) {
         if (!cancelled) {
           setLoadError(getErrorMessage(err));
@@ -128,12 +194,12 @@ export default function EditAccountPage() {
         companyCode: data.companyCode || undefined,
         accountType: data.accountType || undefined,
         alias: data.alias || undefined,
+        companyAliases: companyAliases,
         industry: data.industry || undefined,
-        primaryOffice: data.primaryOffice || undefined,
         inceptionDate: data.inceptionDate || undefined,
         terminationDate: data.terminationDate || undefined,
-        tin: data.tin,
-        vatStatus: data.vatStatus,
+        tin: data.tin || undefined,
+        vatStatus: data.vatStatus || undefined,
         birExemptionCertRef: data.birExemptionCertRef || undefined,
         infomercialsFormat: data.infomercialsFormat || undefined,
         address: data.address,
@@ -148,7 +214,7 @@ export default function EditAccountPage() {
         billingState: data.billingState || undefined,
         billingZipCode: data.billingZipCode || undefined,
         billingCountry: data.billingCountry || undefined,
-        parentAccountId: data.parentAccountId || undefined,
+        parentAccountId: data.parentAccountId || null, // null clears the parent
       });
 
       addToast({
@@ -213,6 +279,15 @@ export default function EditAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <NativeSelectField label="Parent Account" {...register('parentAccountId')}>
+                <option value="">None (Main Account)</option>
+                {parentAccounts.map((acct) => (
+                  <option key={acct.id} value={acct.id}>
+                    {acct.name}
+                  </option>
+                ))}
+              </NativeSelectField>
+
               <Input
                 label="Company Name"
                 placeholder="Jollibee Foods Corporation"
@@ -220,6 +295,65 @@ export default function EditAccountPage() {
                 error={errors.name?.message}
                 {...register('name')}
               />
+
+              {/* Company Aliases — tag input */}
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-medium text-secondary-700">
+                  Company Aliases
+                </label>
+                <div
+                  className="flex min-h-[48px] cursor-text flex-wrap items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-white px-4 py-3.5 transition-all duration-200 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/10 hover:border-secondary-300"
+                  onClick={() => aliasInputRef.current?.focus()}
+                >
+                  {companyAliases.map((name, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1 rounded-lg border-2 border-primary-200 bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-700"
+                    >
+                      {name}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeAlias(i);
+                        }}
+                        className="rounded-full text-primary-400 transition-colors hover:text-primary-700"
+                        aria-label={`Remove "${name}"`}
+                      >
+                        <X size={12} strokeWidth={2.5} />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    ref={aliasInputRef}
+                    type="text"
+                    value={aliasInput}
+                    onChange={(e) => setAliasInput(e.target.value)}
+                    onKeyDown={onAliasKeyDown}
+                    placeholder={
+                      companyAliases.length === 0 ? 'e.g. JFC, Jollibee' : 'Add another…'
+                    }
+                    className="min-w-[140px] flex-1 border-0 bg-transparent text-sm text-secondary-900 outline-none ring-0 placeholder:text-secondary-400 focus:outline-none focus:ring-0"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-secondary-500">
+                  Press{' '}
+                  <kbd className="rounded border-2 border-secondary-200 bg-secondary-50 px-1 py-0.5 font-mono text-xs">
+                    Enter
+                  </kbd>{' '}
+                  or{' '}
+                  <button
+                    type="button"
+                    onClick={addAlias}
+                    disabled={!aliasInput.trim()}
+                    className="inline-flex items-center gap-0.5 font-medium text-primary-600 transition-colors hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus size={11} strokeWidth={2.5} />
+                    Add
+                  </button>{' '}
+                  to add. Backspace removes the last one.
+                </p>
+              </div>
 
               <Input
                 label="Company Code"
@@ -233,9 +367,11 @@ export default function EditAccountPage() {
                 {...register('accountType')}
               >
                 <option value="">Select account type</option>
-                <option value="private_company">Private Company</option>
-                <option value="government_agency">Government Agency</option>
-                <option value="ngo">NGO</option>
+                {accountTypeItems.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
               </NativeSelectField>
               <NativeSelectField
                 label="Industry"
@@ -243,21 +379,28 @@ export default function EditAccountPage() {
                 {...register('industry')}
               >
                 <option value="">Select industry</option>
-                <option value="technology">Technology</option>
-                <option value="healthcare">Healthcare</option>
-                <option value="finance">Finance &amp; Banking</option>
-                <option value="manufacturing">Manufacturing</option>
-                <option value="retail">Retail</option>
-                <option value="education">Education</option>
-                <option value="government">Government</option>
-                <option value="nonprofit">Non-Profit</option>
-                <option value="other">Other</option>
+                {industryItems.length > 0
+                  ? industryItems.map((item) => (
+                      <option key={item.id} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))
+                  : [
+                      { value: 'technology', label: 'Technology' },
+                      { value: 'healthcare', label: 'Healthcare' },
+                      { value: 'finance', label: 'Finance & Banking' },
+                      { value: 'manufacturing', label: 'Manufacturing' },
+                      { value: 'retail', label: 'Retail' },
+                      { value: 'education', label: 'Education' },
+                      { value: 'government', label: 'Government' },
+                      { value: 'nonprofit', label: 'Non-Profit' },
+                      { value: 'other', label: 'Other' },
+                    ].map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
               </NativeSelectField>
-              <Input
-                label="Primary Office"
-                placeholder="Mandaluyong HQ"
-                {...register('primaryOffice')}
-              />
               <Input
                 label="Inception Date"
                 type="date"
@@ -273,47 +416,10 @@ export default function EditAccountPage() {
                 {...register('terminationDate')}
               />
               <Input
-                label="Tax ID / TIN"
-                placeholder="XXX-XXX-XXX-XXX"
-                required
-                error={errors.tin?.message}
-                {...register('tin')}
-              />
-              <NativeSelectField
-                label="VAT Status"
-                required
-                error={errors.vatStatus?.message}
-                {...register('vatStatus')}
-              >
-                <option value="">Select VAT status</option>
-                <option value="vat_registered">VAT Registered</option>
-                <option value="non_vat">Non-VAT</option>
-                <option value="vat_exempt">VAT Exempt</option>
-                <option value="zero_rated">Zero-Rated</option>
-              </NativeSelectField>
-              <Input
-                label="BIR Exemption Certificate Ref"
-                placeholder="BIR-2026-XXXX"
-                {...register('birExemptionCertRef')}
-              />
-              <Input
                 label="Alias / Program Branding"
                 placeholder="Programang Kalusugan"
                 {...register('alias')}
               />
-              <NativeSelectField
-                label="Parent Account"
-                error={errors.parentAccountId?.message}
-                {...register('parentAccountId')}
-              >
-                <option value="">None (top-level account)</option>
-                {parentAccounts.map((acct) => (
-                  <option key={acct.id} value={acct.id}>
-                    {acct.name}
-                    {acct.companyCode ? ` (${acct.companyCode})` : ''}
-                  </option>
-                ))}
-              </NativeSelectField>
               <Input
                 label="Website"
                 type="url"
@@ -326,11 +432,11 @@ export default function EditAccountPage() {
                 {...register('infomercialsFormat')}
               >
                 <option value="">Select format</option>
-                <option value="video">Video</option>
-                <option value="pdf">PDF</option>
-                <option value="email">Email</option>
-                <option value="webinar">Webinar</option>
-                <option value="none">None</option>
+                {infomercialsItems.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
               </NativeSelectField>
             </div>
           </CardContent>
@@ -373,6 +479,28 @@ export default function EditAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="Tax ID / TIN"
+                placeholder="XXX-XXX-XXX-XXX"
+                error={errors.tin?.message}
+                {...register('tin')}
+              />
+              <NativeSelectField
+                label="VAT Status"
+                error={errors.vatStatus?.message}
+                {...register('vatStatus')}
+              >
+                <option value="">Select VAT status</option>
+                <option value="vat_registered">VAT Registered</option>
+                <option value="non_vat">Non-VAT</option>
+                <option value="vat_exempt">VAT Exempt</option>
+                <option value="zero_rated">Zero-Rated</option>
+              </NativeSelectField>
+              <Input
+                label="BIR Exemption Certificate Ref"
+                placeholder="BIR-2026-XXXX"
+                {...register('birExemptionCertRef')}
+              />
               <div className="md:col-span-2">
                 <Checkbox
                   checked={billingSameAsMailing}

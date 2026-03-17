@@ -333,7 +333,7 @@ export default function AssessCriticalCasePage() {
         </Card>
       )}
 
-      {/* New Assessment Form */}
+      {/* New Screening Form */}
       <Card>
         <CardHeader>
           <CardTitle>New Screening</CardTitle>

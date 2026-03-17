@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import { cn } from '@/lib/cn';
 import {
@@ -23,7 +22,7 @@ import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
-import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
+import { inviteUserSchema, type InviteUserInput, getPasswordChecks } from '@/lib/validators';
 
 type UserType = 'provider' | 'hrPoc' | 'others';
 
@@ -45,31 +44,9 @@ const USER_TYPE_OPTIONS: { value: UserType; label: string; description: string }
   },
 ];
 
-const inviteUserSchema = z
-  .object({
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
-    email: emailField(),
-    roleId: z.string().uuid('Please select a valid role'),
-    password: z.union([strongPasswordField, z.literal('')]).optional(),
-    confirmPassword: z.string().optional(),
-    userType: z.enum(['provider', 'hrPoc', 'others']).default('others'),
-  })
-  .refine(
-    (data) => {
-      if (!data.password) return true;
-      return data.password === data.confirmPassword;
-    },
-    {
-      message: 'The passwords you entered do not match. Please try again.',
-      path: ['confirmPassword'],
-    },
-  );
-
-type InviteUserForm = z.infer<typeof inviteUserSchema>;
-
-export default function InviteUserPage() {
+const InviteUserPageContent = (): JSX.Element => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
@@ -77,15 +54,21 @@ export default function InviteUserPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // Pre-populate userType from the URL query param (?userType=provider) so that
+  // admins arriving from the Add Provider page land with the correct type selected.
+  const userTypeParam = searchParams.get('userType');
+  const defaultUserType: UserType =
+    userTypeParam === 'provider' ? 'provider' : userTypeParam === 'hrPoc' ? 'hrPoc' : 'others';
+
   const {
     register,
     handleSubmit,
     watch,
     control,
     formState: { errors },
-  } = useForm<InviteUserForm>({
+  } = useForm<InviteUserInput>({
     resolver: zodResolver(inviteUserSchema),
-    defaultValues: { userType: 'others' },
+    defaultValues: { userType: defaultUserType },
     mode: 'onChange',
   });
 
@@ -115,7 +98,7 @@ export default function InviteUserPage() {
     };
   }, [addToast]);
 
-  async function onSubmit(data: InviteUserForm) {
+  async function onSubmit(data: InviteUserInput) {
     setIsSubmitting(true);
     try {
       await usersService.create({
@@ -309,9 +292,9 @@ export default function InviteUserPage() {
                 action={
                   <button
                     type="button"
-                    tabIndex={-1}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                    className="rounded text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
                   >
                     {showPassword ? (
                       <svg
@@ -367,9 +350,11 @@ export default function InviteUserPage() {
                     action={
                       <button
                         type="button"
-                        tabIndex={-1}
+                        aria-label={
+                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                        }
                         onClick={() => setShowConfirmPassword((v) => !v)}
-                        className="text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none"
+                        className="rounded text-secondary-400 transition-colors hover:text-secondary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
                       >
                         {showConfirmPassword ? (
                           <svg
@@ -465,5 +450,16 @@ export default function InviteUserPage() {
         </div>
       </form>
     </div>
+  );
+};
+
+// Wrapping in Suspense is required by Next.js 14 App Router when useSearchParams()
+// is called inside a client component — prevents the build warning and ensures the
+// route participates in the suspense tree correctly.
+export default function InviteUserPage() {
+  return (
+    <Suspense>
+      <InviteUserPageContent />
+    </Suspense>
   );
 }

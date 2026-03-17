@@ -333,9 +333,16 @@ export default function AccountsPage() {
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar name={account.name} size="sm" />
-                    <TextLink href={`/dashboard/accounts/${account.id}`} className="font-medium">
-                      {account.name}
-                    </TextLink>
+                    <div className="flex items-center gap-1.5">
+                      <TextLink href={`/dashboard/accounts/${account.id}`} className="font-medium">
+                        {account.name}
+                      </TextLink>
+                      {account.parentAccountId && (
+                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-500">
+                          SUB
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>

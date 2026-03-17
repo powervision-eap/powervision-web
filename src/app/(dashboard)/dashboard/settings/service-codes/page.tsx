@@ -46,6 +46,7 @@ export default function ServiceCodesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
   // Form state
   const [formCode, setFormCode] = useState('');
@@ -146,6 +147,8 @@ export default function ServiceCodesPage() {
 
   // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (sc: ServiceCode) => {
+    if (togglingIds.has(sc.id)) return;
+    setTogglingIds((prev) => new Set(prev).add(sc.id));
     const next = !sc.isActive;
     setServiceCodes((prev) => prev.map((s) => (s.id === sc.id ? { ...s, isActive: next } : s)));
     try {
@@ -153,6 +156,12 @@ export default function ServiceCodesPage() {
     } catch (err) {
       setServiceCodes((prev) => prev.map((s) => (s.id === sc.id ? sc : s)));
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setTogglingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(sc.id);
+        return next;
+      });
     }
   };
 
@@ -216,7 +225,6 @@ export default function ServiceCodesPage() {
             placeholder="Search by name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="rounded-xl border-2 border-secondary-200"
           />
         </div>
         {categories.length > 0 && (
@@ -289,6 +297,7 @@ export default function ServiceCodesPage() {
                           variant="success"
                           size="sm"
                           checked={sc.isActive}
+                          disabled={togglingIds.has(sc.id)}
                           onCheckedChange={() => void handleToggleActive(sc)}
                           aria-label={sc.isActive ? 'Active' : 'Inactive'}
                         />

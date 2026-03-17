@@ -17,9 +17,17 @@ import {
   NativeSelectField,
   ReferenceSelect,
   ReferenceMultiSelect,
-  ServiceCodeMultiSelect,
+  ServiceTypeAllocationBuilder,
 } from '@/components/ui';
-import { providersService, usersService } from '@/lib/services';
+import type { AllocationRow } from '@/components/ui';
+import {
+  providersService,
+  usersService,
+  serviceCodesService,
+  referenceDataService,
+} from '@/lib/services';
+import type { ServiceCode } from '@/lib/services/service-codes';
+import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import type { User } from '@/types';
@@ -57,8 +65,10 @@ export default function NewProviderPage() {
   const [personnelId, setPersonnelId] = useState('');
   const [team, setTeam] = useState('');
   const [specializationNotes, setSpecializationNotes] = useState('');
-  const [selectedServiceCategories, setSelectedServiceCategories] = useState<string[]>([]);
-  const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>([]);
+  // Service type allocations — replaces old multi-selects for categories/types/modality
+  const [allocations, setAllocations] = useState<AllocationRow[]>([]);
+  const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -163,10 +173,10 @@ export default function NewProviderPage() {
   const [taxId, setTaxId] = useState('');
   const [bio, setBio] = useState('');
   const [maxCaseload, setMaxCaseload] = useState('');
-  const [selectedModalities, setSelectedModalities] = useState<string[]>([]);
   const [linkedUserId, setLinkedUserId] = useState<string>('');
   const [providerUsers, setProviderUsers] = useState<User[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
+  const [userMode, setUserMode] = useState<'link' | 'create'>('link');
   const router = useRouter();
   const { addToast } = useToast();
 
@@ -198,6 +208,34 @@ export default function NewProviderPage() {
       controller.abort();
     };
   }, [addToast]);
+
+  // Load service codes and modality reference data for the allocation builder
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [page1, modalityRes] = await Promise.all([
+          serviceCodesService.list({ page: 1, limit: 100 }),
+          referenceDataService.getByCategory('modality'),
+        ]);
+        const all = [...page1.data.data];
+        if (page1.data.meta.total > 100) {
+          const page2 = await serviceCodesService.list({ page: 2, limit: 100 });
+          all.push(...page2.data.data);
+        }
+        if (!cancelled) {
+          setServiceCodes(all.filter((sc) => sc.isActive));
+          setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
+        }
+      } catch {
+        // Non-fatal — allocation builder shows empty dropdown with helpful text
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,8 +270,18 @@ export default function NewProviderPage() {
         providerStatus,
         personnelId: personnelId || undefined,
         team: team || undefined,
-        activities: selectedServiceCategories.length > 0 ? selectedServiceCategories : undefined,
-        serviceTypes: selectedServiceTypes.length > 0 ? selectedServiceTypes : undefined,
+        // Map allocations → flat arrays the backend supports.
+        // Price/billing/session data is not yet persisted for providers.
+        // billingType/sessionLimit/unlimited are initialised in every AllocationRow but are
+        // never written or read here — UI is hidden via showBilling={false} showSessions={false}.
+        serviceTypes:
+          allocations.length > 0
+            ? allocations.map((r) => r.serviceCodeId).filter(Boolean)
+            : undefined,
+        sessionModes:
+          allocations.length > 0
+            ? [...new Set(allocations.flatMap((r) => r.activeModalities))]
+            : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
         startDate: startDate || undefined,
@@ -283,62 +331,136 @@ export default function NewProviderPage() {
       />
 
       {error && (
-        <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
+        <div role="alert" className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-600">{error}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit}>
-        {/* Link to Existing User */}
+        {/* User Linking — tab between Link Existing and Create New */}
         <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Link to Existing User</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <NativeSelectField
-              label="Select User"
-              required
-              value={linkedUserId}
-              onChange={(e) => {
-                const uid = e.target.value;
-                setLinkedUserId(uid);
-                const user = providerUsers.find((u) => u.id === uid);
-                if (user) {
-                  setFirstName(user.firstName);
-                  setLastName(user.lastName);
-                  setEmail(user.email);
-                } else {
+          <CardHeader className="pb-3">
+            <CardTitle>User Account</CardTitle>
+            <p className="mt-1 text-sm text-secondary-500">
+              Link this provider to an existing user account, or create a new one.
+            </p>
+            {/* Tab toggle */}
+            <div className="mt-4 flex gap-1 rounded-xl bg-secondary-100 p-1">
+              <button
+                type="button"
+                onClick={() => setUserMode('link')}
+                className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                  userMode === 'link'
+                    ? 'bg-white text-primary-700 shadow-sm'
+                    : 'text-secondary-600 hover:text-secondary-900'
+                }`}
+              >
+                Link Existing User
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserMode('create');
+                  setLinkedUserId('');
                   setFirstName('');
                   setLastName('');
                   setEmail('');
-                }
-              }}
-              disabled={isLoadingUsers}
-            >
-              <option value="" disabled>
-                {isLoadingUsers
-                  ? 'Loading users…'
-                  : providerUsers.length === 0
-                    ? '— No provider users available —'
-                    : 'Select a provider user…'}
-              </option>
-              {providerUsers.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.firstName} {u.lastName} ({u.email})
-                </option>
-              ))}
-            </NativeSelectField>
-            <p className="mt-2 text-xs text-secondary-500">
-              Only users flagged as &quot;Is Provider&quot; appear in this list. A user must be
-              selected to proceed.
-            </p>
+                }}
+                className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                  userMode === 'create'
+                    ? 'bg-white text-primary-700 shadow-sm'
+                    : 'text-secondary-600 hover:text-secondary-900'
+                }`}
+              >
+                Create New User
+              </button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {userMode === 'link' ? (
+              <>
+                <NativeSelectField
+                  label="Select User"
+                  required
+                  name="linkedUserId"
+                  value={linkedUserId}
+                  onChange={(e) => {
+                    const uid = e.target.value;
+                    setLinkedUserId(uid);
+                    const user = providerUsers.find((u) => u.id === uid);
+                    if (user) {
+                      setFirstName(user.firstName);
+                      setLastName(user.lastName);
+                      setEmail(user.email);
+                    } else {
+                      setFirstName('');
+                      setLastName('');
+                      setEmail('');
+                    }
+                  }}
+                  disabled={isLoadingUsers}
+                >
+                  <option value="" disabled>
+                    {isLoadingUsers
+                      ? 'Loading users…'
+                      : providerUsers.length === 0
+                        ? '— No provider users available —'
+                        : 'Select a provider user…'}
+                  </option>
+                  {providerUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.firstName} {u.lastName} ({u.email})
+                    </option>
+                  ))}
+                </NativeSelectField>
+                <p className="mt-2 text-xs text-secondary-500">
+                  Only users flagged as &quot;Is Provider&quot; appear in this list. A user must be
+                  selected to proceed.
+                </p>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-secondary-600">
+                  Create a new staff account with the <strong>Provider / Counselor</strong> user
+                  type. After creation, return here and switch to{' '}
+                  <strong>Link Existing User</strong> to attach them to this provider record.
+                </p>
+                <Button asChild variant="outline" className="w-full sm:w-auto">
+                  <Link href="/dashboard/users/invite?userType=provider">
+                    <svg
+                      className="mr-2 h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                      />
+                    </svg>
+                    Create New Provider User
+                  </Link>
+                </Button>
+                <p className="text-xs text-secondary-400">
+                  You will be taken to the Invite User page. The Provider / Counselor type will be
+                  pre-selected.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Personal Information</CardTitle>
+            <CardTitle>
+              Personal Information
+              <span className="ml-2 text-xs font-normal text-secondary-400">
+                (Title field — not yet saved)
+              </span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -555,18 +677,6 @@ export default function NewProviderPage() {
                     onChange={(e) => setTeam(e.target.value)}
                   />
                 </div>
-                {/* TODO [PV-backlog]: Uncomment once backend provider DTO supports sessionModes field. */}
-                {false && (
-                  <div className="md:col-span-2">
-                    <ReferenceMultiSelect
-                      category="modality"
-                      selected={selectedModalities}
-                      onChange={setSelectedModalities}
-                      label="Modality / Session Delivery"
-                      hint="Select all delivery modes this provider can conduct sessions in"
-                    />
-                  </div>
-                )}
               </div>
             </div>
           </CardContent>
@@ -811,33 +921,27 @@ export default function NewProviderPage() {
             <CardTitle>Service Types</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-6">
-              <ReferenceMultiSelect
-                category="service_code_category"
-                selected={selectedServiceCategories}
-                onChange={(cats) => {
-                  setSelectedServiceCategories(cats);
-                  // Clear selected service types that no longer belong to the new category set
-                  setSelectedServiceTypes([]);
-                }}
-                label="Service Categories"
-                hint="Select the categories of services this provider can deliver"
-              />
-              <ServiceCodeMultiSelect
-                filterCategories={selectedServiceCategories}
-                selected={selectedServiceTypes}
-                onChange={setSelectedServiceTypes}
-                label="Service Types"
-                hint="Search and select specific service types from the selected categories"
-              />
-            </div>
+            <ServiceTypeAllocationBuilder
+              allocations={allocations}
+              serviceCodes={serviceCodes}
+              modalityItems={modalityItems}
+              onChange={setAllocations}
+              priceRequired={providerType !== 'full_time'}
+              showBilling={false}
+              showSessions={false}
+            />
           </CardContent>
         </Card>
 
         {/* Location & Availability */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Location &amp; Availability</CardTitle>
+            <CardTitle>
+              Location &amp; Availability
+              <span className="ml-2 text-xs font-normal text-secondary-400">
+                (Address fields — not yet saved)
+              </span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -849,6 +953,7 @@ export default function NewProviderPage() {
                 placeholder="123 Main Street"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
+                hint="Not yet saved to database — tracked in backlog"
               />
               <Input
                 label="Max Caseload"
@@ -878,18 +983,21 @@ export default function NewProviderPage() {
                 placeholder="New York"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
+                hint="Not yet saved to database — tracked in backlog"
               />
               <Input
                 label="State"
                 placeholder="NY"
                 value={addressState}
                 onChange={(e) => setAddressState(e.target.value)}
+                hint="Not yet saved to database — tracked in backlog"
               />
               <Input
                 label="ZIP Code"
                 placeholder="10001"
                 value={zip}
                 onChange={(e) => setZip(e.target.value)}
+                hint="Not yet saved to database — tracked in backlog"
               />
             </div>
           </CardContent>
@@ -898,7 +1006,12 @@ export default function NewProviderPage() {
         {/* Rates & Billing */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Rates &amp; Billing</CardTitle>
+            <CardTitle>
+              Rates &amp; Billing
+              <span className="ml-2 text-xs font-normal text-secondary-400">
+                (Fields not yet saved — tracked in backlog)
+              </span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -956,7 +1069,7 @@ export default function NewProviderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/providers">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting || !linkedUserId}>
+          <Button type="submit" disabled={isSubmitting || (userMode === 'link' && !linkedUserId)}>
             {isSubmitting ? 'Adding...' : 'Add Provider'}
           </Button>
         </div>

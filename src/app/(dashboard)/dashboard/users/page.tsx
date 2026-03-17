@@ -328,6 +328,11 @@ export default function UsersPage() {
     }
   };
 
+  // CMS-access roles only: the edit modal should be consistent with the invite page,
+  // which also restricts role selection to cmsAccess=true roles. This prevents
+  // accidentally assigning a mobile-only role (e.g. Regular_User) to a CMS staff account.
+  const cmsRoles = availableRoles.filter((r) => r.cmsAccess);
+
   if (isLoading && users.length === 0) {
     return (
       <div className="space-y-6">
@@ -680,17 +685,29 @@ export default function UsersPage() {
                 <NativeSelectField
                   label="Role"
                   error={errors.role?.message}
-                  disabled={availableRoles.length === 0}
+                  disabled={cmsRoles.length === 0}
                   {...register('role')}
                 >
                   <option value="" disabled>
                     Select a role…
                   </option>
-                  {availableRoles.map((r) => (
+                  {cmsRoles.map((r) => (
                     <option key={r.id} value={r.name}>
                       {r.displayName}
                     </option>
                   ))}
+                  {/* If the user's current role is not in cmsRoles (e.g. Regular_User is
+                      mobile-only), render it as a disabled option so the select is never
+                      visually blank. The value is preserved, so a no-op save is data-safe;
+                      the label makes it clear the role cannot be reassigned via CMS. */}
+                  {editingUser &&
+                    !cmsRoles.some((r) => r.name === watch('role')) &&
+                    watch('role') && (
+                      <option value={watch('role')} disabled>
+                        {editingUser.roleEntity?.displayName ?? watch('role')} (not reassignable via
+                        CMS)
+                      </option>
+                    )}
                 </NativeSelectField>
               )}
             </div>

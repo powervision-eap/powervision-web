@@ -72,25 +72,34 @@ async function proxyRequest(
     const backendUrl = `${BACKEND_URL}/${backendPath}${queryString}`;
     const response = await fetch(backendUrl, fetchOptions);
 
-    // Handle file downloads (CSV, XLSX, PDF)
-    /* istanbul ignore next -- @preserve content-type fallback and file download checks: requires real backend response */
+    // Handle file responses (downloads, inline views, exports).
+    // Detection strategy: prefer Content-Disposition header (set by every file
+    // endpoint), then fall back to MIME-type matching for known binary formats.
+    // This covers images, PDF, Office docs, CSV, etc. without maintaining an
+    // ever-growing MIME whitelist.
+    /* istanbul ignore next -- @preserve file download checks: requires real backend response */
     const contentType = response.headers.get('content-type') || '';
-    if (
+    const contentDisposition = response.headers.get('content-disposition') || '';
+    const isFileResponse =
+      contentDisposition.includes('attachment') ||
+      contentDisposition.includes('inline') ||
       contentType.includes('application/octet-stream') ||
-      contentType.includes('text/csv') ||
+      contentType.includes('application/pdf') ||
       contentType.includes('application/vnd.openxmlformats') ||
-      contentType.includes('application/pdf')
-    ) {
+      contentType.includes('application/vnd.ms-') ||
+      contentType.includes('application/msword') ||
+      contentType.startsWith('image/') ||
+      contentType.includes('text/csv');
+
+    if (isFileResponse) {
       const blob = await response.arrayBuffer();
-      return new NextResponse(blob, {
-        status: response.status,
-        headers: {
-          'Content-Type': contentType,
-          'Content-Disposition':
-            /* istanbul ignore next -- @preserve header fallback */
-            response.headers.get('content-disposition') || 'attachment',
-        },
-      });
+      const fileHeaders: Record<string, string> = {
+        'Content-Type': contentType || 'application/octet-stream',
+      };
+      if (contentDisposition) fileHeaders['Content-Disposition'] = contentDisposition;
+      const contentLength = response.headers.get('content-length');
+      if (contentLength) fileHeaders['Content-Length'] = contentLength;
+      return new NextResponse(blob, { status: response.status, headers: fileHeaders });
     }
 
     const text = await response.text();

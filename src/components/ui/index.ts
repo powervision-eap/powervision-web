@@ -212,3 +212,15 @@ export { ReferenceMultiSelect } from './reference-multi-select';
 export type { ReferenceMultiSelectProps } from './reference-multi-select';
 export { ServiceCodeMultiSelect } from './service-code-multi-select';
 export type { ServiceCodeMultiSelectProps } from './service-code-multi-select';
+export { ServiceTypeAllocationBuilder } from './service-type-allocation-builder';
+export type {
+  ServiceTypeAllocationBuilderProps,
+  AllocationRow,
+} from './service-type-allocation-builder';
+
+// ===========================================
+// ACCOUNT HIERARCHY
+// ===========================================
+
+export { SubAccountSelector } from './sub-account-selector';
+export type { SubAccountSelectorProps } from './sub-account-selector';

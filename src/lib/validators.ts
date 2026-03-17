@@ -127,26 +127,27 @@ export const accountSchema = z.object({
         'education',
         'government',
         'nonprofit',
+        'bpo',
+        'real_estate',
+        'transportation',
+        'hospitality',
+        'media',
+        'energy',
         'other',
       ])
       .optional(),
   ),
   // Extended optional fields
-  companyCode: z.string().optional(),
-  accountType: z
-    .enum(['government_agency', 'ngo', 'private_company'], {
-      errorMap: () => ({ message: 'Please select an account type' }),
-    })
-    .optional(),
-  primaryOffice: z.string().optional(),
+  companyCode: z.string().min(1, 'Company code is required'),
+  accountType: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   inceptionDate: z.string().min(1, 'Inception date is required'),
   terminationDate: z.string().optional(),
-  tin: z.string().min(1, 'Tax ID / TIN is required'),
-  vatStatus: z.enum(['vat_registered', 'non_vat', 'vat_exempt', 'zero_rated'], {
-    errorMap: () => ({ message: 'VAT status is required' }),
-  }),
+  tin: z.string().optional(),
+  vatStatus: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['vat_registered', 'non_vat', 'vat_exempt', 'zero_rated']).optional(),
+  ),
   alias: z.string().optional(),
-  parentAccountId: z.string().uuid().optional().or(z.literal('')),
   birExemptionCertRef: z.string().optional(),
   website: z.string().optional(),
   infomercialsFormat: z.string().optional(),
@@ -155,29 +156,18 @@ export const accountSchema = z.object({
   state: z.string().optional(),
   zipCode: z.string().optional(),
   country: z.string().optional(),
-  contactFirstName: z.string().min(1, 'First name is required'),
-  contactLastName: z.string().min(1, 'Last name is required'),
-  contactDesignation: z.string().min(1, 'Designation is required'),
-  contactEmail: z.string().email('Please enter a valid email').min(1, 'Email is required'),
-  contactPhone: z.string().min(1, 'Phone is required'),
   billingSameAsMailing: z.boolean().optional(),
   billingAddress: z.string().optional(),
   billingCity: z.string().optional(),
   billingState: z.string().optional(),
   billingZipCode: z.string().optional(),
   billingCountry: z.string().optional(),
+  parentAccountId: z.string().uuid().optional().or(z.literal('')),
 });
 
-// Contact fields are omitted because they are managed exclusively through the
-// POC (Point of Contact) flow post-creation. If a new contact* field is added
-// to accountSchema in the future, remember to also omit it here.
-export const accountEditSchema = accountSchema.omit({
-  contactFirstName: true,
-  contactLastName: true,
-  contactDesignation: true,
-  contactEmail: true,
-  contactPhone: true,
-});
+// accountEditSchema is identical to accountSchema since contact fields
+// are managed exclusively through the POC flow post-creation.
+export const accountEditSchema = accountSchema;
 
 export const contractSchema = z.object({
   contractType: z.string().min(1, 'Please select a contract type'),
@@ -193,8 +183,8 @@ export const pocSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   email: emailField(),
-  phone: z.string().min(10, 'Please enter a valid phone number').optional(),
-  designation: z.string().min(1, 'Designation is required').optional(),
+  phone: z.string().min(10, 'Please enter a valid phone number'),
+  designation: z.string().min(1, 'Designation is required'),
   jobTitle: z.string().optional(),
   contactLevel: z.string().optional(),
   department: z.string().optional(),
@@ -340,13 +330,27 @@ export const serviceOrderSchema = z.object({
 // USER VALIDATORS
 // ===========================================
 
-export const inviteUserSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: emailField(),
-  roleId: z.string().uuid('Please select a valid role'),
-  // Note: backend CreateUserDto has no 'department' field — omitted intentionally
-});
+export const inviteUserSchema = z
+  .object({
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    email: emailField(),
+    roleId: z.string().uuid('Please select a valid role'),
+    // Note: backend CreateUserDto has no 'department' field — omitted intentionally
+    password: z.union([strongPasswordField, z.literal('')]).optional(),
+    confirmPassword: z.string().optional(),
+    userType: z.enum(['provider', 'hrPoc', 'others']).default('others'),
+  })
+  .refine(
+    (data) => {
+      if (!data.password) return true;
+      return data.password === data.confirmPassword;
+    },
+    {
+      message: 'The passwords you entered do not match. Please try again.',
+      path: ['confirmPassword'],
+    },
+  );
 
 export const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),

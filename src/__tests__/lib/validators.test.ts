@@ -165,11 +165,6 @@ describe('validators', () => {
       address: '123 Shaw Blvd', // required — backend DTO enforces
       tin: '123-456-789-000', // required — backend DTO enforces
       vatStatus: 'vat_registered', // required — backend DTO enforces
-      contactFirstName: 'Jane',
-      contactLastName: 'Smith',
-      contactDesignation: 'HR Director',
-      contactEmail: 'jane@example.com',
-      contactPhone: '1234567890',
     };
 
     it('passes with valid input', () => {
@@ -195,9 +190,9 @@ describe('validators', () => {
       expect(accountSchema.safeParse({ ...valid, industry: '' }).success).toBe(true);
     });
 
-    it('passes without companyCode (now optional)', () => {
+    it('fails without companyCode (required in schema)', () => {
       const { companyCode, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(true);
+      expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
     it('fails without address', () => {
@@ -205,14 +200,14 @@ describe('validators', () => {
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails without tin', () => {
+    it('passes without tin (optional in schema)', () => {
       const { tin, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(false);
+      expect(accountSchema.safeParse(rest).success).toBe(true);
     });
 
-    it('fails without vatStatus', () => {
+    it('passes without vatStatus (optional in schema)', () => {
       const { vatStatus, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(false);
+      expect(accountSchema.safeParse(rest).success).toBe(true);
     });
   });
 
@@ -273,6 +268,7 @@ describe('validators', () => {
       lastName: 'Doe',
       email: 'jane@example.com',
       phone: '1234567890',
+      designation: 'HR Director',
     };
 
     it('passes with valid input', () => {
@@ -295,9 +291,13 @@ describe('validators', () => {
       expect(pocSchema.safeParse({ ...valid, phone: '12345' }).success).toBe(false);
     });
 
-    it('passes without phone (optional)', () => {
+    it('fails without phone (required)', () => {
       const { phone, ...rest } = valid;
-      expect(pocSchema.safeParse(rest).success).toBe(true);
+      expect(pocSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails without designation (required)', () => {
+      expect(pocSchema.safeParse({ ...valid, designation: '' }).success).toBe(false);
     });
 
     it('passes without code (backend auto-generates it)', () => {
@@ -577,7 +577,7 @@ describe('validators', () => {
   describe('riskAssessmentSchema', () => {
     const valid = {
       riskLevel: 'high',
-      notes: 'Assessment notes that are long enough.',
+      notes: 'Screening notes that are long enough.',
     };
 
     it('passes with valid input', () => {
@@ -677,6 +677,72 @@ describe('validators', () => {
 
     it('fails with empty roleId', () => {
       expect(inviteUserSchema.safeParse({ ...valid, roleId: '' }).success).toBe(false);
+    });
+
+    // --- password / confirmPassword ---
+
+    it('passes without password (auto-generate flow)', () => {
+      expect(inviteUserSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('passes with strong password and matching confirmPassword', () => {
+      expect(
+        inviteUserSchema.safeParse({
+          ...valid,
+          password: 'Str0ng@Pass1!',
+          confirmPassword: 'Str0ng@Pass1!',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('passes with empty string password (treated as omitted)', () => {
+      expect(
+        inviteUserSchema.safeParse({ ...valid, password: '', confirmPassword: '' }).success,
+      ).toBe(true);
+    });
+
+    it('fails when password is provided but too weak (< 12 chars)', () => {
+      const result = inviteUserSchema.safeParse({
+        ...valid,
+        password: 'Short1!',
+        confirmPassword: 'Short1!',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('fails when password is provided but confirmPassword does not match', () => {
+      const result = inviteUserSchema.safeParse({
+        ...valid,
+        password: 'Str0ng@Pass1!',
+        confirmPassword: 'DifferentPass1!',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const paths = result.error.issues.map((i) => i.path.join('.'));
+        expect(paths).toContain('confirmPassword');
+      }
+    });
+
+    // --- userType ---
+
+    it('defaults userType to "others" when not provided', () => {
+      const result = inviteUserSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.userType).toBe('others');
+      }
+    });
+
+    it('passes with explicit userType "provider"', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'provider' }).success).toBe(true);
+    });
+
+    it('passes with explicit userType "hrPoc"', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'hrPoc' }).success).toBe(true);
+    });
+
+    it('fails with invalid userType', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'admin' }).success).toBe(false);
     });
   });
 

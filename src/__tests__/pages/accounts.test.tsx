@@ -46,6 +46,7 @@ const mockAccount: Account = {
   terminationDate: null,
   accountType: null,
   alias: null,
+  companyAliases: [],
   primaryOffice: null,
   managerId: null,
   parentAccountId: null,

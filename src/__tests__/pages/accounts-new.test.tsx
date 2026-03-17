@@ -11,7 +11,11 @@ jest.mock('@/lib/services', () => ({
   accountsService: {
     create: jest.fn().mockResolvedValue({ data: { data: { id: 'new-1' } } }),
     list: jest.fn().mockResolvedValue({ data: { data: [] } }),
-    createPoc: jest.fn().mockResolvedValue({ data: { data: {} } }),
+  },
+  referenceDataService: {
+    getByCategory: jest
+      .fn()
+      .mockRejectedValue(new Error('reference data not needed in unit tests')),
   },
 }));
 
@@ -46,7 +50,7 @@ describe('NewAccountPage', () => {
     render(<NewAccountPage />);
     expect(screen.getByText('Company Information')).toBeInTheDocument();
     expect(screen.getByText('Company Address')).toBeInTheDocument();
-    expect(screen.getByText('Primary Contact (HR POC)')).toBeInTheDocument();
+    expect(screen.queryByText('Primary Contact (HR POC)')).not.toBeInTheDocument();
     expect(screen.getByText('Billing Information')).toBeInTheDocument();
   });
 

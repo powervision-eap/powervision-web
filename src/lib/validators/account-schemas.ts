@@ -37,9 +37,13 @@ export const createContractSchema = z
         z.object({
           serviceCodeId: z.string().uuid(),
           billingType: z.enum(['plan', 'ppu']),
-          modality: z.enum(['face_to_face', 'online', 'both']),
-          faceToFacePrice: z.number().min(0).nullable(),
-          onlinePrice: z.number().min(0).nullable(),
+          // New dynamic-modality format
+          modalities: z.array(z.string().min(1)).optional(),
+          modalityPrices: z.record(z.number().min(0).nullable()).optional(),
+          // Legacy fields (backward compat)
+          modality: z.string().optional(),
+          faceToFacePrice: z.number().min(0).nullable().optional(),
+          onlinePrice: z.number().min(0).nullable().optional(),
           sessionLimit: z.number().int().min(0).nullable(),
         }),
       )

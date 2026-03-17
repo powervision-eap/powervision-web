@@ -5,21 +5,34 @@ import {
   Card,
   CardContent,
   Button,
+  Badge,
   PageHeader,
   Input,
   Textarea,
+  NativeSelectField,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
   Checkbox,
+  SkeletonTableRow,
 } from '@/components/ui';
-import { problemCategoriesService, ProblemCategory } from '@/lib/services';
+import type { BadgeProps } from '@/components/ui';
+import {
+  problemCategoriesService,
+  ProblemCategory,
+  categorySetsService,
+  CategorySet,
+} from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
+const PAGE_SIZE = 20;
+
 /** Auto-generate a stable code slug from a human name */
+// Problem category codes use UPPER_SNAKE_CASE by convention (matches seed codes: ANXIETY, GEN_ANXIETY)
 function generateCode(name: string): string {
   return name
     .toUpperCase()
@@ -29,30 +42,56 @@ function generateCode(name: string): string {
     .slice(0, 20);
 }
 
+const CATEGORY_SET_BADGE: Record<string, BadgeProps['variant']> = {
+  PERSONAL: 'info',
+  WORK: 'warning',
+  FAMILY: 'success',
+  LEGAL_FIN: 'secondary',
+  HEALTH: 'default',
+  SUBSTANCE: 'danger',
+  CRISIS: 'danger',
+};
+
 export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
   const [categories, setCategories] = useState<ProblemCategory[]>([]);
+  const [categorySets, setCategorySets] = useState<CategorySet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ProblemCategory | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategorySet, setSelectedCategorySet] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
   // Form state
   const [formName, setFormName] = useState('');
   const [formCode, setFormCode] = useState('');
+  const [formCategorySetId, setFormCategorySetId] = useState('');
   const [formParentCategoryId, setFormParentCategoryId] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
-  const [formIssueLevel, setFormIssueLevel] = useState<'main' | 'sub'>('main');
 
+  // Reset to page 1 when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedCategorySet]);
+
+  // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
       try {
-        const res = await problemCategoriesService.list({ page: 1, limit: 200 });
-        if (!cancelled) setCategories(res.data.data);
+        const [categoriesRes, categorySetsRes] = await Promise.all([
+          problemCategoriesService.list({ page: 1, limit: 500 }),
+          categorySetsService.list({ page: 1, limit: 100 }),
+        ]);
+        if (!cancelled) {
+          setCategories(categoriesRes.data.data);
+          setCategorySets(categorySetsRes.data.data);
+        }
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
       } finally {
@@ -65,15 +104,21 @@ export default function ProblemCategoriesPage() {
     };
   }, []);
 
-  // ─── Derived data ────────────────────────────────────────────────────────────
+  // ─── Derived data ─────────────────────────────────────────────────────────────
 
   const { mainRows, subMap } = useMemo(() => {
     const term = searchTerm.toLowerCase();
 
-    const matches = (c: ProblemCategory) =>
-      !term || c.code.toLowerCase().includes(term) || c.name.toLowerCase().includes(term);
+    const matches = (c: ProblemCategory) => {
+      const matchesSearch = !term || c.name.toLowerCase().includes(term);
+      const matchesCategorySet = !selectedCategorySet || c.categorySetId === selectedCategorySet;
+      return matchesSearch && matchesCategorySet;
+    };
 
-    const allMains = categories.filter((c) => !c.parentCategoryId);
+    const allMains = categories
+      .filter((c) => !c.parentCategoryId)
+      .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name));
+
     const knownMainIds = new Set(allMains.map((m) => m.id));
 
     const subsByParent = new Map<string, ProblemCategory[]>();
@@ -82,6 +127,12 @@ export default function ProblemCategoriesPage() {
       const arr = subsByParent.get(c.parentCategoryId) ?? [];
       arr.push(c);
       subsByParent.set(c.parentCategoryId, arr);
+    }
+    for (const [key, subs] of subsByParent) {
+      subsByParent.set(
+        key,
+        subs.sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name)),
+      );
     }
 
     const resultMains: ProblemCategory[] = [];
@@ -96,11 +147,21 @@ export default function ProblemCategoriesPage() {
     }
 
     return { mainRows: resultMains, subMap: resultSubMap };
-  }, [categories, searchTerm]);
+  }, [categories, searchTerm, selectedCategorySet]);
+
+  // ─── Pagination ───────────────────────────────────────────────────────────────
+
+  const totalPages = Math.max(1, Math.ceil(mainRows.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedMains = mainRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const rangeStart = mainRows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, mainRows.length);
 
   const mainIssuesForDropdown = useMemo(
     () =>
-      categories.filter((c) => !c.parentCategoryId && c.isActive && c.id !== editingCategory?.id),
+      categories
+        .filter((c) => !c.parentCategoryId && c.isActive && c.id !== editingCategory?.id)
+        .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name)),
     [categories, editingCategory],
   );
 
@@ -112,23 +173,15 @@ export default function ProblemCategoriesPage() {
         c.id !== editingCategory?.id,
     );
 
-  const isFormValid =
-    formName.trim().length > 0 &&
-    formCode.trim().length > 0 &&
-    (formIssueLevel === 'main' || formParentCategoryId.length > 0) &&
-    !isDuplicateName;
+  const isFormValid = formName.trim().length > 0 && formCode.trim().length > 0 && !isDuplicateName;
 
   // ─── Dialog helpers ───────────────────────────────────────────────────────────
 
-  const openDialog = (
-    cat: ProblemCategory | null,
-    mode?: 'main' | 'sub',
-    preselectedParent?: string,
-  ) => {
+  const openDialog = (cat: ProblemCategory | null, preselectedParent?: string) => {
     setEditingCategory(cat);
-    setFormIssueLevel(cat ? (cat.parentCategoryId ? 'sub' : 'main') : (mode ?? 'main'));
     setFormName(cat?.name ?? '');
     setFormCode(cat?.code ?? '');
+    setFormCategorySetId(cat?.categorySetId ?? '');
     setFormParentCategoryId(cat?.parentCategoryId ?? preselectedParent ?? '');
     setFormDescription(cat?.description ?? '');
     setFormIsActive(cat ? cat.isActive : true);
@@ -140,25 +193,30 @@ export default function ProblemCategoriesPage() {
     setEditingCategory(null);
   };
 
+  // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      // For PATCH: always send required fields; for optional fields, send null only
+      // when editing (to allow clearing), omit entirely on create if empty.
       const data: Partial<ProblemCategory> = {
         name: formName,
-        code: formCode,
-        description: formDescription || null,
-        parentCategoryId: formIssueLevel === 'sub' ? formParentCategoryId || null : null,
+        ...(editingCategory ? {} : { code: formCode }),
         isActive: formIsActive,
       };
+      if (formDescription || editingCategory) data.description = formDescription || null;
+      if (formParentCategoryId || editingCategory)
+        data.parentCategoryId = formParentCategoryId || null;
+      if (formCategorySetId || editingCategory) data.categorySetId = formCategorySetId || null;
       if (editingCategory) {
         const res = await problemCategoriesService.update(editingCategory.id, data);
         setCategories((prev) => prev.map((c) => (c.id === editingCategory.id ? res.data.data : c)));
-        addToast({ type: 'success', title: 'Updated', message: 'Presenting issue updated.' });
+        addToast({ type: 'success', title: 'Updated', message: 'Presenting problem updated.' });
       } else {
         const res = await problemCategoriesService.create(data);
         setCategories((prev) => [...prev, res.data.data]);
-        addToast({ type: 'success', title: 'Created', message: 'Presenting issue created.' });
+        addToast({ type: 'success', title: 'Created', message: 'Presenting problem created.' });
       }
       closeDialog();
     } catch (err) {
@@ -168,12 +226,23 @@ export default function ProblemCategoriesPage() {
     }
   };
 
+  // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (cat: ProblemCategory) => {
+    if (togglingIds.has(cat.id)) return;
+    const next = !cat.isActive;
+    setTogglingIds((prev) => new Set(prev).add(cat.id));
+    setCategories((prev) => prev.map((c) => (c.id === cat.id ? { ...c, isActive: next } : c)));
     try {
-      const res = await problemCategoriesService.update(cat.id, { isActive: !cat.isActive });
-      setCategories((prev) => prev.map((c) => (c.id === cat.id ? res.data.data : c)));
+      await problemCategoriesService.update(cat.id, { isActive: next });
     } catch (err) {
+      setCategories((prev) => prev.map((c) => (c.id === cat.id ? cat : c)));
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setTogglingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(cat.id);
+        return next;
+      });
     }
   };
 
@@ -182,8 +251,19 @@ export default function ProblemCategoriesPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
-        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="flex items-center justify-between">
+          <div className="h-8 w-52 animate-pulse rounded-xl bg-secondary-200" />
+          <div className="h-10 w-36 animate-pulse rounded-xl bg-secondary-200" />
+        </div>
+        <div className="overflow-hidden rounded-2xl border-2 border-secondary-100">
+          <table className="w-full">
+            <tbody>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <SkeletonTableRow key={i} cols={4} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -205,22 +285,38 @@ export default function ProblemCategoriesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Presenting Problems"
-        description="Manage presenting issues and sub-issues for EAP case intake"
+        description="Manage presenting problems and sub-problems for EAP case intake"
         breadcrumbs={[
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Presenting Problems' },
         ]}
-        actions={<Button onClick={() => openDialog(null, 'main')}>+ Add Issue</Button>}
+        actions={<Button onClick={() => openDialog(null)}>+ Add Presenting Problem</Button>}
       />
 
-      {/* Search */}
-      <div className="max-w-sm">
-        <Input
-          placeholder="Search by code or name..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="rounded-xl border-2 border-secondary-200"
-        />
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="w-full sm:max-w-xs">
+          <Input
+            placeholder="Search by name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        {categorySets.length > 0 && (
+          <div className="w-full sm:max-w-xs">
+            <NativeSelectField
+              value={selectedCategorySet}
+              onChange={(e) => setSelectedCategorySet(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {categorySets.map((cs) => (
+                <option key={cs.id} value={cs.id}>
+                  {cs.name}
+                </option>
+              ))}
+            </NativeSelectField>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -231,19 +327,20 @@ export default function ProblemCategoriesPage() {
               <thead>
                 <tr className="border-b-2 border-secondary-100 bg-secondary-50">
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Name</th>
+                  <th className="px-4 py-3 text-left font-medium text-secondary-700">Category</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Active</th>
                   <th className="px-4 py-3 text-right font-medium text-secondary-700">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {mainRows.length === 0 ? (
+                {pagedMains.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-secondary-500">
-                      No presenting issues found.
+                    <td colSpan={4} className="px-4 py-8 text-center text-secondary-500">
+                      No presenting problems found.
                     </td>
                   </tr>
                 ) : (
-                  mainRows.map((main) => {
+                  pagedMains.map((main) => {
                     const subs = subMap.get(main.id) ?? [];
                     return (
                       <Fragment key={main.id}>
@@ -251,18 +348,39 @@ export default function ProblemCategoriesPage() {
                         <tr className="border-b border-secondary-100 hover:bg-secondary-50">
                           <td className="px-4 py-3 font-medium text-secondary-900">{main.name}</td>
                           <td className="px-4 py-3">
+                            {main.categorySet ? (
+                              <Badge
+                                variant={CATEGORY_SET_BADGE[main.categorySet.code] ?? 'secondary'}
+                              >
+                                {main.categorySet.name}
+                              </Badge>
+                            ) : (
+                              <span className="text-secondary-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
                             <Checkbox
                               variant="success"
                               size="sm"
                               checked={main.isActive}
+                              disabled={togglingIds.has(main.id)}
                               onCheckedChange={() => void handleToggleActive(main)}
                               aria-label={main.isActive ? 'Active' : 'Inactive'}
                             />
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <Button variant="outline" size="sm" onClick={() => openDialog(main)}>
-                              Edit
-                            </Button>
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openDialog(null, main.id)}
+                              >
+                                + Sub-Problem
+                              </Button>
+                              <Button variant="outline" size="sm" onClick={() => openDialog(main)}>
+                                Edit
+                              </Button>
+                            </div>
                           </td>
                         </tr>
 
@@ -272,17 +390,29 @@ export default function ProblemCategoriesPage() {
                             key={sub.id}
                             className="border-b border-secondary-100 hover:bg-secondary-50"
                           >
-                            <td className="py-3 pl-10 pr-4">
-                              <div className="flex items-center gap-2">
-                                <div className="h-3 w-0.5 rounded-full bg-secondary-300" />
-                                <span className="font-medium text-secondary-900">{sub.name}</span>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3 pl-5">
+                                <div className="h-4 w-px shrink-0 bg-secondary-300" />
+                                <span className="text-secondary-700">{sub.name}</span>
                               </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              {sub.categorySet ? (
+                                <Badge
+                                  variant={CATEGORY_SET_BADGE[sub.categorySet.code] ?? 'secondary'}
+                                >
+                                  {sub.categorySet.name}
+                                </Badge>
+                              ) : (
+                                <span className="text-secondary-400">—</span>
+                              )}
                             </td>
                             <td className="px-4 py-3">
                               <Checkbox
                                 variant="success"
                                 size="sm"
                                 checked={sub.isActive}
+                                disabled={togglingIds.has(sub.id)}
                                 onCheckedChange={() => void handleToggleActive(sub)}
                                 aria-label={sub.isActive ? 'Active' : 'Inactive'}
                               />
@@ -301,6 +431,36 @@ export default function ProblemCategoriesPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination */}
+          {mainRows.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between border-t border-secondary-100 px-4 py-3">
+              <p className="text-sm text-secondary-500">
+                Showing {rangeStart}–{rangeEnd} of {mainRows.length} presenting problems
+              </p>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                >
+                  Previous
+                </Button>
+                <span className="min-w-[80px] text-center text-sm text-secondary-600">
+                  Page {safePage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -315,36 +475,20 @@ export default function ProblemCategoriesPage() {
           <DialogHeader>
             <DialogTitle>
               {editingCategory
-                ? 'Edit Presenting Issue'
-                : formIssueLevel === 'main'
-                  ? 'Add Primary Issue'
-                  : 'Add Sub-Issue'}
+                ? 'Edit Presenting Problem'
+                : formParentCategoryId
+                  ? 'Add Sub-Problem'
+                  : 'Add Presenting Problem'}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {editingCategory
+                ? 'Edit the details of this presenting problem.'
+                : formParentCategoryId
+                  ? 'Add a sub-problem under the selected presenting problem.'
+                  : 'Fill in the details to create a new presenting problem.'}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-            {/* Level toggle — create only */}
-            {!editingCategory && (
-              <div className="flex gap-2">
-                {(['main', 'sub'] as const).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => {
-                      setFormIssueLevel(level);
-                      if (level === 'main') setFormParentCategoryId('');
-                    }}
-                    className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-medium transition-all ${
-                      formIssueLevel === level
-                        ? 'border-primary-600 bg-primary-50 text-primary-700'
-                        : 'border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50'
-                    }`}
-                  >
-                    {level === 'main' ? 'Primary Issue' : 'Sub-Issue'}
-                  </button>
-                ))}
-              </div>
-            )}
-
             <Input
               label="Name"
               required
@@ -355,39 +499,34 @@ export default function ProblemCategoriesPage() {
                 if (!editingCategory) setFormCode(generateCode(e.target.value));
               }}
               error={
-                isDuplicateName ? 'A presenting issue with this name already exists.' : undefined
+                isDuplicateName ? 'A presenting problem with this name already exists.' : undefined
               }
             />
-            <Input
-              label="Code"
-              required
-              maxLength={20}
-              value={formCode}
-              readOnly={!!editingCategory}
-              onChange={(e) => setFormCode(e.target.value.toUpperCase())}
-            />
-
-            {formIssueLevel === 'sub' && (
-              <div className="w-full">
-                <label className="mb-1.5 block text-sm font-medium text-secondary-900">
-                  Parent Issue <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  required
-                  value={formParentCategoryId}
-                  onChange={(e) => setFormParentCategoryId(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
-                >
-                  <option value="">Select a primary issue...</option>
-                  {mainIssuesForDropdown.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
+            {editingCategory && <Input label="Code" value={formCode} readOnly disabled />}
+            <NativeSelectField
+              label="Category Set"
+              value={formCategorySetId}
+              onChange={(e) => setFormCategorySetId(e.target.value)}
+            >
+              <option value="">Select category set...</option>
+              {categorySets.map((cs) => (
+                <option key={cs.id} value={cs.id}>
+                  {cs.name}
+                </option>
+              ))}
+            </NativeSelectField>
+            <NativeSelectField
+              label="Parent Problem"
+              value={formParentCategoryId}
+              onChange={(e) => setFormParentCategoryId(e.target.value)}
+            >
+              <option value="">None (top-level)</option>
+              {mainIssuesForDropdown.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </NativeSelectField>
             <Textarea
               label="Description"
               maxLength={500}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Card,
   CardContent,
@@ -50,6 +50,8 @@ export default function ReferenceDataPage() {
   const [showDialog, setShowDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<ReferenceItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+  const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -63,9 +65,13 @@ export default function ReferenceDataPage() {
   const derivedValue = toSnakeCase(formLabel);
 
   // Derived category list from loaded items
-  const dynamicCategories = [...new Set(items.map((i) => i.category))]
-    .sort()
-    .map((cat) => ({ value: cat, label: formatCategoryLabel(cat) }));
+  const dynamicCategories = useMemo(
+    () =>
+      [...new Set(items.map((i) => i.category))]
+        .sort()
+        .map((cat) => ({ value: cat, label: formatCategoryLabel(cat) })),
+    [items],
+  );
 
   // Reset to page 1 whenever filters change
   useEffect(() => {
@@ -139,6 +145,8 @@ export default function ReferenceDataPage() {
 
   // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (item: ReferenceItem) => {
+    if (togglingIds.has(item.id)) return;
+    setTogglingIds((prev) => new Set(prev).add(item.id));
     const next = !item.isActive;
     setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, isActive: next } : i)));
     try {
@@ -146,6 +154,51 @@ export default function ReferenceDataPage() {
     } catch (err) {
       setItems((prev) => prev.map((i) => (i.id === item.id ? item : i)));
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setTogglingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
+  // ── Reorder ────────────────────────────────────────────────────────────
+  // Only available when a single category is selected and search is empty.
+  const canReorder = !!selectedCategory && !searchTerm;
+
+  const handleReorder = async (absIdx: number, direction: 'up' | 'down') => {
+    if (!canReorder) return;
+    const swapIdx = direction === 'up' ? absIdx - 1 : absIdx + 1;
+    if (swapIdx < 0 || swapIdx >= filteredItems.length) return;
+
+    // Normalise sortOrders (handles default-zero case) then swap
+    const normalised = filteredItems.map((item, i) => ({ id: item.id, sortOrder: i }));
+    const tmp = normalised[absIdx]!.sortOrder;
+    normalised[absIdx]!.sortOrder = normalised[swapIdx]!.sortOrder;
+    normalised[swapIdx]!.sortOrder = tmp;
+
+    // Snapshot for rollback
+    const snapshot = filteredItems.map((i) => ({ id: i.id, sortOrder: i.sortOrder }));
+
+    // Optimistic update
+    const lookup = new Map(normalised.map((n) => [n.id, n.sortOrder]));
+    setItems((prev) =>
+      prev.map((i) => (lookup.has(i.id) ? { ...i, sortOrder: lookup.get(i.id)! } : i)),
+    );
+
+    setIsReordering(true);
+    try {
+      await referenceDataService.reorder(normalised);
+    } catch (err) {
+      // Rollback
+      const rollback = new Map(snapshot.map((s) => [s.id, s.sortOrder]));
+      setItems((prev) =>
+        prev.map((i) => (rollback.has(i.id) ? { ...i, sortOrder: rollback.get(i.id)! } : i)),
+      );
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+    } finally {
+      setIsReordering(false);
     }
   };
 
@@ -177,22 +230,28 @@ export default function ReferenceDataPage() {
     !isDuplicateCategory;
 
   // ── Filter + sort + paginate ───────────────────────────────────────────
-  const filteredItems = items
-    .filter((item) => {
-      const matchesCategory = !selectedCategory || item.category === selectedCategory;
-      const query = searchTerm.toLowerCase();
-      const matchesSearch =
-        !query ||
-        item.category.toLowerCase().includes(query) ||
-        item.value.toLowerCase().includes(query) ||
-        item.label.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
-    })
-    .sort((a, b) => {
-      const catCmp = a.category.localeCompare(b.category);
-      if (catCmp !== 0) return catCmp;
-      return a.label.localeCompare(b.label);
-    });
+  const filteredItems = useMemo(
+    () =>
+      items
+        .filter((item) => {
+          const matchesCategory = !selectedCategory || item.category === selectedCategory;
+          const query = searchTerm.toLowerCase();
+          const matchesSearch =
+            !query ||
+            item.category.toLowerCase().includes(query) ||
+            item.value.toLowerCase().includes(query) ||
+            item.label.toLowerCase().includes(query);
+          return matchesCategory && matchesSearch;
+        })
+        .sort((a, b) => {
+          const catCmp = a.category.localeCompare(b.category);
+          if (catCmp !== 0) return catCmp;
+          const orderCmp = a.sortOrder - b.sortOrder;
+          if (orderCmp !== 0) return orderCmp;
+          return a.label.localeCompare(b.label);
+        }),
+    [items, selectedCategory, searchTerm],
+  );
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -241,7 +300,6 @@ export default function ReferenceDataPage() {
             placeholder="Search by category or label..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="rounded-xl border-2 border-secondary-200"
           />
         </div>
         <div className="w-full sm:max-w-xs">
@@ -257,6 +315,11 @@ export default function ReferenceDataPage() {
             ))}
           </NativeSelectField>
         </div>
+        {canReorder && (
+          <p className="flex items-center text-xs text-secondary-500 sm:ml-2">
+            ↕ Drag order with arrows
+          </p>
+        )}
       </div>
 
       {/* Table */}
@@ -266,6 +329,11 @@ export default function ReferenceDataPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b-2 border-secondary-100 bg-secondary-50">
+                  {canReorder && (
+                    <th className="w-16 px-4 py-3 text-left font-medium text-secondary-700">
+                      Order
+                    </th>
+                  )}
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Name</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Category</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Active</th>
@@ -275,12 +343,16 @@ export default function ReferenceDataPage() {
               <tbody>
                 {pagedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-secondary-500">
+                    <td
+                      colSpan={canReorder ? 5 : 4}
+                      className="px-4 py-8 text-center text-secondary-500"
+                    >
                       No reference items found.
                     </td>
                   </tr>
                 ) : (
-                  pagedItems.map((item) => {
+                  pagedItems.map((item, pageIdx) => {
+                    const absIdx = (safePage - 1) * PAGE_SIZE + pageIdx;
                     const categoryVariant = (['info', 'warning', 'success', 'secondary'] as const)[
                       Math.max(
                         0,
@@ -292,6 +364,31 @@ export default function ReferenceDataPage() {
                         key={item.id}
                         className="border-b border-secondary-100 hover:bg-secondary-50"
                       >
+                        {/* Reorder arrows — only when category filtered + no search */}
+                        {canReorder && (
+                          <td className="px-4 py-3">
+                            <div className="flex flex-col gap-0.5">
+                              <button
+                                type="button"
+                                disabled={absIdx === 0 || isReordering}
+                                onClick={() => void handleReorder(absIdx, 'up')}
+                                className="flex h-5 w-5 items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 disabled:opacity-30"
+                                aria-label="Move up"
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                disabled={absIdx === filteredItems.length - 1 || isReordering}
+                                onClick={() => void handleReorder(absIdx, 'down')}
+                                className="flex h-5 w-5 items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 disabled:opacity-30"
+                                aria-label="Move down"
+                              >
+                                ▼
+                              </button>
+                            </div>
+                          </td>
+                        )}
                         <td className="px-4 py-3 font-medium text-secondary-900">{item.label}</td>
                         <td className="px-4 py-3">
                           <Badge variant={categoryVariant}>
@@ -303,6 +400,7 @@ export default function ReferenceDataPage() {
                             variant="success"
                             size="sm"
                             checked={item.isActive}
+                            disabled={togglingIds.has(item.id)}
                             onCheckedChange={() => void handleToggleActive(item)}
                             aria-label={item.isActive ? 'Active' : 'Inactive'}
                           />

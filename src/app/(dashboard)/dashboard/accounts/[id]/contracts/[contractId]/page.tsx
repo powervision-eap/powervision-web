@@ -18,6 +18,8 @@ import {
   Contract,
   serviceCodesService,
   ServiceCode,
+  referenceDataService,
+  ReferenceItem,
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -71,6 +73,14 @@ export default function ViewContractPage() {
   const [account, setAccount] = useState<Account | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
+
+  const MODALITY_LABELS: Record<string, string> = {
+    face_to_face: 'F2F',
+    online: 'Online',
+    pv_office: 'PV Office',
+    client_office: 'Client Site',
+  };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +107,13 @@ export default function ViewContractPage() {
           if (!cancelled) setServiceCodes(all.filter((sc) => sc.isActive));
         } catch {
           /* service codes unavailable */
+        }
+
+        try {
+          const modalityRes = await referenceDataService.getByCategory('modality');
+          if (!cancelled) setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
+        } catch {
+          /* modality ref data unavailable — fallback to MODALITY_LABELS map */
         }
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
@@ -247,12 +264,6 @@ export default function ViewContractPage() {
           {contract.premiumAccess && (
             <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-700">
               Premium Access
-            </span>
-          )}
-          {contract.dataDestructionRequired && (
-            <span className="rounded-full bg-warning-100 px-2.5 py-0.5 text-[11px] font-semibold text-warning-700">
-              Data Destruction
-              {contract.retentionPeriodMonths ? ` · ${contract.retentionPeriodMonths}mo` : ''}
             </span>
           )}
         </div>
@@ -539,32 +550,60 @@ export default function ViewContractPage() {
                 </div>
                 <div className="divide-y divide-secondary-100 bg-white">
                   {contract.serviceTypeAllocations.map((alloc, idx) => {
+                    const fmt = (n: number) =>
+                      Number(n).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      });
+                    // Support both new (modalities[]) and legacy (modality string) formats
+                    const activeModalities: string[] =
+                      alloc.modalities && alloc.modalities.length > 0
+                        ? alloc.modalities
+                        : alloc.modality === 'both'
+                          ? ['face_to_face', 'online']
+                          : alloc.modality
+                            ? [alloc.modality]
+                            : [];
                     const modalityLabel =
-                      alloc.modality === 'both'
-                        ? 'F2F + Online'
-                        : alloc.modality === 'face_to_face'
-                          ? 'Face-to-Face'
-                          : 'Online';
+                      activeModalities
+                        .map(
+                          (v) =>
+                            modalityItems.find((m) => m.value === v)?.label ??
+                            MODALITY_LABELS[v] ??
+                            v,
+                        )
+                        .join(' + ') || '—';
                     const sessionLabel =
                       alloc.sessionLimit === null
                         ? '∞ Unlimited'
                         : `${alloc.sessionLimit} ${alloc.billingType === 'ppu' ? 'cap' : 'included'}`;
                     const priceLabel = (() => {
                       const prices: string[] = [];
-                      if (
-                        (alloc.modality === 'face_to_face' || alloc.modality === 'both') &&
-                        alloc.faceToFacePrice !== null
-                      )
-                        prices.push(
-                          `F2F: ${contract.currency} ${Number(alloc.faceToFacePrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                        );
-                      if (
-                        (alloc.modality === 'online' || alloc.modality === 'both') &&
-                        alloc.onlinePrice !== null
-                      )
-                        prices.push(
-                          `Online: ${contract.currency} ${Number(alloc.onlinePrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                        );
+                      if (alloc.modalityPrices) {
+                        activeModalities.forEach((v) => {
+                          const p = alloc.modalityPrices![v];
+                          if (p !== null && p !== undefined) {
+                            const lbl =
+                              modalityItems.find((m) => m.value === v)?.label ??
+                              MODALITY_LABELS[v] ??
+                              v;
+                            prices.push(`${lbl}: ${contract.currency} ${fmt(p)}`);
+                          }
+                        });
+                      } else {
+                        if (
+                          (alloc.modality === 'face_to_face' || alloc.modality === 'both') &&
+                          alloc.faceToFacePrice !== null &&
+                          alloc.faceToFacePrice !== undefined
+                        )
+                          prices.push(`F2F: ${contract.currency} ${fmt(alloc.faceToFacePrice)}`);
+                        if (
+                          (alloc.modality === 'online' || alloc.modality === 'both') &&
+                          alloc.onlinePrice !== null &&
+                          alloc.onlinePrice !== undefined
+                        )
+                          prices.push(`Online: ${contract.currency} ${fmt(alloc.onlinePrice)}`);
+                      }
                       return prices.join(' · ') || '—';
                     })();
                     return (
@@ -603,14 +642,6 @@ export default function ViewContractPage() {
             <SectionHeader>Compliance &amp; Flags</SectionHeader>
             <div className="flex flex-wrap gap-3">
               {[
-                {
-                  active: contract.dataDestructionRequired,
-                  label: 'Data Destruction Required',
-                  sub: contract.retentionPeriodMonths
-                    ? `Retention: ${contract.retentionPeriodMonths} months`
-                    : null,
-                  color: 'warning',
-                },
                 {
                   active: contract.premiumAccess,
                   label: 'Premium Access',

@@ -88,6 +88,7 @@ export default function AccountContractsPage() {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
+  const [planTypeItems, setPlanTypeItems] = useState<ReferenceItem[]>([]);
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +144,16 @@ export default function AccountContractsPage() {
           }
         } catch {
           // Modality ref data unavailable — fallback to F2F + Online defaults.
+        }
+
+        // Fetch EAP plan type reference items — non-fatal.
+        try {
+          const planTypeRes = await referenceDataService.getByCategory('eap_plan_type');
+          if (!cancelled) {
+            setPlanTypeItems(planTypeRes.data.data.filter((p) => p.isActive));
+          }
+        } catch {
+          // Plan type ref data unavailable — options will be empty.
         }
       } catch (err) {
         if (!cancelled) {
@@ -565,9 +576,11 @@ export default function AccountContractsPage() {
                     onChange={(e) => setNewProgramType(e.target.value)}
                   >
                     <option value="">Select plan</option>
-                    <option value="basic">Basic</option>
-                    <option value="standard">Standard</option>
-                    <option value="family">Family</option>
+                    {planTypeItems.map((pt) => (
+                      <option key={pt.value} value={pt.value}>
+                        {pt.label}
+                      </option>
+                    ))}
                   </NativeSelectField>
                   <p className="mt-1.5 text-xs text-secondary-400">
                     Options sourced from reference table · Cannot be deleted
@@ -1336,14 +1349,6 @@ export default function AccountContractsPage() {
                           {contract.premiumAccess && (
                             <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-700">
                               Premium Access
-                            </span>
-                          )}
-                          {contract.dataDestructionRequired && (
-                            <span className="rounded-full bg-warning-100 px-2.5 py-0.5 text-[11px] font-semibold text-warning-700">
-                              Data Destruction{' '}
-                              {contract.retentionPeriodMonths
-                                ? `· ${contract.retentionPeriodMonths}mo`
-                                : ''}
                             </span>
                           )}
                         </div>

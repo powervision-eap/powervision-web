@@ -120,7 +120,7 @@ export default function ProviderDetailPage() {
   const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
   const { resolve: resolveLicenseType } = useReferenceLabels('license_type');
   const { resolve: resolveProviderType } = useReferenceLabels('provider_type');
-  const { resolve: resolveServiceCategory } = useReferenceLabels('service_code_category');
+  const { resolve: resolveModality } = useReferenceLabels('modality');
   const { resolve: resolveLanguage } = useReferenceLabels('language');
   const { resolve: resolveDialect } = useReferenceLabels('dialect');
 
@@ -568,26 +568,7 @@ export default function ProviderDetailPage() {
               <CardTitle>Service Types</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <p className="mb-2 text-sm text-secondary-500">Service Categories</p>
-                  {(provider.activities ?? []).length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {(provider.activities ?? []).map((cat) => (
-                        <Badge key={cat} variant="info">
-                          {resolveServiceCategory(cat)}
-                        </Badge>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-secondary-400">No categories assigned</p>
-                  )}
-                </div>
-                <div>
-                  <p className="mb-2 text-sm text-secondary-500">Service Types</p>
-                  <ServiceTypeNames ids={provider.serviceTypes ?? []} />
-                </div>
-              </div>
+              <ServiceTypeNames ids={provider.serviceTypes ?? []} />
             </CardContent>
           </Card>
 
@@ -630,7 +611,7 @@ export default function ProviderDetailPage() {
                     {(provider.sessionModes ?? []).length > 0 ? (
                       (provider.sessionModes ?? []).map((m) => (
                         <Badge key={m} variant="secondary">
-                          {m}
+                          {resolveModality(m)}
                         </Badge>
                       ))
                     ) : (

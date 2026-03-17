@@ -1,7 +1,14 @@
 export { appInsightsService } from './appInsights';
 
 export { accountsService } from './accounts';
-export type { Account, Contract, AccountPoc, HeadcountHistory, ProgramScope } from './accounts';
+export type {
+  Account,
+  Contract,
+  AccountPoc,
+  HeadcountHistory,
+  ProgramScope,
+  AccountDocument,
+} from './accounts';
 
 export { employeesService } from './employees';
 export type { Employee, ImportJob, EmployeeCountsByStatus } from './employees';
@@ -63,7 +70,7 @@ export { serviceOrdersService } from './service-orders';
 export type { ServiceOrder, CreateServiceOrderDto, UpdateServiceOrderDto } from './service-orders';
 
 export { problemCategoriesService } from './problem-categories';
-export type { ProblemCategory, ProblemSubcategory } from './problem-categories';
+export type { ProblemCategory } from './problem-categories';
 
 export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';

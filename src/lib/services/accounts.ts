@@ -27,6 +27,7 @@ export interface Account {
   terminationDate: string | null;
   accountType: string | null;
   alias: string | null;
+  companyAliases: string[];
   primaryOffice: string | null;
   managerId: string | null;
   parentAccountId: string | null;
@@ -68,9 +69,16 @@ export interface Contract {
     | {
         serviceCodeId: string;
         billingType: 'plan' | 'ppu';
-        modality: 'face_to_face' | 'online' | 'both';
-        faceToFacePrice: number | null;
-        onlinePrice: number | null;
+        /** New dynamic format: array of active modality reference-data values. */
+        modalities?: string[];
+        /** New dynamic format: per-modality prices keyed by reference-data value. */
+        modalityPrices?: Record<string, number | null>;
+        /** Legacy: single modality string. */
+        modality?: string;
+        /** Legacy: price per face-to-face session. */
+        faceToFacePrice?: number | null;
+        /** Legacy: price per online session. */
+        onlinePrice?: number | null;
         sessionLimit: number | null;
       }[]
     | null;
@@ -125,12 +133,34 @@ export interface ProgramScope {
   ppuRate: number | null;
 }
 
+export interface AccountDocument {
+  id: string;
+  accountId: string;
+  label: string;
+  originalFilename: string;
+  storagePath: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string | null;
+}
+
 export const accountsService = {
   list: (params?: PaginationParams, signal?: AbortSignal) =>
     api.get<PaginatedResponse<Account>>('/api/v1/accounts', { params, signal }),
 
   getById: (id: string, signal?: AbortSignal) =>
     api.get<{ data: Account }>(`/api/v1/accounts/${id}`, { signal }),
+
+  getSubAccounts: (parentId: string, signal?: AbortSignal) =>
+    api.get<{ data: Account[] }>(`/api/v1/accounts/${parentId}/sub-accounts`, { signal }),
+
+  getHierarchy: (id: string, signal?: AbortSignal) =>
+    api.get<{ data: { account: Account; parentAccount: Account | null; subAccounts: Account[] } }>(
+      `/api/v1/accounts/${id}/hierarchy`,
+      { signal },
+    ),
 
   create: (data: Partial<Account>) => api.post<{ data: Account }>('/api/v1/accounts', data),
 
@@ -222,4 +252,28 @@ export const accountsService = {
 
   updateBrandColor: (accountId: string, brandColor: string) =>
     api.patch<{ data: Account }>(`/api/v1/accounts/${accountId}/branding/color`, { brandColor }),
+
+  // --- Documents ---
+
+  listDocuments: (accountId: string, signal?: AbortSignal) =>
+    api.get<{ data: AccountDocument[] }>(`/api/v1/accounts/${accountId}/documents`, { signal }),
+
+  uploadDocument: (accountId: string, formData: FormData) =>
+    api.post<AccountDocument>(`/api/v1/accounts/${accountId}/documents`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+
+  updateDocumentLabel: (accountId: string, docId: string, label: string) =>
+    api.patch<{ data: AccountDocument }>(`/api/v1/accounts/${accountId}/documents/${docId}/label`, {
+      label,
+    }),
+
+  deleteDocument: (accountId: string, docId: string) =>
+    api.delete(`/api/v1/accounts/${accountId}/documents/${docId}`),
+
+  getDocumentDownloadUrl: (accountId: string, docId: string) =>
+    `/api/v1/accounts/${accountId}/documents/${docId}/download`,
+
+  getDocumentViewUrl: (accountId: string, docId: string) =>
+    `/api/v1/accounts/${accountId}/documents/${docId}/view`,
 };

@@ -40,12 +40,13 @@ jest.mock('next/navigation', () => ({
 }));
 
 // Re-import after mocking to get the mocked version
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 const mockRolesList = (rolesService as unknown as { list: jest.Mock }).list;
 const mockUsersCreate = (usersService as unknown as { create: jest.Mock }).create;
 const mockedUseToast = useToast as unknown as jest.Mock;
 const mockedUseRouter = useRouter as unknown as jest.Mock;
+const mockedUseSearchParams = useSearchParams as unknown as jest.Mock;
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -190,6 +191,36 @@ describe('InviteUserPage', () => {
       );
       expect(addToast).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'success', title: 'User invited' }),
+      );
+      expect(push).toHaveBeenCalledWith('/dashboard/users');
+    });
+  });
+
+  it('defaults userType to provider and submits isProvider=true when ?userType=provider is in URL', async () => {
+    const { push } = setupMocks();
+    // Override useSearchParams for this specific test to simulate ?userType=provider
+    mockedUseSearchParams.mockReturnValueOnce(new URLSearchParams('userType=provider'));
+    mockRolesList.mockResolvedValue({ data: { data: [cmsRole] } });
+    mockUsersCreate.mockResolvedValue({ data: { data: { id: 'provider-user-id' } } });
+
+    render(<InviteUserPage />);
+    await waitFor(() => expect(screen.queryByText(/loading roles/i)).not.toBeInTheDocument());
+
+    await userEvent.type(screen.getByPlaceholderText(/first name/i), 'Jane');
+    await userEvent.type(screen.getByPlaceholderText(/last name/i), 'Smith');
+    await userEvent.type(screen.getByPlaceholderText(/staff@company.com/i), 'jane@test.com');
+
+    const dropdown = screen.getByRole('combobox');
+    await userEvent.selectOptions(dropdown, CMS_ROLE_ID);
+
+    fireEvent.submit(screen.getByRole('button', { name: /create user/i }).closest('form')!);
+
+    await waitFor(() => {
+      expect(mockUsersCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isProvider: true,
+          isHrPoc: false,
+        }),
       );
       expect(push).toHaveBeenCalledWith('/dashboard/users');
     });

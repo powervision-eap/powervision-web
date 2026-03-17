@@ -11,7 +11,7 @@ export default function ProblemCategoriesLoading() {
         <table className="w-full">
           <tbody>
             {Array.from({ length: 8 }).map((_, i) => (
-              <SkeletonTableRow key={i} cols={4} />
+              <SkeletonTableRow key={i} cols={5} />
             ))}
           </tbody>
         </table>

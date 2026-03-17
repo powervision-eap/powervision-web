@@ -16,9 +16,17 @@ import {
   NativeSelectField,
   ReferenceSelect,
   ReferenceMultiSelect,
-  ServiceCodeMultiSelect,
+  ServiceTypeAllocationBuilder,
 } from '@/components/ui';
-import { providersService } from '@/lib/services';
+import type { AllocationRow } from '@/components/ui';
+import {
+  providersService,
+  usersService,
+  serviceCodesService,
+  referenceDataService,
+} from '@/lib/services';
+import type { ServiceCode } from '@/lib/services/service-codes';
+import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 
@@ -47,6 +55,9 @@ export default function EditProviderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isEapCounselor, setIsEapCounselor] = useState(false);
+  // License section visibility — true when provider already has a license OR is EAP Counselor
+  const [showLicenseForm, setShowLicenseForm] = useState(false);
 
   // Form state
   const [firstName, setFirstName] = useState('');
@@ -88,11 +99,10 @@ export default function EditProviderPage() {
   const [personnelId, setPersonnelId] = useState('');
   const [team, setTeam] = useState('');
   const [specializationNotes, setSpecializationNotes] = useState('');
-  const [selectedServiceCategories, setSelectedServiceCategories] = useState<string[]>([]);
-  const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>([]);
-  // TODO [PV-backlog]: selectedModalities is captured but not yet sent — backend provider DTO
-  // does not currently include a sessionModes field. Track in PV backlog.
-  const [selectedModalities, setSelectedModalities] = useState<string[]>([]);
+  // Service type allocations — replaces old multi-selects for categories/types/modality
+  const [allocations, setAllocations] = useState<AllocationRow[]>([]);
+  const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -172,7 +182,22 @@ export default function EditProviderPage() {
       try {
         const res = await providersService.getById(providerId);
         const p = res.data.data;
+        // Fetch linked user role in parallel with state updates — failure is non-fatal
+        // (license fields simply remain optional if the user lookup fails)
+        const userRes = await usersService.getById(p.userId).catch(() => null);
         if (!cancelled) {
+          // Check both legacy role string and roleEntity.name — newer users may have
+          // role=null with their role stored only in roleEntity (RBAC model).
+          const linkedUser = userRes?.data?.data;
+          const eap =
+            linkedUser?.role === 'EAPCounseling_Counselor' ||
+            linkedUser?.roleEntity?.name === 'EAPCounseling_Counselor';
+          setIsEapCounselor(eap);
+          // Auto-expand if provider already has saved license data OR is EAP Counselor
+          const hasExistingLicense = !!(
+            p.licenseNumber || p.licenses?.some((l) => l.licenseNumber || l.licenseType)
+          );
+          setShowLicenseForm(eap || hasExistingLicense);
           setFirstName(p.firstName);
           setLastName(p.lastName);
           setEmail(p.email);
@@ -210,9 +235,22 @@ export default function EditProviderPage() {
           setPersonnelId(p.personnelId ?? '');
           setTeam(p.team ?? '');
           setSpecializationNotes(p.specializationNotes ?? '');
-          setSelectedServiceCategories(p.activities ?? []);
-          setSelectedServiceTypes(p.serviceTypes ?? []);
-          setSelectedModalities(p.sessionModes ?? []);
+          // Reconstruct allocations from saved serviceTypes + sessionModes.
+          // Price/billing data is not stored per-provider yet — rows default to plan billing.
+          if (p.serviceTypes && p.serviceTypes.length > 0) {
+            const savedModalities = p.sessionModes ?? ['face_to_face', 'online'];
+            setAllocations(
+              p.serviceTypes.map((scId) => ({
+                rowId: crypto.randomUUID(),
+                serviceCodeId: scId,
+                activeModalities: savedModalities,
+                modalityPrices: {},
+                billingType: 'plan' as const,
+                sessionLimit: '',
+                unlimited: false,
+              })),
+            );
+          }
           // Use .slice(0, 10) to normalise full ISO timestamps to YYYY-MM-DD for
           // the date input (backend may return "2024-06-15T00:00:00.000Z")
           setStartDate((p.startDate ?? '').slice(0, 10));
@@ -255,6 +293,34 @@ export default function EditProviderPage() {
     };
   }, [providerId]);
 
+  // Load service codes and modality reference data for the allocation builder
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [page1, modalityRes] = await Promise.all([
+          serviceCodesService.list({ page: 1, limit: 100 }),
+          referenceDataService.getByCategory('modality'),
+        ]);
+        const all = [...page1.data.data];
+        if (page1.data.meta.total > 100) {
+          const page2 = await serviceCodesService.list({ page: 2, limit: 100 });
+          all.push(...page2.data.data);
+        }
+        if (!cancelled) {
+          setServiceCodes(all.filter((sc) => sc.isActive));
+          setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
+        }
+      } catch {
+        // Non-fatal — allocation builder shows empty dropdown
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // firstName / lastName / email come from the linked user record and are read-only on this
   // form — they can only be changed via user account management. The button is enabled as long
   // as the provider loaded successfully (those fields will always be populated).
@@ -270,13 +336,18 @@ export default function EditProviderPage() {
         // firstName / lastName / email are read-only — owned by the user table, not updated here
         phone: phone || undefined,
         workPhone: workPhone || undefined,
-        // Always sync the primary flat fields from licenses[0] for backwards compat
-        licenseNumber: licenses[0]?.licenseNumber || undefined,
-        licenseTypeValue: licenses[0]?.licenseType || undefined,
-        licenses: (() => {
-          const f = licenses.filter((l) => l.licenseNumber || l.licenseType || l.licenseExpiration);
-          return f.length ? f : undefined;
-        })(),
+        // Only include license data when the section is shown (EAP Counselor or opted-in).
+        // Explicitly send null when the user removed the license so the backend clears it.
+        licenseNumber: showLicenseForm ? licenses[0]?.licenseNumber || undefined : null,
+        licenseTypeValue: showLicenseForm ? licenses[0]?.licenseType || undefined : null,
+        licenses: showLicenseForm
+          ? (() => {
+              const f = licenses.filter(
+                (l) => l.licenseNumber || l.licenseType || l.licenseExpiration,
+              );
+              return f.length ? f : undefined;
+            })()
+          : null,
         providerTypeValue: providerType || undefined,
         specializations: selectedSpecialties,
         specializationNotes: specializationNotes || undefined,
@@ -287,8 +358,17 @@ export default function EditProviderPage() {
         providerStatus,
         personnelId: personnelId || undefined,
         team: team || undefined,
-        activities: selectedServiceCategories.length > 0 ? selectedServiceCategories : undefined,
-        serviceTypes: selectedServiceTypes.length > 0 ? selectedServiceTypes : undefined,
+        // Map allocations → flat arrays the backend supports.
+        // billingType/sessionLimit/unlimited are initialised in every AllocationRow but are
+        // never written or read here — UI is hidden via showBilling={false} showSessions={false}.
+        serviceTypes:
+          allocations.length > 0
+            ? allocations.map((r) => r.serviceCodeId).filter(Boolean)
+            : undefined,
+        sessionModes:
+          allocations.length > 0
+            ? [...new Set(allocations.flatMap((r) => r.activeModalities))]
+            : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
         startDate: startDate || undefined,
@@ -448,74 +528,127 @@ export default function EditProviderPage() {
                 />
               </div>
 
-              {licenses.map((license, index) => (
-                <div
-                  key={licenseKeys[index]}
-                  className="rounded-xl border-2 border-secondary-100 p-4"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                      License {index + 1}
-                    </p>
-                    {index > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => removeLicense(index)}
-                        aria-label={`Remove license ${index + 1}`}
-                      >
-                        <svg
-                          className="h-4 w-4 text-secondary-400 hover:text-danger-500"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </Button>
-                    )}
+              {/* ── License section ─────────────────────────────────────────────────
+                  EAP Counselors: always visible, fields are required.
+                  All other roles: collapsed by default ("No License"); auto-expanded
+                  when the provider already has saved license data.
+              ─────────────────────────────────────────────────────────────────── */}
+              {!isEapCounselor && !showLicenseForm ? (
+                /* Collapsed state — non-EAP default */
+                <div className="flex items-center justify-between rounded-xl border-2 border-dashed border-secondary-200 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-secondary-500">No license</span>
+                    <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-xs text-secondary-400">
+                      Optional for this role
+                    </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <Input
-                      label="License Number"
-                      placeholder="LIC-123456"
-                      required={index === 0}
-                      hint="State-issued license number"
-                      value={license.licenseNumber}
-                      onChange={(e) => updateLicense(index, 'licenseNumber', e.target.value)}
-                    />
-                    <ReferenceSelect
-                      category="license_type"
-                      label="License Type"
-                      value={license.licenseType}
-                      onValueChange={(val) => updateLicense(index, 'licenseType', val)}
-                    />
-                    <Input
-                      label="License Expiration"
-                      type="date"
-                      value={license.licenseExpiration}
-                      onChange={(e) => updateLicense(index, 'licenseExpiration', e.target.value)}
-                    />
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLicenseForm(true)}
+                  >
+                    + Add License
+                  </Button>
                 </div>
-              ))}
+              ) : (
+                /* Expanded state — EAP Counselors (required) or opted-in / existing license */
+                <>
+                  {licenses.map((license, index) => (
+                    <div
+                      key={licenseKeys[index]}
+                      className="rounded-xl border-2 border-secondary-100 p-4"
+                    >
+                      <div className="mb-3 flex items-center justify-between">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                          License {index + 1}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          {/* Non-EAP only: allow collapsing back to "No License" on the first entry */}
+                          {!isEapCounselor && index === 0 && licenses.length === 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowLicenseForm(false);
+                                setLicenses([
+                                  { licenseNumber: '', licenseType: '', licenseExpiration: '' },
+                                ]);
+                                setLicenseKeys([crypto.randomUUID()]);
+                              }}
+                              className="text-xs text-secondary-400 hover:text-danger-500"
+                            >
+                              Remove License
+                            </button>
+                          )}
+                          {index > 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => removeLicense(index)}
+                              aria-label={`Remove license ${index + 1}`}
+                            >
+                              <svg
+                                className="h-4 w-4 text-secondary-400 hover:text-danger-500"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M6 18L18 6M6 6l12 12"
+                                />
+                              </svg>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <Input
+                          label="License Number"
+                          placeholder="LIC-123456"
+                          required={index === 0 && isEapCounselor}
+                          hint={
+                            index === 0 && isEapCounselor
+                              ? 'Required for EAP Counselors'
+                              : 'State-issued license number'
+                          }
+                          value={license.licenseNumber}
+                          onChange={(e) => updateLicense(index, 'licenseNumber', e.target.value)}
+                        />
+                        <ReferenceSelect
+                          category="license_type"
+                          label="License Type"
+                          required={index === 0 && isEapCounselor}
+                          value={license.licenseType}
+                          onValueChange={(val) => updateLicense(index, 'licenseType', val)}
+                        />
+                        <Input
+                          label="License Expiration"
+                          type="date"
+                          value={license.licenseExpiration}
+                          onChange={(e) =>
+                            updateLicense(index, 'licenseExpiration', e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
 
-              {licenses.length < 5 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addLicense}
-                  className="self-start"
-                >
-                  + Add Another License
-                </Button>
+                  {licenses.length < 5 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addLicense}
+                      className="self-start"
+                    >
+                      + Add Another License
+                    </Button>
+                  )}
+                </>
               )}
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -548,18 +681,6 @@ export default function EditProviderPage() {
                   value={team}
                   onChange={(e) => setTeam(e.target.value)}
                 />
-                {/* TODO [PV-backlog]: Uncomment once backend provider DTO supports sessionModes field. */}
-                {false && (
-                  <div className="md:col-span-2">
-                    <ReferenceMultiSelect
-                      category="modality"
-                      selected={selectedModalities}
-                      onChange={setSelectedModalities}
-                      label="Modality / Session Delivery"
-                      hint="Select all delivery modes this provider can conduct sessions in"
-                    />
-                  </div>
-                )}
               </div>
             </div>
             {/* end flex-col gap-4 */}
@@ -837,25 +958,15 @@ export default function EditProviderPage() {
             <CardTitle>Service Types</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-6">
-              <ReferenceMultiSelect
-                category="service_code_category"
-                selected={selectedServiceCategories}
-                onChange={(cats) => {
-                  setSelectedServiceCategories(cats);
-                  setSelectedServiceTypes([]);
-                }}
-                label="Service Categories"
-                hint="Select the categories of services this provider can deliver"
-              />
-              <ServiceCodeMultiSelect
-                filterCategories={selectedServiceCategories}
-                selected={selectedServiceTypes}
-                onChange={setSelectedServiceTypes}
-                label="Service Types"
-                hint="Search and select specific service types from the selected categories"
-              />
-            </div>
+            <ServiceTypeAllocationBuilder
+              allocations={allocations}
+              serviceCodes={serviceCodes}
+              modalityItems={modalityItems}
+              onChange={setAllocations}
+              priceRequired={providerType !== 'full_time'}
+              showBilling={false}
+              showSessions={false}
+            />
           </CardContent>
         </Card>
 

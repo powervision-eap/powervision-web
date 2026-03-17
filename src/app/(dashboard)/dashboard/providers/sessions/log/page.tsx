@@ -291,7 +291,7 @@ export default function SessionLogPage() {
           </CardContent>
         </Card>
 
-        {/* Risk Assessment */}
+        {/* Risk Screening */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Risk Screening</CardTitle>
