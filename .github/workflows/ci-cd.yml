@@ -17,7 +17,6 @@ permissions:
   actions: read
 
 env:
-  # Node 22 LTS — Node 24 breaks babel-plugin-istanbul used by jest --coverage
   NODE_VERSION: "22"
   ACR_REGISTRY: powervisiondevacr.azurecr.io
   IMAGE_NAME: powervision-web
