@@ -127,12 +127,6 @@ export const accountSchema = z.object({
         'education',
         'government',
         'nonprofit',
-        'bpo',
-        'real_estate',
-        'transportation',
-        'hospitality',
-        'media',
-        'energy',
         'other',
       ])
       .optional(),
