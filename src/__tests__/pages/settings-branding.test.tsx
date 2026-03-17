@@ -75,26 +75,16 @@ describe('BrandingSettingsPage', () => {
     expect(screen.getByText('Outline Button')).toBeInTheDocument();
   });
 
-  it('fetches account list on mount', async () => {
+  it('renders as a static page without making API calls', async () => {
     await renderPage();
-    expect(mockAccountsService.list).toHaveBeenCalledWith({ limit: 100 });
+    // Branding page is currently a read-only placeholder — no account fetching
+    expect(mockAccountsService.list).not.toHaveBeenCalled();
   });
 
-  it('pre-selects first account and sets its brand color when accounts are returned', async () => {
-    mockAccountsService.list.mockResolvedValueOnce({
-      data: {
-        data: [
-          { id: 'acc-1', name: 'Acme Corp', brandColor: '#FF0000' },
-          { id: 'acc-2', name: 'Beta Inc', brandColor: '#00FF00' },
-        ],
-      },
-    });
+  it('renders default brand primary color preset', async () => {
     await renderPage();
-    // The account selector should show both options
-    expect(screen.getByText('Acme Corp')).toBeInTheDocument();
-    expect(screen.getByText('Beta Inc')).toBeInTheDocument();
-    // Color inputs should reflect the first account's brand color
-    const colorInputs = screen.getAllByDisplayValue('#FF0000');
+    // Static default color is hardcoded — no account selector
+    const colorInputs = screen.getAllByDisplayValue(/#[0-9a-fA-F]+/i);
     expect(colorInputs.length).toBeGreaterThan(0);
   });
 });

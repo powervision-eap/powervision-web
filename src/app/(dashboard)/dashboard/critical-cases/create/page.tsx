@@ -33,9 +33,10 @@ export default function CreateCriticalCasePage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<CriticalCaseInput>({
     resolver: zodResolver(criticalCaseSchema),
+    mode: 'onChange',
     defaultValues: {
       riskLevel: 'high' as const,
     },
@@ -221,7 +222,7 @@ export default function CreateCriticalCasePage() {
         {/* Risk Details */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Risk Assessment Details</CardTitle>
+            <CardTitle>Risk Screening Details</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -242,6 +243,7 @@ export default function CreateCriticalCasePage() {
               />
               <Textarea
                 label="Immediate Actions Taken"
+                required
                 rows={2}
                 placeholder="Document any immediate actions already taken..."
                 error={errors.actionsTaken?.message}
@@ -296,7 +298,7 @@ export default function CreateCriticalCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/critical-cases">Cancel</Link>
           </Button>
-          <Button type="submit" variant="danger" disabled={isSubmitting}>
+          <Button type="submit" variant="danger" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Submitting...' : 'Submit Critical Case Report'}
           </Button>
         </div>

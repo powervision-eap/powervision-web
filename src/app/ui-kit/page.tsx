@@ -8275,7 +8275,7 @@ export default function UIKitPage() {
                     border: 'border-primary-200',
                   },
                   {
-                    label: 'Assessment',
+                    label: 'Screening',
                     dot: 'bg-moonstone',
                     text: 'text-moonstone',
                     bg: 'bg-info-50',

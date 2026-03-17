@@ -1,45 +1,15 @@
 import { z } from 'zod';
 
-export const createAccountSchema = z.object({
-  name: z.string().min(2, 'Account name is required (min 2 chars)'),
-  companyCode: z
-    .string()
-    .regex(/^[A-Z0-9-]*$/, 'Must be uppercase alphanumeric with hyphens')
-    .optional()
-    .or(z.literal('')),
-  industry: z.string().optional(),
-  address: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  country: z.string().default('PH'),
-  zipCode: z.string().optional(),
-  phone: z.string().optional(),
-  email: z.string().email('Invalid email').optional().or(z.literal('')),
-  website: z.string().url('Invalid URL').optional().or(z.literal('')),
-  categorySetId: z.string().uuid().optional().or(z.literal('')),
-  accountType: z.string().optional(),
-  vatStatus: z.string().optional(),
-  alias: z.string().optional(),
-  primaryOffice: z.string().optional(),
-  inceptionDate: z.string().optional(),
-  managerId: z.string().uuid().optional().or(z.literal('')),
-  parentAccountId: z.string().uuid().optional().or(z.literal('')),
-  billingSameAsMailing: z.boolean().default(false),
-  billingAddress: z.string().optional(),
-  billingCity: z.string().optional(),
-  billingState: z.string().optional(),
-  billingZipCode: z.string().optional(),
-  billingCountry: z.string().optional(),
-});
-
-export type CreateAccountFormData = z.infer<typeof createAccountSchema>;
+// createAccountSchema and CreateAccountFormData removed — orphaned duplicate
+// never imported by any page. The authoritative schema lives in
+// src/lib/validators.ts as `accountSchema`.
 
 export const createContractSchema = z
   .object({
     contractNumber: z.string().min(1, 'Contract number is required'),
     startDate: z.string().min(1, 'Start date is required'),
     endDate: z.string().min(1, 'End date is required'),
-    sessionLimit: z.coerce.number().int().min(0),
+    sessionLimit: z.coerce.number().int().min(0).default(0),
     programType: z.string().optional(),
     dependentsIncluded: z.boolean().default(false),
     postEmploymentDays: z.coerce.number().int().min(0).default(0),
@@ -53,6 +23,27 @@ export const createContractSchema = z
     retentionPeriodMonths: z.coerce.number().int().min(1).max(120).optional(),
     premiumAccess: z.boolean().default(false),
     contractedHeadcount: z.coerce.number().int().min(0, 'Contracted headcount must be ≥ 0'),
+    mobilizationFee: z.coerce.number().min(0).nullable().optional(),
+    mobilizationFeeNotes: z.string().optional(),
+    billingFrequency: z
+      .enum(['monthly', 'quarterly', 'semi_annual', 'annual', 'one_time'])
+      .optional(),
+    billingTiming: z.enum(['advance', 'arrears']).optional(),
+    postEmploymentSessionsAllowed: z.coerce.number().int().min(0).nullable().optional(),
+    casesCompletionWindowMonths: z.coerce.number().int().min(1).nullable().optional(),
+    isExtension: z.boolean().default(false),
+    serviceTypeAllocations: z
+      .array(
+        z.object({
+          serviceCodeId: z.string().uuid(),
+          billingType: z.enum(['plan', 'ppu']),
+          modality: z.enum(['face_to_face', 'online', 'both']),
+          faceToFacePrice: z.number().min(0).nullable(),
+          onlinePrice: z.number().min(0).nullable(),
+          sessionLimit: z.number().int().min(0).nullable(),
+        }),
+      )
+      .optional(),
   })
   .refine(
     (data) => {

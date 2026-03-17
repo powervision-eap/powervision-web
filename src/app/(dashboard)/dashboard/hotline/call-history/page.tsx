@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { hotlineService, type HotlineLog } from '@/lib/services';
+import { formatRefValue } from '@/hooks';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
@@ -211,7 +212,7 @@ export default function CallHistoryPage() {
                     </td>
                     <td className="px-6 py-4">
                       <Badge variant={log.callType === 'crisis' ? 'danger' : 'secondary'}>
-                        {log.callType}
+                        {formatRefValue(log.callType)}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">

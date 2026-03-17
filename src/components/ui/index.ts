@@ -194,3 +194,21 @@ export { ToastContainer, toastVariants } from './toast';
 
 export { PasswordStrengthIndicator } from './password-strength';
 export type { PasswordStrengthIndicatorProps } from './password-strength';
+
+// ===========================================
+// PHONE INPUT
+// ===========================================
+
+export { PhoneInput, toE164, e164ToLocal, formatMobile, digitsOnly } from './phone-input';
+export type { PhoneInputProps } from './phone-input';
+
+// ===========================================
+// REFERENCE DATA
+// ===========================================
+
+export { ReferenceSelect } from './reference-select';
+export type { ReferenceSelectProps } from './reference-select';
+export { ReferenceMultiSelect } from './reference-multi-select';
+export type { ReferenceMultiSelectProps } from './reference-multi-select';
+export { ServiceCodeMultiSelect } from './service-code-multi-select';
+export type { ServiceCodeMultiSelectProps } from './service-code-multi-select';

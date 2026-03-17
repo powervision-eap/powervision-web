@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -10,61 +10,12 @@ import {
   Button,
   PageHeader,
   Input,
-  NativeSelect,
   Textarea,
 } from '@/components/ui';
-import { accountsService, Account } from '@/lib/services';
-import { getErrorMessage } from '@/lib/api';
-import { useToast } from '@/stores/ui-store';
 
 export default function BrandingSettingsPage() {
-  const [primaryColor, setPrimaryColor] = useState('#12722E');
+  const [primaryColor] = useState('#12722E');
   const [secondaryColor] = useState('#64748b');
-  const [isSavingColor, setIsSavingColor] = useState(false);
-  const [accountId, setAccountId] = useState<string | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const { addToast } = useToast();
-
-  useEffect(() => {
-    let cancelled = false;
-    async function fetchAccounts() {
-      try {
-        const res = await accountsService.list({ limit: 100 });
-        if (!cancelled) {
-          const list = res.data.data ?? [];
-          setAccounts(list);
-          const first = list[0];
-          if (first) {
-            setAccountId(first.id);
-            setPrimaryColor(first.brandColor ?? '#12722E');
-          }
-        }
-      } catch {
-        // Non-fatal — account selector remains empty
-      }
-    }
-    void fetchAccounts();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleSaveColor = async () => {
-    if (!accountId) return;
-    setIsSavingColor(true);
-    try {
-      await accountsService.updateBrandColor(accountId, primaryColor);
-      addToast({
-        type: 'success',
-        title: 'Brand color saved',
-        message: 'Primary color has been updated.',
-      });
-    } catch (err) {
-      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
-    } finally {
-      setIsSavingColor(false);
-    }
-  };
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -73,47 +24,6 @@ export default function BrandingSettingsPage() {
         description="Customize the appearance of your EAP portal"
         breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Branding' }]}
       />
-
-      {/* Account selector */}
-      <div className="flex flex-col gap-3 rounded-xl border-2 border-primary-200 bg-primary-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <svg
-            className="h-5 w-5 flex-shrink-0 text-primary-600"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <p className="text-sm text-primary-800">
-            Color changes apply to the selected account portal.
-          </p>
-        </div>
-        {accounts.length > 0 ? (
-          <NativeSelect
-            selectSize="sm"
-            value={accountId ?? ''}
-            onChange={(e) => {
-              setAccountId(e.target.value);
-              const selected = accounts.find((a) => a.id === e.target.value);
-              if (selected?.brandColor) setPrimaryColor(selected.brandColor);
-            }}
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </NativeSelect>
-        ) : (
-          <span className="text-sm italic text-primary-600">Loading accounts…</span>
-        )}
-      </div>
 
       {/* Logo Upload */}
       <Card className="mb-6">
@@ -126,18 +36,7 @@ export default function BrandingSettingsPage() {
               <label className="mb-2 block text-sm font-medium text-secondary-700">
                 Primary Logo
               </label>
-              {/* TODO: Connect to backend file upload endpoint (POST /api/v1/accounts/:id/branding/logo) when implemented */}
-              <div
-                className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
-                onClick={() =>
-                  addToast({
-                    type: 'info',
-                    title: 'Upload not yet available',
-                    message:
-                      'Logo file upload requires a backend multipart endpoint that is pending implementation.',
-                  })
-                }
-              >
+              <div className="cursor-not-allowed rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center opacity-60">
                 <svg
                   className="mx-auto mb-3 h-12 w-12 text-secondary-400"
                   fill="none"
@@ -158,18 +57,7 @@ export default function BrandingSettingsPage() {
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-secondary-700">Favicon</label>
-              {/* TODO: Connect to backend file upload endpoint (POST /api/v1/accounts/:id/branding/favicon) when implemented */}
-              <div
-                className="cursor-pointer rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30"
-                onClick={() =>
-                  addToast({
-                    type: 'info',
-                    title: 'Upload not yet available',
-                    message:
-                      'Favicon file upload requires a backend multipart endpoint that is pending implementation.',
-                  })
-                }
-              >
+              <div className="cursor-not-allowed rounded-xl border-2 border-dashed border-secondary-200 p-6 text-center opacity-60">
                 <svg
                   className="mx-auto mb-3 h-12 w-12 text-secondary-400"
                   fill="none"
@@ -206,14 +94,14 @@ export default function BrandingSettingsPage() {
                 <input
                   type="color"
                   value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="h-12 w-12 cursor-pointer rounded-xl border-2 border-secondary-200 transition-all duration-200 hover:border-primary-400"
+                  readOnly
+                  className="h-12 w-12 cursor-not-allowed rounded-xl border-2 border-secondary-200 opacity-60"
                 />
                 <input
                   type="text"
                   value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="flex-1 rounded-xl border-2 border-secondary-200 px-4 py-2 font-mono transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                  readOnly
+                  className="flex-1 cursor-not-allowed rounded-xl border-2 border-secondary-200 px-4 py-2 font-mono opacity-60"
                 />
               </div>
               <p className="mt-2 text-xs text-secondary-500">
@@ -242,24 +130,22 @@ export default function BrandingSettingsPage() {
             </div>
           </div>
 
-          {/* Live Color Preview */}
+          {/* Color Preview */}
           <div className="mt-6 rounded-xl bg-secondary-50 p-4">
             <p className="mb-3 text-sm font-medium text-secondary-700">Preview</p>
             <div className="flex flex-wrap gap-4">
-              <button
-                type="button"
-                className="rounded-xl px-4 py-2 font-medium text-ivory transition-all duration-200 hover:opacity-90"
+              <div
+                className="rounded-xl px-4 py-2 font-medium text-ivory"
                 style={{ backgroundColor: primaryColor }}
               >
                 Primary Button
-              </button>
-              <button
-                type="button"
-                className="rounded-xl border-2 px-4 py-2 font-medium transition-all duration-200 hover:opacity-90"
+              </div>
+              <div
+                className="rounded-xl border-2 px-4 py-2 font-medium"
                 style={{ borderColor: primaryColor, color: primaryColor }}
               >
                 Outline Button
-              </button>
+              </div>
               <span className="px-4 py-2" style={{ color: primaryColor }}>
                 Link Text
               </span>
@@ -267,12 +153,8 @@ export default function BrandingSettingsPage() {
           </div>
 
           <div className="mt-4 flex justify-end">
-            <Button
-              onClick={() => void handleSaveColor()}
-              disabled={isSavingColor || !accountId}
-              title={!accountId ? 'Select an account to save the brand color' : undefined}
-            >
-              {isSavingColor ? 'Saving...' : 'Save Color'}
+            <Button disabled title="Color customization is not available">
+              Save Color
             </Button>
           </div>
         </CardContent>

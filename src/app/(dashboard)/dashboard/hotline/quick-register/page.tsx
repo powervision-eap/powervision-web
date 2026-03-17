@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -17,21 +19,28 @@ import {
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { quickRegisterSchema, type QuickRegisterInput } from '@/lib/validators';
 
 export default function QuickRegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // email is outside the schema because it is optional on this form but IS sent to the service
+  // phone is collected for operator reference only — not sent (backend DTO excludes it)
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const router = useRouter();
   const { addToast } = useToast();
 
-  // Form state
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [accountId, setAccountId] = useState('');
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid },
+  } = useForm<QuickRegisterInput>({
+    resolver: zodResolver(quickRegisterSchema),
+    mode: 'onChange',
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (data: QuickRegisterInput) => {
     setIsSubmitting(true);
     setError(null);
 
@@ -39,15 +48,15 @@ export default function QuickRegisterPage() {
       // Use a placeholder hotline log ID for quick register
       // In practice, this would be linked to an active call
       await hotlineService.quickRegister('current', {
-        firstName,
-        lastName,
+        firstName: data.firstName,
+        lastName: data.lastName,
         email,
-        accountId,
+        accountId: data.accountId,
       });
       addToast({
         type: 'success',
         title: 'Employee registered',
-        message: `${firstName} ${lastName} has been registered and is ready for call logging.`,
+        message: `${data.firstName} ${data.lastName} has been registered and is ready for call logging.`,
       });
       router.push('/dashboard/hotline/call-log');
     } catch (err) {
@@ -74,7 +83,7 @@ export default function QuickRegisterPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Basic Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -85,16 +94,16 @@ export default function QuickRegisterPage() {
               <Input
                 label="First Name"
                 placeholder="John"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
                 required
+                error={errors.firstName?.message}
+                {...register('firstName')}
               />
               <Input
                 label="Last Name"
                 placeholder="Doe"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
                 required
+                error={errors.lastName?.message}
+                {...register('lastName')}
               />
               <Input
                 label="Email"
@@ -103,7 +112,14 @@ export default function QuickRegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              <Input label="Phone" type="tel" placeholder="(555) 123-4567" required />
+              <Input
+                label="Phone"
+                type="tel"
+                placeholder="(555) 123-4567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                hint="Stored locally for operator reference only — not saved to the record."
+              />
             </div>
           </CardContent>
         </Card>
@@ -118,8 +134,8 @@ export default function QuickRegisterPage() {
               <NativeSelectField
                 label="Account"
                 required
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
+                error={errors.accountId?.message}
+                {...register('accountId')}
               >
                 <option value="">Select company account</option>
                 <option value="acme">Acme Corporation</option>
@@ -127,7 +143,13 @@ export default function QuickRegisterPage() {
                 <option value="initech">Initech</option>
                 <option value="umbrella">Umbrella Corp</option>
               </NativeSelectField>
-              <Input label="Employee ID" placeholder="EMP-XXXXXX" hint="If known" />
+              <Input
+                label="Employee ID"
+                placeholder="EMP-XXXXXX"
+                hint="If known"
+                error={errors.employeeId?.message}
+                {...register('employeeId')}
+              />
               <Input label="Department" placeholder="e.g., Engineering, HR" />
               <Input label="Job Title" placeholder="e.g., Software Engineer" />
             </div>
@@ -186,7 +208,7 @@ export default function QuickRegisterPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Registering...' : 'Register & Log Call'}
           </Button>
         </div>

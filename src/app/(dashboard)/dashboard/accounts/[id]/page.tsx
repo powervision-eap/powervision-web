@@ -15,7 +15,14 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-import { accountsService, Account, Contract, AccountPoc } from '@/lib/services';
+import {
+  accountsService,
+  Account,
+  Contract,
+  AccountPoc,
+  serviceCodesService,
+  ServiceCode,
+} from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
@@ -48,6 +55,7 @@ export default function AccountDetailPage() {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [pocs, setPocs] = useState<AccountPoc[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
+  const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +76,19 @@ export default function AccountDetailPage() {
           setPocs(pocsRes.data.data);
           setCases(casesRes.data.data);
         }
+
+        // Fetch service codes non-fatally for contract service type display
+        try {
+          const scPage1 = await serviceCodesService.list({ page: 1, limit: 100 });
+          const allSc = [...scPage1.data.data];
+          if (scPage1.data.meta.total > 100) {
+            const scPage2 = await serviceCodesService.list({ page: 2, limit: 100 });
+            allSc.push(...scPage2.data.data);
+          }
+          if (!cancelled) setServiceCodes(allSc.filter((sc) => sc.isActive));
+        } catch {
+          // service codes unavailable — display falls back to UUID prefix
+        }
       } catch (err) {
         if (!cancelled) {
           setError(getErrorMessage(err));
@@ -84,19 +105,11 @@ export default function AccountDetailPage() {
     };
   }, [accountId]);
 
-  const handleEditAccount = () => {
-    addToast({
-      type: 'info',
-      title: 'Edit mode',
-      message: 'Opening account editor...',
-    });
-  };
-
   const handleExport = () => {
     addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Employee list is being exported to CSV.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Employee export is not yet available. This feature is planned for a future sprint.',
     });
   };
 
@@ -128,6 +141,46 @@ export default function AccountDetailPage() {
   const status = account.isActive ? statusConfig.active : statusConfig.expired;
 
   const activeContract = contracts.find((c) => c.status === 'active') ?? contracts[0] ?? null;
+
+  // Contract display helpers
+  const getScName = (id: string) => {
+    const sc = serviceCodes.find((s) => s.id === id);
+    return sc ? sc.name : id.slice(0, 8) + '…';
+  };
+  const fmtFreq = (v: string | null) => {
+    if (!v) return null;
+    return (
+      {
+        monthly: 'Monthly',
+        quarterly: 'Quarterly',
+        semi_annual: 'Semi-Annual',
+        annual: 'Annual',
+        one_time: 'One-Time',
+      }[v] ?? v
+    );
+  };
+  const fmtTiming = (v: string | null) => {
+    if (!v) return null;
+    return v === 'advance' ? 'In Advance' : v === 'arrears' ? 'In Arrears' : v;
+  };
+  const fmtRateType = (v: string | null) => {
+    if (!v) return null;
+    if (v === 'pepm') return 'PEPM';
+    if (v === 'monthly_fee') return 'Monthly Flat';
+    if (v.startsWith('tiered_headcount')) return 'Tiered (Headcount)';
+    if (v.startsWith('tiered_utilization')) return 'Tiered (Utilization)';
+    return v;
+  };
+  const contractStatusConfig: Record<
+    string,
+    { label: string; variant: 'success' | 'warning' | 'secondary' | 'danger' }
+  > = {
+    active: { label: 'Active', variant: 'success' },
+    pending: { label: 'Pending', variant: 'warning' },
+    expired: { label: 'Expired', variant: 'secondary' },
+    draft: { label: 'Draft', variant: 'warning' },
+    terminated: { label: 'Terminated', variant: 'danger' },
+  };
   const contractedHeadcount = activeContract?.contractedHeadcount ?? 0;
   const primaryPoc = pocs.length > 0 ? pocs[0] : null;
 
@@ -148,16 +201,18 @@ export default function AccountDetailPage() {
         breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: account.name }]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm" onClick={handleEditAccount}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
-              Edit Account
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/dashboard/accounts/${accountId}/edit`}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                  />
+                </svg>
+                Edit Account
+              </Link>
             </Button>
             <Button size="sm" asChild>
               <Link href="/dashboard/employees/new">
@@ -266,13 +321,13 @@ export default function AccountDetailPage() {
 
           {/* Primary Contact */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-base">Primary Contact (HR)</CardTitle>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <CardTitle className="text-base leading-snug">Primary Contact (HR)</CardTitle>
               {pocs.length > 0 && (
                 <TextLink
                   href={`/dashboard/accounts/${accountId}/pocs`}
                   variant="arrow"
-                  className="text-xs"
+                  className="mt-0.5 shrink-0 text-xs"
                 >
                   View All ({pocs.length})
                 </TextLink>
@@ -293,7 +348,7 @@ export default function AccountDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Email</p>
-                    <p className="text-secondary-900">{primaryPoc.email}</p>
+                    <p className="break-all text-secondary-900">{primaryPoc.email}</p>
                   </div>
                   <div>
                     <p className="text-sm text-secondary-500">Phone</p>
@@ -546,36 +601,232 @@ export default function AccountDetailPage() {
           {/* Active Contract */}
           {activeContract && (
             <Card className="lg:col-span-2">
-              <CardHeader>
+              <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <CardTitle className="text-base">Active Contract</CardTitle>
+                <Link
+                  href={`/dashboard/accounts/${accountId}/contracts/${activeContract.id}/edit`}
+                  className="text-xs font-medium text-primary-600 hover:underline"
+                >
+                  Edit
+                </Link>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
+              <CardContent className="space-y-4">
+                {/* Contract number + badges */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-sm font-semibold text-secondary-600">
+                    {activeContract.contractNumber}
+                  </span>
+                  {(() => {
+                    const cs = contractStatusConfig[activeContract.status] ?? {
+                      label: activeContract.status,
+                      variant: 'secondary' as const,
+                    };
+                    return <Badge variant={cs.variant}>{cs.label}</Badge>;
+                  })()}
+                  {activeContract.isExtension && (
+                    <span className="rounded-full bg-moonstone/15 px-2 py-0.5 text-[11px] font-semibold text-moonstone">
+                      Extension
+                    </span>
+                  )}
+                  {activeContract.premiumAccess && (
+                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-semibold text-primary-700">
+                      Premium Access
+                    </span>
+                  )}
+                  {activeContract.dataDestructionRequired && (
+                    <span className="rounded-full bg-warning-100 px-2 py-0.5 text-[11px] font-semibold text-warning-700">
+                      Data Destruction
+                      {activeContract.retentionPeriodMonths
+                        ? ` · ${activeContract.retentionPeriodMonths}mo`
+                        : ''}
+                    </span>
+                  )}
+                </div>
+
+                {/* Plan type + period */}
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <p className="font-semibold text-secondary-900">
+                    {activeContract.programType
+                      ? activeContract.programType.charAt(0).toUpperCase() +
+                        activeContract.programType.slice(1)
+                      : 'N/A'}
+                  </p>
+                  <span className="text-xs text-secondary-400">
+                    {new Date(activeContract.startDate).toLocaleDateString()} –{' '}
+                    {new Date(activeContract.endDate).toLocaleDateString()}
+                  </span>
+                </div>
+
+                {/* Sessions KPI bar */}
+                <div className="flex items-center gap-4 rounded-xl border-2 border-secondary-100 bg-secondary-50/40 px-4 py-3">
                   <div>
-                    <p className="text-sm text-secondary-500">Contract Number</p>
-                    <p className="font-mono font-medium text-secondary-900">
-                      {activeContract.contractNumber}
+                    <p className="text-xs text-secondary-400">Sessions Used / Limit</p>
+                    <p className="text-lg font-bold tabular-nums text-secondary-900">
+                      {activeContract.sessionsUsed}
+                      <span className="text-sm font-medium text-secondary-400">
+                        {' '}
+                        / {activeContract.sessionLimit}
+                      </span>
                     </p>
                   </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Program Type</p>
-                    <p className="font-medium text-secondary-900">{activeContract.programType}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Session Limit</p>
-                    <p className="font-medium text-secondary-900">{activeContract.sessionLimit}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Sessions Used</p>
-                    <p className="font-medium text-secondary-900">{activeContract.sessionsUsed}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Period</p>
-                    <p className="font-medium text-secondary-900">
-                      {new Date(activeContract.startDate).toLocaleDateString()} -{' '}
-                      {new Date(activeContract.endDate).toLocaleDateString()}
+                  <div className="border-l-2 border-secondary-200 pl-4">
+                    <p className="text-xs text-secondary-400">Headcount</p>
+                    <p className="text-lg font-bold tabular-nums text-secondary-900">
+                      {activeContract.contractedHeadcount.toLocaleString()}
                     </p>
                   </div>
+                  {activeContract.rate !== null && (
+                    <div className="border-l-2 border-secondary-200 pl-4">
+                      <p className="text-xs text-secondary-400">Rate</p>
+                      <p className="text-sm font-semibold text-secondary-900">
+                        {activeContract.currency}{' '}
+                        {Number(activeContract.rate).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </p>
+                      {activeContract.rateType && (
+                        <p className="text-xs text-secondary-400">
+                          {fmtRateType(activeContract.rateType)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Detail grid */}
+                <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                  {/* Coverage */}
+                  <div>
+                    <p className="text-xs text-secondary-400">Coverage</p>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                        Employees
+                      </span>
+                      {activeContract.dependentsIncluded && (
+                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                          Dependents
+                        </span>
+                      )}
+                      {(activeContract.postEmploymentDays ?? 0) > 0 && (
+                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                          Separated ({activeContract.postEmploymentDays}d)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Billing */}
+                  {(activeContract.billingFrequency || activeContract.billingTiming) && (
+                    <div>
+                      <p className="text-xs text-secondary-400">Billing</p>
+                      <p className="text-sm font-medium text-secondary-900">
+                        {[
+                          fmtFreq(activeContract.billingFrequency),
+                          fmtTiming(activeContract.billingTiming),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Post-employment sessions */}
+                  {activeContract.postEmploymentSessionsAllowed !== null &&
+                    activeContract.postEmploymentSessionsAllowed !== undefined && (
+                      <div>
+                        <p className="text-xs text-secondary-400">Post-Employment Sessions</p>
+                        <p className="text-sm font-medium text-secondary-900">
+                          {activeContract.postEmploymentSessionsAllowed}
+                        </p>
+                      </div>
+                    )}
+
+                  {/* Cases completion window */}
+                  {activeContract.casesCompletionWindowMonths !== null &&
+                    activeContract.casesCompletionWindowMonths !== undefined && (
+                      <div>
+                        <p className="text-xs text-secondary-400">Cases Window</p>
+                        <p className="text-sm font-medium text-secondary-900">
+                          {activeContract.casesCompletionWindowMonths} mo
+                        </p>
+                      </div>
+                    )}
+
+                  {/* Mobilization fee */}
+                  {activeContract.mobilizationFee !== null &&
+                    activeContract.mobilizationFee !== undefined && (
+                      <div>
+                        <p className="text-xs text-secondary-400">Mobilization Fee</p>
+                        <p className="text-sm font-medium text-secondary-900">
+                          {activeContract.currency}{' '}
+                          {Number(activeContract.mobilizationFee).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </p>
+                      </div>
+                    )}
+                </div>
+
+                {/* Service type allocations */}
+                {activeContract.serviceTypeAllocations &&
+                  activeContract.serviceTypeAllocations.length > 0 && (
+                    <div className="overflow-hidden rounded-xl border-2 border-secondary-100">
+                      <div className="border-b-2 border-secondary-100 bg-secondary-50/60 px-4 py-2">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">
+                          Service Types ({activeContract.serviceTypeAllocations.length})
+                        </p>
+                      </div>
+                      <div className="divide-y divide-secondary-100">
+                        {activeContract.serviceTypeAllocations.map((alloc, idx) => {
+                          const modalityLabel =
+                            alloc.modality === 'both'
+                              ? 'F2F + Online'
+                              : alloc.modality === 'face_to_face'
+                                ? 'Face-to-Face'
+                                : 'Online';
+                          const sessionLabel =
+                            alloc.sessionLimit === null
+                              ? '∞ Unlimited'
+                              : `${alloc.sessionLimit} ${alloc.billingType === 'ppu' ? 'cap' : 'included'}`;
+                          return (
+                            <div
+                              key={idx}
+                              className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5"
+                            >
+                              <p className="min-w-[120px] text-sm font-medium text-secondary-800">
+                                {getScName(alloc.serviceCodeId)}
+                              </p>
+                              <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-xs text-secondary-600">
+                                {modalityLabel}
+                              </span>
+                              <span
+                                className={cn(
+                                  'rounded-md px-2 py-0.5 text-xs font-semibold',
+                                  alloc.billingType === 'ppu'
+                                    ? 'bg-bronze/10 text-bronze'
+                                    : 'bg-primary-100 text-primary-700',
+                                )}
+                              >
+                                {alloc.billingType === 'ppu' ? 'PPU' : 'Plan'}
+                              </span>
+                              <span className="text-xs text-secondary-600">{sessionLabel}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Link to full contracts page */}
+                <div className="pt-1">
+                  <Link
+                    href={`/dashboard/accounts/${accountId}/contracts`}
+                    className="text-xs font-medium text-secondary-400 hover:text-primary-600"
+                  >
+                    View all contracts →
+                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -622,9 +873,13 @@ export default function AccountDetailPage() {
 
           {/* Recent Cases */}
           <Card className="lg:col-span-3">
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
               <CardTitle className="text-base">Recent Cases</CardTitle>
-              <TextLink href={`/dashboard/cases?account=${accountId}`} variant="arrow">
+              <TextLink
+                href={`/dashboard/cases?account=${accountId}`}
+                variant="arrow"
+                className="mt-0.5 shrink-0 text-xs"
+              >
                 View all
               </TextLink>
             </CardHeader>
@@ -676,7 +931,7 @@ export default function AccountDetailPage() {
 
       {activeTab === 'employees' && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-start justify-between gap-2">
             <CardTitle className="text-base">Employees ({contractedHeadcount})</CardTitle>
             <div className="flex gap-3">
               <Button variant="outline" size="sm" onClick={handleExport}>
@@ -697,7 +952,7 @@ export default function AccountDetailPage() {
 
       {activeTab === 'cases' && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-start justify-between gap-2">
             <CardTitle className="text-base">All Cases</CardTitle>
             <Button size="sm" asChild>
               <Link href="/dashboard/cases/new">Create Case</Link>
@@ -714,7 +969,7 @@ export default function AccountDetailPage() {
 
       {activeTab === 'contacts' && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-start justify-between gap-2">
             <CardTitle className="text-base">Points of Contact ({pocs.length})</CardTitle>
             <Button size="sm" asChild>
               <Link href={`/dashboard/accounts/${accountId}/pocs`}>

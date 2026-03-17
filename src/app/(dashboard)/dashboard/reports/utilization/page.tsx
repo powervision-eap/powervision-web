@@ -49,7 +49,7 @@ export default function UtilizationReportPage() {
     };
   }, [dateRange]);
 
-  const totalHeadcount = data.reduce((sum, r) => sum + r.headcount, 0);
+  const totalHeadcount = data.reduce((sum, r) => sum + r.contractedHeadcount, 0);
   const totalSessionsUsed = data.reduce((sum, r) => sum + r.sessionsUsed, 0);
   const avgUtilization =
     data.length > 0
@@ -200,7 +200,7 @@ export default function UtilizationReportPage() {
                     {account.accountName}
                   </td>
                   <td className="px-6 py-4 text-right text-secondary-600">
-                    {account.headcount.toLocaleString()}
+                    {account.contractedHeadcount.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 text-right text-secondary-600">
                     {account.sessionsUsed.toLocaleString()}

@@ -3,7 +3,7 @@ import {
   buildPermissionMap,
   permissionMapToPayload,
   canPerformAction,
-  isRestricted,
+  isOwnOnly,
   levelIndex,
   LEGACY_ACCESS_LEVELS,
   type RolePermission,
@@ -70,12 +70,33 @@ describe('rolesService', () => {
     });
   });
 
-  it('setPermissions calls POST /api/v1/roles/:roleId/permissions with accessLevel', async () => {
+  it('setPermissions calls POST /api/v1/roles/:roleId/permissions with CRUD flags', async () => {
     const payload = {
       permissions: [
-        { module: 'user_profile', accessLevel: 'read' as const },
-        { module: 'scheduler_portal', accessLevel: 'write' as const },
-        { module: 'provider_portal', accessLevel: 'full' as const },
+        {
+          module: 'user_profile',
+          canNavigate: true,
+          canRead: true,
+          canCreate: false,
+          canUpdate: false,
+          canDelete: false,
+        },
+        {
+          module: 'scheduler_portal',
+          canNavigate: true,
+          canRead: true,
+          canCreate: true,
+          canUpdate: true,
+          canDelete: false,
+        },
+        {
+          module: 'provider_portal',
+          canNavigate: true,
+          canRead: true,
+          canCreate: true,
+          canUpdate: true,
+          canDelete: true,
+        },
       ],
     };
     mockApi.post.mockResolvedValue({ data: { data: [] } });
@@ -168,21 +189,35 @@ describe('permissionMapToPayload', () => {
     expect(permissionMapToPayload({})).toEqual({ permissions: [] });
   });
 
-  it('filters out entries with accessLevel "none"', () => {
+  it('filters out entries where all CRUD flags are false', () => {
+    // dashboard has all CRUD flags false — must be excluded
     const map: PermissionMap = {
       dashboard: makeMapEntry('dashboard', 'none'),
-      user_profile: makeMapEntry('user_profile', 'read'),
+      user_profile: { ...makeMapEntry('user_profile', 'read'), canRead: true },
     };
     const payload = permissionMapToPayload(map);
     expect(payload.permissions).toHaveLength(1);
     expect(payload.permissions[0]?.module).toBe('user_profile');
   });
 
-  it('includes all non-none entries in the output', () => {
+  it('includes all entries where at least one CRUD flag is true', () => {
     const map: PermissionMap = {
-      dashboard: makeMapEntry('dashboard', 'read'),
-      scheduler_portal: makeMapEntry('scheduler_portal', 'write'),
-      provider_portal: makeMapEntry('provider_portal', 'full'),
+      dashboard: { ...makeMapEntry('dashboard', 'read'), canNavigate: true, canRead: true },
+      scheduler_portal: {
+        ...makeMapEntry('scheduler_portal', 'write'),
+        canNavigate: true,
+        canRead: true,
+        canCreate: true,
+        canUpdate: true,
+      },
+      provider_portal: {
+        ...makeMapEntry('provider_portal', 'full'),
+        canNavigate: true,
+        canRead: true,
+        canCreate: true,
+        canUpdate: true,
+        canDelete: true,
+      },
     };
     const payload = permissionMapToPayload(map);
     expect(payload.permissions).toHaveLength(3);
@@ -192,12 +227,58 @@ describe('permissionMapToPayload', () => {
     expect(modules).toContain('provider_portal');
   });
 
-  it('maps each entry to { module, accessLevel } shape', () => {
+  it('maps each entry to the full CRUD flag shape including isRestricted', () => {
     const map: PermissionMap = {
-      hotline_portal: makeMapEntry('hotline_portal', 'create'),
+      hotline_portal: {
+        ...makeMapEntry('hotline_portal', 'read'),
+        canNavigate: true,
+        canRead: true,
+      },
     };
     const payload = permissionMapToPayload(map);
-    expect(payload.permissions[0]).toEqual({ module: 'hotline_portal', accessLevel: 'create' });
+    expect(payload.permissions[0]).toEqual({
+      module: 'hotline_portal',
+      canNavigate: true,
+      canRead: true,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+      isRestricted: false,
+    });
+  });
+
+  it('excludes entries where isRestricted is true but all CRUD flags are false', () => {
+    const map: PermissionMap = {
+      dashboard: { ...makeMapEntry('dashboard', 'none'), isRestricted: true },
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions).toHaveLength(0);
+  });
+
+  it('includes entry with canRead true and isRestricted true, preserving isRestricted in output', () => {
+    const map: PermissionMap = {
+      session_log: {
+        ...makeMapEntry('session_log', 'restricted'),
+        canNavigate: true,
+        canRead: true,
+        isRestricted: true,
+      },
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions).toHaveLength(1);
+    expect(payload.permissions[0]?.canRead).toBe(true);
+    expect(payload.permissions[0]?.isRestricted).toBe(true);
+  });
+
+  it('includes entry when only canNavigate is true', () => {
+    const map: PermissionMap = {
+      dashboard: { ...makeMapEntry('dashboard', 'navigate'), canNavigate: true },
+    };
+    const payload = permissionMapToPayload(map);
+    expect(payload.permissions).toHaveLength(1);
+    expect(payload.permissions[0]?.module).toBe('dashboard');
+    expect(payload.permissions[0]?.canNavigate).toBe(true);
+    expect(payload.permissions[0]?.canRead).toBe(false);
   });
 });
 
@@ -248,11 +329,11 @@ describe('canPerformAction', () => {
   });
 });
 
-// ── Helper: isRestricted (function) ──────────────────────────────────────────
+// ── Helper: isOwnOnly (function) ─────────────────────────────────────────────
 
-describe('isRestricted (helper function)', () => {
+describe('isOwnOnly (helper function)', () => {
   it('returns false when perm is undefined', () => {
-    expect(isRestricted(undefined)).toBe(false);
+    expect(isOwnOnly(undefined)).toBe(false);
   });
 
   it('returns true when perm.isRestricted is true', () => {
@@ -268,7 +349,7 @@ describe('isRestricted (helper function)', () => {
       canDelete: false,
       isRestricted: true,
     };
-    expect(isRestricted(perm)).toBe(true);
+    expect(isOwnOnly(perm)).toBe(true);
   });
 
   it('returns false when perm.isRestricted is false', () => {
@@ -284,7 +365,7 @@ describe('isRestricted (helper function)', () => {
       canDelete: false,
       isRestricted: false,
     };
-    expect(isRestricted(perm)).toBe(false);
+    expect(isOwnOnly(perm)).toBe(false);
   });
 });
 

@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
+import { cn } from '@/lib/cn';
 import {
   Button,
   PageHeader,
@@ -23,6 +25,26 @@ import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
 
+type UserType = 'provider' | 'hrPoc' | 'others';
+
+const USER_TYPE_OPTIONS: { value: UserType; label: string; description: string }[] = [
+  {
+    value: 'provider',
+    label: 'Provider / Counselor',
+    description: 'EAP counselor or provider',
+  },
+  {
+    value: 'hrPoc',
+    label: 'HR POC',
+    description: 'Company HR point of contact',
+  },
+  {
+    value: 'others',
+    label: 'Others',
+    description: 'Standard staff account',
+  },
+];
+
 const inviteUserSchema = z
   .object({
     firstName: z.string().min(1, 'First name is required'),
@@ -31,6 +53,7 @@ const inviteUserSchema = z
     roleId: z.string().uuid('Please select a valid role'),
     password: z.union([strongPasswordField, z.literal('')]).optional(),
     confirmPassword: z.string().optional(),
+    userType: z.enum(['provider', 'hrPoc', 'others']).default('others'),
   })
   .refine(
     (data) => {
@@ -58,9 +81,11 @@ export default function InviteUserPage() {
     register,
     handleSubmit,
     watch,
+    control,
     formState: { errors },
   } = useForm<InviteUserForm>({
     resolver: zodResolver(inviteUserSchema),
+    defaultValues: { userType: 'others' },
     mode: 'onChange',
   });
 
@@ -98,6 +123,8 @@ export default function InviteUserPage() {
         lastName: data.lastName,
         email: data.email,
         roleId: data.roleId,
+        isProvider: data.userType === 'provider',
+        isHrPoc: data.userType === 'hrPoc',
         ...(data.password ? { password: data.password } : {}),
       });
       addToast({
@@ -202,6 +229,64 @@ export default function InviteUserPage() {
                     No roles available. Contact your administrator.
                   </p>
                 )}
+              </div>
+              <div className="md:col-span-2">
+                <p className="mb-2 text-sm font-medium text-secondary-900">
+                  User Type <span className="text-danger-600">*</span>
+                </p>
+                <Controller
+                  name="userType"
+                  control={control}
+                  render={({ field }) => (
+                    <RadioGroupPrimitive.Root
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                      aria-label="User type"
+                    >
+                      {USER_TYPE_OPTIONS.map((opt) => (
+                        <RadioGroupPrimitive.Item
+                          key={opt.value}
+                          value={opt.value}
+                          className={cn(
+                            'group relative flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
+                            field.value === opt.value
+                              ? 'border-primary-600 bg-primary-50'
+                              : 'border-secondary-200 bg-ivory hover:border-secondary-300',
+                          )}
+                          aria-label={opt.label}
+                        >
+                          {/* Custom radio indicator */}
+                          <span
+                            className={cn(
+                              'mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                              field.value === opt.value
+                                ? 'border-primary-600 bg-primary-600'
+                                : 'border-secondary-300 bg-ivory',
+                            )}
+                          >
+                            {field.value === opt.value && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-ivory" />
+                            )}
+                          </span>
+                          <div>
+                            <p
+                              className={cn(
+                                'text-sm font-medium leading-tight',
+                                field.value === opt.value
+                                  ? 'text-primary-700'
+                                  : 'text-secondary-900',
+                              )}
+                            >
+                              {opt.label}
+                            </p>
+                            <p className="mt-0.5 text-xs text-secondary-500">{opt.description}</p>
+                          </div>
+                        </RadioGroupPrimitive.Item>
+                      ))}
+                    </RadioGroupPrimitive.Root>
+                  )}
+                />
               </div>
             </div>
           </CardContent>

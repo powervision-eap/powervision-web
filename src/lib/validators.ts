@@ -113,21 +113,44 @@ export const changePasswordSchema = z
 export const accountSchema = z.object({
   // Original required fields (preserved for backward compat / tests)
   name: z.string().min(2, 'Account name must be at least 2 characters'),
-  industry: z.string().min(1, 'Please select an industry'),
+  // SYNC: matches backend INDUSTRY const in account.entity.ts (powervision-backend)
+  // If backend adds/removes values, update this enum to match.
+  industry: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .enum([
+        'technology',
+        'healthcare',
+        'finance',
+        'manufacturing',
+        'retail',
+        'education',
+        'government',
+        'nonprofit',
+        'other',
+      ])
+      .optional(),
+  ),
   // Extended optional fields
-  companyCode: z.string().min(1, 'Company code is required'),
-  accountType: z.string().min(1, 'Please select an account type'),
+  companyCode: z.string().optional(),
+  accountType: z
+    .enum(['government_agency', 'ngo', 'private_company'], {
+      errorMap: () => ({ message: 'Please select an account type' }),
+    })
+    .optional(),
   primaryOffice: z.string().optional(),
   inceptionDate: z.string().min(1, 'Inception date is required'),
   terminationDate: z.string().optional(),
-  tin: z.string().optional(),
-  vatStatus: z.string().optional(),
+  tin: z.string().min(1, 'Tax ID / TIN is required'),
+  vatStatus: z.enum(['vat_registered', 'non_vat', 'vat_exempt', 'zero_rated'], {
+    errorMap: () => ({ message: 'VAT status is required' }),
+  }),
   alias: z.string().optional(),
   parentAccountId: z.string().uuid().optional().or(z.literal('')),
   birExemptionCertRef: z.string().optional(),
   website: z.string().optional(),
   infomercialsFormat: z.string().optional(),
-  address: z.string().optional(),
+  address: z.string().min(1, 'Street address is required'),
   city: z.string().optional(),
   state: z.string().optional(),
   zipCode: z.string().optional(),
@@ -138,24 +161,31 @@ export const accountSchema = z.object({
   contactEmail: z.string().email('Please enter a valid email').min(1, 'Email is required'),
   contactPhone: z.string().min(1, 'Phone is required'),
   billingSameAsMailing: z.boolean().optional(),
-  billingContact: z.string().optional(),
-  billingEmail: z.string().optional(),
   billingAddress: z.string().optional(),
   billingCity: z.string().optional(),
   billingState: z.string().optional(),
   billingZipCode: z.string().optional(),
   billingCountry: z.string().optional(),
-  paymentTerms: z.string().optional(),
-  invoiceFrequency: z.string().optional(),
+});
+
+// Contact fields are omitted because they are managed exclusively through the
+// POC (Point of Contact) flow post-creation. If a new contact* field is added
+// to accountSchema in the future, remember to also omit it here.
+export const accountEditSchema = accountSchema.omit({
+  contactFirstName: true,
+  contactLastName: true,
+  contactDesignation: true,
+  contactEmail: true,
+  contactPhone: true,
 });
 
 export const contractSchema = z.object({
   contractType: z.string().min(1, 'Please select a contract type'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
-  rate: z.number().min(0, 'Rate must be a positive number'),
+  rate: z.coerce.number().min(0, 'Rate must be a positive number'),
   contractNumber: z.string().min(1, 'Contract number is required'),
-  sessionLimit: z.number().min(0, 'Session limit must be non-negative'),
+  sessionLimit: z.coerce.number().min(0, 'Session limit must be non-negative'),
   contractedHeadcount: z.coerce.number().int().min(0, 'Contracted headcount must be ≥ 0'),
 });
 
@@ -168,7 +198,6 @@ export const pocSchema = z.object({
   jobTitle: z.string().optional(),
   contactLevel: z.string().optional(),
   department: z.string().optional(),
-  code: z.string().min(1, 'POC code is required'),
 });
 
 // ===========================================
@@ -259,7 +288,7 @@ export const sessionSchema = z.object({
 export const sessionLogSchema = z.object({
   status: z.enum(['completed', 'cancelled', 'no_show']),
   notes: z.string().optional(),
-  duration: z.number().min(1),
+  duration: z.coerce.number().min(1),
 });
 
 // ===========================================
@@ -270,8 +299,8 @@ export const providerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   credentials: z.string().min(1, 'Credentials are required'),
   specialty: z.array(z.string()).min(1, 'At least one specialty is required'),
-  hourlyRate: z.number().min(0, 'Rate must be a positive number'),
-  maxCaseLoad: z.number().min(1).max(100),
+  hourlyRate: z.coerce.number().min(0, 'Rate must be a positive number'),
+  maxCaseLoad: z.coerce.number().min(1).max(100),
 });
 
 // ===========================================
@@ -289,7 +318,7 @@ export const criticalCaseSchema = z.object({
 
 export const riskAssessmentSchema = z.object({
   riskLevel: z.enum(['low', 'medium', 'high', 'critical', 'resolved']),
-  notes: z.string().min(10, 'Assessment notes are required'),
+  notes: z.string().min(10, 'Screening notes are required'),
   actions: z.array(z.string()).optional(),
   nextFollowUp: z.string().optional(),
 });
@@ -301,7 +330,7 @@ export const riskAssessmentSchema = z.object({
 export const serviceOrderSchema = z.object({
   accountId: z.string().min(1, 'Please select an account'),
   service: z.string().min(1, 'Please select a service type'),
-  quantity: z.number().min(1, 'Quantity must be at least 1'),
+  quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
   priority: z.enum(['normal', 'high', 'urgent']),
   preferredDate: z.string().optional(),
   notes: z.string().optional(),
@@ -349,9 +378,36 @@ export const callLogSchema = z.object({
 export const quickRegisterSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  phone: z.string().min(10, 'Please enter a valid phone number'),
+  // phone is collected via local state and not sent to the API (backend DTO excludes it)
   accountId: z.string().min(1, 'Please select an account'),
   employeeId: z.string().optional(),
+});
+
+// ===========================================
+// HEADCOUNT VALIDATORS
+// ===========================================
+
+export const headcountSchema = z.object({
+  effectiveDate: z.string().min(1, 'Effective date is required'),
+  headcount: z.coerce.number().int().min(0, 'Headcount must be ≥ 0'),
+  separatedEmployees: z.coerce.number().int().min(0).optional().default(0),
+  notes: z.string().optional(),
+});
+
+export const scopeEditSchema = z.object({
+  mode: z.string().min(1, 'Mode is required'),
+  sessionsIncluded: z.coerce.number().int().min(0, 'Must be ≥ 0'),
+  ppuRate: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+    z.number().min(0).nullable().optional(),
+  ),
+});
+
+// scopeCreateSchema extends scopeEditSchema with the required serviceCodeId field.
+// The edit schema intentionally omits serviceCodeId because it is immutable on update;
+// the create schema requires it to supply it for new records.
+export const scopeCreateSchema = scopeEditSchema.extend({
+  serviceCodeId: z.string().uuid('Please select a service code'),
 });
 
 // ===========================================
@@ -364,6 +420,7 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type AccountInput = z.infer<typeof accountSchema>;
+export type AccountEditInput = z.infer<typeof accountEditSchema>;
 export type ContractInput = z.infer<typeof contractSchema>;
 export type PocInput = z.infer<typeof pocSchema>;
 export type EmployeeInput = z.infer<typeof employeeSchema>;
@@ -381,3 +438,6 @@ export type CallLogInput = z.infer<typeof callLogSchema>;
 export type QuickRegisterInput = z.infer<typeof quickRegisterSchema>;
 
 export type BulkUploadInput = z.infer<typeof bulkUploadSchema>;
+export type HeadcountInput = z.infer<typeof headcountSchema>;
+export type ScopeEditInput = z.infer<typeof scopeEditSchema>;
+export type ScopeCreateInput = z.infer<typeof scopeCreateSchema>;

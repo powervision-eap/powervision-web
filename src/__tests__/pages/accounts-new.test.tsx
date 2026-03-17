@@ -49,4 +49,12 @@ describe('NewAccountPage', () => {
     expect(screen.getByText('Primary Contact (HR POC)')).toBeInTheDocument();
     expect(screen.getByText('Billing Information')).toBeInTheDocument();
   });
+
+  it('does not render dead-code billing fields', () => {
+    render(<NewAccountPage />);
+    expect(screen.queryByLabelText(/billing contact/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/billing email/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/payment terms/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/invoice frequency/i)).not.toBeInTheDocument();
+  });
 });

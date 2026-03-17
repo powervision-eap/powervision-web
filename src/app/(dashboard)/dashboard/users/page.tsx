@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
+import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
+import { cn } from '@/lib/cn';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -26,7 +28,7 @@ import {
   PasswordStrengthIndicator,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { COUNSELOR_ROLES } from '@/stores/auth-store';
+
 import { usersService } from '@/lib/services';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
@@ -59,12 +61,21 @@ const statusConfig = {
   locked: { label: 'Locked', variant: 'danger' as const },
 };
 
+type UserType = 'provider' | 'hrPoc' | 'others';
+
+const USER_TYPE_OPTIONS: { value: UserType; label: string; description: string }[] = [
+  { value: 'provider', label: 'Provider / Counselor', description: 'EAP counselor or provider' },
+  { value: 'hrPoc', label: 'HR POC', description: 'Company HR point of contact' },
+  { value: 'others', label: 'Others', description: 'Standard staff account' },
+];
+
 const editUserSchema = z
   .object({
     firstName: z.string().min(1, 'First name is required'),
     lastName: z.string().min(1, 'Last name is required'),
     email: emailField(),
     role: z.string().min(1, 'Role is required'),
+    userType: z.enum(['provider', 'hrPoc', 'others']).default('others'),
     newPassword: z.union([strongPasswordField, z.literal('')]).optional(),
     confirmPassword: z.string().optional(),
   })
@@ -93,6 +104,9 @@ export default function UsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [activeCount, setActiveCount] = useState(0);
+  const [counselorsCount, setCounselorsCount] = useState(0);
+  const [adminsCount, setAdminsCount] = useState(0);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -124,9 +138,11 @@ export default function UsersPage() {
     handleSubmit,
     reset,
     watch,
+    control,
     formState: { errors },
   } = useForm<EditUserForm>({
     resolver: zodResolver(editUserSchema),
+    defaultValues: { userType: 'others' },
     mode: 'onChange',
   });
 
@@ -155,6 +171,9 @@ export default function UsersPage() {
         if (!cancelled) {
           setUsers(response.data.data);
           setTotalUsers(response.data.meta.total);
+          setActiveCount(response.data.meta.activeCount ?? 0);
+          setCounselorsCount(response.data.meta.counselorsCount ?? 0);
+          setAdminsCount(response.data.meta.adminsCount ?? 0);
         }
       } catch (err) {
         if (!cancelled) {
@@ -216,11 +235,13 @@ export default function UsersPage() {
     setEditingUser(user);
     setShowNewPassword(false);
     setShowConfirmPassword(false);
+    const userType: UserType = user.isProvider ? 'provider' : user.isHrPoc ? 'hrPoc' : 'others';
     reset({
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
       role: user.roleEntity?.name ?? user.role ?? '',
+      userType,
       newPassword: '',
       confirmPassword: '',
     });
@@ -235,6 +256,8 @@ export default function UsersPage() {
         lastName: data.lastName,
         email: data.email,
         role: data.role as User['role'],
+        isProvider: data.userType === 'provider',
+        isHrPoc: data.userType === 'hrPoc',
         ...(data.newPassword ? { password: data.newPassword } : {}),
       };
       const response = await usersService.update(editingUser.id, payload);
@@ -385,24 +408,15 @@ export default function UsersPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active</p>
-          <p className="text-2xl font-bold text-success-600">
-            {users.filter((u) => u.isActive !== false).length}
-          </p>
+          <p className="text-2xl font-bold text-success-600">{activeCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Counselors</p>
-          <p className="text-2xl font-bold text-primary-600">
-            {
-              users.filter((u) => COUNSELOR_ROLES.includes(u.roleEntity?.name ?? u.role ?? ''))
-                .length
-            }
-          </p>
+          <p className="text-2xl font-bold text-primary-600">{counselorsCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Admins</p>
-          <p className="text-2xl font-bold text-danger-600">
-            {users.filter((u) => u.roleEntity?.adminAccess === true).length}
-          </p>
+          <p className="text-2xl font-bold text-danger-600">{adminsCount}</p>
         </Card>
       </div>
 
@@ -509,7 +523,19 @@ export default function UsersPage() {
                       <div className="flex items-center gap-3">
                         <Avatar name={fullName} size="md" />
                         <div>
-                          <p className="font-medium text-secondary-900">{fullName}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-secondary-900">{fullName}</p>
+                            {user.isProvider && (
+                              <Badge variant="info" size="sm">
+                                Provider
+                              </Badge>
+                            )}
+                            {user.isHrPoc && (
+                              <Badge variant="warning" size="sm">
+                                HR POC
+                              </Badge>
+                            )}
+                          </div>
                           <p className="text-sm text-secondary-500">{user.email}</p>
                         </div>
                       </div>
@@ -667,6 +693,61 @@ export default function UsersPage() {
                   ))}
                 </NativeSelectField>
               )}
+            </div>
+
+            {/* User Type */}
+            <div>
+              <p className="mb-2 text-sm font-medium text-secondary-900">User Type</p>
+              <Controller
+                name="userType"
+                control={control}
+                render={({ field }) => (
+                  <RadioGroupPrimitive.Root
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    className="grid grid-cols-3 gap-2"
+                    aria-label="User type"
+                  >
+                    {USER_TYPE_OPTIONS.map((opt) => (
+                      <RadioGroupPrimitive.Item
+                        key={opt.value}
+                        value={opt.value}
+                        className={cn(
+                          'group relative flex cursor-pointer items-start gap-2 rounded-xl border-2 p-3 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
+                          field.value === opt.value
+                            ? 'border-primary-600 bg-primary-50'
+                            : 'border-secondary-200 bg-ivory hover:border-secondary-300',
+                        )}
+                        aria-label={opt.label}
+                      >
+                        <span
+                          className={cn(
+                            'mt-0.5 flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                            field.value === opt.value
+                              ? 'border-primary-600 bg-primary-600'
+                              : 'border-secondary-300 bg-ivory',
+                          )}
+                        >
+                          {field.value === opt.value && (
+                            <span className="h-1 w-1 rounded-full bg-ivory" />
+                          )}
+                        </span>
+                        <div>
+                          <p
+                            className={cn(
+                              'text-xs font-medium leading-tight',
+                              field.value === opt.value ? 'text-primary-700' : 'text-secondary-900',
+                            )}
+                          >
+                            {opt.label}
+                          </p>
+                          <p className="mt-0.5 text-xs text-secondary-500">{opt.description}</p>
+                        </div>
+                      </RadioGroupPrimitive.Item>
+                    ))}
+                  </RadioGroupPrimitive.Root>
+                )}
+              />
             </div>
 
             {/* Reset Password (optional) */}

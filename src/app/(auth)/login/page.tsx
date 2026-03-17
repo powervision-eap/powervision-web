@@ -188,8 +188,10 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Error message */}
-      {error && (
+      {/* Error message — suppressed once the lockout warning banner takes over at
+          loginAttempts >= 3. At that point the amber banner already covers the failure
+          feedback; showing this red banner on top creates a duplicate. */}
+      {error && loginAttempts < 3 && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
@@ -208,7 +210,7 @@ export default function LoginPage() {
       )}
 
       {/* Login Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* Email Field */}
         <div>
           <label className="mb-2 block text-sm font-medium text-secondary-700">Email Address</label>

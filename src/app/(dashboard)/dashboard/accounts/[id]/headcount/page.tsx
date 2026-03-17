@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -23,6 +25,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { headcountSchema, type HeadcountInput } from '@/lib/validators';
 
 export default function AccountHeadcountPage() {
   const params = useParams();
@@ -37,6 +40,16 @@ export default function AccountHeadcountPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register: registerHeadcount,
+    handleSubmit: handleSubmitHeadcountForm,
+    reset: resetHeadcountForm,
+    formState: { errors: headcountErrors, isValid: isHeadcountValid },
+  } = useForm<HeadcountInput>({
+    resolver: zodResolver(headcountSchema),
+    mode: 'onChange',
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -105,9 +118,7 @@ export default function AccountHeadcountPage() {
   const varianceColor =
     variance === 0 ? 'text-success-600' : variance < 0 ? 'text-danger-600' : 'text-warning-600';
 
-  const handleSubmitHeadcount = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const onSubmitHeadcount = async (data: HeadcountInput) => {
     if (!activeContract) {
       addToast({
         type: 'error',
@@ -117,16 +128,13 @@ export default function AccountHeadcountPage() {
       return;
     }
 
-    const formData = new FormData(e.currentTarget);
-    const newHeadcount = Number(formData.get('headcount'));
-
     // Warn if headcount drops ≥ 20% from the previous value
     if (currentHeadcount && currentHeadcount.headcount > 0) {
       const percentDrop =
-        ((currentHeadcount.headcount - newHeadcount) / currentHeadcount.headcount) * 100;
+        ((currentHeadcount.headcount - data.headcount) / currentHeadcount.headcount) * 100;
       if (percentDrop >= 20) {
         const confirmed = confirm(
-          `Headcount has decreased by ${Math.round(percentDrop)}% (from ${currentHeadcount.headcount} to ${newHeadcount}). This may indicate separated employees. Continue?`,
+          `Headcount has decreased by ${Math.round(percentDrop)}% (from ${currentHeadcount.headcount} to ${data.headcount}). This may indicate separated employees. Continue?`,
         );
         if (!confirmed) return;
       }
@@ -136,18 +144,18 @@ export default function AccountHeadcountPage() {
 
     try {
       const result = await accountsService.submitHeadcount(accountId, activeContract.id, {
-        headcount: newHeadcount,
-        separatedEmployees: Number(formData.get('separatedEmployees')) || 0,
-        effectiveDate: formData.get('effectiveDate') as string,
-        notes: (formData.get('notes') as string) || undefined,
+        headcount: data.headcount,
+        separatedEmployees: data.separatedEmployees ?? 0,
+        effectiveDate: data.effectiveDate,
+        notes: data.notes || undefined,
       });
       setHeadcountHistory((prev) => [result.data.data, ...prev]);
 
       // Update local contract state with new headcount
-      setActiveContract((prev) => (prev ? { ...prev, contractedHeadcount: newHeadcount } : prev));
+      setActiveContract((prev) => (prev ? { ...prev, contractedHeadcount: data.headcount } : prev));
 
       setShowUpdateForm(false);
-      (e.target as HTMLFormElement).reset();
+      resetHeadcountForm();
       addToast({
         type: 'success',
         title: 'Headcount submitted',
@@ -314,40 +322,48 @@ export default function AccountHeadcountPage() {
             <CardTitle>Submit Headcount Update</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmitHeadcount}>
+            <form onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount)}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <Input label="Effective Date" name="effectiveDate" type="date" required />
+                <Input
+                  label="Effective Date"
+                  type="date"
+                  required
+                  error={headcountErrors.effectiveDate?.message}
+                  {...registerHeadcount('effectiveDate')}
+                />
                 <Input
                   label="Headcount"
-                  name="headcount"
                   type="number"
                   min="0"
                   placeholder={String(currentHeadcount?.headcount ?? 0)}
                   required
+                  error={headcountErrors.headcount?.message}
+                  {...registerHeadcount('headcount')}
                 />
                 <Input
                   label="Separated Employees"
-                  name="separatedEmployees"
                   type="number"
                   min="0"
                   placeholder="0"
                   hint="Number of employees who separated since last submission"
+                  error={headcountErrors.separatedEmployees?.message}
+                  {...registerHeadcount('separatedEmployees')}
                 />
               </div>
               <div className="mt-4">
                 <Textarea
                   label="Notes (Optional)"
-                  name="notes"
                   textareaSize="sm"
                   rows={2}
                   placeholder="Add any notes about this headcount update..."
+                  {...registerHeadcount('notes')}
                 />
               </div>
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="outline" type="button" onClick={() => setShowUpdateForm(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={!isHeadcountValid || isSubmitting}>
                   {isSubmitting ? 'Submitting...' : 'Submit Update'}
                 </Button>
               </div>

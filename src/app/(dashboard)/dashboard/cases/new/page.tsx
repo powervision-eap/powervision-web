@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
@@ -15,6 +15,7 @@ import {
   Textarea,
   PageHeader,
   NativeSelectField,
+  ReferenceSelect,
 } from '@/components/ui';
 import { casesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -29,10 +30,12 @@ export default function NewCasePage() {
 
   const {
     register,
+    control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<CaseInput>({
     resolver: zodResolver(caseSchema),
+    mode: 'onChange',
     defaultValues: {
       priority: 'medium',
       sessionLimit: 6,
@@ -44,6 +47,10 @@ export default function NewCasePage() {
     setApiError(null);
 
     try {
+      // TODO [PV-backlog]: add `preferredLanguage: data.preferredLanguage || undefined`
+      // once the backend Case entity and DTO include a `preferred_language` column.
+      // The field is reference-data-driven (category: 'language') and collected here
+      // but intentionally omitted from the payload until the backend supports it.
       const response = await casesService.create({
         employeeId: data.employeeId,
         accountId: data.accountId || undefined,
@@ -166,7 +173,6 @@ export default function NewCasePage() {
               <Input
                 label="Summary"
                 placeholder="Brief summary of the case"
-                required
                 error={errors.summary?.message}
                 {...register('summary')}
               />
@@ -202,18 +208,20 @@ export default function NewCasePage() {
                 <option value="dr-williams">Dr. Emily Williams - Family Therapy</option>
                 <option value="unassigned">Unassigned - Match Later</option>
               </NativeSelectField>
-              <NativeSelectField
-                label="Preferred Language"
-                error={errors.preferredLanguage?.message}
-                {...register('preferredLanguage')}
-              >
-                <option value="">Select language</option>
-                <option value="en">English</option>
-                <option value="es">Spanish</option>
-                <option value="fr">French</option>
-                <option value="zh">Mandarin</option>
-                <option value="other">Other</option>
-              </NativeSelectField>
+              <Controller
+                name="preferredLanguage"
+                control={control}
+                render={({ field }) => (
+                  <ReferenceSelect
+                    category="language"
+                    label="Preferred Language"
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    error={errors.preferredLanguage?.message}
+                    hint="Language the provider should be able to conduct sessions in"
+                  />
+                )}
+              />
             </div>
             <div className="mt-4">
               <Textarea
@@ -265,7 +273,7 @@ export default function NewCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/cases">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Case'}
           </Button>
         </div>

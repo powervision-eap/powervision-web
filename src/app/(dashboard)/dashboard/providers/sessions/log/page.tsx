@@ -13,6 +13,7 @@ import {
   PageHeader,
   Input,
   NativeSelectField,
+  ReferenceSelect,
   Textarea,
 } from '@/components/ui';
 import { sessionsService, casesService, Case } from '@/lib/services';
@@ -34,9 +35,7 @@ export default function SessionLogPage() {
   const [sessionDate, setSessionDate] = useState('');
   const [sessionTime, setSessionTime] = useState('');
   const [duration, setDuration] = useState('60');
-  const [sessionMode, setSessionMode] = useState<'video' | 'phone' | 'face_to_face' | 'chat'>(
-    'video',
-  );
+  const [sessionMode, setSessionMode] = useState<string>('');
   const [sessionType, setSessionType] = useState<'individual' | 'couple' | 'family' | 'group'>(
     'individual',
   );
@@ -81,6 +80,15 @@ export default function SessionLogPage() {
       return;
     }
 
+    if (!sessionMode) {
+      addToast({
+        type: 'error',
+        title: 'Modality required',
+        message: 'Please select a session modality.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -88,7 +96,8 @@ export default function SessionLogPage() {
       const session = await sessionsService.create({
         caseId: caseIdParam,
         type: sessionType,
-        mode: sessionMode,
+        // TODO [PV-backlog]: widen Session.mode to string once sessions.ts enum is migrated
+        mode: sessionMode as 'face_to_face' | 'video' | 'phone' | 'chat',
         status:
           sessionStatus === 'completed'
             ? 'completed'
@@ -218,16 +227,12 @@ export default function SessionLogPage() {
                 <option value="60">60 minutes</option>
                 <option value="90">90 minutes</option>
               </NativeSelectField>
-              <NativeSelectField
-                label="Session Type"
+              <ReferenceSelect
+                category="modality"
+                label="Modality"
                 value={sessionMode}
-                onChange={(e) => setSessionMode(e.target.value as typeof sessionMode)}
-              >
-                <option value="video">Video Call</option>
-                <option value="phone">Phone Call</option>
-                <option value="face_to_face">In-Person</option>
-                <option value="chat">Chat</option>
-              </NativeSelectField>
+                onValueChange={setSessionMode}
+              />
               <NativeSelectField
                 label="Session Status"
                 value={sessionStatus}
@@ -289,7 +294,7 @@ export default function SessionLogPage() {
         {/* Risk Assessment */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Risk Assessment</CardTitle>
+            <CardTitle>Risk Screening</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

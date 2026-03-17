@@ -6,3 +6,4 @@ export { usePagination } from './use-pagination';
 export { useSignalR } from './useSignalR';
 export { useAppInsights } from './useAppInsights';
 export { useUsersQuery } from './use-users-query';
+export { useReferenceLabels, formatRefValue } from './use-reference-labels';

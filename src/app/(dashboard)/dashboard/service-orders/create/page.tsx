@@ -48,8 +48,8 @@ const serviceTypes = [
   },
   {
     id: 'assessment',
-    name: 'Organizational Assessment',
-    description: 'Workplace wellness assessment and recommendations',
+    name: 'Organizational Screening',
+    description: 'Workplace wellness screening and recommendations',
     unit: 'assessment',
   },
   {
@@ -71,9 +71,10 @@ export default function CreateServiceOrderPage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<ServiceOrderInput>({
     resolver: zodResolver(serviceOrderSchema),
+    mode: 'onChange',
     defaultValues: {
       priority: 'normal',
       quantity: 1,
@@ -247,7 +248,7 @@ export default function CreateServiceOrderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/service-orders">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Service Order'}
           </Button>
         </div>

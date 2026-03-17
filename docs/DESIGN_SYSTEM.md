@@ -504,7 +504,7 @@ Based on a **1.25 Major Third** ratio. All sizes in `rem` (base 16px).
 | Disabled    | Background `secondary-50`, text `secondary-500`        |
 
 > **Form control background — approved exception to the "NEVER `bg-white`" rule:**
-> `Input`, `Textarea`, and `NativeSelect` intentionally use `bg-white` as their base background.
+> `Input`, `Textarea`, `NativeSelect`, and `Select` (Radix trigger) intentionally use `bg-white` as their base background.
 > This is the correct default: white form fields against the `bg-ivory` page background
 > maintain the WCAG contrast ratio required for accessible text entry. Using `bg-ivory`
 > on a control sitting on an ivory page would eliminate the visual affordance entirely.

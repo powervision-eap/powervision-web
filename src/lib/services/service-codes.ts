@@ -13,8 +13,15 @@ export interface ServiceCode {
   updatedAt: string;
 }
 
+export interface ServiceCodesListParams extends PaginationParams {
+  /** Free-text search against name and code */
+  search?: string;
+  /** Comma-separated category values, e.g. `individual,organizational` */
+  categories?: string;
+}
+
 export const serviceCodesService = {
-  list: (params?: PaginationParams, signal?: AbortSignal) =>
+  list: (params?: ServiceCodesListParams, signal?: AbortSignal) =>
     api.get<PaginatedResponse<ServiceCode>>('/api/v1/service-codes', { params, signal }),
 
   getById: (id: string, signal?: AbortSignal) =>

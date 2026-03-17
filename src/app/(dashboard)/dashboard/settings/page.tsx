@@ -219,9 +219,9 @@ const settingsSections: SettingsSection[] = [
         adminOnly: true,
       },
       {
-        name: 'Assessments',
+        name: 'Screenings',
         href: '/dashboard/settings/assessments',
-        description: 'Configure clinical assessment tools',
+        description: 'Configure clinical screening tools',
         sprint: 8,
       },
       {
@@ -241,6 +241,13 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/email-templates',
         description: 'Manage notification templates',
         sprint: 1,
+      },
+      {
+        name: 'Reference Data',
+        href: '/dashboard/settings/reference-data',
+        description: 'Manage lookup tables for dropdowns (license types, specializations, etc.)',
+        sprint: 2,
+        adminOnly: true,
       },
       {
         name: 'HR Dashboard',

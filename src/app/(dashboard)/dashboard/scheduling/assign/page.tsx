@@ -15,9 +15,13 @@ import { cn } from '@/lib/cn';
 import { sessionsService, Session, providersService, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useReferenceLabels, formatRefValue } from '@/hooks';
 
 export default function SchedulingAssignPage() {
   const { addToast } = useToast();
+  const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
+  const { resolve: resolveLanguage } = useReferenceLabels('language');
+  const { resolve: resolveDialect } = useReferenceLabels('dialect');
   const [selectedSession, setSelectedSession] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -141,7 +145,7 @@ export default function SchedulingAssignPage() {
         <Card padding="md">
           <p className="text-sm text-secondary-500">Total Capacity</p>
           <p className="text-2xl font-bold text-primary-600">
-            {providers.reduce((acc, p) => acc + (p.maxCaseload - p.activeCaseload), 0)}
+            {providers.reduce((acc, p) => acc + (p.maxCaseload - (p.activeCaseload ?? 0)), 0)}
           </p>
         </Card>
         <Card padding="md">
@@ -149,8 +153,10 @@ export default function SchedulingAssignPage() {
           <p className="text-2xl font-bold text-secondary-900">
             {providers.length > 0
               ? Math.round(
-                  providers.reduce((acc, p) => acc + (p.activeCaseload / p.maxCaseload) * 100, 0) /
-                    providers.length,
+                  providers.reduce(
+                    (acc, p) => acc + ((p.activeCaseload ?? 0) / p.maxCaseload) * 100,
+                    0,
+                  ) / providers.length,
                 )
               : 0}
             %
@@ -191,7 +197,7 @@ export default function SchedulingAssignPage() {
                     </div>
                     <p className="font-medium text-secondary-900">Case: {session.caseId}</p>
                     <p className="text-sm text-secondary-500">
-                      {session.type} - {session.mode}
+                      {formatRefValue(session.type ?? '')} - {formatRefValue(session.mode ?? '')}
                     </p>
                     <p className="mt-2 text-xs text-secondary-400">
                       Created: {new Date(session.createdAt).toLocaleDateString()}
@@ -216,7 +222,8 @@ export default function SchedulingAssignPage() {
             ) : (
               <div className="divide-y divide-secondary-100">
                 {providers.map((provider) => {
-                  const loadPercentage = (provider.activeCaseload / provider.maxCaseload) * 100;
+                  const loadPercentage =
+                    ((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100;
                   return (
                     <button
                       key={provider.id}
@@ -234,7 +241,8 @@ export default function SchedulingAssignPage() {
                     >
                       <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
                       <p className="text-sm text-secondary-500">
-                        {(provider.specializations ?? []).join(', ') || 'General'}
+                        {(provider.specializations ?? []).map(resolveSpecialization).join(', ') ||
+                          'General'}
                       </p>
                       <p className="mt-1 text-xs text-secondary-400">
                         {provider.location ?? 'No location'}
@@ -243,7 +251,7 @@ export default function SchedulingAssignPage() {
                         <div className="mb-1 flex justify-between text-xs text-secondary-500">
                           <span>Case Load</span>
                           <span>
-                            {provider.activeCaseload}/{provider.maxCaseload}
+                            {provider.activeCaseload ?? 0}/{provider.maxCaseload}
                           </span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-secondary-100">
@@ -300,10 +308,19 @@ export default function SchedulingAssignPage() {
                   <div className="rounded-xl bg-secondary-50 p-4">
                     <p className="mb-2 text-sm font-medium text-secondary-700">Provider Info</p>
                     <p className="text-sm text-secondary-600">
-                      Languages: {selectedProviderData.languages.join(', ') || 'N/A'}
+                      Languages:{' '}
+                      {(selectedProviderData.languages ?? []).length > 0
+                        ? (selectedProviderData.languages ?? []).map(resolveLanguage).join(', ')
+                        : 'N/A'}
                     </p>
                     <p className="text-sm text-secondary-600">
-                      Modes: {selectedProviderData.sessionModes.join(', ') || 'N/A'}
+                      Dialects:{' '}
+                      {(selectedProviderData.dialects ?? []).length > 0
+                        ? (selectedProviderData.dialects ?? []).map(resolveDialect).join(', ')
+                        : 'N/A'}
+                    </p>
+                    <p className="text-sm text-secondary-600">
+                      Modes: {(selectedProviderData.sessionModes ?? []).join(', ') || 'N/A'}
                     </p>
                   </div>
                 )}

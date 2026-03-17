@@ -35,6 +35,16 @@ jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
 }));
 
+// The reset-password page calls authApi.validateResetToken on mount.
+// Mock it to resolve immediately so the form renders in tests.
+jest.mock('@/lib/api', () => ({
+  __esModule: true,
+  authApi: {
+    validateResetToken: jest.fn().mockResolvedValue({ data: { valid: true } }),
+  },
+  getErrorMessage: jest.fn((e: unknown) => (e instanceof Error ? e.message : String(e))),
+}));
+
 const mockedUseAuthStore = useAuthStore as unknown as jest.Mock;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -56,7 +66,8 @@ function buildStore(overrides: Record<string, unknown> = {}) {
 const VALID_PASSWORD = 'NewPass@123Strong!';
 
 async function fillForm(password = VALID_PASSWORD, confirm = VALID_PASSWORD) {
-  const inputs = screen.getAllByPlaceholderText(/password/i);
+  // findAll waits for the form to appear after the token-validation promise resolves
+  const inputs = await screen.findAllByPlaceholderText(/password/i);
   // inputs[0] = "Enter new password", inputs[1] = "Confirm new password"
   fireEvent.change(inputs[0]!, { target: { value: password } });
   fireEvent.change(inputs[1]!, { target: { value: confirm } });
@@ -77,31 +88,39 @@ describe('ResetPasswordPage', () => {
   // ── Initial render ────────────────────────────────────────────────────────────
 
   describe('initial render (with valid token)', () => {
-    it('renders Set New Password heading', () => {
+    it('renders Set New Password heading', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+      );
     });
 
-    it('renders new password and confirm password fields', () => {
+    it('renders new password and confirm password fields', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByPlaceholderText(/enter new password/i)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText(/enter new password/i)).toBeInTheDocument(),
+      );
       expect(screen.getByPlaceholderText(/confirm new password/i)).toBeInTheDocument();
     });
 
-    it('Reset Password button is disabled initially', () => {
+    it('Reset Password button is disabled initially', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByRole('button', { name: /reset password/i })).toBeDisabled();
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /reset password/i })).toBeDisabled(),
+      );
     });
 
-    it('renders Back to Sign In link pointing to /login', () => {
+    it('renders Back to Sign In link pointing to /login', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute(
-        'href',
-        '/login',
+      await waitFor(() =>
+        expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute(
+          'href',
+          '/login',
+        ),
       );
     });
 
@@ -116,10 +135,10 @@ describe('ResetPasswordPage', () => {
   // ── TC-3.5: Live password requirement checklist ────────────────────────────────
 
   describe('TC-3.5 — live password requirement checklist', () => {
-    it('shows 5 requirement items', () => {
+    it('shows 5 requirement items', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByText(/at least 12 characters/i)).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText(/at least 12 characters/i)).toBeInTheDocument());
       expect(screen.getByText(/one uppercase letter/i)).toBeInTheDocument();
       expect(screen.getByText(/one lowercase letter/i)).toBeInTheDocument();
       expect(screen.getByText(/one number/i)).toBeInTheDocument();
@@ -129,8 +148,9 @@ describe('ResetPasswordPage', () => {
     it('button stays disabled until all 5 requirements are satisfied', async () => {
       buildStore();
       render(<ResetPasswordPage />);
+      // Wait for the form to appear (token check resolves first)
+      const inputs = await screen.findAllByPlaceholderText(/password/i);
       // Partial: missing special character
-      const inputs = screen.getAllByPlaceholderText(/password/i);
       fireEvent.change(inputs[0]!, { target: { value: 'Abcdefgh1234' } }); // no special char
       fireEvent.change(inputs[1]!, { target: { value: 'Abcdefgh1234' } });
       // Give RHF a chance to validate — button should stay disabled
@@ -152,8 +172,9 @@ describe('ResetPasswordPage', () => {
     it('shows a mismatch error when passwords do not match', async () => {
       buildStore();
       render(<ResetPasswordPage />);
+      // Wait for the form (token check resolves first)
+      const inputs = await screen.findAllByPlaceholderText(/password/i);
       // Fill both fields with mismatching values; isValid stays false so button stays disabled
-      const inputs = screen.getAllByPlaceholderText(/password/i);
       fireEvent.change(inputs[0]!, { target: { value: VALID_PASSWORD } });
       fireEvent.change(inputs[1]!, { target: { value: 'DifferentPass@1!' } });
       // Submit the form element directly to trigger validation errors regardless of button state
@@ -197,12 +218,14 @@ describe('ResetPasswordPage', () => {
   // ── Show / hide password toggles ─────────────────────────────────────────────
 
   describe('password visibility toggles', () => {
-    it('both password fields are hidden by default', () => {
+    it('both password fields are hidden by default', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      expect(screen.getByPlaceholderText(/enter new password/i)).toHaveAttribute(
-        'type',
-        'password',
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText(/enter new password/i)).toHaveAttribute(
+          'type',
+          'password',
+        ),
       );
       expect(screen.getByPlaceholderText(/confirm new password/i)).toHaveAttribute(
         'type',
@@ -210,10 +233,10 @@ describe('ResetPasswordPage', () => {
       );
     });
 
-    it('Show password toggle reveals the new password field', () => {
+    it('Show password toggle reveals the new password field', async () => {
       buildStore();
       render(<ResetPasswordPage />);
-      const [showBtn] = screen.getAllByRole('button', { name: /show password/i });
+      const [showBtn] = await screen.findAllByRole('button', { name: /show password/i });
       fireEvent.click(showBtn!);
       expect(screen.getByPlaceholderText(/enter new password/i)).toHaveAttribute('type', 'text');
     });
@@ -222,10 +245,12 @@ describe('ResetPasswordPage', () => {
   // ── Error display ─────────────────────────────────────────────────────────────
 
   describe('error display', () => {
-    it('shows error text from store', () => {
+    it('shows error text from store', async () => {
       buildStore({ error: 'This reset link has expired.' });
       render(<ResetPasswordPage />);
-      expect(screen.getByText('This reset link has expired.')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByText('This reset link has expired.')).toBeInTheDocument(),
+      );
     });
   });
 });

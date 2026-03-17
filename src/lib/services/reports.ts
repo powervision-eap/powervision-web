@@ -5,18 +5,19 @@ export interface DashboardReport {
   totalEmployees: number;
   totalCases: number;
   totalSessions: number;
-  activeCases: number;
-  criticalCases: number;
+  openCases: number;
+  completedSessions: number;
+  activeCriticalCases: number;
   utilizationRate: number;
-  casesByStatus: { status: string; count: number }[];
-  sessionsByMonth: { month: string; count: number }[];
-  topAccounts: { accountId: string; accountName: string; caseCount: number }[];
+  casesByStatus?: { status: string; count: number }[];
+  sessionsByMonth?: { month: string; count: number }[];
+  topAccounts?: { accountId: string; accountName: string; caseCount: number }[];
 }
 
 export interface UtilizationReport {
   accountId: string;
   accountName: string;
-  headcount: number;
+  contractedHeadcount: number;
   sessionLimit: number;
   sessionsUsed: number;
   utilizationRate: number;
@@ -34,7 +35,7 @@ export interface UtilizationDetailed {
 export interface AccountReport {
   id: string;
   name: string;
-  headcount: number;
+  contractedHeadcount: number;
   activeCases: number;
   sessionsUsed: number;
   utilizationRate: number;
@@ -48,7 +49,7 @@ export interface AccountReport {
 export interface AccountsListingItem {
   id: string;
   name: string;
-  headcount: number;
+  contractedHeadcount: number;
   employeeCount: number;
   caseCount: number;
   activeContract: {
@@ -85,7 +86,7 @@ export interface UserSummaryReport {
 export interface AccountSummaryReport {
   id: string;
   name: string;
-  headcount: number;
+  contractedHeadcount: number;
   isActive: boolean;
   companyCode: string | null;
 }

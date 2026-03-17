@@ -17,7 +17,7 @@ export const LEGACY_ACCESS_LEVELS = [
 ] as const;
 export type LegacyAccessLevel = (typeof LEGACY_ACCESS_LEVELS)[number];
 
-// Deprecated: use LEGACY_ACCESS_LEVELS
+/** @deprecated Use {@link LEGACY_ACCESS_LEVELS} instead. */
 export const ACCESS_LEVELS = LEGACY_ACCESS_LEVELS;
 export type AccessLevel = LegacyAccessLevel;
 
@@ -91,7 +91,7 @@ export const PV_MODULES: ModuleDef[] = [
   },
   { key: 'utilization_reports', label: 'Utilization Reports', platform: 'cms', group: 'Reports' },
   { key: 'regular_reports', label: 'Regular Reports', platform: 'cms', group: 'Reports' },
-  { key: 'assessments', label: 'Assessments', platform: 'cms', group: 'Clinical' },
+  { key: 'assessments', label: 'Screenings', platform: 'cms', group: 'Clinical' },
   { key: 'feedbacks', label: 'Feedbacks', platform: 'cms', group: 'Reports' },
   { key: 'dashboard', label: 'Dashboard', platform: 'cms', group: 'Administration' },
   { key: 'content_pages', label: 'Content Pages', platform: 'cms', group: 'Administration' },
@@ -128,9 +128,10 @@ export const MODULE_DESCRIPTIONS: Record<string, string> = {
   hotline_audit: 'Review hotline call logs and quality metrics',
   utilization_reports: 'Generate usage and engagement reports for accounts',
   regular_reports: 'Access standard operational and compliance reports',
-  assessments: 'Administer and review psychological assessment tools',
+  assessments: 'Administer and review psychological screening tools',
   feedbacks: 'View client satisfaction and session feedback data',
   dashboard: 'Access the main operations dashboard and summary metrics',
+  content_pages: 'Manage public-facing content pages, banners, and static site copy',
   mobile_client_portal: 'Client self-service portal — appointments, resources, and messaging',
   mobile_scheduler: 'Book and manage counseling appointments from mobile',
   mobile_client_history: 'View session history and past appointments',
@@ -197,7 +198,15 @@ export interface UpdateRolePayload {
 }
 
 export interface SetPermissionsPayload {
-  permissions: Array<{ module: string; accessLevel: LegacyAccessLevel }>;
+  permissions: Array<{
+    module: string;
+    canNavigate: boolean;
+    canRead: boolean;
+    canCreate: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
+    isRestricted?: boolean;
+  }>;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -211,12 +220,23 @@ export function buildPermissionMap(permissions: RolePermission[]): PermissionMap
   return map;
 }
 
-/** Convert a PermissionMap back to the SetPermissions payload */
+/** Convert a PermissionMap back to the SetPermissions payload (flag-based, UAT #9) */
 export function permissionMapToPayload(map: PermissionMap): SetPermissionsPayload {
   return {
     permissions: Object.entries(map)
-      .filter(([, perm]) => perm.accessLevel !== 'none')
-      .map(([module, perm]) => ({ module, accessLevel: perm.accessLevel })),
+      .filter(
+        ([, perm]) =>
+          perm.canNavigate || perm.canRead || perm.canCreate || perm.canUpdate || perm.canDelete,
+      )
+      .map(([module, perm]) => ({
+        module,
+        canNavigate: perm.canNavigate,
+        canRead: perm.canRead,
+        canCreate: perm.canCreate,
+        canUpdate: perm.canUpdate,
+        canDelete: perm.canDelete,
+        isRestricted: perm.isRestricted,
+      })),
   };
 }
 
@@ -244,7 +264,7 @@ export function canPerformAction(
 }
 
 /** Check if a permission is restricted to own records only */
-export function isRestricted(perm: RolePermission | undefined): boolean {
+export function isOwnOnly(perm: RolePermission | undefined): boolean {
   return perm?.isRestricted ?? false;
 }
 

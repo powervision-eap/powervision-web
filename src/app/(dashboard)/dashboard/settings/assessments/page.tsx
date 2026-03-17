@@ -23,7 +23,7 @@ const statusConfig = {
 
 const typeConfig = {
   Clinical: { variant: 'danger' as const },
-  'Self-Assessment': { variant: 'info' as const },
+  'Self-Screening': { variant: 'info' as const },
   Organizational: { variant: 'warning' as const },
 };
 
@@ -92,8 +92,8 @@ export default function AssessmentsSettingsPage() {
   const handleCreateAssessment = () => {
     addToast({
       type: 'info',
-      title: 'Create assessment',
-      message: 'Assessment creation wizard would open here.',
+      title: 'Create screening',
+      message: 'Screening creation wizard would open here.',
     });
   };
 
@@ -108,7 +108,7 @@ export default function AssessmentsSettingsPage() {
   const handleEdit = (name: string) => {
     addToast({
       type: 'info',
-      title: 'Edit assessment',
+      title: 'Edit screening',
       message: `Opening editor for "${name}"...`,
     });
   };
@@ -116,7 +116,7 @@ export default function AssessmentsSettingsPage() {
   const handlePublish = (name: string) => {
     addToast({
       type: 'success',
-      title: 'Assessment published',
+      title: 'Screening published',
       message: `"${name}" is now available for use.`,
     });
   };
@@ -124,9 +124,9 @@ export default function AssessmentsSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Assessment Library"
-        description="Manage clinical and self-assessment tools"
-        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Assessments' }]}
+        title="Screening Library"
+        description="Manage clinical and self-screening tools"
+        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Screenings' }]}
         actions={
           <Button onClick={handleCreateAssessment}>
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -137,7 +137,7 @@ export default function AssessmentsSettingsPage() {
                 d="M12 4v16m8-8H4"
               />
             </svg>
-            Create Assessment
+            Create Screening
           </Button>
         }
       />
@@ -145,7 +145,7 @@ export default function AssessmentsSettingsPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Assessments</p>
+          <p className="text-sm text-secondary-500">Total Screenings</p>
           <p className="text-2xl font-bold text-secondary-900">{assessments.length}</p>
         </Card>
         <Card padding="md">
@@ -188,7 +188,7 @@ export default function AssessmentsSettingsPage() {
       {/* Assessments List */}
       <Card>
         <CardHeader>
-          <CardTitle>Assessments ({filteredAssessments.length})</CardTitle>
+          <CardTitle>Screenings ({filteredAssessments.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">

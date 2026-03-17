@@ -6,7 +6,7 @@ import {
   buildPermissionMap,
   hasAtLeastLevel,
   canPerformAction,
-  isRestricted as checkRestricted,
+  isOwnOnly as checkRestricted,
   type PermissionMap,
   type LegacyAccessLevel,
   type PermissionAction,
@@ -37,6 +37,19 @@ export const MANAGER_ROLES = [
   'Accounting_Manager',
   'AccountManagement_Manager',
 ];
+
+/**
+ * Normalise a raw permissionsVersion value from the API to a numeric timestamp.
+ * The backend may return an ISO date string or a numeric ms timestamp; both are
+ * converted to `number` so that `checkPermissionsVersion`'s numeric comparison
+ * works correctly regardless of which auth path was used (login, OTP, etc.).
+ */
+const normalizePermVersion = (v: unknown): number | null => {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  const ms = new Date(v as string).getTime();
+  return isNaN(ms) ? null : ms;
+};
 
 // Uses the DB-sourced adminAccess flag — no hardcoded role list needed.
 function getRoleTimeoutMinutes(
@@ -200,11 +213,7 @@ export const useAuthStore = create<AuthState>()(
               sessionStartTime: Date.now(),
               sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
               showSessionWarning: false,
-              permissionsVersion: user.roleEntity?.permissionsVersion
-                ? typeof user.roleEntity.permissionsVersion === 'number'
-                  ? user.roleEntity.permissionsVersion
-                  : new Date(user.roleEntity.permissionsVersion).getTime()
-                : null,
+              permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
             });
             // Load module permissions immediately (mirrors verifyOtp path)
             if (user.roleId) void get().loadPermissions(user.roleId);
@@ -267,7 +276,7 @@ export const useAuthStore = create<AuthState>()(
             sessionStartTime: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
             showSessionWarning: false,
-            permissionsVersion: user.roleEntity?.permissionsVersion || null,
+            permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
           // Fetch full profile (including roleEntity) to populate admin UI correctly.
@@ -399,7 +408,7 @@ export const useAuthStore = create<AuthState>()(
             sessionStartTime: Date.now(),
             sessionTimeoutMinutes: getRoleTimeoutMinutes(user.roleEntity?.adminAccess),
             showSessionWarning: false,
-            permissionsVersion: user.roleEntity?.permissionsVersion || null,
+            permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
           if (user.roleId) void get().loadPermissions(user.roleId);
           // Fetch full profile (including roleEntity) to populate admin UI correctly.
@@ -483,7 +492,7 @@ export const useAuthStore = create<AuthState>()(
             ),
             configuredAdminTimeoutMinutes: adminMin,
             configuredDefaultTimeoutMinutes: defaultMin,
-            permissionsVersion: user.roleEntity?.permissionsVersion || null,
+            permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
           // Load dynamic permissions if the user has a roleId
           if (user.roleId) {

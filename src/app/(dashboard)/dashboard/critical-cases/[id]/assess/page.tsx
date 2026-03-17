@@ -107,8 +107,8 @@ export default function AssessCriticalCasePage() {
 
       addToast({
         type: 'success',
-        title: 'Assessment submitted',
-        message: 'The risk assessment has been recorded.',
+        title: 'Screening submitted',
+        message: 'The risk screening has been recorded.',
       });
 
       // Refresh data
@@ -158,7 +158,7 @@ export default function AssessCriticalCasePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Risk Assessment"
+        title="Risk Screening"
         description={`Critical Case ${criticalCase.id.slice(0, 8)}`}
         breadcrumbs={[
           { label: 'Critical Cases', href: '/dashboard/critical-cases' },
@@ -336,7 +336,7 @@ export default function AssessCriticalCasePage() {
       {/* New Assessment Form */}
       <Card>
         <CardHeader>
-          <CardTitle>New Assessment</CardTitle>
+          <CardTitle>New Screening</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit}>
@@ -355,7 +355,7 @@ export default function AssessCriticalCasePage() {
             </div>
             <div className="mb-4">
               <Textarea
-                label="Assessment Notes"
+                label="Screening Notes"
                 required
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
@@ -388,7 +388,7 @@ export default function AssessCriticalCasePage() {
                 <Link href="/dashboard/critical-cases">Cancel</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Submitting...' : 'Submit Assessment'}
+                {isSubmitting ? 'Submitting...' : 'Submit Screening'}
               </Button>
             </div>
           </form>

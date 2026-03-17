@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { hotlineService, type HotlineLog } from '@/lib/services';
+import { formatRefValue } from '@/hooks';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
@@ -227,7 +228,7 @@ export default function ExceptionsPage() {
                       <div>
                         <div className="mb-2 flex items-center gap-2">
                           <Badge variant={exception.callType === 'crisis' ? 'danger' : 'secondary'}>
-                            {exception.callType}
+                            {formatRefValue(exception.callType)}
                           </Badge>
                           <Badge variant={status.variant}>{status.label}</Badge>
                         </div>

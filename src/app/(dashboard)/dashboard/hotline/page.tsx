@@ -22,6 +22,7 @@ import { useToast } from '@/stores/ui-store';
 import { cn } from '@/lib/cn';
 import { hotlineService, type HotlineLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { formatRefValue } from '@/hooks';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -283,7 +284,9 @@ export default function HotlinePage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-secondary-600">{log.callType}</TableCell>
+                  <TableCell className="text-sm text-secondary-600">
+                    {formatRefValue(log.callType)}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={priorityColors[log.riskLevel] ?? 'secondary'} size="sm" dot>
                       {log.riskLevel}
@@ -345,7 +348,7 @@ export default function HotlinePage() {
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between text-xs text-secondary-500">
-                      <span>{log.callType}</span>
+                      <span>{formatRefValue(log.callType)}</span>
                       <span>{new Date(log.createdAt).toLocaleTimeString()}</span>
                     </div>
                   </div>

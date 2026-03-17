@@ -8,82 +8,69 @@ import {
   rolesService,
   buildPermissionMap,
   permissionMapToPayload,
-  LEGACY_ACCESS_LEVELS,
   CMS_MODULES,
   MOBILE_MODULES,
   PV_MODULES,
   MODULE_DESCRIPTIONS,
   type Role,
   type PermissionMap,
-  type LegacyAccessLevel,
   type RolePermission,
+  type RolePermissionFlags,
   type CreateRolePayload,
   type UpdateRolePayload,
 } from '@/lib/services/roles';
-
-// Deprecated alias for backward compatibility
-const ACCESS_LEVELS = LEGACY_ACCESS_LEVELS;
-type AccessLevel = LegacyAccessLevel;
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useAuthStore } from '@/stores/auth-store';
+import { useAuthStore, ADMIN_ROLES } from '@/stores/auth-store';
 
-// ── Access level display config ───────────────────────────────────────────────
+// ── UAT #9: Independent per-action permission flags ───────────────────────────
+// Backend schema stores 5 boolean columns (canNavigate … canDelete) per module.
+// The UI renders a checkbox per column so admins can grant any combination —
+// e.g. Read + Delete without Create/Update, which the old tier model couldn't do.
+// Backend change completed in migration 1740300000000-ReplaceLevelWithCrudFlags.
+// ─────────────────────────────────────────────────────────────────────────────
 
-const LEVEL_CONFIG: Record<
-  AccessLevel,
-  { short: string; label: string; title: string; active: string; hover: string }
-> = {
-  none: {
-    short: 'NA',
-    label: 'No Access',
-    title: 'NA — No access to this module',
-    active: 'bg-secondary-200 text-secondary-700 border-secondary-300',
-    hover: 'hover:bg-secondary-200 hover:text-secondary-700',
+// The 5 action flags + 1 restriction modifier rendered as the checkbox matrix (UAT #9)
+type FlagKey = 'canNavigate' | 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete' | 'isRestricted';
+
+const FLAG_COLUMNS: Array<{ key: FlagKey; label: string; title: string; color: string }> = [
+  {
+    key: 'canNavigate',
+    label: 'Nav',
+    title: 'Navigate — Can see this module in the menu',
+    color: 'text-sky-600',
   },
-  restricted: {
-    short: 'RE',
-    label: 'Restricted',
-    title: 'RE — Restricted / limited view',
-    active: 'bg-amber-100 text-amber-800 border-amber-300',
-    hover: 'hover:bg-amber-100 hover:text-amber-800',
-  },
-  navigate: {
-    short: 'N',
-    label: 'Navigate',
-    title: 'N — Can see the menu item, no content',
-    active: 'bg-sky-100 text-sky-800 border-sky-300',
-    hover: 'hover:bg-sky-100 hover:text-sky-800',
-  },
-  read: {
-    short: 'R',
+  {
+    key: 'canRead',
     label: 'Read',
-    title: 'R — Full read access (implies navigate)',
-    active: 'bg-blue-100 text-blue-800 border-blue-300',
-    hover: 'hover:bg-blue-100 hover:text-blue-800',
+    title: 'Read — Can view data in this module',
+    color: 'text-blue-600',
   },
-  create: {
-    short: 'C',
+  {
+    key: 'canCreate',
     label: 'Create',
-    title: 'C — Can add new entries (implies read)',
-    active: 'bg-teal-100 text-teal-800 border-teal-300',
-    hover: 'hover:bg-teal-100 hover:text-teal-800',
+    title: 'Create — Can add new entries',
+    color: 'text-teal-600',
   },
-  write: {
-    short: 'W',
-    label: 'Write',
-    title: 'W — Can create + edit entries (implies create)',
-    active: 'bg-green-100 text-green-800 border-green-300',
-    hover: 'hover:bg-green-100 hover:text-green-800',
+  {
+    key: 'canUpdate',
+    label: 'Update',
+    title: 'Update — Can edit existing entries',
+    color: 'text-green-600',
   },
-  full: {
-    short: 'D',
-    label: 'Full',
-    title: 'D — Full CRUD incl. delete (implies write)',
-    active: 'bg-primary-600 text-white border-primary-700',
-    hover: 'hover:bg-primary-600 hover:text-white',
+  {
+    key: 'canDelete',
+    label: 'Delete',
+    title: 'Delete — Can remove entries',
+    color: 'text-danger-600',
   },
-};
+  {
+    key: 'isRestricted',
+    label: 'Own',
+    title: 'Own only — Can only access records they own',
+    color: 'text-amber-600',
+  },
+];
 
 const ROLE_BADGE_COLOR: Record<
   string,
@@ -108,37 +95,71 @@ const ROLE_BADGE_COLOR: Record<
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-/** 7-button pill group for selecting an access level */
-function LevelPicker({
-  value,
+/** 5 action-flag checkboxes + 1 "Own only" modifier per module row (UAT #9) */
+function FlagCheckboxRow({
+  perm,
   onChange,
   disabled,
 }: {
-  value: AccessLevel;
-  onChange: (v: AccessLevel) => void;
+  perm: RolePermission | undefined;
+  onChange: (flag: FlagKey, value: boolean) => void;
   disabled?: boolean;
 }) {
   return (
-    <div className="flex overflow-hidden rounded-lg border border-secondary-200">
-      {ACCESS_LEVELS.map((level) => {
-        const cfg = LEVEL_CONFIG[level];
-        const isActive = value === level;
+    <div className="flex items-center gap-1">
+      {FLAG_COLUMNS.map(({ key, title }) => {
+        const checked = perm?.[key as keyof RolePermissionFlags] === true;
+        const isModifier = key === 'isRestricted';
         return (
-          <button
-            key={level}
-            type="button"
-            title={cfg.title}
-            disabled={disabled}
-            onClick={() => !disabled && onChange(level)}
+          <label
+            key={key}
+            title={title}
             className={cn(
-              'flex-1 border-r border-secondary-200 py-1 text-xs font-semibold last:border-r-0',
-              'transition-all duration-100 focus:outline-none',
-              disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
-              isActive ? cfg.active : `bg-white text-secondary-400 ${disabled ? '' : cfg.hover}`,
+              'flex h-8 w-10 cursor-pointer items-center justify-center rounded-md border-2 transition-all',
+              // Visual separator before the "Own only" modifier column
+              isModifier && 'ml-1 border-l-0',
+              checked
+                ? isModifier
+                  ? 'border-amber-400 bg-amber-50'
+                  : 'border-primary-400 bg-primary-50'
+                : 'border-secondary-200 bg-white hover:border-secondary-300',
+              disabled && 'cursor-not-allowed opacity-50',
             )}
           >
-            {cfg.short}
-          </button>
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={disabled}
+              onChange={(e) => !disabled && onChange(key, e.target.checked)}
+              className="sr-only"
+            />
+            <svg
+              className={cn(
+                'h-4 w-4 transition-all',
+                checked
+                  ? isModifier
+                    ? 'text-amber-600'
+                    : 'text-primary-600'
+                  : 'text-secondary-300',
+              )}
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              {checked ? (
+                <path
+                  fillRule="evenodd"
+                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                  clipRule="evenodd"
+                />
+              ) : (
+                <path
+                  fillRule="evenodd"
+                  d="M4 4a1 1 0 011-1h10a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4zm2 1v10h8V5H6z"
+                  clipRule="evenodd"
+                />
+              )}
+            </svg>
+          </label>
         );
       })}
     </div>
@@ -201,7 +222,7 @@ function PlatformToggle({
   );
 }
 
-/** Module group section inside the matrix editor */
+/** Module group section inside the permission matrix editor */
 function ModuleGroup({
   title,
   modules,
@@ -212,7 +233,7 @@ function ModuleGroup({
   title: string;
   modules: typeof PV_MODULES;
   permMap: PermissionMap;
-  onChange: (key: string, level: AccessLevel) => void;
+  onChange: (key: string, flag: FlagKey, value: boolean) => void;
   disabled?: boolean;
 }) {
   const grouped = useMemo(() => {
@@ -232,12 +253,16 @@ function ModuleGroup({
       </h4>
       <div className="overflow-hidden rounded-xl border border-secondary-200">
         {/* Header row */}
-        <div className="grid grid-cols-[1fr_280px] border-b border-secondary-200 bg-secondary-50 px-4 py-2">
-          <span className="text-xs font-semibold text-secondary-500">Module</span>
-          <div className="flex text-xs font-semibold text-secondary-500">
-            {ACCESS_LEVELS.map((l) => (
-              <span key={l} className="flex-1 text-center" title={LEVEL_CONFIG[l].title}>
-                {LEVEL_CONFIG[l].short}
+        <div className="flex items-center border-b border-secondary-200 bg-secondary-50 px-4 py-2">
+          <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
+          <div className="flex gap-1">
+            {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
+              <span
+                key={key}
+                title={colTitle}
+                className={cn('w-10 text-center text-[11px] font-bold', color)}
+              >
+                {label}
               </span>
             ))}
           </div>
@@ -258,12 +283,12 @@ function ModuleGroup({
                 <div
                   key={mod.key}
                   className={cn(
-                    'grid grid-cols-[1fr_280px] items-center gap-3 px-4 py-2',
+                    'flex items-center gap-3 px-4 py-2',
                     !isLast && 'border-b border-secondary-100',
                     i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
                   )}
                 >
-                  <div className="flex flex-col">
+                  <div className="flex flex-1 flex-col">
                     <span className="text-sm font-medium text-secondary-800">{mod.label}</span>
                     {MODULE_DESCRIPTIONS[mod.key] && (
                       <span className="mt-0.5 text-xs text-secondary-400">
@@ -271,9 +296,9 @@ function ModuleGroup({
                       </span>
                     )}
                   </div>
-                  <LevelPicker
-                    value={permMap[mod.key]?.accessLevel ?? 'none'}
-                    onChange={(v) => onChange(mod.key, v)}
+                  <FlagCheckboxRow
+                    perm={permMap[mod.key]}
+                    onChange={(flag, value) => onChange(mod.key, flag, value)}
                     disabled={disabled}
                   />
                 </div>
@@ -607,25 +632,32 @@ function RoleEditor({
 
   const markDirty = () => setIsDirty(true);
 
-  const handlePermChange = (key: string, level: AccessLevel) => {
+  const handlePermChange = (key: string, flag: FlagKey, value: boolean) => {
     setPermMap((prev) => {
-      // Create a mock RolePermission object with the new accessLevel
       const existingPerm = prev[key];
-      const newPerm: RolePermission = existingPerm
-        ? { ...existingPerm, accessLevel: level }
-        : {
-            id: '',
-            roleId: role.id,
-            module: key,
-            canNavigate: false,
-            canRead: false,
-            canCreate: false,
-            canUpdate: false,
-            canDelete: false,
-            isRestricted: false,
-            accessLevel: level,
-          };
-      return { ...prev, [key]: newPerm };
+      const base: RolePermission = existingPerm ?? {
+        id: '',
+        roleId: role.id,
+        module: key,
+        canNavigate: false,
+        canRead: false,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+        isRestricted: false,
+        accessLevel: 'none',
+      };
+      const updated = { ...base, [flag]: value };
+      // If all CRUD flags are now false, auto-clear isRestricted so the UI state
+      // always matches what will be saved (restriction is meaningless without access).
+      const anyAccessFlag =
+        updated.canNavigate ||
+        updated.canRead ||
+        updated.canCreate ||
+        updated.canUpdate ||
+        updated.canDelete;
+      if (!anyAccessFlag) updated.isRestricted = false;
+      return { ...prev, [key]: updated };
     });
     markDirty();
   };
@@ -811,22 +843,17 @@ function RoleEditor({
 
             {/* Legend row */}
             <div className="mb-4 flex flex-wrap gap-2">
-              {ACCESS_LEVELS.map((l) => {
-                const cfg = LEVEL_CONFIG[l];
-                return (
-                  <span
-                    key={l}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-                      cfg.active,
-                    )}
-                  >
-                    <span>{cfg.short}</span>
-                    <span className="opacity-70">—</span>
-                    <span>{cfg.label}</span>
-                  </span>
-                );
-              })}
+              {FLAG_COLUMNS.map(({ key, label, title, color }) => (
+                <span
+                  key={key}
+                  title={title}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-secondary-200 bg-secondary-50 px-2.5 py-0.5 text-xs font-semibold text-secondary-600"
+                >
+                  <span className={cn('font-bold', color)}>{label}</span>
+                  <span className="opacity-50">—</span>
+                  <span>{title.split('—')[1]?.trim() ?? label}</span>
+                </span>
+              ))}
             </div>
 
             {!permsLoaded ? (
@@ -893,6 +920,10 @@ export default function RolesPage() {
   // `user === undefined` (initial/loading state) must NOT trigger the redirect — doing
   // so would bounce authenticated admins before the store hydrates.
   const isAdminUser = user?.roleEntity?.adminAccess === true;
+  // Only the three privileged system-admin roles may edit system-role permissions.
+  // Using adminAccess alone would allow AccountManagement_Admin to bypass the
+  // "Only Super Administrators are authorized" guard shown in the UI (TC-7.3 / auth bug fix).
+  const isSuperAdmin = ADMIN_ROLES.includes(user?.roleEntity?.name ?? '');
   useEffect(() => {
     if (user !== null && !isAdminUser) {
       router.replace('/dashboard/settings');
@@ -1101,7 +1132,7 @@ export default function RolesPage() {
               key={selectedRole.id}
               role={selectedRole}
               canDelete={isAdminUser}
-              isSuperAdmin={isAdminUser}
+              isSuperAdmin={isSuperAdmin}
               onSaved={loadRoles}
               onDeleted={() => {
                 setSelectedId(null);

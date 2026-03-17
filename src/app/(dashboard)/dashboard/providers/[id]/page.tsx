@@ -12,13 +12,62 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
+import { formatMobile, e164ToLocal } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { providersService, Provider, sessionsService, Session } from '@/lib/services';
+import { serviceCodesService } from '@/lib/services/service-codes';
 import { getErrorMessage } from '@/lib/api';
+import { useReferenceLabels } from '@/hooks';
+
+/** Resolves service code IDs → names for display in the provider detail view */
+function ServiceTypeNames({ ids }: { ids: string[] }) {
+  const [names, setNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (ids.length === 0) {
+      setNames([]);
+      return;
+    }
+    serviceCodesService
+      .list({ limit: 100 })
+      .then((res) => {
+        const map = new Map(res.data.data.map((sc) => [sc.id, sc.name]));
+        setNames(ids.map((id) => map.get(id) ?? id));
+      })
+      .catch(() => setNames(ids));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join(',')]);
+
+  if (ids.length === 0)
+    return <p className="text-sm text-secondary-400">No service types listed</p>;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {names.map((name, i) => (
+        <Badge key={ids[i]} variant="info">
+          {name}
+        </Badge>
+      ))}
+    </div>
+  );
+}
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
   inactive: { label: 'Inactive', variant: 'secondary' as const },
+};
+
+const providerStatusLabel: Record<string, string> = {
+  active: 'Active',
+  inactive: 'Inactive',
+  onboarding: 'Onboarding',
+  probationary: 'Probationary',
+  on_leave: 'On Leave',
+  suspended: 'Suspended',
+  do_not_assign: 'Do Not Assign',
+  terminated: 'Terminated',
+  resigned: 'Resigned',
+  non_compliant: 'Non-Compliant',
+  pending_renewal: 'Pending Renewal',
 };
 
 type TabType = 'overview' | 'schedule' | 'cases' | 'performance';
@@ -68,6 +117,13 @@ export default function ProviderDetailPage() {
     };
   }, [providerId]);
 
+  const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
+  const { resolve: resolveLicenseType } = useReferenceLabels('license_type');
+  const { resolve: resolveProviderType } = useReferenceLabels('provider_type');
+  const { resolve: resolveServiceCategory } = useReferenceLabels('service_code_category');
+  const { resolve: resolveLanguage } = useReferenceLabels('language');
+  const { resolve: resolveDialect } = useReferenceLabels('dialect');
+
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'schedule', label: 'Schedule' },
@@ -107,37 +163,45 @@ export default function ProviderDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={provider.licenseNumber ?? ''}
-        description={(provider.specializations ?? []).join(', ') || 'No specializations'}
+        title={`${provider.firstName} ${provider.lastName}`}
+        description={
+          (provider.specializations ?? []).map(resolveSpecialization).join(', ') ||
+          'No specializations'
+        }
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
-          { label: provider.licenseNumber ?? '' },
+          { label: `${provider.firstName} ${provider.lastName}` },
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
-              Edit Provider
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/scheduling/new">
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/dashboard/providers/${providerId}/edit`}>
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
                   />
                 </svg>
-                Schedule Session
+                Edit Provider
               </Link>
+            </Button>
+            {/* Schedule Session disabled — sprint 3 */}
+            <Button
+              size="sm"
+              disabled
+              title="Scheduling from the provider profile is coming in Sprint 3"
+            >
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              Schedule Session
             </Button>
           </div>
         }
@@ -146,14 +210,13 @@ export default function ProviderDetailPage() {
       {/* Status Bar */}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={status.variant}>{status.label}</Badge>
-        <span className="text-sm text-secondary-500">ID: {provider.id}</span>
       </div>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Card padding="md">
           <p className="text-sm text-secondary-500">Active Caseload</p>
-          <p className="text-2xl font-bold text-secondary-900">{provider.activeCaseload}</p>
+          <p className="text-2xl font-bold text-secondary-900">{provider.activeCaseload ?? 0}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Max Caseload</p>
@@ -191,25 +254,89 @@ export default function ProviderDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Provider Information */}
+        <div className="space-y-6">
+          {/* 1. Personal Information — mirrors form section order */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Provider Information</CardTitle>
+              <CardTitle>Personal Information</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <p className="text-sm text-secondary-500">License Number</p>
-                  <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
+                  <p className="text-sm text-secondary-500">First Name</p>
+                  <p className="font-medium text-secondary-900">{provider.firstName}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Location</p>
-                  <p className="text-secondary-900">{provider.location ?? 'Not specified'}</p>
+                  <p className="text-sm text-secondary-500">Last Name</p>
+                  <p className="font-medium text-secondary-900">{provider.lastName}</p>
+                </div>
+                <div className="md:col-span-2">
+                  <p className="text-sm text-secondary-500">Email</p>
+                  <a
+                    href={`mailto:${provider.email}`}
+                    className="break-all font-medium text-primary-600 hover:underline"
+                  >
+                    {provider.email}
+                  </a>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Bio</p>
-                  <p className="text-secondary-900">{provider.bio ?? 'No bio provided'}</p>
+                  <p className="text-sm text-secondary-500">Personal / Mobile Phone</p>
+                  {provider.phone ? (
+                    <a
+                      href={`tel:${provider.phone}`}
+                      className="font-medium text-primary-600 hover:underline"
+                    >
+                      +63 {formatMobile(e164ToLocal(provider.phone))}
+                    </a>
+                  ) : (
+                    <p className="text-secondary-400">Not provided</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Work Phone</p>
+                  {provider.workPhone ? (
+                    <a
+                      href={`tel:${provider.workPhone}`}
+                      className="font-medium text-primary-600 hover:underline"
+                    >
+                      +63 {formatMobile(e164ToLocal(provider.workPhone))}
+                    </a>
+                  ) : (
+                    <p className="text-secondary-400">Not provided</p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 2. Professional Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Professional Information</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <p className="text-sm text-secondary-500">Provider Type</p>
+                  <p className="text-secondary-900">
+                    {provider.providerTypeValue
+                      ? resolveProviderType(provider.providerTypeValue)
+                      : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Provider Status</p>
+                  <p className="text-secondary-900">
+                    {providerStatusLabel[provider.providerStatus] ?? provider.providerStatus}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Personnel ID</p>
+                  <p className="text-secondary-900">{provider.personnelId ?? '—'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Team</p>
+                  <p className="text-secondary-900">{provider.team ?? '—'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Member Since</p>
@@ -221,20 +348,175 @@ export default function ProviderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Specialties & Languages */}
+          {/* 3. Licenses */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Specialties & Languages</CardTitle>
+              <CardTitle>Licenses</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(() => {
+                // Prefer the licenses array; fall back to the legacy single fields
+                const licenseList =
+                  (provider.licenses ?? []).length > 0
+                    ? (provider.licenses ?? [])
+                    : provider.licenseNumber
+                      ? [
+                          {
+                            licenseNumber: provider.licenseNumber,
+                            licenseType: provider.licenseTypeValue ?? undefined,
+                            licenseExpiration: undefined,
+                          },
+                        ]
+                      : [];
+                return licenseList.length > 0 ? (
+                  <div className="space-y-4">
+                    {licenseList.map((lic, i) => (
+                      <div key={i} className="rounded-xl border-2 border-secondary-100 p-4">
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                          License {i + 1}
+                        </p>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <div>
+                            <p className="text-sm text-secondary-500">License Number</p>
+                            <p className="font-medium text-secondary-900">
+                              {lic.licenseNumber || '—'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-sm text-secondary-500">License Type</p>
+                            <p className="text-secondary-900">
+                              {lic.licenseType ? resolveLicenseType(lic.licenseType) : '—'}
+                            </p>
+                          </div>
+                          {lic.licenseExpiration && (
+                            <div>
+                              <p className="text-sm text-secondary-500">Expiration</p>
+                              <p className="text-secondary-900">
+                                {new Date(lic.licenseExpiration).toLocaleDateString()}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-secondary-400">No license information provided</p>
+                );
+              })()}
+            </CardContent>
+          </Card>
+
+          {/* 4. Certifications — renumbered after Licenses */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Certifications</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(provider.certifications ?? []).length > 0 ? (
+                <div className="space-y-4">
+                  {(provider.certifications ?? []).map((cert, i) => (
+                    <div key={i} className="rounded-xl border-2 border-secondary-100 p-4">
+                      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                        Certification {i + 1}
+                      </p>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div>
+                          <p className="text-sm text-secondary-500">Certification Name</p>
+                          <p className="font-medium text-secondary-900">
+                            {cert.certificationName || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Issuing Organization</p>
+                          <p className="text-secondary-900">{cert.issuingOrganization || '—'}</p>
+                        </div>
+                        <div className="md:col-span-2">
+                          <p className="text-sm text-secondary-500">Certification Number</p>
+                          <p className="text-secondary-900">{cert.certificationNumber || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Issue Date</p>
+                          <p className="text-secondary-900">
+                            {/* Append T00:00:00 so the date-only string is parsed as local midnight,
+                                not UTC midnight — prevents off-by-one for users west of UTC. */}
+                            {cert.issueDate
+                              ? new Date(cert.issueDate + 'T00:00:00').toLocaleDateString()
+                              : '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Expiry Date</p>
+                          <p className="text-secondary-900">
+                            {cert.expiryDate
+                              ? new Date(cert.expiryDate + 'T00:00:00').toLocaleDateString()
+                              : '—'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-secondary-400">No certifications provided</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 5. Educational Background */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Educational Background</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(provider.educations ?? []).length > 0 ? (
+                <div className="space-y-4">
+                  {(provider.educations ?? []).map((edu, i) => (
+                    <div key={i} className="rounded-xl border-2 border-secondary-100 p-4">
+                      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
+                        Education {i + 1}
+                      </p>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div>
+                          <p className="text-sm text-secondary-500">Degree / Credential</p>
+                          <p className="font-medium text-secondary-900">{edu.degree || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Institution / School</p>
+                          <p className="text-secondary-900">{edu.institution || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Field of Study</p>
+                          <p className="text-secondary-900">{edu.fieldOfStudy || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-secondary-500">Year Graduated</p>
+                          <p className="text-secondary-900">{edu.yearGraduated || '—'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-secondary-400">No educational background provided</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 6. Specialties */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Specialties</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <p className="mb-2 text-sm text-secondary-500">Specialties</p>
+                  <p className="mb-2 text-sm text-secondary-500">Specializations</p>
                   <div className="flex flex-wrap gap-2">
                     {(provider.specializations ?? []).length > 0 ? (
-                      (provider.specializations ?? []).map((specialty) => (
-                        <Badge key={specialty} variant="secondary">
-                          {specialty}
+                      (provider.specializations ?? []).map((s) => (
+                        <Badge key={s} variant="secondary">
+                          {resolveSpecialization(s)}
                         </Badge>
                       ))
                     ) : (
@@ -242,13 +524,19 @@ export default function ProviderDetailPage() {
                     )}
                   </div>
                 </div>
+                {provider.specializationNotes && (
+                  <div>
+                    <p className="mb-1 text-sm text-secondary-500">Specialization Notes</p>
+                    <p className="text-sm text-secondary-900">{provider.specializationNotes}</p>
+                  </div>
+                )}
                 <div>
                   <p className="mb-2 text-sm text-secondary-500">Languages</p>
                   <div className="flex flex-wrap gap-2">
-                    {provider.languages.length > 0 ? (
-                      provider.languages.map((language) => (
-                        <Badge key={language} variant="info">
-                          {language}
+                    {(provider.languages ?? []).length > 0 ? (
+                      (provider.languages ?? []).map((l) => (
+                        <Badge key={l} variant="info">
+                          {resolveLanguage(l)}
                         </Badge>
                       ))
                     ) : (
@@ -257,16 +545,16 @@ export default function ProviderDetailPage() {
                   </div>
                 </div>
                 <div>
-                  <p className="mb-2 text-sm text-secondary-500">Session Modes</p>
+                  <p className="mb-2 text-sm text-secondary-500">Dialects</p>
                   <div className="flex flex-wrap gap-2">
-                    {provider.sessionModes.length > 0 ? (
-                      provider.sessionModes.map((mode) => (
-                        <Badge key={mode} variant="secondary">
-                          {mode}
+                    {(provider.dialects ?? []).length > 0 ? (
+                      (provider.dialects ?? []).map((d) => (
+                        <Badge key={d} variant="info">
+                          {resolveDialect(d)}
                         </Badge>
                       ))
                     ) : (
-                      <p className="text-sm text-secondary-400">No session modes listed</p>
+                      <p className="text-sm text-secondary-400">No dialects listed</p>
                     )}
                   </div>
                 </div>
@@ -274,45 +562,118 @@ export default function ProviderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Caseload */}
+          {/* 7. Service Types */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Caseload</CardTitle>
+              <CardTitle>Service Types</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
-                  <p className="text-sm text-secondary-500">Active Cases</p>
-                  <p className="font-medium text-secondary-900">{provider.activeCaseload}</p>
+                  <p className="mb-2 text-sm text-secondary-500">Service Categories</p>
+                  {(provider.activities ?? []).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {(provider.activities ?? []).map((cat) => (
+                        <Badge key={cat} variant="info">
+                          {resolveServiceCategory(cat)}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-secondary-400">No categories assigned</p>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-2 text-sm text-secondary-500">Service Types</p>
+                  <ServiceTypeNames ids={provider.serviceTypes ?? []} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 8. Location & Availability */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Location &amp; Availability</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <p className="text-sm text-secondary-500">Office Address</p>
+                  <p className="text-secondary-900">{provider.location ?? '—'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Max Caseload</p>
                   <p className="text-secondary-900">{provider.maxCaseload}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Capacity Used</p>
-                  <div className="flex items-center gap-2">
+                  <p className="text-sm text-secondary-500">Start Date</p>
+                  <p className="text-secondary-900">
+                    {/* Append T00:00:00 so date-only strings (YYYY-MM-DD) parse as local midnight
+                        rather than UTC midnight — prevents off-by-one for users west of UTC. */}
+                    {provider.startDate
+                      ? new Date(provider.startDate.slice(0, 10) + 'T00:00:00').toLocaleDateString()
+                      : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">End Date</p>
+                  <p className="text-secondary-900">
+                    {provider.endDate
+                      ? new Date(provider.endDate.slice(0, 10) + 'T00:00:00').toLocaleDateString()
+                      : 'Ongoing'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Session Modes</p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {(provider.sessionModes ?? []).length > 0 ? (
+                      (provider.sessionModes ?? []).map((m) => (
+                        <Badge key={m} variant="secondary">
+                          {m}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-secondary-400">—</p>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Caseload Capacity</p>
+                  <div className="mt-2 flex items-center gap-2">
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary-100">
                       <div
                         className={cn(
                           'h-full rounded-full',
-                          provider.activeCaseload / provider.maxCaseload >= 0.9
+                          (provider.activeCaseload ?? 0) / provider.maxCaseload >= 0.9
                             ? 'bg-danger-500'
-                            : provider.activeCaseload / provider.maxCaseload >= 0.7
+                            : (provider.activeCaseload ?? 0) / provider.maxCaseload >= 0.7
                               ? 'bg-warning-500'
                               : 'bg-success-500',
                         )}
                         style={{
-                          width: `${Math.min((provider.activeCaseload / provider.maxCaseload) * 100, 100)}%`,
+                          width: `${Math.min(((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100, 100)}%`,
                         }}
                       />
                     </div>
                     <span className="text-sm font-medium text-secondary-900">
-                      {Math.round((provider.activeCaseload / provider.maxCaseload) * 100)}%
+                      {provider.activeCaseload ?? 0} / {provider.maxCaseload}
                     </span>
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* 9. Bio */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Bio</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="whitespace-pre-wrap text-secondary-900">
+                {provider.bio || <span className="text-secondary-400">No bio provided</span>}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -324,8 +685,9 @@ export default function ProviderDetailPage() {
           <Card className="lg:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Upcoming Sessions</CardTitle>
-              <Button size="sm" asChild>
-                <Link href="/dashboard/scheduling/new">Schedule New</Link>
+              {/* Schedule New disabled — sprint 3 */}
+              <Button size="sm" disabled title="Scheduling is coming in Sprint 3">
+                Schedule New
               </Button>
             </CardHeader>
             <CardContent className="p-0">
@@ -442,14 +804,14 @@ export default function ProviderDetailPage() {
                   <div className="mb-1 flex justify-between">
                     <span className="text-sm text-secondary-500">Caseload Utilization</span>
                     <span className="text-sm font-medium text-secondary-900">
-                      {Math.round((provider.activeCaseload / provider.maxCaseload) * 100)}%
+                      {Math.round(((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100)}%
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-secondary-100">
                     <div
                       className="h-full rounded-full bg-success-500"
                       style={{
-                        width: `${(provider.activeCaseload / provider.maxCaseload) * 100}%`,
+                        width: `${((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100}%`,
                       }}
                     />
                   </div>
@@ -469,7 +831,9 @@ export default function ProviderDetailPage() {
                   <p className="text-sm text-secondary-500">Completed</p>
                 </div>
                 <div className="rounded-xl bg-secondary-50 p-4 text-center">
-                  <p className="text-2xl font-bold text-secondary-900">{provider.activeCaseload}</p>
+                  <p className="text-2xl font-bold text-secondary-900">
+                    {provider.activeCaseload ?? 0}
+                  </p>
                   <p className="text-sm text-secondary-500">Active Cases</p>
                 </div>
                 <div className="rounded-xl bg-secondary-50 p-4 text-center">

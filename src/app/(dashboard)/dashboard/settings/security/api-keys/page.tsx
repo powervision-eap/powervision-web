@@ -10,6 +10,7 @@ import {
   Badge,
   Input,
   PageHeader,
+  Checkbox,
 } from '@/components/ui';
 
 const apiKeys = [
@@ -114,22 +115,8 @@ export default function APIKeysPage() {
                   Permissions
                 </label>
                 <div className="flex gap-4">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-secondary-700">Read</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-secondary-700">Write</span>
-                  </label>
+                  <Checkbox label="Read" defaultChecked />
+                  <Checkbox label="Write" defaultChecked />
                 </div>
               </div>
               <div className="flex justify-end gap-3 pt-4">

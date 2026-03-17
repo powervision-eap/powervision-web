@@ -17,6 +17,7 @@ import {
   NativeSelectField,
   ReferenceSelect,
   ReferenceMultiSelect,
+  ServiceCodeMultiSelect,
 } from '@/components/ui';
 import { providersService, usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -42,10 +43,8 @@ export default function NewProviderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
-  // Initialised to [] to match "nothing submitted yet" — the pre-selection of 'en'
-  // caused a visual chip with no backend backing (languages are not yet in the
-  // CreateProviderDto).  Re-add a default once the backlog item lands.
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedDialects, setSelectedDialects] = useState<string[]>([]);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -58,8 +57,7 @@ export default function NewProviderPage() {
   const [personnelId, setPersonnelId] = useState('');
   const [team, setTeam] = useState('');
   const [specializationNotes, setSpecializationNotes] = useState('');
-  const [activityInput, setActivityInput] = useState('');
-  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
+  const [selectedServiceCategories, setSelectedServiceCategories] = useState<string[]>([]);
   const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -234,8 +232,10 @@ export default function NewProviderPage() {
         providerStatus,
         personnelId: personnelId || undefined,
         team: team || undefined,
-        activities: selectedActivities.length > 0 ? selectedActivities : undefined,
+        activities: selectedServiceCategories.length > 0 ? selectedServiceCategories : undefined,
         serviceTypes: selectedServiceTypes.length > 0 ? selectedServiceTypes : undefined,
+        languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
+        dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
         // Coerce empty-filter result to undefined so the backend receives no key
@@ -364,6 +364,7 @@ export default function NewProviderPage() {
                 required
                 value={firstName}
                 disabled={!linkedUserId}
+                readOnly={!!linkedUserId}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -382,6 +383,7 @@ export default function NewProviderPage() {
                 required
                 value={lastName}
                 disabled={!linkedUserId}
+                readOnly={!!linkedUserId}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -401,6 +403,7 @@ export default function NewProviderPage() {
                 required
                 value={email}
                 disabled={!linkedUserId}
+                readOnly={!!linkedUserId}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -777,80 +780,55 @@ export default function NewProviderPage() {
           </CardContent>
         </Card>
 
-        {/* TODO [PV-backlog]: Uncomment once backend provider entity/DTO supports a `languages` JSONB column.
-            Currently this field collects data that is never sent to the API. */}
-        {false && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Languages</CardTitle>
-            </CardHeader>
-            <CardContent>
+        {/* Languages & Dialects — backed by configurable reference data */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Languages &amp; Dialects</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4">
               <ReferenceMultiSelect
                 category="language"
+                label="Languages"
                 selected={selectedLanguages}
                 onChange={setSelectedLanguages}
                 hint="Select all languages the provider can conduct sessions in"
               />
-            </CardContent>
-          </Card>
-        )}
+              <ReferenceMultiSelect
+                category="dialect"
+                label="Dialects"
+                selected={selectedDialects}
+                onChange={setSelectedDialects}
+                hint="Select specific dialects or regional variants the provider speaks"
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Activities & Services */}
+        {/* Service Types */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Activities &amp; Services</CardTitle>
+            <CardTitle>Service Types</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Activities
-                </label>
-                <Input
-                  placeholder="e.g., Wellness Seminar, Policy Review — press Enter to add"
-                  hint="Type an activity and press Enter to add. These are free-text values."
-                  value={activityInput}
-                  onChange={(e) => setActivityInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const val = activityInput.trim();
-                      if (val && !selectedActivities.includes(val)) {
-                        setSelectedActivities((prev) => [...prev, val]);
-                      }
-                      setActivityInput('');
-                    }
-                  }}
-                />
-                {selectedActivities.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedActivities.map((a, i) => (
-                      <span
-                        key={`${a}-${i}`}
-                        className="inline-flex items-center gap-1 rounded-xl border-2 border-primary-200 bg-primary-50 px-3 py-1 text-sm text-primary-700"
-                      >
-                        {a}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedActivities((prev) => prev.filter((x) => x !== a))
-                          }
-                          className="ml-1 text-primary-400 hover:text-danger-500"
-                          aria-label={`Remove ${a}`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <div className="flex flex-col gap-6">
               <ReferenceMultiSelect
-                category="service_type"
+                category="service_code_category"
+                selected={selectedServiceCategories}
+                onChange={(cats) => {
+                  setSelectedServiceCategories(cats);
+                  // Clear selected service types that no longer belong to the new category set
+                  setSelectedServiceTypes([]);
+                }}
+                label="Service Categories"
+                hint="Select the categories of services this provider can deliver"
+              />
+              <ServiceCodeMultiSelect
+                filterCategories={selectedServiceCategories}
                 selected={selectedServiceTypes}
                 onChange={setSelectedServiceTypes}
                 label="Service Types"
-                hint="Select service types this provider can deliver"
+                hint="Search and select specific service types from the selected categories"
               />
             </div>
           </CardContent>

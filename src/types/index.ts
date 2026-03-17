@@ -41,6 +41,10 @@ export interface User {
   isActive?: boolean;
   /** Backend: users.is_first_login */
   isFirstLogin?: boolean;
+  /** Backend: users.is_provider — true if this user is also a provider */
+  isProvider?: boolean;
+  /** Backend: users.is_hr_poc — true if this user is an HR Point of Contact */
+  isHrPoc?: boolean;
   /** Backend: users.mfa_enabled */
   mfaEnabled?: boolean;
   /** Backend: users.locked_until (ISO-8601 string when serialised) */

@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/cn';
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { formatRefValue } from '@/hooks';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -340,7 +341,9 @@ export default function SchedulingPage() {
                         </div>
                       </div>
                       <div className="hidden sm:block">
-                        <p className="text-sm text-secondary-600">{session.type}</p>
+                        <p className="text-sm text-secondary-600">
+                          {formatRefValue(session.type ?? '')}
+                        </p>
                       </div>
                       <Badge variant={status?.color ?? 'secondary'} size="sm" dot>
                         {status?.label ?? 'Unknown'}
@@ -375,7 +378,7 @@ export default function SchedulingPage() {
                       </Badge>
                     </div>
                     <p className="text-sm text-secondary-500">
-                      {session.type} - {session.mode}
+                      {formatRefValue(session.type ?? '')} - {formatRefValue(session.mode ?? '')}
                     </p>
                     <p className="mt-1 text-xs text-secondary-400">
                       Created: {new Date(session.createdAt).toLocaleDateString()}

@@ -62,6 +62,23 @@ export interface Contract {
   retentionPeriodMonths: number | null;
   premiumAccess: boolean;
   contractedHeadcount: number;
+  mobilizationFee: number | null;
+  mobilizationFeeNotes: string | null;
+  serviceTypeAllocations:
+    | {
+        serviceCodeId: string;
+        billingType: 'plan' | 'ppu';
+        modality: 'face_to_face' | 'online' | 'both';
+        faceToFacePrice: number | null;
+        onlinePrice: number | null;
+        sessionLimit: number | null;
+      }[]
+    | null;
+  billingFrequency: string | null;
+  billingTiming: string | null;
+  postEmploymentSessionsAllowed: number | null;
+  casesCompletionWindowMonths: number | null;
+  isExtension: boolean | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -145,6 +162,11 @@ export const accountsService = {
       `/api/v1/accounts/${accountId}/contracts/${contractId}/scopes`,
       data,
     ),
+
+  getContractById: (accountId: string, contractId: string, signal?: AbortSignal) =>
+    api.get<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts/${contractId}`, {
+      signal,
+    }),
 
   createContract: (accountId: string, data: Partial<Contract>) =>
     api.post<{ data: Contract }>(`/api/v1/accounts/${accountId}/contracts`, data),

@@ -203,7 +203,7 @@ export default function AccountReportPage() {
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Headcount</p>
           <p className="text-xl font-bold text-secondary-900">
-            {currentAccount?.headcount?.toLocaleString() ?? 0}
+            {currentAccount?.contractedHeadcount?.toLocaleString() ?? 0}
           </p>
         </Card>
         <Card padding="md">
@@ -301,7 +301,7 @@ export default function AccountReportPage() {
                   <tr key={account.id} className="hover:bg-secondary-50/50">
                     <td className="px-4 py-3 font-medium text-secondary-900">{account.name}</td>
                     <td className="px-4 py-3 text-right text-secondary-600">
-                      {account.headcount.toLocaleString()}
+                      {account.contractedHeadcount.toLocaleString()}
                     </td>
                     <td className="px-4 py-3 text-right text-secondary-600">{account.caseCount}</td>
                     <td className="px-4 py-3 text-right text-secondary-600">

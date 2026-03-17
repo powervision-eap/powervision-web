@@ -99,9 +99,9 @@ export default function AccountsPage() {
 
   const handleExport = () => {
     addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Accounts data is being exported to CSV.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Accounts export is not yet available. This feature is planned for a future sprint.',
     });
   };
 

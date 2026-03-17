@@ -10,6 +10,7 @@ import {
   Button,
   PageHeader,
   NativeSelect,
+  Checkbox,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 
@@ -150,22 +151,21 @@ export default function HRDashboardSettingsPage() {
             </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {reports.map((report) => (
-                <label
+                <div
                   key={report.id}
                   className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition-all duration-200 ${
                     report.enabled
                       ? 'border-primary-500 bg-primary-50'
                       : 'border-secondary-200 hover:border-primary-200'
                   }`}
+                  onClick={() => toggleReport(report.id)}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={report.enabled}
-                    onChange={() => toggleReport(report.id)}
-                    className="h-4 w-4 rounded text-primary-600"
+                    onCheckedChange={() => toggleReport(report.id)}
                   />
                   <span className="font-medium text-secondary-900">{report.name}</span>
-                </label>
+                </div>
               ))}
             </div>
           </CardContent>
@@ -235,14 +235,11 @@ export default function HRDashboardSettingsPage() {
                 { label: 'Quarterly report ready notification', checked: true },
                 { label: 'New employee onboarding digest', checked: true },
               ].map((notification) => (
-                <label key={notification.label} className="flex cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    defaultChecked={notification.checked}
-                    className="h-4 w-4 rounded text-primary-600"
-                  />
-                  <span className="text-secondary-700">{notification.label}</span>
-                </label>
+                <Checkbox
+                  key={notification.label}
+                  label={notification.label}
+                  defaultChecked={notification.checked}
+                />
               ))}
             </div>
           </CardContent>

@@ -144,31 +144,33 @@ export default function ReportsPage() {
     addToast({
       type: 'info',
       title: 'Coming soon',
-      message: 'Report scheduling feature is under development.',
+      message:
+        'Report scheduling is not yet available. This feature is planned for a future sprint.',
     });
   };
 
   const handleGenerateReport = () => {
     addToast({
-      type: 'success',
-      title: 'Report generating',
-      message: 'Your report is being generated. You will be notified when ready.',
+      type: 'info',
+      title: 'Coming soon',
+      message:
+        'Report generation is not yet available. This feature is planned for a future sprint.',
     });
   };
 
   const handleDownloadReport = (reportName: string) => {
     addToast({
-      type: 'success',
-      title: 'Download started',
-      message: `Downloading ${reportName}...`,
+      type: 'info',
+      title: 'Coming soon',
+      message: `Download for ${reportName} is not yet available. This feature is planned for a future sprint.`,
     });
   };
 
   const handleRunReport = (reportName: string) => {
     addToast({
-      type: 'success',
-      title: 'Report running',
-      message: `Running ${reportName}. This may take a moment.`,
+      type: 'info',
+      title: 'Coming soon',
+      message: `Running ${reportName} is not yet available. This feature is planned for a future sprint.`,
     });
   };
 
@@ -177,7 +179,7 @@ export default function ReportsPage() {
         {
           label: 'Total Cases',
           value: dashboard.totalCases,
-          change: `${dashboard.activeCases} active`,
+          change: `${dashboard.openCases} active`,
           changeType: 'positive' as const,
           icon: (
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -211,8 +213,9 @@ export default function ReportsPage() {
         {
           label: 'Total Employees',
           value: dashboard.totalEmployees.toLocaleString(),
-          change: `${dashboard.criticalCases} critical`,
-          changeType: dashboard.criticalCases > 0 ? ('negative' as const) : ('positive' as const),
+          change: `${dashboard.activeCriticalCases} critical`,
+          changeType:
+            dashboard.activeCriticalCases > 0 ? ('negative' as const) : ('positive' as const),
           icon: (
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path

@@ -18,6 +18,7 @@ import { employeesService } from '@/lib/services';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { bulkUploadSchema } from '@/lib/validators';
 
 export default function BulkUploadPage() {
   const router = useRouter();
@@ -63,6 +64,18 @@ export default function BulkUploadPage() {
 
   const handleUpload = async () => {
     if (!file || !selectedAccountId) return;
+
+    // Zod guard — validates file and accountId before upload
+    const parseResult = bulkUploadSchema.safeParse({ file, accountId: selectedAccountId });
+    if (!parseResult.success) {
+      addToast({
+        type: 'error',
+        title: 'Validation error',
+        message: parseResult.error.errors[0]?.message ?? 'Please check your inputs.',
+      });
+      return;
+    }
+
     setIsUploading(true);
     try {
       const response = await employeesService.importEmployees(file, selectedAccountId);
@@ -239,6 +252,7 @@ export default function BulkUploadPage() {
           <div className="mt-6">
             <NativeSelectField
               label="Target Account"
+              required
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
             >

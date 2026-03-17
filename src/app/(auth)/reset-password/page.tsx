@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth-store';
+import { authApi } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validators';
 
@@ -22,6 +23,8 @@ export default function ResetPasswordPage() {
 
   const { isLoading, error, resetPassword, clearError } = useAuthStore();
   const [isSuccess, setIsSuccess] = useState(false);
+  const [tokenInvalid, setTokenInvalid] = useState(false);
+  const [tokenChecking, setTokenChecking] = useState(true);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -48,6 +51,26 @@ export default function ResetPasswordPage() {
       router.replace('/forgot-password');
     }
   }, [token, router]);
+
+  useEffect(() => {
+    if (!token || DEV_MODE) {
+      setTokenChecking(false);
+      return;
+    }
+    authApi
+      .validateResetToken(token)
+      .then((res) => {
+        if (!res.data.valid) setTokenInvalid(true);
+      })
+      .catch((err) => {
+        // .catch() fires only on network / server errors (non-200 without a
+        // valid JSON body). A genuinely invalid token comes through .then() as
+        // { valid: false } — not here. Don't block the user: let the form
+        // render and surface a real error only if they attempt to submit.
+        console.error('Token validation request failed, allowing form to render', err);
+      })
+      .finally(() => setTokenChecking(false));
+  }, [token]);
 
   useEffect(() => {
     if (!isSuccess) return;
@@ -87,6 +110,47 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return null;
+  }
+
+  if (tokenChecking) {
+    return (
+      <div className="flex w-full items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary-200 border-t-primary-600" />
+      </div>
+    );
+  }
+
+  if (tokenInvalid) {
+    return (
+      <div className="w-full text-center">
+        <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-danger-500 to-danger-600 shadow-lg shadow-danger-500/25">
+          <svg
+            className="h-10 w-10 text-ivory"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </div>
+        <h1 className="mb-2 text-2xl font-semibold">Link Expired or Invalid</h1>
+        <p className="mb-8 text-secondary-600">
+          This password reset link has expired or has already been used. Please request a new one.
+        </p>
+        <TextLink
+          href="/forgot-password"
+          variant="arrow"
+          className="w-full justify-center rounded-xl bg-primary-600 px-6 py-4 font-semibold text-ivory hover:bg-primary-700 hover:no-underline hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]"
+        >
+          Request New Link
+        </TextLink>
+      </div>
+    );
   }
 
   if (isSuccess) {

@@ -65,9 +65,10 @@ export default function NewAppointmentPage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<SessionInput>({
     resolver: zodResolver(sessionSchema),
+    mode: 'onChange',
     defaultValues: {
       providerId: providerParam ?? '',
       mode: 'video',
@@ -238,6 +239,7 @@ export default function NewAppointmentPage() {
           <CardContent>
             <NativeSelectField
               label="Select Provider"
+              required
               hint="Showing active providers"
               error={errors.providerId?.message}
               {...register('providerId')}
@@ -269,6 +271,7 @@ export default function NewAppointmentPage() {
               />
               <NativeSelectField
                 label="Duration"
+                required
                 error={errors.duration?.message}
                 {...register('duration')}
               >
@@ -405,7 +408,7 @@ export default function NewAppointmentPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/scheduling">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Scheduling...' : 'Schedule Appointment'}
           </Button>
         </div>

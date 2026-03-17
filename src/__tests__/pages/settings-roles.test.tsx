@@ -49,6 +49,7 @@ jest.mock('@/lib/services/roles', () => ({
 
 jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
+  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -105,7 +106,10 @@ function setupMocks({ adminAccess = false }: { adminAccess?: boolean } = {}) {
     user: {
       id: 'u1',
       role: adminAccess ? 'Super_Admin' : 'EAPCounseling_Manager',
-      roleEntity: { adminAccess },
+      roleEntity: {
+        adminAccess,
+        name: adminAccess ? 'Super_Admin' : 'EAPCounseling_Manager',
+      },
     },
   });
   mockedUseToast.mockReturnValue({ addToast });

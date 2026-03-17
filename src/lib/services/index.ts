@@ -13,7 +13,7 @@ export { sessionsService } from './sessions';
 export type { Session, SessionLimit, ProviderSchedule } from './sessions';
 
 export { providersService } from './providers';
-export type { Provider } from './providers';
+export type { Provider, ProviderSuggestion } from './providers';
 
 export { hotlineService } from './hotline';
 export type { HotlineLog, EmployeeLookupResult } from './hotline';
@@ -67,6 +67,9 @@ export type { ProblemCategory, ProblemSubcategory } from './problem-categories';
 
 export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';
+
+export { referenceDataService } from './reference-data';
+export type { ReferenceItem } from './reference-data';
 
 export { signalRService } from './signalr';
 export type {

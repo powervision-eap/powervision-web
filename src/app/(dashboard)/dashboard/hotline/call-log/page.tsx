@@ -32,9 +32,10 @@ export default function CallLogPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<CallLogInput>({
     resolver: zodResolver(callLogSchema),
+    mode: 'onChange',
     defaultValues: {
       callType: 'inquiry',
       riskLevel: 'none',
@@ -272,7 +273,7 @@ export default function CallLogPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Save Call Log'}
           </Button>
         </div>

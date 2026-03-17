@@ -58,6 +58,7 @@ const adminOnlyRoutes = [
   '/dashboard/settings/roles',
   '/dashboard/settings/service-codes',
   '/dashboard/settings/problem-categories',
+  '/dashboard/settings/reference-data',
   '/dashboard/users',
 ];
 

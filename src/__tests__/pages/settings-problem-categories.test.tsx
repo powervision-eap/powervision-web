@@ -27,7 +27,7 @@ describe('ProblemCategoriesPage', () => {
     render(<ProblemCategoriesPage />);
     await waitFor(() => {
       // h1 heading (may also appear in breadcrumb)
-      const headings = screen.getAllByText('Issue Categories');
+      const headings = screen.getAllByText('Presenting Problems');
       expect(headings.length).toBeGreaterThan(0);
     });
   });
@@ -35,7 +35,7 @@ describe('ProblemCategoriesPage', () => {
   it('renders add button after loading', async () => {
     render(<ProblemCategoriesPage />);
     await waitFor(() => {
-      expect(screen.getByText(/add category/i)).toBeInTheDocument();
+      expect(screen.getByText(/add issue/i)).toBeInTheDocument();
     });
   });
 });

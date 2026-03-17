@@ -38,6 +38,7 @@ export const SPRINT_2_ROUTES = new Set([
   '/dashboard/reports', // reports hub page
   '/dashboard/reports/account',
   '/dashboard/reports/user-summary',
+  '/dashboard/settings/reference-data',
 ]);
 
 /**
@@ -62,6 +63,7 @@ export function isRouteEnabled(href: string): boolean {
   // Sprint 2 settings
   if (href.startsWith('/dashboard/settings/service-codes')) return true;
   if (href.startsWith('/dashboard/settings/problem-categories')) return true;
+  if (href.startsWith('/dashboard/settings/reference-data')) return true;
 
   return false;
 }

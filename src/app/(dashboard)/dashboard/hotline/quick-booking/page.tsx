@@ -11,11 +11,13 @@ import {
   Button,
   Badge,
   PageHeader,
+  ReferenceSelect,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { hotlineService, providersService, type Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useReferenceLabels } from '@/hooks';
 
 const timeSlots = [
   '9:00 AM',
@@ -38,12 +40,13 @@ const timeSlots = [
 ];
 
 export default function QuickBookingPage() {
+  const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
   const [providers, setProviders] = useState<Provider[]>([]);
   const [isLoadingProviders, setIsLoadingProviders] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>('');
-  const [sessionMode, setSessionMode] = useState('video');
+  const [sessionMode, setSessionMode] = useState('online');
   const [isBooking, setIsBooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -75,7 +78,7 @@ export default function QuickBookingPage() {
   }, []);
 
   const handleBook = async () => {
-    if (!selectedProvider || !selectedTime || !selectedDate) return;
+    if (!selectedProvider || !selectedTime || !selectedDate || !sessionMode) return;
 
     setIsBooking(true);
     setError(null);
@@ -166,9 +169,13 @@ export default function QuickBookingPage() {
                         : 'hover:bg-secondary-50',
                     )}
                   >
-                    <p className="font-medium text-secondary-900">{provider.userId}</p>
+                    <p className="font-medium text-secondary-900">
+                      {provider.firstName} {provider.lastName}
+                    </p>
                     {(provider.specializations ?? []).length > 0 && (
-                      <p className="text-sm text-secondary-500">{provider.specializations?.[0]}</p>
+                      <p className="text-sm text-secondary-500">
+                        {resolveSpecialization(provider.specializations?.[0] ?? '')}
+                      </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <Badge variant={provider.isActive ? 'success' : 'secondary'} size="sm">
@@ -225,46 +232,14 @@ export default function QuickBookingPage() {
               </div>
             </div>
 
-            {/* Session Type */}
+            {/* Modality */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Session Type
-              </label>
-              <div className="flex gap-3">
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="video"
-                    checked={sessionMode === 'video'}
-                    onChange={() => setSessionMode('video')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">Video Call</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="phone"
-                    checked={sessionMode === 'phone'}
-                    onChange={() => setSessionMode('phone')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">Phone Call</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="in-person"
-                    checked={sessionMode === 'in-person'}
-                    onChange={() => setSessionMode('in-person')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">In-Person</span>
-                </label>
-              </div>
+              <ReferenceSelect
+                category="modality"
+                label="Modality"
+                value={sessionMode}
+                onValueChange={setSessionMode}
+              />
             </div>
           </CardContent>
         </Card>

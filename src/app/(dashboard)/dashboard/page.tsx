@@ -588,7 +588,7 @@ function TrainingDashboard({ isManager }: { isManager: boolean }) {
     {
       href: '/dashboard/surveys',
       label: 'Surveys',
-      description: 'Post-training feedback and assessments',
+      description: 'Post-training feedback and screenings',
       sprint: 6,
       icon: icons.surveys,
     },

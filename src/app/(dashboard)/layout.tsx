@@ -119,7 +119,7 @@ const navigation: NavItem[] = [
     name: 'Providers',
     href: '/dashboard/providers',
     sprint: 2,
-    staffOnly: true,
+    adminOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -135,7 +135,7 @@ const navigation: NavItem[] = [
     name: 'Accounts',
     href: '/dashboard/accounts',
     sprint: 2,
-    staffOnly: true,
+    adminOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -164,7 +164,7 @@ const navigation: NavItem[] = [
     ),
   },
   {
-    name: 'Issue Categories',
+    name: 'Presenting Problems',
     href: '/dashboard/settings/problem-categories',
     sprint: 2,
     adminOnly: true,
@@ -214,7 +214,7 @@ const navigation: NavItem[] = [
     name: 'Reports',
     href: '/dashboard/reports',
     sprint: 2,
-    staffOnly: true,
+    adminOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -230,7 +230,7 @@ const navigation: NavItem[] = [
     name: 'User Summary',
     href: '/dashboard/reports/user-summary',
     sprint: 2,
-    staffOnly: true,
+    adminOnly: true,
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path

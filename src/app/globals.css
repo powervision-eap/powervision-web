@@ -17,6 +17,18 @@
   }
 }
 
+/* ─── Native browser password controls ───────────────────────────────────────
+   Suppress the browser-native password-reveal eye icon on all password inputs.
+   All password fields use a custom show/hide toggle button instead.
+   Without this, Chrome and Edge render their own icon alongside ours (duplicate).
+   ─────────────────────────────────────────────────────────────────────────── */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear,
+input[type='password']::-webkit-password-toggle-button,
+input[type='password']::-webkit-credentials-auto-fill-button {
+  display: none !important;
+}
+
 @layer base {
   :root {
     /* Brand Kit (Sept 2024) — Primary Colors */

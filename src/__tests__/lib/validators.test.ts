@@ -158,10 +158,13 @@ describe('validators', () => {
   describe('accountSchema', () => {
     const valid = {
       name: 'Acme Corp',
-      industry: 'Technology',
+      industry: 'technology', // lowercase enum value
       companyCode: 'ACME-001',
       accountType: 'private_company',
       inceptionDate: '2025-01-01',
+      address: '123 Shaw Blvd', // required — backend DTO enforces
+      tin: '123-456-789-000', // required — backend DTO enforces
+      vatStatus: 'vat_registered', // required — backend DTO enforces
       contactFirstName: 'Jane',
       contactLastName: 'Smith',
       contactDesignation: 'HR Director',
@@ -177,13 +180,38 @@ describe('validators', () => {
       expect(accountSchema.safeParse({ ...valid, name: 'A' }).success).toBe(false);
     });
 
-    it('fails without industry', () => {
+    it('passes without industry (now optional)', () => {
       const { industry, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(true);
+    });
+
+    it('fails with invalid industry enum value', () => {
+      expect(accountSchema.safeParse({ ...valid, industry: 'invalid_industry' }).success).toBe(
+        false,
+      );
+    });
+
+    it('passes with empty string for industry (treated as undefined by preprocess)', () => {
+      expect(accountSchema.safeParse({ ...valid, industry: '' }).success).toBe(true);
+    });
+
+    it('passes without companyCode (now optional)', () => {
+      const { companyCode, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(true);
+    });
+
+    it('fails without address', () => {
+      const { address, ...rest } = valid;
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails without companyCode', () => {
-      const { companyCode, ...rest } = valid;
+    it('fails without tin', () => {
+      const { tin, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails without vatStatus', () => {
+      const { vatStatus, ...rest } = valid;
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
   });
@@ -239,12 +267,12 @@ describe('validators', () => {
 
   // ─── pocSchema ─────────────────────────────────────────
   describe('pocSchema', () => {
+    // code removed — backend auto-generates it
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
       email: 'jane@example.com',
       phone: '1234567890',
-      code: 'POC-001',
     };
 
     it('passes with valid input', () => {
@@ -272,9 +300,8 @@ describe('validators', () => {
       expect(pocSchema.safeParse(rest).success).toBe(true);
     });
 
-    it('fails without code', () => {
-      const { code, ...rest } = valid;
-      expect(pocSchema.safeParse(rest).success).toBe(false);
+    it('passes without code (backend auto-generates it)', () => {
+      expect(pocSchema.safeParse(valid).success).toBe(true);
     });
   });
 
@@ -709,10 +736,11 @@ describe('validators', () => {
 
   // ─── quickRegisterSchema ──────────────────────────────
   describe('quickRegisterSchema', () => {
+    // phone is collected via local state on the page; it is NOT part of the schema
+    // because the backend DTO does not accept it (see quickRegister service method)
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
-      phone: '1234567890',
       accountId: 'ACC001',
     };
 
@@ -728,10 +756,6 @@ describe('validators', () => {
     it('fails without lastName', () => {
       const { lastName, ...rest } = valid;
       expect(quickRegisterSchema.safeParse(rest).success).toBe(false);
-    });
-
-    it('fails with phone shorter than 10 chars', () => {
-      expect(quickRegisterSchema.safeParse({ ...valid, phone: '12345' }).success).toBe(false);
     });
 
     it('fails without accountId', () => {

@@ -161,7 +161,7 @@ export default function ForgotPasswordPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label className="mb-2 block text-sm font-medium text-secondary-700">Email Address</label>
           <div className="relative">

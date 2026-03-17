@@ -15,6 +15,12 @@ jest.mock('@/lib/services', () => ({
   },
 }));
 
+const mockReplace = jest.fn();
+jest.mock('next/navigation', () => ({
+  useRouter: jest.fn(() => ({ replace: mockReplace })),
+  usePathname: jest.fn(() => '/dashboard/settings/audit-logs'),
+}));
+
 jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
   // Export the real constant so <RoleGuard allowedRoles={ADMIN_ROLES}> receives the
@@ -107,25 +113,24 @@ describe('AuditLogsPage', () => {
     expect(skeletons.length).toBeGreaterThan(0);
   });
 
-  it('renders "Access Denied" fallback for non-admin role (EAPCounseling_Manager)', async () => {
+  it('redirects to /dashboard/settings for non-admin role (EAPCounseling_Manager)', async () => {
     setupAuthStore('EAPCounseling_Manager');
     setupToast();
     mockList.mockResolvedValue(makePageResponse());
 
     render(<AuditLogsPage />);
 
-    await waitFor(() => expect(screen.getByText('Access Denied')).toBeInTheDocument());
-    expect(screen.getByText(/don't have permission/i)).toBeInTheDocument();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard/settings'));
   });
 
-  it('renders "Access Denied" for Regular_User', async () => {
+  it('redirects to /dashboard/settings for Regular_User', async () => {
     setupAuthStore('Regular_User');
     setupToast();
     mockList.mockResolvedValue(makePageResponse());
 
     render(<AuditLogsPage />);
 
-    await waitFor(() => expect(screen.getByText('Access Denied')).toBeInTheDocument());
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard/settings'));
   });
 
   it('renders audit logs table for Super_Admin', async () => {

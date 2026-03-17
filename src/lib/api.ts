@@ -141,6 +141,9 @@ export const authApi = {
   resetPassword: (token: string, password: string) =>
     api.post<{ message: string }>('/api/auth/password/reset', { token, newPassword: password }),
 
+  validateResetToken: (token: string) =>
+    api.post<{ valid: boolean }>('/api/auth/password/validate-reset-token', { token }),
+
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/password/change', { currentPassword, newPassword }),
 
@@ -171,6 +174,10 @@ export interface PaginatedResponse<T> {
     totalPages: number;
     hasNext: boolean;
     hasPrev: boolean;
+    /** System-wide aggregate counts — only present on the users list endpoint */
+    activeCount?: number;
+    counselorsCount?: number;
+    adminsCount?: number;
   };
 }
 
@@ -184,6 +191,16 @@ export interface PaginationParams {
 export interface UsersListParams extends PaginationParams {
   status?: 'active' | 'inactive' | 'locked';
   role?: string;
+  isProvider?: boolean;
+  isHrPoc?: boolean;
+  unlinked?: boolean;
+}
+
+/** Extended params for the providers list endpoint */
+export interface ProvidersListParams extends PaginationParams {
+  specialization?: string;
+  /** Filter by language reference-data value key (e.g. `fil`, `en`, `ceb`) */
+  language?: string;
 }
 
 // Default export — also available as named `api`

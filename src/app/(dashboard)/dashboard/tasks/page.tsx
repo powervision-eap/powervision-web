@@ -60,7 +60,7 @@ const tasks: Task[] = [
   },
   {
     id: 'task-3',
-    title: 'Schedule initial assessment for CASE-004',
+    title: 'Schedule initial screening for CASE-004',
     description: 'Contact provider to schedule first session',
     dueDate: 'Tomorrow',
     priority: 'high',
