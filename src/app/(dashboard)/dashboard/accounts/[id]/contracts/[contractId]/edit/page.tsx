@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useId } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -14,13 +14,18 @@ import {
   Input,
   Textarea,
   NativeSelectField,
+  ServiceTypeAllocationBuilder,
+  Checkbox,
 } from '@/components/ui';
+import type { AllocationRow } from '@/components/ui';
 import {
   accountsService,
   Account,
   Contract,
   serviceCodesService,
   ServiceCode,
+  referenceDataService,
+  ReferenceItem,
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
@@ -28,7 +33,7 @@ import { createContractSchema } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
 // ---------------------------------------------------------------------------
-// Types (mirrored from contracts list page for consistency)
+// Types
 // ---------------------------------------------------------------------------
 interface TierRow {
   id: string;
@@ -36,18 +41,6 @@ interface TierRow {
   rangeTo: string;
   pepmRate: string;
   fixedRate: string;
-}
-
-interface AllocationRow {
-  rowId: string;
-  serviceCodeId: string;
-  modalFaceToFace: boolean;
-  faceToFacePrice: number | '';
-  modalOnline: boolean;
-  onlinePrice: number | '';
-  billingType: 'plan' | 'ppu';
-  sessionLimit: number | '';
-  unlimited: boolean;
 }
 
 const statusConfig: Record<
@@ -67,7 +60,6 @@ export default function EditContractPage() {
   const contractId = params.contractId as string;
   const router = useRouter();
   const { addToast } = useToast();
-  const baseId = useId();
 
   // Loading / error state
   const [isLoading, setIsLoading] = useState(true);
@@ -78,6 +70,7 @@ export default function EditContractPage() {
   const [account, setAccount] = useState<Account | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
 
   // Form fields (uncontrolled for simple scalars; controlled for complex state)
   const [contractNumber, setContractNumber] = useState('');
@@ -87,8 +80,6 @@ export default function EditContractPage() {
   const [contractedHeadcount, setContractedHeadcount] = useState('');
   const [currency, setCurrency] = useState('PHP');
   const [description, setDescription] = useState('');
-  const [dataDestructionChecked, setDataDestructionChecked] = useState(false);
-  const [retentionPeriodMonths, setRetentionPeriodMonths] = useState('');
   const [premiumAccess, setPremiumAccess] = useState(false);
 
   // Billing & post-employment (G2 fields)
@@ -97,7 +88,6 @@ export default function EditContractPage() {
   const [postEmploymentDays, setPostEmploymentDays] = useState(0);
   const [postEmploymentSessionsAllowed, setPostEmploymentSessionsAllowed] = useState('');
   const [casesCompletionWindowMonths, setCasesCompletionWindowMonths] = useState('');
-  const [isExtension, setIsExtension] = useState(false);
 
   // Rate
   const [rateType, setRateType] = useState<'pepm' | 'flat' | 'tiered'>('pepm');
@@ -154,10 +144,6 @@ export default function EditContractPage() {
             found.contractedHeadcount !== null ? String(found.contractedHeadcount) : '',
           );
           setCurrency(found.currency ?? 'PHP');
-          setDataDestructionChecked(found.dataDestructionRequired ?? false);
-          setRetentionPeriodMonths(
-            found.retentionPeriodMonths !== null ? String(found.retentionPeriodMonths) : '',
-          );
           setPremiumAccess(found.premiumAccess ?? false);
 
           // Pre-fill billing & post-employment (G2 fields)
@@ -175,8 +161,6 @@ export default function EditContractPage() {
               ? String(found.casesCompletionWindowMonths)
               : '',
           );
-          setIsExtension(found.isExtension ?? false);
-
           // Pre-fill mobilization fee
           if (found.mobilizationFee !== null && found.mobilizationFee > 0) {
             setMobFeeEnabled(true);
@@ -239,20 +223,50 @@ export default function EditContractPage() {
             setDescription(rawDesc);
           }
 
-          // Pre-fill service type allocations
+          // Pre-fill service type allocations — support both new (modalities[]) and legacy formats.
           if (found.serviceTypeAllocations && found.serviceTypeAllocations.length > 0) {
             setAllocations(
-              found.serviceTypeAllocations.map((alloc) => ({
-                rowId: crypto.randomUUID(),
-                serviceCodeId: alloc.serviceCodeId,
-                modalFaceToFace: alloc.modality === 'face_to_face' || alloc.modality === 'both',
-                faceToFacePrice: alloc.faceToFacePrice ?? '',
-                modalOnline: alloc.modality === 'online' || alloc.modality === 'both',
-                onlinePrice: alloc.onlinePrice ?? '',
-                billingType: alloc.billingType,
-                sessionLimit: alloc.sessionLimit ?? '',
-                unlimited: alloc.sessionLimit === null,
-              })),
+              found.serviceTypeAllocations.map((alloc) => {
+                let activeModalities: string[];
+                const prices: Record<string, number | ''> = {};
+
+                if (alloc.modalities && alloc.modalities.length > 0) {
+                  // New format
+                  activeModalities = alloc.modalities;
+                  if (alloc.modalityPrices) {
+                    Object.entries(alloc.modalityPrices).forEach(([k, v]) => {
+                      prices[k] = v !== null && v !== undefined ? v : '';
+                    });
+                  }
+                } else {
+                  // Legacy format: convert modality/faceToFacePrice/onlinePrice
+                  activeModalities = [];
+                  if (alloc.modality === 'face_to_face' || alloc.modality === 'both') {
+                    activeModalities.push('face_to_face');
+                    if (alloc.faceToFacePrice !== null && alloc.faceToFacePrice !== undefined)
+                      prices['face_to_face'] = alloc.faceToFacePrice;
+                  }
+                  if (alloc.modality === 'online' || alloc.modality === 'both') {
+                    activeModalities.push('online');
+                    if (alloc.onlinePrice !== null && alloc.onlinePrice !== undefined)
+                      prices['online'] = alloc.onlinePrice;
+                  }
+                  // Fallback if modality field is missing
+                  if (activeModalities.length === 0) {
+                    activeModalities = ['face_to_face', 'online'];
+                  }
+                }
+
+                return {
+                  rowId: crypto.randomUUID(),
+                  serviceCodeId: alloc.serviceCodeId,
+                  activeModalities,
+                  modalityPrices: prices,
+                  billingType: alloc.billingType,
+                  sessionLimit: alloc.sessionLimit ?? '',
+                  unlimited: alloc.sessionLimit === null,
+                };
+              }),
             );
           }
         }
@@ -272,6 +286,16 @@ export default function EditContractPage() {
         } catch {
           // Service codes unavailable — allocation builder shows empty dropdown
         }
+
+        // Fetch modality reference items — non-fatal.
+        try {
+          const modalityRes = await referenceDataService.getByCategory('modality');
+          if (!cancelled) {
+            setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
+          }
+        } catch {
+          // Modality ref data unavailable — fallback to F2F + Online defaults.
+        }
       } catch (err) {
         if (!cancelled) {
           setLoadError(getErrorMessage(err));
@@ -287,77 +311,6 @@ export default function EditContractPage() {
       cancelled = true;
     };
   }, [accountId, contractId]);
-
-  // ---------------------------------------------------------------------------
-  // Allocation row helpers
-  // ---------------------------------------------------------------------------
-  const addAllocationRow = () => {
-    setAllocations((prev) => [
-      ...prev,
-      {
-        rowId: crypto.randomUUID(),
-        serviceCodeId: '',
-        modalFaceToFace: true,
-        faceToFacePrice: '',
-        modalOnline: true,
-        onlinePrice: '',
-        billingType: 'plan',
-        sessionLimit: '',
-        unlimited: false,
-      },
-    ]);
-  };
-
-  const removeAllocationRow = (rowId: string) => {
-    setAllocations((prev) => prev.filter((r) => r.rowId !== rowId));
-  };
-
-  const updateAllocationField = (
-    rowId: string,
-    field: 'serviceCodeId' | 'sessionLimit' | 'billingType' | 'faceToFacePrice' | 'onlinePrice',
-    value: string,
-  ) => {
-    setAllocations((prev) =>
-      prev.map((r) => {
-        if (r.rowId !== rowId) return r;
-        if (field === 'sessionLimit') {
-          return { ...r, sessionLimit: value === '' ? '' : Math.max(0, parseInt(value, 10) || 0) };
-        }
-        if (field === 'faceToFacePrice') {
-          return { ...r, faceToFacePrice: value === '' ? '' : Math.max(0, parseFloat(value) || 0) };
-        }
-        if (field === 'onlinePrice') {
-          return { ...r, onlinePrice: value === '' ? '' : Math.max(0, parseFloat(value) || 0) };
-        }
-        if (field === 'billingType') {
-          return { ...r, billingType: value as 'plan' | 'ppu' };
-        }
-        return { ...r, serviceCodeId: value };
-      }),
-    );
-  };
-
-  const toggleModality = (rowId: string, mode: 'face_to_face' | 'online') => {
-    setAllocations((prev) =>
-      prev.map((r) => {
-        if (r.rowId !== rowId) return r;
-        const next =
-          mode === 'face_to_face'
-            ? { ...r, modalFaceToFace: !r.modalFaceToFace }
-            : { ...r, modalOnline: !r.modalOnline };
-        if (!next.modalFaceToFace && !next.modalOnline) return r;
-        return next;
-      }),
-    );
-  };
-
-  const toggleUnlimited = (rowId: string) => {
-    setAllocations((prev) =>
-      prev.map((r) =>
-        r.rowId === rowId ? { ...r, unlimited: !r.unlimited, sessionLimit: '' } : r,
-      ),
-    );
-  };
 
   // ---------------------------------------------------------------------------
   // Tier row helpers
@@ -380,8 +333,6 @@ export default function EditContractPage() {
   const updateTierField = (id: string, field: keyof Omit<TierRow, 'id'>, value: string) =>
     setTiers((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
 
-  const selectedServiceCodeIds = new Set(allocations.map((r) => r.serviceCodeId).filter(Boolean));
-
   // ---------------------------------------------------------------------------
   // Submit
   // ---------------------------------------------------------------------------
@@ -402,22 +353,54 @@ export default function EditContractPage() {
         return;
       }
 
+      // Validate: every active modality must have a price.
+      const missingModalityPrice = allocations
+        .filter((r) => r.serviceCodeId !== '')
+        .some((r) =>
+          r.activeModalities.some(
+            (v) => r.modalityPrices[v] === '' || r.modalityPrices[v] === undefined,
+          ),
+        );
+      if (missingModalityPrice) {
+        addToast({
+          type: 'error',
+          title: 'Price Required',
+          message: 'Enter a price per session for each selected modality.',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Validate: every allocation row must have a session limit or unlimited checked.
+      const missingSessionLimit = allocations
+        .filter((r) => r.serviceCodeId !== '')
+        .some((r) => !r.unlimited && (r.sessionLimit === '' || r.sessionLimit === undefined));
+      if (missingSessionLimit) {
+        addToast({
+          type: 'error',
+          title: 'Sessions Required',
+          message: 'Enter a session limit or toggle Unlimited for each service type.',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       const validAllocations = allocations
         .filter((r) => r.serviceCodeId !== '')
-        .map((r) => ({
-          serviceCodeId: r.serviceCodeId,
-          billingType: r.billingType,
-          modality:
-            r.modalFaceToFace && r.modalOnline
-              ? ('both' as const)
-              : r.modalFaceToFace
-                ? ('face_to_face' as const)
-                : ('online' as const),
-          faceToFacePrice:
-            r.modalFaceToFace && r.faceToFacePrice !== '' ? Number(r.faceToFacePrice) : null,
-          onlinePrice: r.modalOnline && r.onlinePrice !== '' ? Number(r.onlinePrice) : null,
-          sessionLimit: r.unlimited ? null : Number(r.sessionLimit) || 0,
-        }));
+        .map((r) => {
+          const modalityPrices: Record<string, number | null> = {};
+          r.activeModalities.forEach((v) => {
+            const raw = r.modalityPrices[v];
+            modalityPrices[v] = raw !== '' && raw !== undefined ? Number(raw) : null;
+          });
+          return {
+            serviceCodeId: r.serviceCodeId,
+            billingType: r.billingType,
+            modalities: r.activeModalities,
+            modalityPrices,
+            sessionLimit: r.unlimited ? null : Number(r.sessionLimit) || 0,
+          };
+        });
 
       const parseResult = createContractSchema.safeParse({
         contractNumber,
@@ -432,15 +415,14 @@ export default function EditContractPage() {
             : rateType === 'flat'
               ? 'monthly_fee'
               : 'pepm',
-        dataDestructionRequired: dataDestructionChecked,
-        retentionPeriodMonths: retentionPeriodMonths || undefined,
+        dataDestructionRequired: false,
         premiumAccess,
         contractedHeadcount: contractedHeadcount || 0,
         billingFrequency: billingFrequency || undefined,
         billingTiming: billingTiming || undefined,
         postEmploymentSessionsAllowed: postEmploymentSessionsAllowed || undefined,
         casesCompletionWindowMonths: casesCompletionWindowMonths || undefined,
-        isExtension,
+        isExtension: false,
         serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : undefined,
       });
 
@@ -488,9 +470,8 @@ export default function EditContractPage() {
         // (e.g. 60 or 90 days) are never silently overwritten. Falls back to 30 only
         // when the contract had 0 days (checkbox was previously unchecked).
         postEmploymentDays: planCoverage.separatedEmployees ? postEmploymentDays || 30 : 0,
-        dataDestructionRequired: dataDestructionChecked,
-        retentionPeriodMonths:
-          dataDestructionChecked && retentionPeriodMonths ? Number(retentionPeriodMonths) : null,
+        dataDestructionRequired: false,
+        retentionPeriodMonths: null,
         premiumAccess,
         contractedHeadcount: Number(contractedHeadcount) || 0,
         mobilizationFee: mobFeeEnabled && mobFeeAmount ? Number(mobFeeAmount) : null,
@@ -504,7 +485,7 @@ export default function EditContractPage() {
         casesCompletionWindowMonths: casesCompletionWindowMonths
           ? Number(casesCompletionWindowMonths)
           : null,
-        isExtension,
+        isExtension: false,
       });
 
       addToast({
@@ -552,6 +533,29 @@ export default function EditContractPage() {
       })
     : null;
 
+  // ---------------------------------------------------------------------------
+  // Form validity gate — drives the Save Changes button disabled state
+  // ---------------------------------------------------------------------------
+  const editHasCoverage =
+    planCoverage.employees || planCoverage.dependents || planCoverage.separatedEmployees;
+  const editFilledAllocations = allocations.filter((r) => r.serviceCodeId !== '');
+  const editAllocationsComplete =
+    editFilledAllocations.length === 0 ||
+    editFilledAllocations.every(
+      (r) =>
+        r.activeModalities.every(
+          (v) => r.modalityPrices[v] !== '' && r.modalityPrices[v] !== undefined,
+        ) &&
+        (r.unlimited || (r.sessionLimit !== '' && r.sessionLimit !== undefined)),
+    );
+  const isFormValid =
+    contractNumber.trim() !== '' &&
+    programType !== '' &&
+    startDate !== '' &&
+    endDate !== '' &&
+    editHasCoverage &&
+    editAllocationsComplete;
+
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader
@@ -588,17 +592,27 @@ export default function EditContractPage() {
                 required
               />
               {/* Plan Type */}
-              <NativeSelectField
-                label="Plan Type"
-                value={programType}
-                onChange={(e) => setProgramType(e.target.value)}
-                required
-              >
-                <option value="">Select plan</option>
-                <option value="standard">Standard</option>
-                <option value="enhanced">Enhanced</option>
-                <option value="premium">Premium</option>
-              </NativeSelectField>
+              <div>
+                <NativeSelectField
+                  label="Plan Type"
+                  value={programType}
+                  onChange={(e) => setProgramType(e.target.value)}
+                  required
+                >
+                  <option value="">Select plan</option>
+                  <option value="basic">Basic</option>
+                  <option value="standard">Standard</option>
+                  <option value="family">Family</option>
+                  {!['basic', 'standard', 'family', ''].includes(programType) && (
+                    <option value={programType} disabled>
+                      {programType} (Legacy)
+                    </option>
+                  )}
+                </NativeSelectField>
+                <p className="mt-1.5 text-xs text-secondary-400">
+                  Options sourced from reference table · Cannot be deleted
+                </p>
+              </div>
               {/* Dates */}
               <Input
                 label="Start Date"
@@ -622,6 +636,7 @@ export default function EditContractPage() {
                 value={contractedHeadcount}
                 onChange={(e) => setContractedHeadcount(e.target.value)}
                 placeholder="e.g., 500"
+                hint="Can be updated quarterly"
                 required
               />
               {/* Currency */}
@@ -1041,336 +1056,41 @@ export default function EditContractPage() {
                       );
                     })}
                   </div>
+
+                  {planCoverage.separatedEmployees && (
+                    <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">
+                      <Input
+                        label="Post-Employment Sessions Allowed"
+                        type="number"
+                        min="0"
+                        value={postEmploymentSessionsAllowed}
+                        onChange={(e) => setPostEmploymentSessionsAllowed(e.target.value)}
+                        placeholder="e.g., 6"
+                        hint="Max sessions available after employee separation"
+                      />
+                      <Input
+                        label="Cases Completion Window (months)"
+                        type="number"
+                        min="1"
+                        value={casesCompletionWindowMonths}
+                        onChange={(e) => setCasesCompletionWindowMonths(e.target.value)}
+                        placeholder="e.g., 3"
+                        hint="Months after contract end to close open cases"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* ── Service Type Allocations ── */}
               <div className="md:col-span-2">
-                <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50/40">
-                  <div className="flex items-center justify-between border-b-2 border-secondary-100 px-4 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-secondary-900">Service Types</p>
-                      <p className="text-xs text-secondary-500">
-                        Set the allowed number of sessions per service type
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={addAllocationRow}
-                      disabled={
-                        serviceCodes.length === 0 || allocations.length >= serviceCodes.length
-                      }
-                    >
-                      <svg
-                        className="mr-1.5 h-3.5 w-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
-                      Add Service Type
-                    </Button>
-                  </div>
-
-                  {allocations.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-                      <p className="text-sm text-secondary-400">
-                        No service types added yet.{' '}
-                        <button
-                          type="button"
-                          onClick={addAllocationRow}
-                          className="font-medium text-primary-600 hover:underline"
-                        >
-                          Add one
-                        </button>
-                        .
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <div className="min-w-[900px] divide-y divide-secondary-100">
-                        <div className="hidden items-center gap-3 px-4 py-2 lg:grid lg:grid-cols-[minmax(180px,1fr)_260px_130px_160px_120px_40px]">
-                          <p className="text-xs font-medium uppercase tracking-wider text-secondary-500">
-                            Service Type
-                          </p>
-                          <p className="text-xs font-medium uppercase tracking-wider text-secondary-500">
-                            Modality &amp; Price / Session
-                          </p>
-                          <p className="text-xs font-medium uppercase tracking-wider text-secondary-500">
-                            Billing
-                          </p>
-                          <p className="text-xs font-medium uppercase tracking-wider text-secondary-500">
-                            Sessions
-                          </p>
-                          <span />
-                          <span />
-                        </div>
-
-                        {allocations.map((row) => {
-                          const rowInputId = `${baseId}-sessions-${row.rowId}`;
-                          const unlimitedId = `${baseId}-unlimited-${row.rowId}`;
-                          const isPPU = row.billingType === 'ppu';
-                          const sessionLabel = isPPU ? 'cap' : 'included';
-
-                          return (
-                            <div
-                              key={row.rowId}
-                              className="flex flex-col gap-3 px-4 py-4 lg:grid lg:grid-cols-[minmax(180px,1fr)_260px_130px_160px_120px_40px] lg:items-center lg:py-3"
-                            >
-                              {/* Service type dropdown */}
-                              <select
-                                value={row.serviceCodeId}
-                                onChange={(e) =>
-                                  updateAllocationField(row.rowId, 'serviceCodeId', e.target.value)
-                                }
-                                className={cn(
-                                  'h-10 w-full rounded-xl border-2 bg-white px-3 text-sm text-secondary-900 transition-all duration-200',
-                                  'focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
-                                  !row.serviceCodeId
-                                    ? 'border-secondary-200 text-secondary-400'
-                                    : 'border-secondary-200',
-                                )}
-                                aria-label="Service type"
-                              >
-                                <option value="">Select service type…</option>
-                                {serviceCodes.map((sc) => (
-                                  <option
-                                    key={sc.id}
-                                    value={sc.id}
-                                    disabled={
-                                      selectedServiceCodeIds.has(sc.id) &&
-                                      sc.id !== row.serviceCodeId
-                                    }
-                                  >
-                                    {sc.name}
-                                    {sc.category ? ` — ${sc.category}` : ''}
-                                  </option>
-                                ))}
-                              </select>
-
-                              {/* Modality + Price pairs */}
-                              <div className="flex flex-col gap-1.5">
-                                {[
-                                  {
-                                    mode: 'face_to_face' as const,
-                                    label: 'F2F',
-                                    active: row.modalFaceToFace,
-                                    priceField: 'faceToFacePrice' as const,
-                                    priceValue: row.faceToFacePrice,
-                                  },
-                                  {
-                                    mode: 'online' as const,
-                                    label: 'Online',
-                                    active: row.modalOnline,
-                                    priceField: 'onlinePrice' as const,
-                                    priceValue: row.onlinePrice,
-                                  },
-                                ].map(({ mode, label, active, priceField, priceValue }) => (
-                                  <div key={mode} className="flex h-9 items-center gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleModality(row.rowId, mode)}
-                                      aria-pressed={active}
-                                      className={cn(
-                                        'h-9 w-16 shrink-0 rounded-xl border-2 text-xs font-semibold transition-all duration-200',
-                                        active
-                                          ? 'border-moonstone bg-moonstone/90 text-ivory shadow-sm'
-                                          : 'border-secondary-200 bg-secondary-50 text-secondary-400 hover:text-secondary-600',
-                                      )}
-                                    >
-                                      {label}
-                                    </button>
-                                    <div
-                                      className={cn(
-                                        'flex h-9 flex-1 overflow-hidden rounded-xl border-2 transition-all duration-200',
-                                        active ? 'border-secondary-200' : 'border-secondary-100',
-                                      )}
-                                    >
-                                      <div
-                                        className={cn(
-                                          'flex shrink-0 items-center border-r-2 px-2 text-xs font-medium transition-colors duration-200',
-                                          active
-                                            ? 'border-secondary-200 bg-secondary-50 text-secondary-600'
-                                            : 'border-secondary-100 bg-secondary-50/50 text-secondary-300',
-                                        )}
-                                      >
-                                        PHP
-                                      </div>
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        disabled={!active}
-                                        value={priceValue}
-                                        onChange={(e) =>
-                                          updateAllocationField(
-                                            row.rowId,
-                                            priceField,
-                                            e.target.value,
-                                          )
-                                        }
-                                        placeholder="0.00"
-                                        aria-label={`${label} price per session`}
-                                        className={cn(
-                                          'h-full w-full bg-white px-2 text-sm transition-colors duration-200 focus:outline-none',
-                                          active
-                                            ? 'text-secondary-900 placeholder:text-secondary-300'
-                                            : 'cursor-not-allowed bg-secondary-50/50 text-secondary-300 placeholder:text-secondary-200',
-                                        )}
-                                      />
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-2 lg:contents">
-                                {/* Billing type pill */}
-                                <div className="flex h-10 w-28 shrink-0 rounded-xl border-2 border-secondary-200 bg-secondary-50 p-0.5 lg:w-auto">
-                                  {(['plan', 'ppu'] as const).map((type) => (
-                                    <button
-                                      key={type}
-                                      type="button"
-                                      onClick={() =>
-                                        updateAllocationField(row.rowId, 'billingType', type)
-                                      }
-                                      className={cn(
-                                        'flex-1 rounded-[9px] text-xs font-semibold transition-all duration-200',
-                                        row.billingType === type
-                                          ? type === 'ppu'
-                                            ? 'bg-bronze text-ivory shadow-sm'
-                                            : 'bg-primary-600 text-ivory shadow-sm'
-                                          : 'text-secondary-500 hover:text-secondary-700',
-                                      )}
-                                      aria-pressed={row.billingType === type}
-                                    >
-                                      {type === 'plan' ? 'Plan' : 'PPU'}
-                                    </button>
-                                  ))}
-                                </div>
-
-                                {/* Sessions input or ∞ pill */}
-                                <div className="min-w-[120px] flex-1 lg:flex-none">
-                                  {row.unlimited ? (
-                                    <div className="flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-primary-200 bg-primary-50 px-3">
-                                      <span className="text-base font-semibold leading-none text-primary-600">
-                                        ∞
-                                      </span>
-                                      <span className="text-xs font-medium text-primary-600">
-                                        Unlimited
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <div className="relative">
-                                      <input
-                                        id={rowInputId}
-                                        type="number"
-                                        min={0}
-                                        value={row.sessionLimit}
-                                        onChange={(e) =>
-                                          updateAllocationField(
-                                            row.rowId,
-                                            'sessionLimit',
-                                            e.target.value,
-                                          )
-                                        }
-                                        placeholder="e.g. 6"
-                                        aria-label={isPPU ? 'Session cap' : 'Included sessions'}
-                                        className={cn(
-                                          'h-10 w-full rounded-xl border-2 bg-white px-3 text-sm text-secondary-900',
-                                          'transition-all duration-200 placeholder:text-secondary-400',
-                                          'focus:outline-none focus:ring-4',
-                                          isPPU
-                                            ? 'border-bronze/40 pr-12 focus:border-bronze focus:ring-bronze/10'
-                                            : 'border-secondary-200 pr-[72px] focus:border-primary-500 focus:ring-primary-500/10',
-                                        )}
-                                      />
-                                      <span
-                                        className={cn(
-                                          'pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs',
-                                          isPPU ? 'text-bronze/70' : 'text-secondary-400',
-                                        )}
-                                      >
-                                        {sessionLabel}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Unlimited toggle */}
-                                <label
-                                  htmlFor={unlimitedId}
-                                  className="flex shrink-0 cursor-pointer select-none items-center gap-2"
-                                >
-                                  <div className="relative">
-                                    <input
-                                      id={unlimitedId}
-                                      type="checkbox"
-                                      checked={row.unlimited}
-                                      onChange={() => toggleUnlimited(row.rowId)}
-                                      className="sr-only"
-                                    />
-                                    <div
-                                      className={cn(
-                                        'h-5 w-9 rounded-full border-2 transition-all duration-200',
-                                        row.unlimited
-                                          ? 'border-primary-500 bg-primary-500'
-                                          : 'border-secondary-300 bg-white',
-                                      )}
-                                    />
-                                    <div
-                                      className={cn(
-                                        'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200',
-                                        row.unlimited ? 'left-[18px]' : 'left-0.5',
-                                      )}
-                                    />
-                                  </div>
-                                  <span
-                                    className={cn(
-                                      'text-xs font-medium transition-colors duration-200',
-                                      row.unlimited ? 'text-primary-600' : 'text-secondary-500',
-                                    )}
-                                  >
-                                    Unlimited
-                                  </span>
-                                </label>
-
-                                {/* Remove */}
-                                <button
-                                  type="button"
-                                  onClick={() => removeAllocationRow(row.rowId)}
-                                  aria-label="Remove service type"
-                                  className="hover:border-danger-300 ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-secondary-200 text-secondary-400 transition-all duration-200 hover:bg-danger-50 hover:text-danger-600 lg:ml-0"
-                                >
-                                  <svg
-                                    className="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                    />
-                                  </svg>
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <ServiceTypeAllocationBuilder
+                  allocations={allocations}
+                  serviceCodes={serviceCodes}
+                  modalityItems={modalityItems}
+                  onChange={setAllocations}
+                  priceRequired
+                />
               </div>
 
               {/* ── Mobilization Fee ── */}
@@ -1508,24 +1228,6 @@ export default function EditContractPage() {
                       <option value="advance">Advance (Upfront)</option>
                       <option value="arrears">Arrears (After service)</option>
                     </NativeSelectField>
-                    <Input
-                      label="Post-Employment Sessions Allowed"
-                      type="number"
-                      min="0"
-                      value={postEmploymentSessionsAllowed}
-                      onChange={(e) => setPostEmploymentSessionsAllowed(e.target.value)}
-                      placeholder="e.g., 6"
-                      hint="Max sessions available after employee separation"
-                    />
-                    <Input
-                      label="Cases Completion Window (months)"
-                      type="number"
-                      min="1"
-                      value={casesCompletionWindowMonths}
-                      onChange={(e) => setCasesCompletionWindowMonths(e.target.value)}
-                      placeholder="e.g., 3"
-                      hint="Months after contract end to close open cases"
-                    />
                   </div>
                 </div>
               </div>
@@ -1536,78 +1238,16 @@ export default function EditContractPage() {
                   <p className="mb-3 text-sm font-semibold text-secondary-900">
                     Compliance &amp; Flags
                   </p>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {/* Data Destruction */}
-                    <div className="sm:col-span-2">
-                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 transition-colors hover:border-secondary-300">
-                        <input
-                          type="checkbox"
-                          id="editDataDestructionRequired"
-                          checked={dataDestructionChecked}
-                          onChange={(e) => setDataDestructionChecked(e.target.checked)}
-                          className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-secondary-800">
-                            Data Destruction Required
-                          </p>
-                          <p className="text-xs text-secondary-400">
-                            Client requires certified destruction of data after the retention period
-                          </p>
-                        </div>
-                      </label>
-                    </div>
-                    {dataDestructionChecked && (
-                      <Input
-                        label="Retention Period (months)"
-                        type="number"
-                        min={1}
-                        max={120}
-                        value={retentionPeriodMonths}
-                        onChange={(e) => setRetentionPeriodMonths(e.target.value)}
-                        placeholder="e.g. 36"
-                        required
-                        hint="Months to retain data before destruction (1–120)"
-                      />
-                    )}
-                    {/* Premium Access */}
-                    <div className={dataDestructionChecked ? '' : 'sm:col-span-2'}>
-                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 transition-colors hover:border-secondary-300">
-                        <input
-                          type="checkbox"
-                          id="editPremiumAccess"
-                          checked={premiumAccess}
-                          onChange={(e) => setPremiumAccess(e.target.checked)}
-                          className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-secondary-800">Premium Access</p>
-                          <p className="text-xs text-secondary-400">
-                            Enables Wellbeing Screening Reports for this account
-                          </p>
-                        </div>
-                      </label>
-                    </div>
-                    {/* Is Extension */}
-                    <div className="sm:col-span-2">
-                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 transition-colors hover:border-secondary-300">
-                        <input
-                          type="checkbox"
-                          id="editIsExtension"
-                          checked={isExtension}
-                          onChange={(e) => setIsExtension(e.target.checked)}
-                          className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-secondary-800">
-                            Contract Extension
-                          </p>
-                          <p className="text-xs text-secondary-400">
-                            This contract extends an existing prior contract
-                          </p>
-                        </div>
-                      </label>
-                    </div>
+                  {/* Premium Access */}
+                  <div className="rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 transition-colors hover:border-secondary-300">
+                    <Checkbox
+                      id="editPremiumAccess"
+                      checked={premiumAccess}
+                      onCheckedChange={(v) => setPremiumAccess(v === true)}
+                      label="Premium Access"
+                      description="Enables Wellbeing Screening Reports for this account"
+                      size="sm"
+                    />
                   </div>
                 </div>
               </div>
@@ -1620,7 +1260,7 @@ export default function EditContractPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/accounts/${accountId}/contracts`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !isFormValid}>
             {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
