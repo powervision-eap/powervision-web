@@ -18,7 +18,6 @@ data:
   NEXT_PUBLIC_DEV_MODE: "false"
 
   # ── Azure Application Insights ────────────────────────────────────────────────
-  # IMPORTANT: NEXT_PUBLIC_* vars are baked at image BUILD TIME via --build-arg.
-  # This ConfigMap entry affects server-side Next.js code only (middleware, Server Components).
-  # Client-side telemetry requires the build arg — see scripts/deploy.sh NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING.
-  NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING: "InstrumentationKey=41e214fd-f113-491e-ad78-1e4051a21fc6;IngestionEndpoint=https://southeastasia-1.in.applicationinsights.azure.com/;LiveEndpoint=https://southeastasia.livediagnostics.monitor.azure.com/;ApplicationId=dbbd877e-b983-451b-bd26-ae8b4260ee08"
+  # Removed 2026-03-18: Log Analytics + App Insights deleted to reduce cost.
+  # Re-add when staging/prod monitoring is needed.
+  # NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING: ""
