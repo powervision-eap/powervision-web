@@ -72,7 +72,6 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   '/dashboard/reports': 'regular_reports',
   '/dashboard/reports/account': 'utilization_reports',
   '/dashboard/reports/user-summary': 'regular_reports',
-  '/dashboard/reports/financial': 'utilization_reports',
   '/dashboard/reports/utilization': 'utilization_reports',
   '/dashboard/reports/utilization-detailed': 'utilization_reports',
   '/dashboard/reports/engagement': 'regular_reports',

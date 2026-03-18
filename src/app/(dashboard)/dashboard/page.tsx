@@ -727,9 +727,9 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
     ...(isManager
       ? ([
           {
-            href: '/dashboard/reports/financial',
-            label: 'Financial Overview',
-            description: 'Revenue and expense dashboard',
+            href: '/dashboard/reports/utilization',
+            label: 'Utilization Reports',
+            description: 'Session and service usage data',
             sprint: 2,
             module: 'utilization_reports',
             icon: icons.money,
