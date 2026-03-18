@@ -117,6 +117,7 @@ function FlagCheckboxRow({
             type="button"
             role="checkbox"
             aria-checked={checked}
+            aria-label={title.replace(' — ', ': ')}
             title={title}
             disabled={disabled}
             // Prevent the browser from scrolling the focused button into view on click.

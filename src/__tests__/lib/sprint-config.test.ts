@@ -196,6 +196,26 @@ describe('sprint-config', () => {
     it('returns false for /dashboard/reports/hotline-audit (page not yet built)', () => {
       expect(isRouteEnabled('/dashboard/reports/hotline-audit')).toBe(false);
     });
+
+    it('returns false for /dashboard/contracts (not yet in ROUTE_MODULE_MAP, sprint:3)', () => {
+      expect(isRouteEnabled('/dashboard/contracts')).toBe(false);
+    });
+
+    it('returns false for /dashboard/counselor-availability (page not yet built, sprint:4)', () => {
+      expect(isRouteEnabled('/dashboard/counselor-availability')).toBe(false);
+    });
+
+    it('returns false for /dashboard/hotline/session-log (page not yet built, sprint:4)', () => {
+      expect(isRouteEnabled('/dashboard/hotline/session-log')).toBe(false);
+    });
+
+    it('returns false for /dashboard/service-orders/session-log (page not yet built, sprint:5)', () => {
+      expect(isRouteEnabled('/dashboard/service-orders/session-log')).toBe(false);
+    });
+
+    it('returns false for /dashboard/content-pages (deferred, no page or nav)', () => {
+      expect(isRouteEnabled('/dashboard/content-pages')).toBe(false);
+    });
   });
 
   describe('getSprintLabel', () => {

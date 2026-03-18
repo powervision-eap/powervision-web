@@ -53,6 +53,11 @@ export const SPRINT_2_ROUTES = new Set([
 const PENDING_PAGE_ROUTES = new Set([
   '/dashboard/reports/provider-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
   '/dashboard/reports/hotline-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
+  '/dashboard/contracts', // not yet in ROUTE_MODULE_MAP (TODO comment only); pre-blocking for sprint:3
+  '/dashboard/counselor-availability', // no page.tsx; card exists in CounselingDashboard (sprint:4)
+  '/dashboard/hotline/session-log', // no page.tsx; card exists in HotlineDashboard (sprint:4)
+  '/dashboard/service-orders/session-log', // no page.tsx; card exists in AccountingDashboard (sprint:5)
+  '/dashboard/content-pages', // no page.tsx, no nav, no card; deferred — see route-module-map.ts TODO
 ]);
 
 /**
