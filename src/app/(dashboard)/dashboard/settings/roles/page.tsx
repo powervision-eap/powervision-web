@@ -112,9 +112,19 @@ function FlagCheckboxRow({
         const checked = perm?.[key as keyof RolePermissionFlags] === true;
         const isModifier = key === 'isRestricted';
         return (
-          <label
+          <button
             key={key}
+            type="button"
+            role="checkbox"
+            aria-checked={checked}
             title={title}
+            disabled={disabled}
+            // Prevent the browser from scrolling the focused button into view on click.
+            // Without this, clicking a checkbox inside a scrollable panel causes the
+            // page to jump because the browser tries to scroll the newly-focused element
+            // into the viewport.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => !disabled && onChange(key, !checked)}
             className={cn(
               'flex h-8 w-10 cursor-pointer items-center justify-center rounded-md border-2 transition-all',
               // Visual separator before the "Own only" modifier column
@@ -127,13 +137,6 @@ function FlagCheckboxRow({
               disabled && 'cursor-not-allowed opacity-50',
             )}
           >
-            <input
-              type="checkbox"
-              checked={checked}
-              disabled={disabled}
-              onChange={(e) => !disabled && onChange(key, e.target.checked)}
-              className="sr-only"
-            />
             <svg
               className={cn(
                 'h-4 w-4 transition-all',
@@ -160,7 +163,7 @@ function FlagCheckboxRow({
                 />
               )}
             </svg>
-          </label>
+          </button>
         );
       })}
     </div>

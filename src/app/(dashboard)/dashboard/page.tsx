@@ -82,6 +82,23 @@ function DashboardPanel({ cards }: { cards: DashboardCardData[] }) {
     return can(c.module, 'navigate'); // Check module permission
   });
 
+  // Defensive: this branch is unreachable today — every dashboard component
+  // defines at least "My Profile" and "Change Password" at sprint:1 with no
+  // module gate, guaranteeing enabled.length >= 2. It remains here to guard
+  // against future dashboards where all cards might be module-gated, which
+  // would otherwise produce a blank page. If cards.length === 0 that would
+  // be the true precondition, but checking enabled+comingSoon is safer.
+  if (enabled.length === 0 && comingSoon.length === 0) {
+    return (
+      <div className="rounded-2xl border-2 border-secondary-100 bg-ivory p-8 text-center">
+        <p className="text-secondary-500">
+          No modules are currently available for your role. Please contact your administrator for
+          access.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {enabled.length > 0 && (
@@ -767,6 +784,34 @@ function EmployeeDashboard() {
       description: 'Complete wellness and satisfaction surveys',
       sprint: 6,
       icon: icons.surveys,
+    },
+    // ── HR / People Leader cards (module-gated) ────────────────────────────
+    // These cards appear only when the user has the matching canNavigate
+    // permission — i.e. Regular_User_Admin. Regular_User (cmsAccess=false)
+    // never has these permissions and will not see these cards.
+    {
+      href: '/dashboard/accounts',
+      label: 'Accounts',
+      description: "View your company's EAP account",
+      sprint: 2,
+      module: 'account_management',
+      icon: icons.accounts,
+    },
+    {
+      href: '/dashboard/employees',
+      label: 'Employees',
+      description: 'Manage employee registrations',
+      sprint: 3,
+      module: 'employee_bulk_upload',
+      icon: icons.employees,
+    },
+    {
+      href: '/dashboard/reports',
+      label: 'Reports',
+      description: 'Utilization and analytics',
+      sprint: 2,
+      module: 'regular_reports',
+      icon: icons.reports,
     },
   ];
 

@@ -33,6 +33,9 @@ export function getRoleGroup(role?: string): RoleGroup {
     case 'Accounting_Manager':
     case 'Accounting_Staff':
       return 'accounting';
+    case 'Regular_User':
+    case 'Regular_User_Admin':
+      return 'client';
     default:
       return 'client';
   }

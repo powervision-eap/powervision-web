@@ -42,6 +42,10 @@
  * Sub-routes inherit the parent's module requirement via prefix matching
  * (e.g. `/dashboard/accounts/new` inherits from `/dashboard/accounts`).
  */
+// NOTE: /dashboard is intentionally NOT in this map. It is the landing page
+// accessible to all CMS users (anyone with cmsAccess=true). Individual dashboard
+// cards are gated by module permissions inside dashboard/page.tsx via the
+// DashboardPanel component, not by route-level module guards.
 export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   // Accounts group
   '/dashboard/accounts': ['account_management', 'eap_contract'],

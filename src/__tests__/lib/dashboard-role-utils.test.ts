@@ -40,4 +40,39 @@ describe('getRoleGroup', () => {
   it('returns "client" for an empty string', () => {
     expect(getRoleGroup('')).toBe('client');
   });
+
+  it('explicitly covers all 16 system roles without relying on the default fallback', () => {
+    // This list mirrors ROLE_DEFINITIONS in seed-role-definitions.ts.
+    // If a new system role is added to UserRole, add it here too.
+    const allSystemRoles: Array<[string, RoleGroup]> = [
+      // admin group
+      ['Super_Admin', 'admin'],
+      ['InformationSystems_Admin', 'admin'],
+      ['SystemsMaintenance_Admin', 'admin'],
+      // counseling group
+      ['EAPCounseling_Manager', 'counseling'],
+      ['EAPCounseling_Counselor', 'counseling'],
+      // hotline group
+      ['EAPIntakeSupport_Manager', 'hotline'],
+      ['EAPIntakeSupport_Staff', 'hotline'],
+      // account group
+      ['AccountManagement_Admin', 'account'],
+      ['AccountManagement_Manager', 'account'],
+      ['AccountManagement_Staff', 'account'],
+      // training group
+      ['TrainingServices_Manager', 'training'],
+      ['TrainingServices_Staff', 'training'],
+      // accounting group
+      ['Accounting_Manager', 'accounting'],
+      ['Accounting_Staff', 'accounting'],
+      // client group — explicit cases in getRoleGroup()
+      ['Regular_User', 'client'],
+      ['Regular_User_Admin', 'client'],
+    ];
+
+    expect(allSystemRoles).toHaveLength(16);
+    for (const [role, expected] of allSystemRoles) {
+      expect(getRoleGroup(role)).toBe(expected);
+    }
+  });
 });

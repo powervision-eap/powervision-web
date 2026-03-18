@@ -67,6 +67,7 @@ describe('getRoleGroup', () => {
     ['Accounting_Manager', 'accounting'],
     ['Accounting_Staff', 'accounting'],
     ['Regular_User', 'client'],
+    ['Regular_User_Admin', 'client'],
     ['Unknown_Role', 'client'],
     [undefined, 'client'],
   ];
@@ -259,5 +260,66 @@ describe('DashboardPage', () => {
     expect(accountLink).toHaveAttribute('href', '/dashboard/accounts');
     const contractLink = screen.getByText('EAP Contracts').closest('a');
     expect(contractLink).toHaveAttribute('href', '/dashboard/accounts');
+  });
+
+  // ── Regular_User_Admin (Client HR) dashboard ───────────────────────────────
+
+  it('EmployeeDashboard: Regular_User_Admin sees Employee Portal heading', () => {
+    setupStore('Regular_User_Admin', false, {
+      account_management: { canNavigate: true },
+      employee_bulk_upload: { canNavigate: true },
+      regular_reports: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Employee Portal')).toBeInTheDocument();
+  });
+
+  it('EmployeeDashboard: Regular_User_Admin sees HR-specific cards when permissions are granted', () => {
+    setupStore('Regular_User_Admin', false, {
+      account_management: { canNavigate: true },
+      employee_bulk_upload: { canNavigate: true },
+      regular_reports: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+
+    // HR-gated cards should be present as clickable action links
+    const accountsLink = screen.getByText('Accounts').closest('a');
+    expect(accountsLink).toHaveAttribute('href', '/dashboard/accounts');
+
+    const employeesLink = screen.getByText('Employees').closest('a');
+    expect(employeesLink).toHaveAttribute('href', '/dashboard/employees');
+
+    const reportsLink = screen.getByText('Reports').closest('a');
+    expect(reportsLink).toHaveAttribute('href', '/dashboard/reports');
+  });
+
+  it('EmployeeDashboard: Regular_User does NOT see HR-specific cards (no permissions)', () => {
+    setupStore('Regular_User', false, {}); // no CMS permissions
+    render(<DashboardPage />);
+    expect(screen.getByText('Employee Portal')).toBeInTheDocument();
+    // HR-gated cards must not appear — Regular_User has no canNavigate on these modules
+    expect(screen.queryByText('Accounts')).not.toBeInTheDocument();
+    expect(screen.queryByText('Employees')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument();
+  });
+
+  it('EmployeeDashboard: Regular_User_Admin sees base employee cards (My Profile, Change Password)', () => {
+    setupStore('Regular_User_Admin', false, {
+      account_management: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('My Profile')).toBeInTheDocument();
+    expect(screen.getByText('Change Password')).toBeInTheDocument();
+  });
+
+  it('EmployeeDashboard: Regular_User sees My Profile and Change Password (no empty state)', () => {
+    // Documents the defensive empty-state comment in DashboardPanel: the branch
+    // is unreachable because sprint:1 ungated cards (My Profile, Change Password)
+    // always produce enabled.length >= 2, even for Regular_User with no module permissions.
+    setupStore('Regular_User', false, {});
+    render(<DashboardPage />);
+    expect(screen.getByText('My Profile')).toBeInTheDocument();
+    expect(screen.getByText('Change Password')).toBeInTheDocument();
+    expect(screen.queryByText(/No modules are currently available/)).not.toBeInTheDocument();
   });
 });

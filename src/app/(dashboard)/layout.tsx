@@ -127,7 +127,6 @@ const navigation: NavItem[] = [
     name: 'Providers',
     href: '/dashboard/providers',
     sprint: 2,
-    adminOnly: true,
     module: 'provider_portal',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -144,7 +143,6 @@ const navigation: NavItem[] = [
     name: 'Accounts',
     href: '/dashboard/accounts',
     sprint: 2,
-    adminOnly: true,
     module: 'account_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -241,7 +239,6 @@ const navigation: NavItem[] = [
     name: 'Reports',
     href: '/dashboard/reports',
     sprint: 2,
-    adminOnly: true,
     module: 'regular_reports',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -258,7 +255,6 @@ const navigation: NavItem[] = [
     name: 'User Summary',
     href: '/dashboard/reports/user-summary',
     sprint: 2,
-    adminOnly: true,
     module: 'regular_reports',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -649,11 +645,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 // Admin users always see every nav item
                 if (isAdminUser) return true;
                 // Module-gated: show if user has navigate permission.
-                // NOTE: when an item carries both `module` and `adminOnly`, the
-                // module permission check takes precedence — `adminOnly` is
-                // superseded. Providers, Accounts, Reports, and User Summary all
-                // retain `adminOnly: true` for historical reasons but are now
-                // access-controlled solely by their module permission.
+                // NOTE: `module` is the sole access gate for module-keyed nav items.
+                // Accounts, Reports, and User Summary no longer carry `adminOnly: true`
+                // — module permission check is authoritative for those items.
                 //
                 // Special case: the Accounts nav item also covers the "EAP Contracts"
                 // dashboard card (both route to /dashboard/accounts until Sprint 3 adds
