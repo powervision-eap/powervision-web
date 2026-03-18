@@ -68,6 +68,34 @@ describe('ROUTE_MODULE_MAP', () => {
   it('contains /dashboard/reports/utilization mapped to utilization_reports', () => {
     expect(ROUTE_MODULE_MAP['/dashboard/reports/utilization']).toBe('utilization_reports');
   });
+
+  it('contains /dashboard/counselor-availability mapped to counselor_availability', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/counselor-availability']).toBe('counselor_availability');
+  });
+
+  it('contains /dashboard/hotline/session-log mapped to hotline_session_log', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/hotline/session-log']).toBe('hotline_session_log');
+  });
+
+  it('contains /dashboard/service-orders mapped to org_services_portal', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/service-orders']).toBe('org_services_portal');
+  });
+
+  it('contains /dashboard/service-orders/session-log mapped to org_services_log', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/service-orders/session-log']).toBe('org_services_log');
+  });
+
+  it('contains /dashboard/reports/provider-audit mapped to provider_audit', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/reports/provider-audit']).toBe('provider_audit');
+  });
+
+  it('contains /dashboard/reports/hotline-audit mapped to hotline_audit', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/reports/hotline-audit']).toBe('hotline_audit');
+  });
+
+  it('contains /dashboard/content-pages mapped to content_pages', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/content-pages']).toBe('content_pages');
+  });
 });
 
 describe('getRequiredModules', () => {

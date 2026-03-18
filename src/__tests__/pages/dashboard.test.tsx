@@ -197,16 +197,16 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Reports')).not.toBeInTheDocument();
   });
 
-  it('AccountingDashboard: shows Utilization Reports card for Accounting_Manager', () => {
+  it('AccountingDashboard: shows Detailed Utilization card for Accounting_Manager', () => {
     setupStore('Accounting_Manager', false, { utilization_reports: { canNavigate: true } });
     render(<DashboardPage />);
-    expect(screen.getByText('Utilization Reports')).toBeInTheDocument();
+    expect(screen.getByText('Detailed Utilization')).toBeInTheDocument();
   });
 
-  it('AccountingDashboard: does NOT show Utilization Reports card for Accounting_Staff', () => {
+  it('AccountingDashboard: does NOT show Detailed Utilization card for Accounting_Staff', () => {
     setupStore('Accounting_Staff');
     render(<DashboardPage />);
-    expect(screen.queryByText('Utilization Reports')).not.toBeInTheDocument();
+    expect(screen.queryByText('Detailed Utilization')).not.toBeInTheDocument();
   });
 
   // ── Permission-based visibility (module gate) ─────────────────────────────
@@ -321,5 +321,115 @@ describe('DashboardPage', () => {
     expect(screen.getByText('My Profile')).toBeInTheDocument();
     expect(screen.getByText('Change Password')).toBeInTheDocument();
     expect(screen.queryByText(/No modules are currently available/)).not.toBeInTheDocument();
+  });
+
+  // ── New module-gated card visibility tests ────────────────────────────────
+
+  it('CounselingDashboard: shows Counselor Availability card when counselor_availability canNavigate=true', () => {
+    setupStore('EAPCounseling_Counselor', false, {
+      counselor_availability: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Counselor Availability')).toBeInTheDocument();
+    const link = screen.getByText('Counselor Availability').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/counselor-availability');
+  });
+
+  it('CounselingDashboard: hides Counselor Availability card when counselor_availability canNavigate=false', () => {
+    setupStore('EAPCounseling_Counselor', false, {});
+    render(<DashboardPage />);
+    expect(screen.queryByText('Counselor Availability')).not.toBeInTheDocument();
+  });
+
+  it('HotlineDashboard: shows Hotline Session Log card when hotline_session_log canNavigate=true', () => {
+    setupStore('EAPIntakeSupport_Staff', false, {
+      hotline_session_log: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Hotline Session Log')).toBeInTheDocument();
+    const link = screen.getByText('Hotline Session Log').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/hotline/session-log');
+  });
+
+  it('HotlineDashboard: hides Hotline Session Log card when hotline_session_log canNavigate=false', () => {
+    setupStore('EAPIntakeSupport_Staff', false, {});
+    render(<DashboardPage />);
+    expect(screen.queryByText('Hotline Session Log')).not.toBeInTheDocument();
+  });
+
+  it('AccountDashboard: shows Service Orders card when org_services_portal canNavigate=true', () => {
+    setupStore('AccountManagement_Staff', false, {
+      org_services_portal: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Service Orders')).toBeInTheDocument();
+    const link = screen.getByText('Service Orders').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/service-orders');
+  });
+
+  it('AccountDashboard: hides Service Orders card when org_services_portal canNavigate=false', () => {
+    setupStore('AccountManagement_Staff', false, {});
+    render(<DashboardPage />);
+    expect(screen.queryByText('Service Orders')).not.toBeInTheDocument();
+  });
+
+  it('TrainingDashboard: shows Service Orders card when org_services_portal canNavigate=true', () => {
+    setupStore('TrainingServices_Staff', false, {
+      org_services_portal: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Service Orders')).toBeInTheDocument();
+    const link = screen.getByText('Service Orders').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/service-orders');
+  });
+
+  it('TrainingDashboard: hides Service Orders card when org_services_portal canNavigate=false', () => {
+    setupStore('TrainingServices_Staff', false, {});
+    render(<DashboardPage />);
+    expect(screen.queryByText('Service Orders')).not.toBeInTheDocument();
+  });
+
+  it('AdminDashboard: shows Service Orders card for admin (bypasses module gate)', () => {
+    setupStore('Super_Admin', true, {}); // admin with no explicit permissions
+    render(<DashboardPage />);
+    expect(screen.getByText('Service Orders')).toBeInTheDocument();
+    const link = screen.getByText('Service Orders').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/service-orders');
+  });
+
+  it('AdminDashboard: hides Service Orders card for non-admin without org_services_portal permission', () => {
+    setupStore('Super_Admin', false, {}); // adminAccess=false, no permissions
+    render(<DashboardPage />);
+    expect(screen.queryByText('Service Orders')).not.toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: shows Org Services Session Log card when org_services_log canNavigate=true', () => {
+    setupStore('Accounting_Staff', false, {
+      org_services_log: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText('Org Services Session Log')).toBeInTheDocument();
+    const link = screen.getByText('Org Services Session Log').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/service-orders/session-log');
+  });
+
+  it('AccountingDashboard: hides Org Services Session Log card when org_services_log canNavigate=false', () => {
+    setupStore('Accounting_Staff', false, {});
+    render(<DashboardPage />);
+    expect(screen.queryByText('Org Services Session Log')).not.toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: shows Detailed Utilization card (not duplicate label) for Accounting_Manager', () => {
+    setupStore('Accounting_Manager', false, {
+      regular_reports: { canNavigate: true },
+      utilization_reports: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    // Manager-only card now has distinct label to avoid React key collision
+    expect(screen.getByText('Detailed Utilization')).toBeInTheDocument();
+    const link = screen.getByText('Detailed Utilization').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/reports/utilization');
+    // The base Utilization Reports card (regular_reports) is separate
+    expect(screen.getByText('Utilization Reports')).toBeInTheDocument();
   });
 });

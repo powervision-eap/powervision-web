@@ -43,9 +43,27 @@ export const SPRINT_2_ROUTES = new Set([
 ]);
 
 /**
+ * Routes whose module key is registered in ROUTE_MODULE_MAP but whose
+ * page.tsx has not been built yet. These are explicitly excluded from
+ * isRouteEnabled so the broad prefix matches below do not accidentally
+ * enable routes that would return a Next.js 404 when navigated to directly.
+ *
+ * Remove a route from this set once its corresponding page.tsx is added.
+ */
+const PENDING_PAGE_ROUTES = new Set([
+  '/dashboard/reports/provider-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
+  '/dashboard/reports/hotline-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
+]);
+
+/**
  * Check if a route is enabled in the current phase
  */
 export function isRouteEnabled(href: string): boolean {
+  // Explicitly disable routes whose page files have not been built yet.
+  // Without this guard the broad /dashboard/reports/ prefix match below
+  // would return true for these routes, causing a 404 on direct navigation.
+  if (PENDING_PAGE_ROUTES.has(href)) return false;
+
   if (SPRINT_1_ROUTES.has(href)) return true;
   if (SPRINT_2_ROUTES.has(href)) return true;
 

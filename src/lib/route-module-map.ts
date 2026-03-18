@@ -58,12 +58,15 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   '/dashboard/cases': 'session_log',
   '/dashboard/critical-cases': 'critical_case',
   '/dashboard/scheduling': 'scheduler_portal',
+  '/dashboard/counselor-availability': 'counselor_availability',
 
   // Hotline group
   '/dashboard/hotline': 'hotline_portal',
+  '/dashboard/hotline/session-log': 'hotline_session_log',
 
   // Org services group
   '/dashboard/service-orders': 'org_services_portal',
+  '/dashboard/service-orders/session-log': 'org_services_log',
 
   // Users & roles — admin area (also guarded by adminOnly in sidebar)
   '/dashboard/users': 'user_role_security',
@@ -77,6 +80,22 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   '/dashboard/reports/engagement': 'regular_reports',
   '/dashboard/reports/survey-results': 'feedbacks',
   '/dashboard/reports/surveys': 'feedbacks',
+  // NOTE: provider-audit and hotline-audit page.tsx files have not been built yet.
+  // These entries are registered here so the module gate is correctly defined, but
+  // they are excluded from isRouteEnabled() via PENDING_PAGE_ROUTES in sprint-config.ts
+  // to prevent the broad /dashboard/reports/ prefix match from enabling them prematurely.
+  // Before removing from PENDING_PAGE_ROUTES, confirm that /dashboard/reports/page.tsx
+  // surfaces links to these sub-routes for permissioned users.
+  '/dashboard/reports/provider-audit': 'provider_audit',
+  '/dashboard/reports/hotline-audit': 'hotline_audit',
+
+  // Administration group — content pages
+  // TODO: page.tsx, nav item, and dashboard cards for content_pages are deferred to a later sprint.
+  // The module gate (permission wall) is active here, but there is no corresponding page file,
+  // no nav entry, and no dashboard card. No user currently has content_pages permission assigned.
+  // When the page is built, also add a nav item in layout.tsx and dashboard cards in
+  // the relevant role dashboards (e.g. AdminDashboard) in dashboard/page.tsx.
+  '/dashboard/content-pages': 'content_pages',
 
   // Settings group — settings_management module
   '/dashboard/settings/service-codes': 'settings_management',

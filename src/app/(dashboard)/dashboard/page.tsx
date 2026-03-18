@@ -445,6 +445,38 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       module: 'regular_reports',
       icon: icons.reports,
     },
+    {
+      href: '/dashboard/service-orders',
+      label: 'Service Orders',
+      description: 'Organizational service requests',
+      sprint: 3,
+      module: 'org_services_portal',
+      icon: icons.clipboard,
+    },
+    {
+      href: '/dashboard/hotline',
+      label: 'Hotline Portal',
+      description: 'Log and manage incoming calls',
+      sprint: 4,
+      module: 'hotline_portal',
+      icon: icons.hotline,
+    },
+    {
+      href: '/dashboard/scheduling',
+      label: 'Scheduling',
+      description: 'Schedule counseling appointments',
+      sprint: 5,
+      module: 'scheduler_portal',
+      icon: icons.sessions,
+    },
+    {
+      href: '/dashboard/critical-cases',
+      label: 'Critical Cases',
+      description: 'Monitor high-risk cases',
+      sprint: 6,
+      module: 'critical_case',
+      icon: icons.criticalCases,
+    },
   ];
 
   return <DashboardPanel cards={cards} />;
@@ -489,6 +521,14 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
       sprint: 6,
       module: 'critical_case',
       icon: icons.criticalCases,
+    },
+    {
+      href: '/dashboard/counselor-availability',
+      label: 'Counselor Availability',
+      description: 'Manage counselor schedules and availability',
+      sprint: 4,
+      module: 'counselor_availability',
+      icon: icons.sessions,
     },
     ...(isManager
       ? ([
@@ -546,6 +586,14 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
       sprint: 5,
       module: 'scheduler_portal',
       icon: icons.sessions,
+    },
+    {
+      href: '/dashboard/hotline/session-log',
+      label: 'Hotline Session Log',
+      description: 'Log and review hotline session details',
+      sprint: 4,
+      module: 'hotline_session_log',
+      icon: icons.cases,
     },
     ...(isManager
       ? ([
@@ -608,6 +656,14 @@ function AccountDashboard() {
       icon: icons.contracts,
     },
     {
+      href: '/dashboard/service-orders',
+      label: 'Service Orders',
+      description: 'Manage organizational service requests',
+      sprint: 3,
+      module: 'org_services_portal',
+      icon: icons.clipboard,
+    },
+    {
       href: '/dashboard/reports',
       label: 'Reports',
       description: 'Account and utilization reports',
@@ -656,6 +712,14 @@ function TrainingDashboard({ isManager }: { isManager: boolean }) {
       description: 'Post-training feedback and screenings',
       sprint: 6,
       icon: icons.surveys,
+    },
+    {
+      href: '/dashboard/service-orders',
+      label: 'Service Orders',
+      description: 'Manage organizational service requests',
+      sprint: 3,
+      module: 'org_services_portal',
+      icon: icons.clipboard,
     },
     ...(isManager
       ? ([
@@ -717,6 +781,14 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       icon: icons.billing,
     },
     {
+      href: '/dashboard/service-orders/session-log',
+      label: 'Org Services Session Log',
+      description: 'Review organizational service records',
+      sprint: 5,
+      module: 'org_services_log',
+      icon: icons.cases,
+    },
+    {
       href: '/dashboard/reports',
       label: 'Utilization Reports',
       description: 'Session and service usage data',
@@ -728,8 +800,8 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       ? ([
           {
             href: '/dashboard/reports/utilization',
-            label: 'Utilization Reports',
-            description: 'Session and service usage data',
+            label: 'Detailed Utilization',
+            description: 'Granular session and service usage data',
             sprint: 2,
             module: 'utilization_reports',
             icon: icons.money,

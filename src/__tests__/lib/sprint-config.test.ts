@@ -185,6 +185,17 @@ describe('sprint-config', () => {
     it('returns false for completely unknown route', () => {
       expect(isRouteEnabled('/some/random/path')).toBe(false);
     });
+
+    // PENDING_PAGE_ROUTES — registered in ROUTE_MODULE_MAP but page.tsx not yet built.
+    // These must return false even though the broad /dashboard/reports/ prefix match
+    // would otherwise enable them.
+    it('returns false for /dashboard/reports/provider-audit (page not yet built)', () => {
+      expect(isRouteEnabled('/dashboard/reports/provider-audit')).toBe(false);
+    });
+
+    it('returns false for /dashboard/reports/hotline-audit (page not yet built)', () => {
+      expect(isRouteEnabled('/dashboard/reports/hotline-audit')).toBe(false);
+    });
   });
 
   describe('getSprintLabel', () => {
