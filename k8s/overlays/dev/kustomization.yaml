@@ -32,9 +32,6 @@ patches:
     kind: HorizontalPodAutoscaler
     name: web
 images:
-- name: powervision-web
-  newName: powervisiondevacr.azurecr.io/powervision-web
-  newTag: 0.2.39
 - name: powervisiondevacr.azurecr.io/powervision-web
   newName: powervisiondevacr.azurecr.io/powervision-web
   newTag: 0.2.41
