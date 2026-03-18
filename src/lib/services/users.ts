@@ -21,10 +21,17 @@ export const usersService = {
 
   unlock: (id: string) => api.post<{ data: User }>(`/api/v1/users/${id}/unlock`),
 
-  /** Fetch users flagged as providers — for the provider-linking dropdown. */
+  /**
+   * Fetch users flagged as providers — for the provider-linking dropdown.
+   *
+   * Uses the dedicated /users/provider-users endpoint which is gated by
+   * provider_portal:read rather than user_role_security:read. This allows
+   * roles like Accounting_Manager (who can create providers but don't need
+   * broad user-management access) to populate the dropdown without a 403.
+   */
   listProviderUsers: (signal?: AbortSignal) =>
-    api.get<PaginatedResponse<User>>('/api/v1/users', {
-      params: { isProvider: true, unlinked: true, limit: PROVIDER_DROPDOWN_LIMIT },
+    api.get<PaginatedResponse<User>>('/api/v1/users/provider-users', {
+      params: { limit: PROVIDER_DROPDOWN_LIMIT },
       signal,
     }),
 

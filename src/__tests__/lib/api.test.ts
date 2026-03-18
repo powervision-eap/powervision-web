@@ -32,7 +32,7 @@ describe('api module', () => {
 
   // ─── getErrorMessage ──────────────────────────────────
   describe('getErrorMessage', () => {
-    it('extracts message from AxiosError with response data', () => {
+    it('returns session-expired message for 401 responses (ignores raw API body)', () => {
       const error = new AxiosError('Request failed');
       error.response = {
         data: { message: 'Invalid credentials' },
@@ -42,7 +42,34 @@ describe('api module', () => {
         config: { headers: new AxiosHeaders() },
       };
 
-      expect(getErrorMessage(error)).toBe('Invalid credentials');
+      expect(getErrorMessage(error)).toBe('Your session has expired. Please sign in again.');
+    });
+
+    it('returns permission-denied message for 403 responses (ignores raw API body)', () => {
+      const error = new AxiosError('Forbidden');
+      error.response = {
+        data: { message: 'Forbidden resource' },
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+      expect(getErrorMessage(error)).toBe(
+        "You don't have permission to perform this action. Contact your administrator if you believe this is incorrect.",
+      );
+    });
+
+    it('extracts message from AxiosError response data for non-401 errors', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: { message: 'Validation failed' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      expect(getErrorMessage(error)).toBe('Validation failed');
     });
 
     it('falls back to error.message from AxiosError when no response data message', () => {

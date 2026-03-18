@@ -28,7 +28,7 @@ import {
 } from '@/lib/services';
 import type { ServiceCode } from '@/lib/services/service-codes';
 import type { ReferenceItem } from '@/lib/services/reference-data';
-import { getErrorMessage } from '@/lib/api';
+import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import type { User } from '@/types';
 
@@ -184,7 +184,7 @@ export default function NewProviderPage() {
         // Genuine network / API error — surface to the admin.
         addToast({
           type: 'error',
-          title: 'Failed to load provider users',
+          title: isForbiddenError(err) ? 'Permission required' : 'Failed to load provider users',
           message: getErrorMessage(err),
         });
       } finally {

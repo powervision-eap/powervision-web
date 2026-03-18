@@ -19,7 +19,7 @@ import {
   AccountCombobox,
 } from '@/components/ui';
 import { accountsService, referenceDataService, type ReferenceItem } from '@/lib/services';
-import { getErrorMessage } from '@/lib/api';
+import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountSchema, type AccountInput } from '@/lib/validators';
 
@@ -146,7 +146,11 @@ function NewAccountForm() {
           : '/dashboard/accounts',
       );
     } catch (err) {
-      setApiError(getErrorMessage(err));
+      setApiError(
+        isForbiddenError(err)
+          ? "You don't have permission to create accounts. Contact your administrator if you believe this is incorrect."
+          : getErrorMessage(err),
+      );
     } finally {
       setIsSubmitting(false);
     }

@@ -45,7 +45,7 @@ export default function AssessCriticalCasePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [assessmentNotes, setAssessmentNotes] = useState('');
+  const [screeningNotes, setScreeningNotes] = useState('');
   const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
   const { addToast } = useToast();
 
@@ -96,7 +96,7 @@ export default function AssessCriticalCasePage() {
 
     try {
       await criticalCasesService.review(criticalCaseId, {
-        notes: assessmentNotes,
+        notes: screeningNotes,
       });
 
       if (updatedRiskLevel !== criticalCase?.riskLevel) {
@@ -114,7 +114,7 @@ export default function AssessCriticalCasePage() {
       // Refresh data
       const caseResponse = await criticalCasesService.getById(criticalCaseId);
       setCriticalCase(caseResponse.data.data);
-      setAssessmentNotes('');
+      setScreeningNotes('');
     } catch (err) {
       addToast({
         type: 'error',
@@ -359,8 +359,8 @@ export default function AssessCriticalCasePage() {
                 required
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
-                value={assessmentNotes}
-                onChange={(e) => setAssessmentNotes(e.target.value)}
+                value={screeningNotes}
+                onChange={(e) => setScreeningNotes(e.target.value)}
               />
             </div>
             <div className="mb-4">

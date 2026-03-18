@@ -101,10 +101,42 @@ export interface ApiError {
   errors?: Record<string, string[]>;
 }
 
-// Helper to extract error message
+/**
+ * Returns true when the error is an HTTP 403 Forbidden response.
+ * Use this to branch on permission errors without coupling to the raw message string.
+ */
+export function isForbiddenError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 403;
+}
+
+/**
+ * Returns true when the error is an HTTP 401 Unauthorised response
+ * (e.g. expired or missing token).
+ */
+export function isUnauthorizedError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
+/**
+ * Extract a human-readable message from any thrown value.
+ *
+ * 403 responses are mapped to a consistent, user-friendly string instead of
+ * the raw "Forbidden resource" the API sends — callers that need to detect
+ * the condition programmatically should use `isForbiddenError()` first.
+ */
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
     const apiError = error.response?.data as ApiError | undefined;
+
+    if (status === 403) {
+      return "You don't have permission to perform this action. Contact your administrator if you believe this is incorrect.";
+    }
+
+    if (status === 401) {
+      return 'Your session has expired. Please sign in again.';
+    }
+
     /* istanbul ignore next -- @preserve fallback chain: one of these always has a value */
     return apiError?.message || error.message || 'An unexpected error occurred';
   }
