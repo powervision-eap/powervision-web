@@ -421,9 +421,15 @@ export const useAuthStore = create<AuthState>()(
       },
 
       // Load module permissions for a given roleId
+      // Load module permissions for the current user's own role.
+      // Uses GET /roles/my-permissions (accessible to ALL authenticated users) rather
+      // than GET /roles/:id/permissions which requires user_role_security:read (admin-only).
+      // Non-admin users (e.g. Accounting Manager) were silently getting 403 from the
+      // id-based endpoint, causing modulePermissions to stay {} and can() to always
+      // return false — hiding sidebar links and Available Now dashboard cards.
       loadPermissions: async (roleId: string) => {
         try {
-          const res = await rolesService.getPermissions(roleId);
+          const res = await rolesService.getMyPermissions();
           const perms = res.data.data;
           // The API returns RolePermission[], convert to PermissionMap
           const permList = Array.isArray(perms) ? perms : [];
@@ -440,7 +446,9 @@ export const useAuthStore = create<AuthState>()(
           }
           set({ modulePermissions: buildPermissionMap(permList) });
         } catch (error) {
-          console.error('[loadPermissions] FAILED for roleId:', roleId, error); // eslint-disable-line no-console
+          if (process.env.NEXT_PUBLIC_APP_ENV === 'development') {
+            console.error('[loadPermissions] FAILED for roleId:', roleId, error); // eslint-disable-line no-console
+          }
           appInsightsService.trackException(
             error instanceof Error ? error : new Error(String(error)),
             { source: 'auth-store:loadPermissions', roleId },

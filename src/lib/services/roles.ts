@@ -310,6 +310,16 @@ export const rolesService = {
   getPermissions: (roleId: string, signal?: AbortSignal) =>
     api.get<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`, { signal }),
 
+  /**
+   * Fetch the current authenticated user's own role permissions.
+   * Uses /roles/my-permissions which is accessible to ALL logged-in users
+   * (not admin-only like /roles/:id/permissions).
+   * This is what loadPermissions() must call — the id-based endpoint returns
+   * 403 for non-admin users because it requires user_role_security:read.
+   */
+  getMyPermissions: (signal?: AbortSignal) =>
+    api.get<{ data: RolePermission[] }>('/api/v1/roles/my-permissions', { signal }),
+
   setPermissions: (roleId: string, data: SetPermissionsPayload) =>
     api.post<{ data: RolePermission[] }>(`/api/v1/roles/${roleId}/permissions`, data),
 };

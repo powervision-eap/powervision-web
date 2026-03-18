@@ -27,9 +27,15 @@ jest.mock('@/lib/api', () => ({
   getErrorMessage: jest.fn((e: unknown) => (e instanceof Error ? e.message : 'error')),
 }));
 
-const mockGetPermissions = jest.fn();
+const mockGetMyPermissions = jest.fn();
+const mockGetPermissions = jest.fn(); // kept for admin-path tests
 jest.mock('@/lib/services/roles', () => ({
-  rolesService: { getPermissions: (...args: unknown[]) => mockGetPermissions(...args) },
+  rolesService: {
+    // loadPermissions now uses getMyPermissions (accessible to all users).
+    // getPermissions is still available for admin-only paths.
+    getMyPermissions: (...args: unknown[]) => mockGetMyPermissions(...args),
+    getPermissions: (...args: unknown[]) => mockGetPermissions(...args),
+  },
   buildPermissionMap: jest.fn(() => ({})),
   hasAtLeastLevel: jest.fn(() => false),
   canPerformAction: jest.fn(() => false),
@@ -91,7 +97,7 @@ describe('auth-store — checkPermissionsVersion', () => {
     useAuthStore.getState().checkPermissionsVersion(VERSION);
 
     // Same version — no reload needed
-    expect(mockGetPermissions).not.toHaveBeenCalled();
+    expect(mockGetMyPermissions).not.toHaveBeenCalled();
     // Version is still updated in store
     expect(useAuthStore.getState().permissionsVersion).toBe(VERSION);
   });
@@ -107,13 +113,13 @@ describe('auth-store — checkPermissionsVersion', () => {
 
     useAuthStore.getState().checkPermissionsVersion(OLDER);
 
-    expect(mockGetPermissions).not.toHaveBeenCalled();
+    expect(mockGetMyPermissions).not.toHaveBeenCalled();
   });
 
   it('calls loadPermissions when serverVersion is NEWER than stored version', async () => {
     const STORED = 1_700_000_000_000;
     const NEWER = STORED + 1;
-    mockGetPermissions.mockResolvedValue({ data: { data: [] } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: [] } });
 
     useAuthStore.setState({
       user: makeUser('role-abc'),
@@ -126,7 +132,7 @@ describe('auth-store — checkPermissionsVersion', () => {
     // Allow async loadPermissions to run
     await Promise.resolve();
 
-    expect(mockGetPermissions).toHaveBeenCalledWith('role-abc');
+    expect(mockGetMyPermissions).toHaveBeenCalledWith();
     // Store version is updated to the server version
     expect(useAuthStore.getState().permissionsVersion).toBe(NEWER);
   });
@@ -143,7 +149,7 @@ describe('auth-store — checkPermissionsVersion', () => {
 
     useAuthStore.getState().checkPermissionsVersion(NEWER);
 
-    expect(mockGetPermissions).not.toHaveBeenCalled();
+    expect(mockGetMyPermissions).not.toHaveBeenCalled();
   });
 
   it('does NOT call loadPermissions when user is null (unauthenticated)', () => {
@@ -157,7 +163,7 @@ describe('auth-store — checkPermissionsVersion', () => {
 
     useAuthStore.getState().checkPermissionsVersion(NEWER);
 
-    expect(mockGetPermissions).not.toHaveBeenCalled();
+    expect(mockGetMyPermissions).not.toHaveBeenCalled();
   });
 
   it('updates permissionsVersion in store to serverVersion regardless', () => {
@@ -169,7 +175,7 @@ describe('auth-store — checkPermissionsVersion', () => {
       permissionsVersion: 1_700_000_000_000,
     } as Parameters<typeof useAuthStore.setState>[0]);
 
-    mockGetPermissions.mockResolvedValue({ data: { data: [] } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: [] } });
     useAuthStore.getState().checkPermissionsVersion(NEW_VERSION);
 
     expect(useAuthStore.getState().permissionsVersion).toBe(NEW_VERSION);
@@ -181,6 +187,7 @@ describe('auth-store — checkPermissionsVersion', () => {
 describe('auth-store — loadPermissions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     useAuthStore.setState({
       user: null,
       isAuthenticated: false,
@@ -191,7 +198,7 @@ describe('auth-store — loadPermissions', () => {
 
   it('sets modulePermissions to {} and tracks exception when API call fails', async () => {
     const networkError = new Error('Network error');
-    mockGetPermissions.mockRejectedValue(networkError);
+    mockGetMyPermissions.mockRejectedValue(networkError);
 
     useAuthStore.setState({
       user: makeUser('role-abc'),
@@ -201,7 +208,7 @@ describe('auth-store — loadPermissions', () => {
     await useAuthStore.getState().loadPermissions('role-abc');
 
     expect(useAuthStore.getState().modulePermissions).toEqual({});
-    expect(mockGetPermissions).toHaveBeenCalledWith('role-abc');
+    expect(mockGetMyPermissions).toHaveBeenCalledWith();
     expect(mockTrackException).toHaveBeenCalledWith(networkError, {
       source: 'auth-store:loadPermissions',
       roleId: 'role-abc',
@@ -209,7 +216,7 @@ describe('auth-store — loadPermissions', () => {
   });
 
   it('wraps non-Error rejections in an Error before tracking exception', async () => {
-    mockGetPermissions.mockRejectedValue('plain string error');
+    mockGetMyPermissions.mockRejectedValue('plain string error');
 
     await useAuthStore.getState().loadPermissions('role-xyz');
 
@@ -234,7 +241,7 @@ describe('auth-store — loadPermissions', () => {
       isRestricted: false,
       accessLevel: 'read' as const,
     };
-    mockGetPermissions.mockResolvedValue({ data: { data: [mockPerm] } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: [mockPerm] } });
 
     const { buildPermissionMap } = jest.requireMock('@/lib/services/roles');
     const expectedMap = { account_management: mockPerm };
@@ -249,7 +256,7 @@ describe('auth-store — loadPermissions', () => {
 
   it('sets modulePermissions to {} when API returns non-array data', async () => {
     // Simulates response envelope mismatch: res.data.data is an object, not array
-    mockGetPermissions.mockResolvedValue({ data: { data: { permissions: [] } } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: { permissions: [] } } });
 
     const { buildPermissionMap } = jest.requireMock('@/lib/services/roles');
     buildPermissionMap.mockReturnValue({});
@@ -259,6 +266,8 @@ describe('auth-store — loadPermissions', () => {
     // Non-array falls back to [], buildPermissionMap called with []
     expect(buildPermissionMap).toHaveBeenCalledWith([]);
     expect(mockTrackException).not.toHaveBeenCalled();
+    // .env sets NEXT_PUBLIC_APP_ENV=development, so the dev warn branch fires — no telemetry event
+    expect(mockTrackEvent).not.toHaveBeenCalled();
   });
 
   it('emits console.warn in development when API returns empty permissions array', async () => {
@@ -266,7 +275,7 @@ describe('auth-store — loadPermissions', () => {
     process.env.NEXT_PUBLIC_APP_ENV = 'development';
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    mockGetPermissions.mockResolvedValue({ data: { data: [] } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: [] } });
 
     await useAuthStore.getState().loadPermissions('role-empty');
 
@@ -274,6 +283,7 @@ describe('auth-store — loadPermissions', () => {
       '[loadPermissions] API returned empty permissions array for roleId:',
       'role-empty',
     );
+    expect(mockTrackEvent).not.toHaveBeenCalled(); // dev branch: warn only, no telemetry event
 
     warnSpy.mockRestore();
     process.env.NEXT_PUBLIC_APP_ENV = originalEnv;
@@ -284,7 +294,7 @@ describe('auth-store — loadPermissions', () => {
     process.env.NEXT_PUBLIC_APP_ENV = 'production';
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    mockGetPermissions.mockResolvedValue({ data: { data: [] } });
+    mockGetMyPermissions.mockResolvedValue({ data: { data: [] } });
 
     await useAuthStore.getState().loadPermissions('role-empty-prod');
 
