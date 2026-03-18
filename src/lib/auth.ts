@@ -166,6 +166,7 @@ export function getRoleDefaultPath(role?: string): string {
 
     // ── Client / Employee ────────────────────────────────────────────────────
     case 'Regular_User':
+    case 'Regular_User_Admin':
       return '/dashboard'; // Sprint 7: /dashboard/reports
 
     default:

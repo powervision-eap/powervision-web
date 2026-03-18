@@ -130,8 +130,8 @@ describe('getRequiredModules', () => {
       expect(getRequiredModules('/dashboard')).toEqual([]);
     });
 
-    it('returns [] for /dashboard/users (admin-only via middleware, no module gate)', () => {
-      expect(getRequiredModules('/dashboard/users')).toEqual([]);
+    it('returns [user_role_security] for /dashboard/users', () => {
+      expect(getRequiredModules('/dashboard/users')).toEqual(['user_role_security']);
     });
 
     it('returns [] for /dashboard/settings (generic settings page, no module gate)', () => {

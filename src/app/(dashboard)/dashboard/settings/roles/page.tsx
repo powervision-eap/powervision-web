@@ -91,6 +91,7 @@ const ROLE_BADGE_COLOR: Record<
   Accounting_Manager: 'secondary',
   Accounting_Staff: 'secondary',
   Regular_User: 'default',
+  Regular_User_Admin: 'default',
 };
 
 // ── Sub-components ────────────────────────────────────────────────────────────

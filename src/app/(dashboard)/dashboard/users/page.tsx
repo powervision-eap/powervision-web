@@ -53,6 +53,7 @@ const roleConfig: Record<
   Accounting_Manager: { variant: 'secondary' },
   Accounting_Staff: { variant: 'secondary' },
   Regular_User: { variant: 'default' },
+  Regular_User_Admin: { variant: 'default' },
 };
 
 const statusConfig = {

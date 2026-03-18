@@ -22,6 +22,7 @@ export type UserRole =
   | 'Accounting_Manager'
   | 'Accounting_Staff'
   | 'Regular_User'
+  | 'Regular_User_Admin'
   | 'consultant' // DEPRECATED: Legacy role from pre-RBAC system, kept for backward compatibility with old JWTs
   | (string & Record<string, never>); // allow custom roles without losing autocomplete
 

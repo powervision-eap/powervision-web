@@ -58,17 +58,38 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   // Hotline group
   '/dashboard/hotline': 'hotline_portal',
 
+  // Org services group
+  '/dashboard/service-orders': 'org_services_portal',
+
+  // Users & roles — admin area (also guarded by adminOnly in sidebar)
+  '/dashboard/users': 'user_role_security',
+
   // Reports group
   '/dashboard/reports': 'regular_reports',
   '/dashboard/reports/account': 'utilization_reports',
   '/dashboard/reports/user-summary': 'regular_reports',
   '/dashboard/reports/financial': 'utilization_reports',
+  '/dashboard/reports/utilization': 'utilization_reports',
+  '/dashboard/reports/utilization-detailed': 'utilization_reports',
+  '/dashboard/reports/engagement': 'regular_reports',
+  '/dashboard/reports/survey-results': 'feedbacks',
+  '/dashboard/reports/surveys': 'feedbacks',
 
   // Settings group — settings_management module
   '/dashboard/settings/service-codes': 'settings_management',
   '/dashboard/settings/problem-categories': 'settings_management',
   '/dashboard/settings/reference-data': 'settings_management',
   '/dashboard/settings/source-triggers': 'settings_management',
+
+  // Settings group — user/role security
+  '/dashboard/settings/roles': 'user_role_security',
+  '/dashboard/settings/email-templates': 'user_role_security',
+
+  // Settings group — audit logs
+  '/dashboard/settings/audit-logs': 'account_audit',
+
+  // Settings group — screenings config
+  '/dashboard/settings/assessments': 'assessments',
 };
 
 /**
