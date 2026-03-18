@@ -95,6 +95,12 @@ export const PV_MODULES: ModuleDef[] = [
   { key: 'feedbacks', label: 'Feedbacks', platform: 'cms', group: 'Reports' },
   { key: 'dashboard', label: 'Dashboard', platform: 'cms', group: 'Administration' },
   { key: 'content_pages', label: 'Content Pages', platform: 'cms', group: 'Administration' },
+  {
+    key: 'settings_management',
+    label: 'Settings Management',
+    platform: 'cms',
+    group: 'Administration',
+  },
   // ── Mobile App modules ───────────────────────────────────────────────────────
   { key: 'mobile_client_portal', label: 'Client Portal', platform: 'mobile', group: 'Mobile' },
   { key: 'mobile_scheduler', label: 'Scheduler', platform: 'mobile', group: 'Mobile' },
@@ -132,6 +138,8 @@ export const MODULE_DESCRIPTIONS: Record<string, string> = {
   feedbacks: 'View client satisfaction and session feedback data',
   dashboard: 'Access the main operations dashboard and summary metrics',
   content_pages: 'Manage public-facing content pages, banners, and static site copy',
+  settings_management:
+    'Manage service codes, problem categories, category sets, and reference data',
   mobile_client_portal: 'Client self-service portal — appointments, resources, and messaging',
   mobile_scheduler: 'Book and manage counseling appointments from mobile',
   mobile_client_history: 'View session history and past appointments',

@@ -16,6 +16,15 @@ import {
   PageHeader,
   NativeSelectField,
   Checkbox,
+  AccountCombobox,
+  Switch,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
 } from '@/components/ui';
 import {
   accountsService,
@@ -41,7 +50,14 @@ export default function EditAccountPage() {
   const [industryItems, setIndustryItems] = useState<ReferenceItem[]>([]);
   const [infomercialsItems, setInfomercialsItems] = useState<ReferenceItem[]>([]);
   const [accountTypeItems, setAccountTypeItems] = useState<ReferenceItem[]>([]);
-  const [parentAccounts, setParentAccounts] = useState<Account[]>([]);
+
+  // Deactivation warning dialog state
+  const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
+  const [deactivateSubAccounts, setDeactivateSubAccounts] = useState<Account[]>([]);
+  const [accountName, setAccountName] = useState<string>('');
+  // Tracks async sub-account fetch triggered by the isActive Switch toggle.
+  // The Switch is disabled for the duration so the user gets clear feedback.
+  const [isActiveSwitchLoading, setIsActiveSwitchLoading] = useState(false);
 
   // Company aliases — multi-tag state
   const [companyAliases, setCompanyAliases] = useState<string[]>([]);
@@ -102,6 +118,7 @@ export default function EditAccountPage() {
           setCompanyAliases(account.companyAliases ?? []);
 
           // Pre-fill form from fetched account data
+          setAccountName(account.name ?? '');
           reset({
             name: account.name ?? '',
             companyCode: account.companyCode ?? undefined,
@@ -129,6 +146,7 @@ export default function EditAccountPage() {
             billingZipCode: account.billingZipCode ?? undefined,
             billingCountry: account.billingCountry ?? undefined,
             parentAccountId: account.parentAccountId ?? undefined,
+            isActive: account.isActive ?? true,
           });
           // Force validation run on pre-filled data so the Save button is enabled
           // immediately. Without this, mode:'onChange' leaves isValid=false until
@@ -154,18 +172,6 @@ export default function EditAccountPage() {
           .getByCategory('account_type')
           .then((res) => {
             if (!cancelled) setAccountTypeItems(res.data.data.filter((i) => i.isActive));
-          })
-          .catch(() => {});
-
-        accountsService
-          .list({ page: 1, limit: 200 })
-          .then((res) => {
-            if (!cancelled) {
-              // Filter: no parent themselves, and not the current account (no sub-sub-accounts)
-              setParentAccounts(
-                res.data.data.filter((a) => !a.parentAccountId && a.id !== accountId),
-              );
-            }
           })
           .catch(() => {});
       } catch (err) {
@@ -215,6 +221,7 @@ export default function EditAccountPage() {
         billingZipCode: data.billingZipCode || undefined,
         billingCountry: data.billingCountry || undefined,
         parentAccountId: data.parentAccountId || null, // null clears the parent
+        isActive: data.isActive,
       });
 
       addToast({
@@ -229,6 +236,39 @@ export default function EditAccountPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const isActiveValue = watch('isActive');
+
+  // Intercept isActive toggle: if deactivating, show warning dialog first
+  const handleIsActiveChange = async (checked: boolean) => {
+    if (!checked && isActiveValue === true) {
+      // Disable the Switch for the duration of the fetch so the user sees
+      // that something is happening on slow connections (MINOR #5).
+      setIsActiveSwitchLoading(true);
+      let subs: Account[] = [];
+      try {
+        const res = await accountsService.getSubAccounts(accountId);
+        subs = res.data.data;
+      } catch {
+        // Intentional silent-proceed: deactivation is reversible, so we show the
+        // dialog without the sub-account list rather than blocking the user.
+        // Note: handleDeleteClick (page.tsx) aborts + toasts on the same failure
+        // because delete is irreversible. Keep these divergent behaviours in sync
+        // if the error-handling policy changes.
+      } finally {
+        setIsActiveSwitchLoading(false);
+      }
+      setDeactivateSubAccounts(subs);
+      setShowDeactivateDialog(true);
+    } else {
+      setValue('isActive', checked, { shouldValidate: true });
+    }
+  };
+
+  const confirmDeactivate = () => {
+    setValue('isActive', false, { shouldValidate: true });
+    setShowDeactivateDialog(false);
   };
 
   if (isLoading) {
@@ -279,14 +319,14 @@ export default function EditAccountPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField label="Parent Account" {...register('parentAccountId')}>
-                <option value="">None (Main Account)</option>
-                {parentAccounts.map((acct) => (
-                  <option key={acct.id} value={acct.id}>
-                    {acct.name}
-                  </option>
-                ))}
-              </NativeSelectField>
+              <AccountCombobox
+                value={watch('parentAccountId') || null}
+                onValueChange={(id) =>
+                  setValue('parentAccountId', id || undefined, { shouldValidate: true })
+                }
+                excludeId={accountId}
+                label="Parent Account"
+              />
 
               <Input
                 label="Company Name"
@@ -438,6 +478,29 @@ export default function EditAccountPage() {
                   </option>
                 ))}
               </NativeSelectField>
+
+              {/* Account Status */}
+              <div className="md:col-span-2">
+                <div className="flex items-start gap-3 rounded-xl border-2 border-secondary-200 bg-secondary-50/40 p-4">
+                  <Switch
+                    id="isActive"
+                    checked={isActiveValue ?? true}
+                    onCheckedChange={(checked) => void handleIsActiveChange(checked)}
+                    disabled={isActiveSwitchLoading}
+                  />
+                  <div className="flex flex-col gap-0.5">
+                    <label
+                      htmlFor="isActive"
+                      className="cursor-pointer text-sm font-medium text-secondary-900"
+                    >
+                      Active
+                    </label>
+                    <p className="text-xs text-secondary-500">
+                      Deactivating will also deactivate all associated contacts (POCs).
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -551,6 +614,49 @@ export default function EditAccountPage() {
           </Button>
         </div>
       </form>
+
+      {/* Deactivation Warning Dialog */}
+      <Dialog open={showDeactivateDialog} onOpenChange={setShowDeactivateDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Deactivate {accountName || 'Account'}?</DialogTitle>
+            <DialogDescription asChild>
+              <div className="space-y-2">
+                {deactivateSubAccounts.length > 0 && (
+                  <div className="rounded-xl border-2 border-warning-200 bg-warning-50 p-3">
+                    <p className="text-warning-800 mb-1 text-sm font-medium">
+                      This account has {deactivateSubAccounts.length} sub-account(s):
+                    </p>
+                    <ul className="list-inside list-disc space-y-0.5 text-sm text-warning-700">
+                      {deactivateSubAccounts.map((sub) => (
+                        <li key={sub.id}>{sub.name}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-xs text-warning-600">
+                      Sub-accounts will remain active but will no longer be associated with an
+                      active parent account.
+                    </p>
+                  </div>
+                )}
+                <p className="text-sm text-secondary-700">
+                  All associated contacts (POCs) will be deactivated.
+                </p>
+                <p className="text-sm text-secondary-500">
+                  You can reactivate this account at any time by turning the Active toggle back on.
+                </p>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button variant="danger" onClick={confirmDeactivate}>
+              Deactivate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

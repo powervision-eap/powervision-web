@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -66,6 +66,7 @@ type TabType =
 export default function AccountDetailPage() {
   const params = useParams();
   const accountId = params.id as string;
+  const router = useRouter();
   const { addToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -92,6 +93,14 @@ export default function AccountDetailPage() {
   const [editingLabelValue, setEditingLabelValue] = useState('');
   const [savingLabel, setSavingLabel] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Guards fetchHierarchy() (the manual retry handler) against stale state
+  // updates if the component unmounts during a slow network call.
+  const fetchHierarchyCancelledRef = useRef(false);
+
+  // Delete account dialog state
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteBlockedBySubAccounts, setDeleteBlockedBySubAccounts] = useState(false);
 
   const MODALITY_LABELS: Record<string, string> = {
     face_to_face: 'F2F',
@@ -173,18 +182,24 @@ export default function AccountDetailPage() {
     void fetchData();
     return () => {
       cancelled = true;
+      fetchHierarchyCancelledRef.current = true;
     };
   }, [accountId]);
 
   // Issue 3: Standalone function so the Sub-Accounts card retry button can call it.
+  // Uses a ref-based cancelled flag so concurrent-mode unmounts during slow
+  // network calls don't produce stale-update warnings.
   const fetchHierarchy = async () => {
+    fetchHierarchyCancelledRef.current = false;
     try {
       const hierarchyRes = await accountsService.getHierarchy(accountId);
       const h = hierarchyRes.data.data;
+      if (fetchHierarchyCancelledRef.current) return;
       setParentAccount(h.parentAccount);
       setSubAccounts(h.subAccounts);
       setHierarchyError(false);
     } catch {
+      if (fetchHierarchyCancelledRef.current) return;
       setHierarchyError(true);
     }
   };
@@ -333,6 +348,51 @@ export default function AccountDetailPage() {
     });
   };
 
+  const handleDeleteClick = async () => {
+    // Re-fetch sub-accounts immediately before showing the dialog to avoid
+    // stale state when the hierarchy endpoint failed on mount (in which case
+    // subAccounts is [] and would falsely allow the destructive delete path).
+    let activeSubs: Account[] = [];
+    try {
+      const res = await accountsService.getSubAccounts(accountId);
+      activeSubs = res.data.data;
+      setSubAccounts(activeSubs); // keep local state in sync
+    } catch {
+      // If the check itself fails, surface an error and abort rather than
+      // showing a potentially incorrect dialog.
+      addToast({
+        type: 'error',
+        title: 'Unable to verify sub-accounts',
+        message: 'Could not confirm whether this account has sub-accounts. Please try again.',
+      });
+      return;
+    }
+    setDeleteBlockedBySubAccounts(activeSubs.length > 0);
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await accountsService.archive(accountId);
+      addToast({
+        type: 'success',
+        title: 'Account deleted',
+        message: 'The account has been permanently deleted.',
+      });
+      router.push('/dashboard/accounts');
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Delete failed',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteDialog(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -430,6 +490,17 @@ export default function AccountDetailPage() {
         ]}
         actions={
           <div className="flex gap-3">
+            <Button variant="danger" size="sm" onClick={() => void handleDeleteClick()}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
+              Delete
+            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href={`/dashboard/accounts/${accountId}/edit`}>
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1783,6 +1854,92 @@ export default function AccountDetailPage() {
           </Dialog>
         </>
       )}
+
+      {/* Delete Account Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            {deleteBlockedBySubAccounts ? (
+              <>
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-warning-50">
+                  <svg
+                    className="h-6 w-6 text-warning-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                    />
+                  </svg>
+                </div>
+                <DialogTitle>Cannot Delete Account</DialogTitle>
+                <DialogDescription asChild>
+                  <div className="space-y-2">
+                    <p className="text-sm text-secondary-700">
+                      This account has {subAccounts.length} active sub-account(s):
+                    </p>
+                    <ul className="list-inside list-disc space-y-0.5 text-sm text-secondary-700">
+                      {subAccounts.map((sub) => (
+                        <li key={sub.id}>{sub.name}</li>
+                      ))}
+                    </ul>
+                    <p className="text-sm text-secondary-600">
+                      You must remove or reassign all sub-accounts before deleting this account.
+                    </p>
+                  </div>
+                </DialogDescription>
+              </>
+            ) : (
+              <>
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-50">
+                  <svg
+                    className="h-6 w-6 text-auburn"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                </div>
+                <DialogTitle>Delete {account?.name}?</DialogTitle>
+                <DialogDescription>
+                  This action cannot be undone. The account and all associated data will be
+                  permanently deleted.
+                </DialogDescription>
+              </>
+            )}
+          </DialogHeader>
+          <DialogFooter>
+            {deleteBlockedBySubAccounts ? (
+              <DialogClose asChild>
+                <Button variant="outline">Close</Button>
+              </DialogClose>
+            ) : (
+              <>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <Button
+                  variant="danger"
+                  disabled={isDeleting}
+                  onClick={() => void handleConfirmDelete()}
+                >
+                  {isDeleting ? 'Deleting…' : 'Delete Account'}
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

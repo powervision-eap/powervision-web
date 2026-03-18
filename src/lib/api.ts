@@ -185,6 +185,7 @@ export interface PaginationParams {
   page?: number;
   limit?: number;
   search?: string;
+  topLevelOnly?: boolean;
 }
 
 /** Extended params for the users list endpoint — adds server-side status/role filters */

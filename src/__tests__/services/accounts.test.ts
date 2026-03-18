@@ -24,6 +24,14 @@ describe('accountsService', () => {
     });
   });
 
+  it('list passes topLevelOnly param when provided', async () => {
+    mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
+    await accountsService.list({ page: 1, limit: 10, topLevelOnly: true });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts', {
+      params: { page: 1, limit: 10, topLevelOnly: true },
+    });
+  });
+
   it('list calls GET /api/v1/accounts without params', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await accountsService.list();

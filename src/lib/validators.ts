@@ -159,9 +159,11 @@ export const accountSchema = z.object({
   parentAccountId: z.string().uuid().optional().or(z.literal('')),
 });
 
-// accountEditSchema is identical to accountSchema since contact fields
-// are managed exclusively through the POC flow post-creation.
-export const accountEditSchema = accountSchema;
+// accountEditSchema extends accountSchema with isActive for the edit form.
+// accountSchema (create form) remains unchanged — new accounts are always active.
+export const accountEditSchema = accountSchema.extend({
+  isActive: z.boolean().optional(),
+});
 
 export const contractSchema = z.object({
   contractType: z.string().min(1, 'Please select a contract type'),

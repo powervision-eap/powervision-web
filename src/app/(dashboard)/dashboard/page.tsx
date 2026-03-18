@@ -1,6 +1,7 @@
 'use client';
 
 import { CardLink } from '@/components/ui';
+import { shallow } from 'zustand/shallow';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleGroup, type RoleGroup } from '@/lib/dashboard-role-utils';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
@@ -58,12 +59,16 @@ function ComingSoonCard({ icon, label, description, sprint }: Omit<DashboardCard
  *     canNavigate permission (admins bypass this layer and see everything)
  */
 function DashboardPanel({ cards }: { cards: DashboardCardData[] }) {
-  // Single Zustand subscription — avoids two separate subscriptions that each
-  // trigger an independent re-render on every store update.
-  const { can, isAdmin } = useAuthStore((s) => ({
-    can: s.can,
-    isAdmin: s.user?.roleEntity?.adminAccess === true,
-  }));
+  // Single Zustand subscription with shallow equality — avoids two separate
+  // subscriptions and prevents a new object reference on every store mutation
+  // from triggering unnecessary re-renders.
+  const { can, isAdmin } = useAuthStore(
+    (s) => ({
+      can: s.can,
+      isAdmin: s.user?.roleEntity?.adminAccess === true,
+    }),
+    shallow,
+  );
 
   // Layer 1: Sprint gate — future-sprint cards are always "Coming Soon"
   const sprintEnabled = cards.filter((c) => isRouteEnabled(c.href));
@@ -418,7 +423,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       href: '/dashboard/reports',
       label: 'Reports',
       description: 'Utilization and analytics',
-      sprint: 7,
+      sprint: 2,
       module: 'regular_reports',
       icon: icons.reports,
     },
@@ -473,7 +478,7 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
             href: '/dashboard/reports',
             label: 'Reports',
             description: 'Counseling utilization reports',
-            sprint: 7,
+            sprint: 2,
             module: 'regular_reports',
             icon: icons.reports,
           },
@@ -530,7 +535,7 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
             href: '/dashboard/reports',
             label: 'Reports',
             description: 'Hotline activity and exception reports',
-            sprint: 7,
+            sprint: 2,
             module: 'regular_reports',
             icon: icons.reports,
           },
@@ -587,7 +592,7 @@ function AccountDashboard() {
       href: '/dashboard/reports',
       label: 'Reports',
       description: 'Account and utilization reports',
-      sprint: 7,
+      sprint: 2,
       module: 'regular_reports',
       icon: icons.reports,
     },
@@ -639,7 +644,7 @@ function TrainingDashboard({ isManager }: { isManager: boolean }) {
             href: '/dashboard/reports',
             label: 'Reports',
             description: 'Training utilization and outcomes',
-            sprint: 7,
+            sprint: 2,
             module: 'regular_reports',
             icon: icons.reports,
           },
@@ -696,7 +701,7 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       href: '/dashboard/reports',
       label: 'Utilization Reports',
       description: 'Session and service usage data',
-      sprint: 7,
+      sprint: 2,
       module: 'regular_reports',
       icon: icons.reports,
     },
@@ -706,7 +711,7 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
             href: '/dashboard/reports/financial',
             label: 'Financial Overview',
             description: 'Revenue and expense dashboard',
-            sprint: 7,
+            sprint: 2,
             module: 'utilization_reports',
             icon: icons.money,
           },

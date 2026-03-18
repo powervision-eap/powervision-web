@@ -19,6 +19,7 @@ import {
   CardLink,
   TextLink,
   Input,
+  Switch,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
@@ -60,6 +61,7 @@ export default function AccountsPage() {
   const [meta, setMeta] = useState<PaginatedResponse<Account>['meta'] | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [showSubAccounts, setShowSubAccounts] = useState(false);
 
   useEffect(() => {
     const id = setTimeout(() => setDebouncedSearch(search), 300);
@@ -76,6 +78,7 @@ export default function AccountsPage() {
           page,
           limit: 10,
           search: debouncedSearch || undefined,
+          topLevelOnly: !showSubAccounts,
         });
         if (!cancelled) {
           setAccounts(response.data.data);
@@ -95,7 +98,7 @@ export default function AccountsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, showSubAccounts]);
 
   const handleExport = () => {
     addToast({
@@ -283,28 +286,46 @@ export default function AccountsPage() {
         })}
       </div>
 
-      {/* Search */}
+      {/* Search + Filter */}
       <Card>
         <CardContent className="py-4">
-          <div className="flex-1">
-            <Input
-              placeholder="Search accounts..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              icon={
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              }
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <Input
+                placeholder="Search accounts..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                icon={
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                }
+              />
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Switch
+                checked={showSubAccounts}
+                onCheckedChange={(checked) => {
+                  setShowSubAccounts(checked);
+                  setPage(1);
+                }}
+                id="show-sub-accounts"
+              />
+              <label
+                htmlFor="show-sub-accounts"
+                className="cursor-pointer select-none text-sm font-medium text-secondary-700"
+              >
+                Show Sub-Accounts
+              </label>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -312,7 +333,7 @@ export default function AccountsPage() {
       {/* Accounts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>All Accounts</CardTitle>
+          <CardTitle>{showSubAccounts ? 'All Accounts' : 'Parent Accounts'}</CardTitle>
           <span className="text-sm text-secondary-500">{meta?.total ?? 0} accounts</span>
         </CardHeader>
         <Table>

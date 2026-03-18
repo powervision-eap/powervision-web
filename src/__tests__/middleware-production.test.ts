@@ -366,6 +366,43 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.headers.get('location')).toContain('/dashboard');
     });
 
+    it.each([
+      '/dashboard/settings/service-codes',
+      '/dashboard/settings/problem-categories',
+      '/dashboard/settings/reference-data',
+      '/dashboard/settings/source-triggers',
+    ])('allows admin user to access %s', async (route) => {
+      const adminJwt = await signTestJwt({
+        role: 'Super_Admin',
+        adminAccess: true,
+        sub: 'test-admin',
+        email: 'admin@test.com',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest(route, { 'auth-token': adminJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+    });
+
+    it.each([
+      '/dashboard/settings/service-codes',
+      '/dashboard/settings/problem-categories',
+      '/dashboard/settings/reference-data',
+      '/dashboard/settings/source-triggers',
+    ])('redirects non-admin user from %s to dashboard', async (route) => {
+      const nonAdminJwt = await signTestJwt({
+        role: 'EAPCounseling_Counselor',
+        adminAccess: false,
+        sub: 'test-counselor',
+        email: 'counselor@test.com',
+      });
+      const middleware = getMiddleware();
+      const req = createRequest(route, { 'auth-token': nonAdminJwt });
+      const res = await middleware(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/dashboard');
+    });
+
     it('redirects to /login?session=invalid when JWT is missing required claims', async () => {
       // JWT missing required claims (sub, email, role) should redirect to login with session=invalid
       const incompleteJwt = await signTestJwt({

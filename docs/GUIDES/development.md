@@ -761,23 +761,17 @@ PowerVision has the following roles:
 
 ```typescript
 // src/lib/auth.ts
-import { getSession } from '@/lib/session';
 
-export async function getCurrentUser() {
-  const session = await getSession();
-  return session?.user;
+export function getCurrentUser(): User | null {
+  const session = getSession();
+  return session?.user ?? null;
 }
 
-export async function hasRole(role: string | string[]) {
-  const user = await getCurrentUser();
-  const roles = Array.isArray(role) ? role : [role];
-  return user && roles.includes(user.role);
-}
-
-export async function requireRole(role: string | string[]) {
-  if (!(await hasRole(role))) {
-    throw new Error('Unauthorized');
-  }
+export function hasRole(requiredRole: string | string[]): boolean {
+  const user = getCurrentUser();
+  if (!user) return false;
+  const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+  return roles.includes(user.role);
 }
 ```
 
@@ -785,20 +779,45 @@ export async function requireRole(role: string | string[]) {
 
 Routes are protected in `middleware.ts`. Check `CLAUDE.md` for the full configuration.
 
+### Module-Level Permission Gating
+
+Module permissions (e.g. `canNavigate` on `session_log`, `account_management`) are enforced
+**client-side** in the dashboard layout (`src/app/(dashboard)/layout.tsx`) via a `useEffect`
+redirect, NOT in Edge middleware. This is intentional:
+
+- The JWT payload does **not** embed per-module flags. Embedding 30+ module flags would bloat
+  every token.
+- Calling the backend from Edge Runtime middleware adds latency to every navigation.
+- The backend still enforces data-level access via `@RequirePermission` decorators regardless
+  of what the frontend renders.
+
+The client-side gate fires after the user object loads from Zustand. Admin users
+(`adminAccess === true`) bypass the gate entirely.
+
+**Route → module mapping** lives in `src/lib/route-module-map.ts`. Use `getRequiredModules(pathname)`
+to look up required modules for a path (supports exact matches and sub-route prefix inheritance).
+
+**Multi-module routes**: `/dashboard/accounts` requires EITHER `account_management` OR `eap_contract`
+navigate permission (both account managers and accounting staff share this route). A user with
+only `eap_contract` canNavigate will still be admitted.
+
+**Adding a new module-gated route**:
+
+1. Add an entry to `ROUTE_MODULE_MAP` in `src/lib/route-module-map.ts`
+2. If the route should also be admin-only at middleware level, add it to `adminOnlyRoutes`
+   in `src/middleware.ts`
+3. Add the module to `PV_MODULES` in `src/lib/services/roles.ts` if it does not exist yet
+
 Admin-only actions:
 
 ```typescript
 'use client';
 
-import { hasRole } from '@/lib/auth';
-import { useEffect, useState } from 'react';
+import { useAuthStore } from '@/stores/auth-store';
 
 export function AdminPanel() {
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    hasRole('admin').then(setIsAdmin);
-  }, []);
+  const { user } = useAuthStore();
+  const isAdmin = user?.roleEntity?.adminAccess === true;
 
   if (!isAdmin) return <div>Access denied</div>;
 
@@ -806,23 +825,10 @@ export function AdminPanel() {
 }
 ```
 
-Server component with role check:
-
-```typescript
-// app/(dashboard)/admin/page.tsx
-import { requireRole } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-
-export default async function AdminPage() {
-  try {
-    await requireRole('admin');
-  } catch {
-    redirect('/dashboard');
-  }
-
-  return <div>Admin content</div>;
-}
-```
+> **Note**: There is no role string named `'admin'` in this codebase. Do not call `hasRole('admin')`
+> — it evaluates to `false` for every user because no role is named `'admin'`. The canonical admin
+> check is `user?.roleEntity?.adminAccess === true`; admin access is a DB-backed flag on the role
+> entity, not a role string.
 
 ## Testing
 

@@ -109,10 +109,11 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('renders "All Accounts" table card header after loading', async () => {
+  it('renders "Parent Accounts" table card header after loading (default filter)', async () => {
     render(<AccountsPage />);
     await waitFor(() => {
-      expect(screen.getByText('All Accounts')).toBeInTheDocument();
+      // Default state: showSubAccounts=false → CardTitle shows "Parent Accounts"
+      expect(screen.getByText('Parent Accounts')).toBeInTheDocument();
     });
   });
 
@@ -125,7 +126,8 @@ describe('AccountsPage', () => {
 
     await waitFor(() => {
       expect(accountsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ page: 1, limit: 10 }),
+        // Default mount: showSubAccounts=false → topLevelOnly: true (Gap 1 behaviour)
+        expect.objectContaining({ page: 1, limit: 10, topLevelOnly: true }),
       );
     });
   });

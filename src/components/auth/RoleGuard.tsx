@@ -21,6 +21,13 @@ interface RoleGuardProps {
 /**
  * Coarse-grained role guard — gates by role name.
  *
+ * @deprecated Admin routes are now gated at the middleware level via
+ * `adminOnlyRoutes` in `src/middleware.ts`, and module-level access is
+ * checked via the client-side module gate in `src/app/(dashboard)/layout.tsx`.
+ * Prefer `PermissionGuard` for fine-grained module permission checks, or
+ * the middleware admin gate for page-level admin access control.
+ * `RoleGuard` is retained for backward compatibility.
+ *
  * @example
  * <RoleGuard allowedRoles={['Super_Admin', 'InformationSystems_Admin']}>
  *   <AdminPanel />

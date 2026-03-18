@@ -16,13 +16,9 @@ import {
   PageHeader,
   NativeSelectField,
   Checkbox,
+  AccountCombobox,
 } from '@/components/ui';
-import {
-  accountsService,
-  referenceDataService,
-  type ReferenceItem,
-  type Account,
-} from '@/lib/services';
+import { accountsService, referenceDataService, type ReferenceItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountSchema, type AccountInput } from '@/lib/validators';
@@ -38,7 +34,6 @@ function NewAccountForm() {
   const [industryItems, setIndustryItems] = useState<ReferenceItem[]>([]);
   const [infomercialsItems, setInfomercialsItems] = useState<ReferenceItem[]>([]);
   const [accountTypeItems, setAccountTypeItems] = useState<ReferenceItem[]>([]);
-  const [parentAccounts, setParentAccounts] = useState<Account[]>([]);
 
   // Company Name Alias — multi-tag state
   const [companyNameAliases, setCompanyNameAliases] = useState<string[]>([]);
@@ -81,36 +76,6 @@ function NewAccountForm() {
       .getByCategory('account_type')
       .then((res) => setAccountTypeItems(res.data.data.filter((i) => i.isActive)))
       .catch(() => {});
-
-    accountsService
-      .list({ page: 1, limit: 200 })
-      .then((res) => {
-        // Only show accounts without a parent as potential parents (no sub-sub-accounts)
-        setParentAccounts(res.data.data.filter((a) => !a.parentAccountId));
-      })
-      .catch(() => {});
-
-    // Issue 2: When a pre-selected parent is set (arriving via ?parentAccountId=),
-    // fetch that specific account directly so it always appears in the dropdown —
-    // even if it falls beyond the 200-account page that list() returns.
-    // Guard with a UUID check first — getById interpolates the value directly into
-    // the URL path, so a crafted param like "../../users" would hit an unintended endpoint.
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (preselectedParentId && UUID_RE.test(preselectedParentId)) {
-      accountsService
-        .getById(preselectedParentId)
-        .then((res) => {
-          const fetched = res.data.data;
-          // Only add it if it's a valid root account (no parent of its own)
-          if (!fetched.parentAccountId) {
-            setParentAccounts((prev) => {
-              const already = prev.some((a) => a.id === fetched.id);
-              return already ? prev : [fetched, ...prev];
-            });
-          }
-        })
-        .catch(() => {});
-    }
   }, [preselectedParentId]);
 
   const {
@@ -128,18 +93,6 @@ function NewAccountForm() {
       parentAccountId: preselectedParentId || '',
     },
   });
-
-  // Issue 8: Use a ref flag so the pre-selection setValue only runs once — not on
-  // every subsequent parentAccounts array reference change.
-  // shouldValidate: true triggers the Zod resolver so isValid becomes true immediately
-  // (with mode:'onChange', programmatic setValue alone does not run validation).
-  const parentApplied = useRef(false);
-  useEffect(() => {
-    if (preselectedParentId && parentAccounts.length > 0 && !parentApplied.current) {
-      setValue('parentAccountId', preselectedParentId, { shouldValidate: true });
-      parentApplied.current = true;
-    }
-  }, [parentAccounts, preselectedParentId, setValue]);
 
   const billingSameAsMailing = watch('billingSameAsMailing', true);
 
@@ -199,9 +152,27 @@ function NewAccountForm() {
     }
   };
 
-  // Issue 6: Resolve the actual name from the loaded parent accounts list so the
-  // breadcrumb shows e.g. "Jollibee Foods Corporation" instead of "Parent Account".
-  const preselectedParentName = parentAccounts.find((a) => a.id === preselectedParentId)?.name;
+  // Resolve the display name for the preselected parent so the breadcrumb
+  // can show the actual account name instead of the static "Parent Account" fallback.
+  const [preselectedParentName, setPreselectedParentName] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!preselectedParentId) {
+      setPreselectedParentName(undefined);
+      return;
+    }
+    let cancelled = false;
+    accountsService
+      .getById(preselectedParentId)
+      .then((res) => {
+        if (!cancelled) setPreselectedParentName(res.data.data.name);
+      })
+      .catch(() => {
+        if (!cancelled) setPreselectedParentName(undefined);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [preselectedParentId]);
 
   return (
     <div className="max-w-3xl">
@@ -240,14 +211,13 @@ function NewAccountForm() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField label="Parent Account" {...register('parentAccountId')}>
-                <option value="">None (Main Account)</option>
-                {parentAccounts.map((acct) => (
-                  <option key={acct.id} value={acct.id}>
-                    {acct.name}
-                  </option>
-                ))}
-              </NativeSelectField>
+              <AccountCombobox
+                value={watch('parentAccountId') || null}
+                onValueChange={(id) =>
+                  setValue('parentAccountId', id || '', { shouldValidate: true })
+                }
+                label="Parent Account"
+              />
 
               <Input
                 label="Company Name"

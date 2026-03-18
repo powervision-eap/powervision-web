@@ -224,3 +224,10 @@ export type {
 
 export { SubAccountSelector } from './sub-account-selector';
 export type { SubAccountSelectorProps } from './sub-account-selector';
+
+// ===========================================
+// ACCOUNT COMBOBOX
+// ===========================================
+
+export { AccountCombobox } from './account-combobox';
+export type { AccountComboboxProps } from './account-combobox';

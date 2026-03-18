@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
 import { Button, NavLink, ToastContainer, SimpleTooltip } from '@/components/ui';
 import { useAuthStore } from '@/stores';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
+import { getRequiredModules } from '@/lib/route-module-map';
 import { WEB_VERSION, API_VERSION } from '@/generated/versions';
 
 interface NavItem {
@@ -316,6 +317,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [countdown, setCountdown] = useState(300);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
   const {
     user,
     logout,
@@ -346,6 +348,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace('/set-password');
     }
   }, [user, router]);
+
+  // Client-side module permission gate.
+  //
+  // Redirects to /dashboard when the current route requires a module permission
+  // that the user doesn't have. Admin users (adminAccess === true) bypass this
+  // check entirely. Routes not listed in ROUTE_MODULE_MAP are unaffected.
+  //
+  // This is intentionally client-side (not Edge middleware) because the JWT
+  // payload does not embed per-module flags. See route-module-map.ts for the
+  // full architecture rationale.
+  useEffect(() => {
+    if (!user) return; // Wait until user is loaded
+    if (user.roleEntity?.adminAccess === true) return; // Admins bypass module gate
+
+    const requiredModules = getRequiredModules(pathname);
+    if (requiredModules.length === 0) return; // Route is not module-gated
+
+    // Allow if user has canNavigate on ANY of the required modules
+    const hasAccess = requiredModules.some((mod) => can(mod, 'navigate'));
+    if (!hasAccess) {
+      router.replace('/dashboard');
+    }
+  }, [user, pathname, can, router]);
 
   // Track user activity to reset inactivity timer
   const handleActivity = useCallback(() => {
