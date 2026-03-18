@@ -37,4 +37,4 @@ images:
   newTag: 0.2.38
 - name: powervisiondevacr.azurecr.io/powervision-web
   newName: powervisiondevacr.azurecr.io/powervision-web
-  newTag: 0.2.38
+  newTag: 0.2.39
