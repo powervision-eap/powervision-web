@@ -258,9 +258,18 @@ function ModuleGroup({
       <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-secondary-400">
         {title}
       </h4>
-      <div className="overflow-hidden rounded-xl border border-secondary-200">
-        {/* Header row */}
-        <div className="flex items-center border-b border-secondary-200 bg-secondary-50 px-4 py-2">
+      {/*
+       * Sticky header: the column-label row must sit OUTSIDE the
+       * overflow-hidden wrapper, otherwise the browser won't let it
+       * escape that clipping context and sticky positioning breaks.
+       * We split the visual box into three parts:
+       *   1. sticky header  – rounded-t-xl, sticky top-0 z-10
+       *   2. overflow-hidden content wrapper – rounded-b-xl
+       * The shared border is produced by the outer rounded-xl wrapper.
+       */}
+      <div className="rounded-xl border border-secondary-200">
+        {/* Sticky column-label header */}
+        <div className="sticky top-0 z-10 flex items-center rounded-t-xl border-b border-secondary-200 bg-secondary-50 px-4 py-2">
           <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
           <div className="flex gap-1">
             {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
@@ -275,45 +284,47 @@ function ModuleGroup({
           </div>
         </div>
 
-        {/* Rows by group */}
-        {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
-          <div key={groupName}>
-            {/* Group label */}
-            <div className="border-b border-secondary-100 bg-secondary-50/60 px-4 py-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary-400">
-                {groupName}
-              </span>
-            </div>
-            {mods.map((mod, i) => {
-              const isLast = gi === grouped.size - 1 && i === mods.length - 1;
-              return (
-                <div
-                  key={mod.key}
-                  className={cn(
-                    'flex items-center gap-3 px-4 py-2',
-                    !isLast && 'border-b border-secondary-100',
-                    i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
-                  )}
-                >
-                  <div className="flex flex-1 flex-col">
-                    <span className="text-sm font-medium text-secondary-800">{mod.label}</span>
-                    {MODULE_DESCRIPTIONS[mod.key] && (
-                      <span className="mt-0.5 text-xs text-secondary-400">
-                        {MODULE_DESCRIPTIONS[mod.key]}
-                      </span>
+        {/* Rows — overflow-hidden clips them to the bottom rounded corners */}
+        <div className="overflow-hidden rounded-b-xl">
+          {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
+            <div key={groupName}>
+              {/* Group label */}
+              <div className="border-b border-secondary-100 bg-secondary-50/60 px-4 py-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary-400">
+                  {groupName}
+                </span>
+              </div>
+              {mods.map((mod, i) => {
+                const isLast = gi === grouped.size - 1 && i === mods.length - 1;
+                return (
+                  <div
+                    key={mod.key}
+                    className={cn(
+                      'flex items-center gap-3 px-4 py-2',
+                      !isLast && 'border-b border-secondary-100',
+                      i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
                     )}
+                  >
+                    <div className="flex flex-1 flex-col">
+                      <span className="text-sm font-medium text-secondary-800">{mod.label}</span>
+                      {MODULE_DESCRIPTIONS[mod.key] && (
+                        <span className="mt-0.5 text-xs text-secondary-400">
+                          {MODULE_DESCRIPTIONS[mod.key]}
+                        </span>
+                      )}
+                    </div>
+                    <FlagCheckboxRow
+                      perm={permMap[mod.key]}
+                      onChange={(flag, value) => onChange(mod.key, flag, value)}
+                      disabled={disabled}
+                      moduleName={mod.label}
+                    />
                   </div>
-                  <FlagCheckboxRow
-                    perm={permMap[mod.key]}
-                    onChange={(flag, value) => onChange(mod.key, flag, value)}
-                    disabled={disabled}
-                    moduleName={mod.label}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        ))}
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -584,12 +595,15 @@ function RoleEditor({
   role,
   onSaved,
   onDeleted,
+  onBack,
   canDelete,
   isSuperAdmin,
 }: {
   role: Role;
   onSaved: () => void;
   onDeleted: () => void;
+  /** Called on mobile when the user taps ← Back to return to the role list */
+  onBack?: () => void;
   canDelete: boolean;
   isSuperAdmin: boolean;
 }) {
@@ -735,11 +749,31 @@ function RoleEditor({
     <>
       <div className="flex h-full flex-col overflow-hidden">
         {/* ── Sticky header ── */}
-        <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-white px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-semibold text-secondary-900">{role.displayName}</h3>
+        <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-white px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            {/* Back button — mobile only */}
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex shrink-0 items-center gap-1 rounded-lg p-1.5 text-secondary-500 transition-colors hover:bg-secondary-100 hover:text-secondary-700 lg:hidden"
+                aria-label="Back to role list"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3 className="text-base font-semibold text-secondary-900 sm:text-lg">
+                  {role.displayName}
+                </h3>
                 <Badge variant={ROLE_BADGE_COLOR[role.name] ?? 'secondary'} size="sm">
                   {role.name}
                 </Badge>
@@ -1048,8 +1082,17 @@ export default function RolesPage() {
       </div>
 
       <div className="flex flex-1 overflow-hidden border-t border-secondary-200">
-        {/* ── Left panel: role list ── */}
-        <aside className="flex w-72 shrink-0 flex-col border-r border-secondary-200 bg-secondary-50/50">
+        {/* ── Left panel: role list ──
+            Mobile: full-width, hidden when a role is selected (editor takes over).
+            Desktop (lg+): fixed 288px sidebar, always visible. */}
+        <aside
+          className={cn(
+            'flex shrink-0 flex-col border-r border-secondary-200 bg-secondary-50/50',
+            'w-full lg:w-72',
+            // On mobile, hide the list once a role is selected so the editor fills the screen.
+            selectedId ? 'hidden lg:flex' : 'flex',
+          )}
+        >
           <div className="border-b border-secondary-200 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-secondary-400">
               {roles.length} Role{roles.length !== 1 ? 's' : ''}
@@ -1133,14 +1176,23 @@ export default function RolesPage() {
           </div>
         </aside>
 
-        {/* ── Right panel: role editor ── */}
-        <main className="flex-1 overflow-hidden bg-white">
+        {/* ── Right panel: role editor ──
+            Mobile: full-width, shown only when a role is selected.
+            Desktop (lg+): flex-1 remainder, always visible. */}
+        <main
+          className={cn(
+            'flex-1 overflow-hidden bg-white',
+            // On mobile, only show the editor when a role is selected.
+            selectedId ? 'flex flex-col' : 'hidden lg:flex lg:flex-col',
+          )}
+        >
           {selectedRole ? (
             <RoleEditor
               key={selectedRole.id}
               role={selectedRole}
               canDelete={isAdminUser}
               isSuperAdmin={isSuperAdmin}
+              onBack={() => setSelectedId(null)}
               onSaved={loadRoles}
               onDeleted={() => {
                 setSelectedId(null);
