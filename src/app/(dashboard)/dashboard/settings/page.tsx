@@ -225,6 +225,13 @@ const settingsSections: SettingsSection[] = [
         sprint: 8,
       },
       {
+        name: 'Source/Trigger of Problems',
+        href: '/dashboard/settings/source-triggers',
+        description: 'Manage problem source and trigger categories',
+        sprint: 2,
+        adminOnly: true,
+      },
+      {
         name: 'Audit Logs',
         href: '/dashboard/settings/audit-logs',
         description: 'View system activity logs',

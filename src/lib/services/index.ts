@@ -72,11 +72,11 @@ export type { ServiceOrder, CreateServiceOrderDto, UpdateServiceOrderDto } from 
 export { problemCategoriesService } from './problem-categories';
 export type { ProblemCategory } from './problem-categories';
 
-export { surveysService } from './surveys';
-export type { Survey, SurveyResult } from './surveys';
-
 export { sourceTriggersService } from './source-triggers';
 export type { SourceTrigger } from './source-triggers';
+
+export { surveysService } from './surveys';
+export type { Survey, SurveyResult } from './surveys';
 
 export { referenceDataService } from './reference-data';
 export type { ReferenceItem } from './reference-data';
