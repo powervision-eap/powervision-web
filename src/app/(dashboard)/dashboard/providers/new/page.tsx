@@ -60,7 +60,6 @@ export default function NewProviderPage() {
   const [workPhone, setWorkPhone] = useState('');
   const [title, setTitle] = useState('');
   const [providerType, setProviderType] = useState('');
-  const [paymentTerms, setPaymentTerms] = useState('');
   const [providerStatus, setProviderStatus] = useState('active');
   const [personnelId, setPersonnelId] = useState('');
   const [team, setTeam] = useState('');
@@ -69,9 +68,6 @@ export default function NewProviderPage() {
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-
   // Up to 5 licenses
   const [licenses, setLicenses] = useState<LicenseEntry[]>([
     { licenseNumber: '', licenseType: '', licenseExpiration: '' },
@@ -165,14 +161,7 @@ export default function NewProviderPage() {
     );
   };
 
-  const [location, setLocation] = useState('');
-  const [city, setCity] = useState('');
-  const [addressState, setAddressState] = useState('');
-  const [zip, setZip] = useState('');
-  const [hourlyRate, setHourlyRate] = useState('');
-  const [taxId, setTaxId] = useState('');
   const [bio, setBio] = useState('');
-  const [maxCaseload, setMaxCaseload] = useState('');
   const [linkedUserId, setLinkedUserId] = useState<string>('');
   const [providerUsers, setProviderUsers] = useState<User[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
@@ -266,7 +255,6 @@ export default function NewProviderPage() {
         specializations: selectedSpecialties,
         specializationNotes: specializationNotes || undefined,
         bio: bio || undefined,
-        maxCaseload: maxCaseload ? parseInt(maxCaseload, 10) : undefined,
         providerStatus,
         personnelId: personnelId || undefined,
         team: team || undefined,
@@ -284,8 +272,6 @@ export default function NewProviderPage() {
             : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
         // Coerce empty-filter result to undefined so the backend receives no key
         // rather than `educations: []`, which would silently drift null → [] in the DB.
         educations: (() => {
@@ -930,122 +916,6 @@ export default function NewProviderPage() {
               showBilling={false}
               showSessions={false}
             />
-          </CardContent>
-        </Card>
-
-        {/* Location & Availability */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>
-              Location &amp; Availability
-              <span className="ml-2 text-xs font-normal text-secondary-400">
-                (Address fields — not yet saved)
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* location, city, addressState, and zip are captured but not yet sent —
-                  backend provider DTO does not currently include address fields.
-                  Track in PV backlog. */}
-              <Input
-                label="Office Address"
-                placeholder="123 Main Street"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                hint="Not yet saved to database — tracked in backlog"
-              />
-              <Input
-                label="Max Caseload"
-                type="number"
-                placeholder="e.g., 25"
-                value={maxCaseload}
-                onChange={(e) => setMaxCaseload(e.target.value)}
-                hint="Maximum number of active cases"
-              />
-              <Input
-                label="Start Date"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                hint="Provider's engagement or employment start date"
-              />
-              <Input
-                label="End Date"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                hint="Provider's engagement end date (leave blank if ongoing)"
-                min={startDate || undefined}
-              />
-              <Input
-                label="City"
-                placeholder="New York"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                hint="Not yet saved to database — tracked in backlog"
-              />
-              <Input
-                label="State"
-                placeholder="NY"
-                value={addressState}
-                onChange={(e) => setAddressState(e.target.value)}
-                hint="Not yet saved to database — tracked in backlog"
-              />
-              <Input
-                label="ZIP Code"
-                placeholder="10001"
-                value={zip}
-                onChange={(e) => setZip(e.target.value)}
-                hint="Not yet saved to database — tracked in backlog"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Rates & Billing */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>
-              Rates &amp; Billing
-              <span className="ml-2 text-xs font-normal text-secondary-400">
-                (Fields not yet saved — tracked in backlog)
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* hourlyRate is captured but not yet sent — backend provider DTO
-                  does not currently include an hourlyRate field. Track in PV backlog. */}
-              <Input
-                label="Session Rate"
-                type="number"
-                placeholder="150"
-                hint="Standard session rate in PHP"
-                value={hourlyRate}
-                onChange={(e) => setHourlyRate(e.target.value)}
-              />
-              {/* paymentTerms is captured but not yet sent — backend provider DTO
-                  does not currently include a paymentTerms field. Track in PV backlog. */}
-              <NativeSelectField
-                label="Payment Terms"
-                value={paymentTerms}
-                onChange={(e) => setPaymentTerms(e.target.value)}
-              >
-                <option value="">Select payment terms</option>
-                <option value="net15">Net 15</option>
-                <option value="net30">Net 30</option>
-                <option value="net45">Net 45</option>
-              </NativeSelectField>
-              {/* taxId is captured but not yet sent — backend provider DTO
-                  does not currently include a taxId field. Track in PV backlog. */}
-              <Input
-                label="Tax ID / EIN"
-                placeholder="XX-XXXXXXX"
-                value={taxId}
-                onChange={(e) => setTaxId(e.target.value)}
-              />
-            </div>
           </CardContent>
         </Card>
 
