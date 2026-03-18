@@ -215,11 +215,10 @@ export const useAuthStore = create<AuthState>()(
               showSessionWarning: false,
               permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
             });
-            // Load module permissions immediately (mirrors verifyOtp path)
-            if (user.roleId) void get().loadPermissions(user.roleId);
             // Fetch full profile (including roleEntity) to populate admin UI correctly.
             // silent=true skips the isLoading:true set to avoid a secondary loading flash
             // immediately after the login flow has already cleared isLoading.
+            // fetchUser awaits loadPermissions internally — no duplicate call needed here.
             void get().fetchUser({ silent: true });
             return true;
           }
@@ -278,9 +277,9 @@ export const useAuthStore = create<AuthState>()(
             showSessionWarning: false,
             permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
-          if (user.roleId) void get().loadPermissions(user.roleId);
           // Fetch full profile (including roleEntity) to populate admin UI correctly.
           // silent=true skips the isLoading:true set to avoid a secondary loading flash.
+          // fetchUser awaits loadPermissions internally — no duplicate call needed here.
           void get().fetchUser({ silent: true });
           return true;
         } catch (error) {
@@ -410,9 +409,9 @@ export const useAuthStore = create<AuthState>()(
             showSessionWarning: false,
             permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
-          if (user.roleId) void get().loadPermissions(user.roleId);
           // Fetch full profile (including roleEntity) to populate admin UI correctly.
           // silent=true skips the isLoading:true set to avoid a secondary loading flash.
+          // fetchUser awaits loadPermissions internally — no duplicate call needed here.
           void get().fetchUser({ silent: true });
           return true;
         } catch (error) {
@@ -428,9 +427,24 @@ export const useAuthStore = create<AuthState>()(
           const perms = res.data.data;
           // The API returns RolePermission[], convert to PermissionMap
           const permList = Array.isArray(perms) ? perms : [];
+          if (permList.length === 0) {
+            if (process.env.NEXT_PUBLIC_APP_ENV === 'development') {
+              console.warn(
+                '[loadPermissions] API returned empty permissions array for roleId:',
+                roleId,
+              ); // eslint-disable-line no-console
+            } else {
+              // Track in production telemetry — empty permissions is diagnostically significant
+              appInsightsService.trackEvent('loadPermissions_empty_array', { roleId });
+            }
+          }
           set({ modulePermissions: buildPermissionMap(permList) });
-        } catch {
-          // Silently fail — access control falls back to 'none' for all modules
+        } catch (error) {
+          console.error('[loadPermissions] FAILED for roleId:', roleId, error); // eslint-disable-line no-console
+          appInsightsService.trackException(
+            error instanceof Error ? error : new Error(String(error)),
+            { source: 'auth-store:loadPermissions', roleId },
+          );
           set({ modulePermissions: {} });
         }
       },
@@ -494,9 +508,11 @@ export const useAuthStore = create<AuthState>()(
             configuredDefaultTimeoutMinutes: defaultMin,
             permissionsVersion: normalizePermVersion(user.roleEntity?.permissionsVersion),
           });
-          // Load dynamic permissions if the user has a roleId
+          // Load dynamic permissions if the user has a roleId.
+          // Awaited so modulePermissions is populated before fetchUser completes —
+          // callers (layout, dashboard) see correct permissions on first render.
           if (user.roleId) {
-            void get().loadPermissions(user.roleId);
+            await get().loadPermissions(user.roleId);
           }
         } catch {
           set({
