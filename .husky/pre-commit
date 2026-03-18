@@ -1,3 +1,10 @@
+# Regenerate versions.ts so it always matches package.json at commit time.
+# npm run lint / jest / dev all trigger this as a side effect — without this step
+# the committed file can lag behind package.json by one version bump.
+echo "Regenerating versions.ts..."
+npm run gen:versions
+git add src/generated/versions.ts
+
 npx lint-staged
 
 # TypeScript type checking (warning only - does not block commit)
