@@ -65,8 +65,8 @@ describe('ROUTE_MODULE_MAP', () => {
     expect(ROUTE_MODULE_MAP['/dashboard/reports/user-summary']).toBe('regular_reports');
   });
 
-  it('contains /dashboard/reports/financial mapped to utilization_reports', () => {
-    expect(ROUTE_MODULE_MAP['/dashboard/reports/financial']).toBe('utilization_reports');
+  it('contains /dashboard/reports/utilization mapped to utilization_reports', () => {
+    expect(ROUTE_MODULE_MAP['/dashboard/reports/utilization']).toBe('utilization_reports');
   });
 });
 

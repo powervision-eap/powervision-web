@@ -197,16 +197,16 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Reports')).not.toBeInTheDocument();
   });
 
-  it('AccountingDashboard: shows Financial Overview card for Accounting_Manager', () => {
+  it('AccountingDashboard: shows Utilization Reports card for Accounting_Manager', () => {
     setupStore('Accounting_Manager', false, { utilization_reports: { canNavigate: true } });
     render(<DashboardPage />);
-    expect(screen.getByText('Financial Overview')).toBeInTheDocument();
+    expect(screen.getByText('Utilization Reports')).toBeInTheDocument();
   });
 
-  it('AccountingDashboard: does NOT show Financial Overview card for Accounting_Staff', () => {
+  it('AccountingDashboard: does NOT show Utilization Reports card for Accounting_Staff', () => {
     setupStore('Accounting_Staff');
     render(<DashboardPage />);
-    expect(screen.queryByText('Financial Overview')).not.toBeInTheDocument();
+    expect(screen.queryByText('Utilization Reports')).not.toBeInTheDocument();
   });
 
   // ── Permission-based visibility (module gate) ─────────────────────────────
