@@ -20,18 +20,31 @@ jest.mock('@/lib/sprint-config', () => ({
 
 const mockedUseAuthStore = useAuthStore as unknown as jest.Mock;
 
-function setupStore(role?: string, adminAccess = false) {
-  mockedUseAuthStore.mockReturnValue({
-    user: role
-      ? {
-          id: 'u1',
-          email: 'test@test.com',
-          firstName: 'Test',
-          lastName: 'User',
-          role,
-          roleEntity: { adminAccess },
-        }
-      : null,
+function setupStore(
+  role?: string,
+  adminAccess = false,
+  permissions: Record<string, { canNavigate: boolean }> = {},
+) {
+  const can = jest.fn((module: string, action: string) => {
+    if (action === 'navigate') return permissions[module]?.canNavigate ?? false;
+    return false;
+  });
+
+  mockedUseAuthStore.mockImplementation((selector?: (s: unknown) => unknown) => {
+    const state = {
+      user: role
+        ? {
+            id: 'u1',
+            email: 'test@test.com',
+            firstName: 'Test',
+            lastName: 'User',
+            role,
+            roleEntity: { adminAccess, displayName: role },
+          }
+        : null,
+      can,
+    };
+    return selector ? selector(state) : state;
   });
 }
 
@@ -135,7 +148,7 @@ describe('DashboardPage', () => {
   });
 
   it('shows "there" as firstName placeholder when user is null', () => {
-    mockedUseAuthStore.mockReturnValue({ user: null });
+    setupStore(undefined);
     render(<DashboardPage />);
     // Fallback heading for unknown role group (client)
     expect(screen.getByText('Employee Portal')).toBeInTheDocument();
@@ -143,10 +156,10 @@ describe('DashboardPage', () => {
 
   // ── Manager-specific ComingSoonCards ──────────────────────────────────────
 
-  it('CounselingDashboard: shows Reports ComingSoonCard for EAPCounseling_Manager', () => {
-    setupStore('EAPCounseling_Manager');
+  it('CounselingDashboard: shows Reports card for EAPCounseling_Manager', () => {
+    setupStore('EAPCounseling_Manager', false, { regular_reports: { canNavigate: true } });
     render(<DashboardPage />);
-    // Manager gets an extra Reports card in Coming Soon section
+    // Manager gets an extra Reports card
     const reportCards = screen.getAllByText('Reports');
     expect(reportCards.length).toBeGreaterThanOrEqual(1);
   });
@@ -157,8 +170,8 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Reports')).not.toBeInTheDocument();
   });
 
-  it('HotlineDashboard: shows Reports ComingSoonCard for EAPIntakeSupport_Manager', () => {
-    setupStore('EAPIntakeSupport_Manager');
+  it('HotlineDashboard: shows Reports card for EAPIntakeSupport_Manager', () => {
+    setupStore('EAPIntakeSupport_Manager', false, { regular_reports: { canNavigate: true } });
     render(<DashboardPage />);
     const reportCards = screen.getAllByText('Reports');
     expect(reportCards.length).toBeGreaterThanOrEqual(1);
@@ -170,8 +183,8 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Reports')).not.toBeInTheDocument();
   });
 
-  it('TrainingDashboard: shows Reports ComingSoonCard for TrainingServices_Manager', () => {
-    setupStore('TrainingServices_Manager');
+  it('TrainingDashboard: shows Reports card for TrainingServices_Manager', () => {
+    setupStore('TrainingServices_Manager', false, { regular_reports: { canNavigate: true } });
     render(<DashboardPage />);
     const reportCards = screen.getAllByText('Reports');
     expect(reportCards.length).toBeGreaterThanOrEqual(1);
@@ -183,15 +196,68 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Reports')).not.toBeInTheDocument();
   });
 
-  it('AccountingDashboard: shows Financial Overview ComingSoonCard for Accounting_Manager', () => {
-    setupStore('Accounting_Manager');
+  it('AccountingDashboard: shows Financial Overview card for Accounting_Manager', () => {
+    setupStore('Accounting_Manager', false, { utilization_reports: { canNavigate: true } });
     render(<DashboardPage />);
     expect(screen.getByText('Financial Overview')).toBeInTheDocument();
   });
 
-  it('AccountingDashboard: does NOT show Financial Overview ComingSoonCard for Accounting_Staff', () => {
+  it('AccountingDashboard: does NOT show Financial Overview card for Accounting_Staff', () => {
     setupStore('Accounting_Staff');
     render(<DashboardPage />);
     expect(screen.queryByText('Financial Overview')).not.toBeInTheDocument();
+  });
+
+  // ── Permission-based visibility (module gate) ─────────────────────────────
+
+  it('AccountingDashboard: shows Account Management as Available Now when canNavigate=true', () => {
+    setupStore('Accounting_Staff', false, { account_management: { canNavigate: true } });
+    render(<DashboardPage />);
+    expect(screen.getByText('Account Management')).toBeInTheDocument();
+    // Should render as a clickable ActionCard link
+    const link = screen.getByText('Account Management').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/accounts');
+  });
+
+  it('AccountingDashboard: hides Account Management when canNavigate=false', () => {
+    setupStore('Accounting_Staff', false, { account_management: { canNavigate: false } });
+    render(<DashboardPage />);
+    expect(screen.queryByText('Account Management')).not.toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: shows EAP Contracts as Available Now when canNavigate=true', () => {
+    setupStore('Accounting_Staff', false, { eap_contract: { canNavigate: true } });
+    render(<DashboardPage />);
+    expect(screen.getByText('EAP Contracts')).toBeInTheDocument();
+    const link = screen.getByText('EAP Contracts').closest('a');
+    expect(link).toHaveAttribute('href', '/dashboard/accounts');
+  });
+
+  it('AccountingDashboard: hides EAP Contracts when canNavigate=false', () => {
+    setupStore('Accounting_Staff', false, { eap_contract: { canNavigate: false } });
+    render(<DashboardPage />);
+    expect(screen.queryByText('EAP Contracts')).not.toBeInTheDocument();
+  });
+
+  it('AdminDashboard: shows all sprint-enabled cards regardless of module permissions', () => {
+    setupStore('Super_Admin', true, {}); // Admin with no explicit permissions
+    render(<DashboardPage />);
+    // Admin bypass — accounts and users are always shown for admins
+    expect(screen.getByText('Accounts')).toBeInTheDocument();
+    expect(screen.getByText('User Management')).toBeInTheDocument();
+  });
+
+  it('AccountingDashboard: shows both cards when user has both account_management and eap_contract', () => {
+    // Regression guard for key={card.label} — two cards share href='/dashboard/accounts'
+    // simultaneously; this test would catch a collapse back to key={card.href}.
+    setupStore('Accounting_Staff', false, {
+      account_management: { canNavigate: true },
+      eap_contract: { canNavigate: true },
+    });
+    render(<DashboardPage />);
+    const accountLink = screen.getByText('Account Management').closest('a');
+    expect(accountLink).toHaveAttribute('href', '/dashboard/accounts');
+    const contractLink = screen.getByText('EAP Contracts').closest('a');
+    expect(contractLink).toHaveAttribute('href', '/dashboard/accounts');
   });
 });

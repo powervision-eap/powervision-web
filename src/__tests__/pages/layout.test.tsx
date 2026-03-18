@@ -46,6 +46,8 @@ function setupStore(user: unknown) {
     showSessionWarning: false,
     lastActivity: Date.now(),
     sessionTimeoutMinutes: 30,
+    // Required by the module-permission nav filter
+    can: jest.fn().mockReturnValue(false),
   });
 }
 
@@ -164,5 +166,68 @@ describe('DashboardLayout', () => {
     );
 
     expect(screen.getByTestId('child-content')).toBeInTheDocument();
+  });
+
+  it('shows "Accounts" nav link when user has only eap_contract navigate permission (not account_management)', () => {
+    // Regression guard: a user with eap_contract navigate — but not account_management —
+    // must still see the Accounts sidebar entry because both the "Account Management"
+    // and "EAP Contracts" dashboard cards route to /dashboard/accounts until a
+    // dedicated /dashboard/contracts route is introduced in Sprint 3+.
+    mockedUseAuthStore.mockReturnValue({
+      user: {
+        id: 'u2',
+        firstName: 'Jco',
+        lastName: 'Ortiz',
+        role: 'Accounting_Manager',
+        roleEntity: { adminAccess: false },
+      },
+      logout: mockLogout,
+      fetchUser: mockFetchUser,
+      updateLastActivity: mockUpdateLastActivity,
+      checkSessionTimeout: mockCheckSessionTimeout,
+      extendSession: mockExtendSession,
+      showSessionWarning: false,
+      lastActivity: Date.now(),
+      sessionTimeoutMinutes: 30,
+      can: jest.fn().mockImplementation((module: string) => module === 'eap_contract'),
+    });
+
+    render(
+      <DashboardLayout>
+        <div>content</div>
+      </DashboardLayout>,
+    );
+
+    expect(screen.getByText('Accounts')).toBeInTheDocument();
+  });
+
+  it('hides "Accounts" nav link when user has neither account_management nor eap_contract navigate permission', () => {
+    mockedUseAuthStore.mockReturnValue({
+      user: {
+        id: 'u3',
+        firstName: 'No',
+        lastName: 'Access',
+        role: 'EAPCounseling_Counselor',
+        roleEntity: { adminAccess: false },
+      },
+      logout: mockLogout,
+      fetchUser: mockFetchUser,
+      updateLastActivity: mockUpdateLastActivity,
+      checkSessionTimeout: mockCheckSessionTimeout,
+      extendSession: mockExtendSession,
+      showSessionWarning: false,
+      lastActivity: Date.now(),
+      sessionTimeoutMinutes: 30,
+      // can returns false for everything — counselor has no accounts access
+      can: jest.fn().mockReturnValue(false),
+    });
+
+    render(
+      <DashboardLayout>
+        <div>content</div>
+      </DashboardLayout>,
+    );
+
+    expect(screen.queryByText('Accounts')).not.toBeInTheDocument();
   });
 });

@@ -5,6 +5,9 @@ import NewAccountPage from '@/app/(dashboard)/dashboard/accounts/new/page';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => '/dashboard/accounts/new',
+  // useSearchParams is required by NewAccountForm (wrapped in Suspense).
+  // Return null for parentAccountId so tests exercise the default "Add Account" path.
+  useSearchParams: () => ({ get: jest.fn().mockReturnValue(null) }),
 }));
 
 jest.mock('@/lib/services', () => ({

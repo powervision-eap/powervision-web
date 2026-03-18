@@ -21,6 +21,9 @@ interface NavItem {
    *  "Regular_User"). Hides items from Client HR, People Leader, Employee, and Dependents
    *  regardless of their cmsAccess flag. */
   staffOnly?: boolean;
+  /** PV module key — when set, item is shown if user can(module, 'navigate').
+   *  Admin users bypass this check and always see the item. */
+  module?: string;
 }
 
 const navigation: NavItem[] = [
@@ -59,6 +62,7 @@ const navigation: NavItem[] = [
     name: 'Hotline',
     href: '/dashboard/hotline',
     sprint: 4,
+    module: 'hotline_portal',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -74,6 +78,7 @@ const navigation: NavItem[] = [
     name: 'Cases',
     href: '/dashboard/cases',
     sprint: 4,
+    module: 'session_log',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -89,6 +94,7 @@ const navigation: NavItem[] = [
     name: 'Critical Cases',
     href: '/dashboard/critical-cases',
     sprint: 6,
+    module: 'critical_case',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -104,6 +110,7 @@ const navigation: NavItem[] = [
     name: 'Employees',
     href: '/dashboard/employees',
     sprint: 3,
+    module: 'employee_bulk_upload',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -120,6 +127,7 @@ const navigation: NavItem[] = [
     href: '/dashboard/providers',
     sprint: 2,
     adminOnly: true,
+    module: 'provider_portal',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -136,6 +144,7 @@ const navigation: NavItem[] = [
     href: '/dashboard/accounts',
     sprint: 2,
     adminOnly: true,
+    module: 'account_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -215,6 +224,7 @@ const navigation: NavItem[] = [
     name: 'Scheduling',
     href: '/dashboard/scheduling',
     sprint: 6,
+    module: 'scheduler_portal',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -231,6 +241,7 @@ const navigation: NavItem[] = [
     href: '/dashboard/reports',
     sprint: 2,
     adminOnly: true,
+    module: 'regular_reports',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -247,6 +258,7 @@ const navigation: NavItem[] = [
     href: '/dashboard/reports/user-summary',
     sprint: 2,
     adminOnly: true,
+    module: 'regular_reports',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -314,6 +326,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     showSessionWarning,
     lastActivity,
     sessionTimeoutMinutes,
+    can,
   } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
   // Client-side roles (Regular_User, Regular_User_Admin) follow the "Regular_User*" naming
@@ -605,9 +618,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navigation
-              .filter(
-                (item) => (!item.adminOnly || isAdminUser) && (!item.staffOnly || isInternalStaff),
-              )
+              .filter((item) => {
+                // Staff-only gate (client-role users cannot see staff items)
+                if (item.staffOnly && !isInternalStaff) return false;
+                // Admin users always see every nav item
+                if (isAdminUser) return true;
+                // Module-gated: show if user has navigate permission.
+                // NOTE: when an item carries both `module` and `adminOnly`, the
+                // module permission check takes precedence — `adminOnly` is
+                // superseded. Providers, Accounts, Reports, and User Summary all
+                // retain `adminOnly: true` for historical reasons but are now
+                // access-controlled solely by their module permission.
+                //
+                // Special case: the Accounts nav item also covers the "EAP Contracts"
+                // dashboard card (both route to /dashboard/accounts until Sprint 3 adds
+                // a dedicated /dashboard/contracts route). A user who has only
+                // `eap_contract` navigate permission — but not `account_management` —
+                // must still see the Accounts sidebar entry so they can navigate back
+                // after leaving the dashboard.
+                if (item.module === 'account_management') {
+                  return can('account_management', 'navigate') || can('eap_contract', 'navigate');
+                }
+                if (item.module) return can(item.module, 'navigate');
+                // Legacy adminOnly without module: hide for non-admins
+                if (item.adminOnly) return false;
+                // Default: visible
+                return true;
+              })
               .map((item) => {
                 const enabled = isRouteEnabled(item.href);
                 return (

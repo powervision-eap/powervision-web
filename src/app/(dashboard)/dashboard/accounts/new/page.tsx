@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, KeyboardEvent, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, Plus } from 'lucide-react';
@@ -27,8 +27,10 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { accountSchema, type AccountInput } from '@/lib/validators';
 
-export default function NewAccountPage() {
+function NewAccountForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedParentId = searchParams.get('parentAccountId');
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -87,7 +89,29 @@ export default function NewAccountPage() {
         setParentAccounts(res.data.data.filter((a) => !a.parentAccountId));
       })
       .catch(() => {});
-  }, []);
+
+    // Issue 2: When a pre-selected parent is set (arriving via ?parentAccountId=),
+    // fetch that specific account directly so it always appears in the dropdown —
+    // even if it falls beyond the 200-account page that list() returns.
+    // Guard with a UUID check first — getById interpolates the value directly into
+    // the URL path, so a crafted param like "../../users" would hit an unintended endpoint.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (preselectedParentId && UUID_RE.test(preselectedParentId)) {
+      accountsService
+        .getById(preselectedParentId)
+        .then((res) => {
+          const fetched = res.data.data;
+          // Only add it if it's a valid root account (no parent of its own)
+          if (!fetched.parentAccountId) {
+            setParentAccounts((prev) => {
+              const already = prev.some((a) => a.id === fetched.id);
+              return already ? prev : [fetched, ...prev];
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [preselectedParentId]);
 
   const {
     register,
@@ -101,8 +125,21 @@ export default function NewAccountPage() {
     defaultValues: {
       billingSameAsMailing: true,
       inceptionDate: new Date().toISOString().split('T')[0],
+      parentAccountId: preselectedParentId || '',
     },
   });
+
+  // Issue 8: Use a ref flag so the pre-selection setValue only runs once — not on
+  // every subsequent parentAccounts array reference change.
+  // shouldValidate: true triggers the Zod resolver so isValid becomes true immediately
+  // (with mode:'onChange', programmatic setValue alone does not run validation).
+  const parentApplied = useRef(false);
+  useEffect(() => {
+    if (preselectedParentId && parentAccounts.length > 0 && !parentApplied.current) {
+      setValue('parentAccountId', preselectedParentId, { shouldValidate: true });
+      parentApplied.current = true;
+    }
+  }, [parentAccounts, preselectedParentId, setValue]);
 
   const billingSameAsMailing = watch('billingSameAsMailing', true);
 
@@ -148,7 +185,13 @@ export default function NewAccountPage() {
         message: 'The new account has been created successfully.',
       });
 
-      router.push('/dashboard/accounts');
+      // Issue 1: Use the Zod-validated form value (guaranteed UUID by zodResolver)
+      // instead of the raw URL query param to prevent intra-app path traversal.
+      router.push(
+        data.parentAccountId
+          ? `/dashboard/accounts/${data.parentAccountId}`
+          : '/dashboard/accounts',
+      );
     } catch (err) {
       setApiError(getErrorMessage(err));
     } finally {
@@ -156,12 +199,31 @@ export default function NewAccountPage() {
     }
   };
 
+  // Issue 6: Resolve the actual name from the loaded parent accounts list so the
+  // breadcrumb shows e.g. "Jollibee Foods Corporation" instead of "Parent Account".
+  const preselectedParentName = parentAccounts.find((a) => a.id === preselectedParentId)?.name;
+
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title="Add Account"
-        description="Register a new company account"
-        breadcrumbs={[{ label: 'Accounts', href: '/dashboard/accounts' }, { label: 'Add Account' }]}
+        title={preselectedParentId ? 'Add Sub-Account' : 'Add Account'}
+        description={
+          preselectedParentId
+            ? 'Create a new sub-account under the parent'
+            : 'Register a new company account'
+        }
+        breadcrumbs={[
+          { label: 'Accounts', href: '/dashboard/accounts' },
+          ...(preselectedParentId
+            ? [
+                {
+                  label: preselectedParentName ?? 'Parent Account',
+                  href: `/dashboard/accounts/${preselectedParentId}`,
+                },
+              ]
+            : []),
+          { label: preselectedParentId ? 'Add Sub-Account' : 'Add Account' },
+        ]}
       />
 
       {apiError && (
@@ -443,8 +505,19 @@ export default function NewAccountPage() {
 
         {/* Form Actions */}
         <div className="flex justify-end gap-3">
+          {/* Issue 5: Cancel returns to the parent account page when arriving
+              via ?parentAccountId= so back-navigation is consistent with the
+              post-submit redirect. */}
           <Button variant="outline" asChild>
-            <Link href="/dashboard/accounts">Cancel</Link>
+            <Link
+              href={
+                preselectedParentId
+                  ? `/dashboard/accounts/${preselectedParentId}`
+                  : '/dashboard/accounts'
+              }
+            >
+              Cancel
+            </Link>
           </Button>
           <Button type="submit" disabled={!isValid || isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Account'}
@@ -452,5 +525,20 @@ export default function NewAccountPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function NewAccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-3xl space-y-6">
+          <div className="h-8 w-64 animate-pulse rounded-xl bg-secondary-200" />
+          <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
+        </div>
+      }
+    >
+      <NewAccountForm />
+    </Suspense>
   );
 }

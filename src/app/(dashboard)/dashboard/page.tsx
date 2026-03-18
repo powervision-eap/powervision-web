@@ -13,6 +13,8 @@ interface DashboardCardData {
   label: string;
   description: string;
   sprint: number;
+  /** PV module key — when set, card is only shown if user can(module, 'navigate') */
+  module?: string;
 }
 
 // ─── Shared UI primitives ─────────────────────────────────────────────────────
@@ -50,11 +52,30 @@ function ComingSoonCard({ icon, label, description, sprint }: Omit<DashboardCard
 
 /**
  * Renders a list of dashboard cards split into "Available Now" and "Coming Soon"
- * sections, driven entirely by isRouteEnabled() — no hardcoded lists needed.
+ * sections. Two-layer filter:
+ *  1. Sprint gate  — future-sprint cards are always "Coming Soon"
+ *  2. Permission gate — among sprint-enabled cards, module-gated cards require
+ *     canNavigate permission (admins bypass this layer and see everything)
  */
 function DashboardPanel({ cards }: { cards: DashboardCardData[] }) {
-  const enabled = cards.filter((c) => isRouteEnabled(c.href));
-  const disabled = cards.filter((c) => !isRouteEnabled(c.href));
+  // Single Zustand subscription — avoids two separate subscriptions that each
+  // trigger an independent re-render on every store update.
+  const { can, isAdmin } = useAuthStore((s) => ({
+    can: s.can,
+    isAdmin: s.user?.roleEntity?.adminAccess === true,
+  }));
+
+  // Layer 1: Sprint gate — future-sprint cards are always "Coming Soon"
+  const sprintEnabled = cards.filter((c) => isRouteEnabled(c.href));
+  const comingSoon = cards.filter((c) => !isRouteEnabled(c.href));
+
+  // Layer 2: Permission gate — among sprint-enabled cards, check canNavigate
+  // Cards that are sprint-enabled but user lacks permission are hidden (not shown at all)
+  const enabled = sprintEnabled.filter((c) => {
+    if (isAdmin) return true; // Admin sees all sprint-enabled cards
+    if (!c.module) return true; // No module gate → visible if sprint allows
+    return can(c.module, 'navigate'); // Check module permission
+  });
 
   return (
     <div className="space-y-6">
@@ -63,17 +84,20 @@ function DashboardPanel({ cards }: { cards: DashboardCardData[] }) {
           <h2 className="mb-4 text-lg font-semibold text-secondary-900">Available Now</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {enabled.map((card) => (
-              <ActionCard key={card.href} {...card} />
+              // Use label as key — two cards can share the same href (e.g.
+              // Account Management and EAP Contracts both point to
+              // /dashboard/accounts until a dedicated contracts route exists).
+              <ActionCard key={card.label} {...card} />
             ))}
           </div>
         </div>
       )}
-      {disabled.length > 0 && (
+      {comingSoon.length > 0 && (
         <div>
           <h2 className="mb-4 text-lg font-semibold text-secondary-900">Coming Soon</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {disabled.map((card) => (
-              <ComingSoonCard key={card.href} {...card} />
+            {comingSoon.map((card) => (
+              <ComingSoonCard key={card.label} {...card} />
             ))}
           </div>
         </div>
@@ -372,6 +396,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       label: 'Case Management',
       description: 'View and manage all EAP cases',
       sprint: 4,
+      module: 'session_log',
       icon: icons.cases,
     },
     {
@@ -379,6 +404,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       label: 'Accounts',
       description: 'Manage corporate client accounts',
       sprint: 2,
+      module: 'account_management',
       icon: icons.accounts,
     },
     {
@@ -393,6 +419,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       label: 'Reports',
       description: 'Utilization and analytics',
       sprint: 7,
+      module: 'regular_reports',
       icon: icons.reports,
     },
   ];
@@ -421,6 +448,7 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
       label: 'My Cases',
       description: 'View and manage assigned cases',
       sprint: 4,
+      module: 'session_log',
       icon: icons.cases,
     },
     {
@@ -428,6 +456,7 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
       label: 'Sessions',
       description: 'Schedule and log counseling sessions',
       sprint: 5,
+      module: 'scheduler_portal',
       icon: icons.sessions,
     },
     {
@@ -435,6 +464,7 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
       label: 'Critical Cases',
       description: 'Monitor high-risk cases',
       sprint: 6,
+      module: 'critical_case',
       icon: icons.criticalCases,
     },
     ...(isManager
@@ -444,6 +474,7 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
             label: 'Reports',
             description: 'Counseling utilization reports',
             sprint: 7,
+            module: 'regular_reports',
             icon: icons.reports,
           },
         ] as DashboardCardData[])
@@ -474,6 +505,7 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
       label: 'Hotline Portal',
       description: 'Log and manage incoming calls',
       sprint: 4,
+      module: 'hotline_portal',
       icon: icons.hotline,
     },
     {
@@ -481,6 +513,7 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
       label: 'Case Linking',
       description: 'Link calls to existing cases',
       sprint: 4,
+      module: 'session_log',
       icon: icons.link,
     },
     {
@@ -488,6 +521,7 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
       label: 'Quick Booking',
       description: 'Schedule appointments for callers',
       sprint: 5,
+      module: 'scheduler_portal',
       icon: icons.sessions,
     },
     ...(isManager
@@ -497,6 +531,7 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
             label: 'Reports',
             description: 'Hotline activity and exception reports',
             sprint: 7,
+            module: 'regular_reports',
             icon: icons.reports,
           },
         ] as DashboardCardData[])
@@ -527,6 +562,7 @@ function AccountDashboard() {
       label: 'Accounts',
       description: 'Manage corporate client accounts',
       sprint: 2,
+      module: 'account_management',
       icon: icons.accounts,
     },
     {
@@ -537,10 +573,14 @@ function AccountDashboard() {
       icon: icons.employees,
     },
     {
-      href: '/dashboard/accounts',
+      // Dedicated contracts route does not exist yet (Sprint 3+).
+      // Using a distinct href keeps the React key unique and correctly
+      // places this card in the "Coming Soon" bucket until the route lands.
+      href: '/dashboard/contracts',
       label: 'Contracts',
       description: 'Track service agreements',
       sprint: 3,
+      module: 'account_management',
       icon: icons.contracts,
     },
     {
@@ -548,6 +588,7 @@ function AccountDashboard() {
       label: 'Reports',
       description: 'Account and utilization reports',
       sprint: 7,
+      module: 'regular_reports',
       icon: icons.reports,
     },
   ];
@@ -599,6 +640,7 @@ function TrainingDashboard({ isManager }: { isManager: boolean }) {
             label: 'Reports',
             description: 'Training utilization and outcomes',
             sprint: 7,
+            module: 'regular_reports',
             icon: icons.reports,
           },
         ] as DashboardCardData[])
@@ -625,6 +667,25 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       icon: icons.password,
     },
     {
+      href: '/dashboard/accounts',
+      label: 'Account Management',
+      description: 'Manage corporate client accounts',
+      sprint: 2,
+      module: 'account_management',
+      icon: icons.accounts,
+    },
+    {
+      // EAP Contract is managed within /dashboard/accounts until a dedicated
+      // contracts route is created (Sprint 3+). The distinct module key means
+      // this card only appears when the user has navigate on eap_contract.
+      href: '/dashboard/accounts',
+      label: 'EAP Contracts',
+      description: 'View and manage EAP service contracts',
+      sprint: 2,
+      module: 'eap_contract',
+      icon: icons.contracts,
+    },
+    {
       href: '/dashboard/billing',
       label: 'Billing & Invoices',
       description: 'Generate and track client invoices',
@@ -632,17 +693,11 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       icon: icons.billing,
     },
     {
-      href: '/dashboard/contracts',
-      label: 'Contracts',
-      description: 'Review active service agreements',
-      sprint: 7,
-      icon: icons.contracts,
-    },
-    {
       href: '/dashboard/reports',
       label: 'Utilization Reports',
       description: 'Session and service usage data',
       sprint: 7,
+      module: 'regular_reports',
       icon: icons.reports,
     },
     ...(isManager
@@ -652,6 +707,7 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
             label: 'Financial Overview',
             description: 'Revenue and expense dashboard',
             sprint: 7,
+            module: 'utilization_reports',
             icon: icons.money,
           },
         ] as DashboardCardData[])
