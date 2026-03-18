@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
 import AccountsPage from '@/app/(dashboard)/dashboard/accounts/page';
 import type { Account } from '@/lib/services';
 
@@ -185,5 +185,48 @@ describe('AccountsPage', () => {
 
     // Page indicator: 1 / 20
     expect(screen.getByText('1 / 20')).toBeInTheDocument();
+  });
+
+  it('re-calls accountsService.list with topLevelOnly: false when Show Sub-Accounts toggle is clicked', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const { accountsService } = jest.requireMock('@/lib/services');
+    accountsService.list.mockClear();
+    // Default call returns empty data
+    accountsService.list.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrev: false },
+      },
+    });
+
+    render(<AccountsPage />);
+
+    // Wait for initial load to complete (topLevelOnly: true)
+    await waitFor(() => {
+      expect(accountsService.list).toHaveBeenCalledWith(
+        expect.objectContaining({ topLevelOnly: true }),
+      );
+    });
+
+    accountsService.list.mockClear();
+
+    // Click the "Show Sub-Accounts" toggle switch — wrapped in act() to flush
+    // the synchronous state update from the click before the async fetch lands.
+    const toggle = screen.getByLabelText('Show Sub-Accounts');
+    act(() => {
+      fireEvent.click(toggle);
+    });
+
+    // After toggle, re-fetches with topLevelOnly: false
+    await waitFor(() => {
+      expect(accountsService.list).toHaveBeenCalledWith(
+        expect.objectContaining({ topLevelOnly: false }),
+      );
+    });
+
+    // Card title should update to "All Accounts"
+    await waitFor(() => {
+      expect(screen.getByText('All Accounts')).toBeInTheDocument();
+    });
   });
 });

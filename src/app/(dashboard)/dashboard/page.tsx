@@ -417,6 +417,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
       label: 'Employees',
       description: 'Manage employee directory',
       sprint: 3,
+      module: 'employee_bulk_upload',
       icon: icons.employees,
     },
     {
@@ -575,6 +576,7 @@ function AccountDashboard() {
       label: 'Employees',
       description: 'Manage employee registrations',
       sprint: 3,
+      module: 'employee_bulk_upload',
       icon: icons.employees,
     },
     {

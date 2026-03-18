@@ -251,11 +251,12 @@ export default function EditAccountPage() {
         const res = await accountsService.getSubAccounts(accountId);
         subs = res.data.data;
       } catch {
-        // Intentional silent-proceed: deactivation is reversible, so we show the
-        // dialog without the sub-account list rather than blocking the user.
-        // Note: handleDeleteClick (page.tsx) aborts + toasts on the same failure
-        // because delete is irreversible. Keep these divergent behaviours in sync
-        // if the error-handling policy changes.
+        addToast({
+          type: 'error',
+          title: 'Unable to verify sub-accounts',
+          message: 'Could not confirm whether this account has sub-accounts. Please try again.',
+        });
+        return; // Abort — do NOT show deactivation dialog. finally still runs to clear loading.
       } finally {
         setIsActiveSwitchLoading(false);
       }

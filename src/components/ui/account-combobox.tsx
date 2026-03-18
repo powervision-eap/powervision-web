@@ -69,14 +69,15 @@ export function AccountCombobox({
           // Restrict to top-level accounts: only root accounts can be parents
           // (backend enforces max depth = 1; see AccountComboboxProps JSDoc).
           topLevelOnly: true,
+          excludeId: excludeId || undefined,
           limit: 20,
           page: 1,
         });
         if (!cancelled) {
-          const filtered = excludeId
-            ? res.data.data.filter((a) => a.id !== excludeId)
-            : res.data.data;
-          setOptions(filtered);
+          // The API already applied Not(excludeId) server-side — trust the backend
+          // and set options directly. A redundant client-side filter would hide
+          // any pagination count mismatch and signal distrust of the API contract.
+          setOptions(res.data.data);
           setActiveIndex(-1);
           // Reset nav state so aria-activedescendant stays undefined until
           // the user explicitly presses ↑/↓ after the results refresh.

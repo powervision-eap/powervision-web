@@ -15,6 +15,25 @@ jest.mock('@/lib/sprint-config', () => ({
   getSprintLabel: jest.fn().mockReturnValue('Sprint N'),
 }));
 
+// Override global jest.setup.ts mock to get controllable useRouter / usePathname
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockPathname = '/dashboard';
+
+jest.mock('next/navigation', () => ({
+  useRouter: jest.fn(() => ({
+    push: mockPush,
+    replace: mockReplace,
+    prefetch: jest.fn(),
+    back: jest.fn(),
+    forward: jest.fn(),
+    refresh: jest.fn(),
+  })),
+  usePathname: jest.fn(() => mockPathname),
+  useSearchParams: jest.fn(() => new URLSearchParams()),
+  useParams: jest.fn(() => ({})),
+}));
+
 // next/image is handled by nextJest; explicit fallback strips non-HTML props (e.g. priority)
 jest.mock('next/image', () => ({
   __esModule: true,
@@ -58,6 +77,7 @@ describe('DashboardLayout', () => {
     jest.clearAllMocks();
     mockFetchUser.mockResolvedValue(undefined);
     mockLogout.mockResolvedValue(undefined);
+    mockPathname = '/dashboard';
     jest.useFakeTimers();
   });
 
@@ -229,5 +249,137 @@ describe('DashboardLayout', () => {
     );
 
     expect(screen.queryByText('Accounts')).not.toBeInTheDocument();
+  });
+
+  // ── Module-gate redirect (layout.tsx useEffect) ───────────────────────────
+
+  describe('module-gate redirect', () => {
+    it('redirects to /dashboard when user lacks canNavigate for current route', () => {
+      mockPathname = '/dashboard/accounts';
+
+      mockedUseAuthStore.mockReturnValue({
+        user: {
+          id: 'u1',
+          firstName: 'Test',
+          lastName: 'User',
+          role: 'EAPCounseling_Counselor',
+          roleEntity: { adminAccess: false, name: 'EAPCounseling_Counselor' },
+        },
+        can: jest.fn().mockReturnValue(false),
+        logout: mockLogout,
+        fetchUser: mockFetchUser,
+        updateLastActivity: mockUpdateLastActivity,
+        checkSessionTimeout: mockCheckSessionTimeout,
+        extendSession: mockExtendSession,
+        showSessionWarning: false,
+        lastActivity: Date.now(),
+        sessionTimeoutMinutes: 30,
+      });
+
+      render(
+        <DashboardLayout>
+          <div>test</div>
+        </DashboardLayout>,
+      );
+
+      expect(mockReplace).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('does NOT redirect when user has canNavigate for required module', () => {
+      mockPathname = '/dashboard/accounts';
+
+      mockedUseAuthStore.mockReturnValue({
+        user: {
+          id: 'u2',
+          firstName: 'Account',
+          lastName: 'Manager',
+          role: 'AccountManagement_Manager',
+          roleEntity: { adminAccess: false, name: 'AccountManagement_Manager' },
+        },
+        can: jest
+          .fn()
+          .mockImplementation(
+            (module: string) => module === 'account_management' || module === 'eap_contract',
+          ),
+        logout: mockLogout,
+        fetchUser: mockFetchUser,
+        updateLastActivity: mockUpdateLastActivity,
+        checkSessionTimeout: mockCheckSessionTimeout,
+        extendSession: mockExtendSession,
+        showSessionWarning: false,
+        lastActivity: Date.now(),
+        sessionTimeoutMinutes: 30,
+      });
+
+      render(
+        <DashboardLayout>
+          <div>test</div>
+        </DashboardLayout>,
+      );
+
+      expect(mockReplace).not.toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('admin users bypass module gate entirely', () => {
+      mockPathname = '/dashboard/accounts';
+
+      mockedUseAuthStore.mockReturnValue({
+        user: {
+          id: 'u3',
+          firstName: 'Super',
+          lastName: 'Admin',
+          role: 'Super_Admin',
+          roleEntity: { adminAccess: true, name: 'Super_Admin' },
+        },
+        can: jest.fn().mockReturnValue(false),
+        logout: mockLogout,
+        fetchUser: mockFetchUser,
+        updateLastActivity: mockUpdateLastActivity,
+        checkSessionTimeout: mockCheckSessionTimeout,
+        extendSession: mockExtendSession,
+        showSessionWarning: false,
+        lastActivity: Date.now(),
+        sessionTimeoutMinutes: 30,
+      });
+
+      render(
+        <DashboardLayout>
+          <div>test</div>
+        </DashboardLayout>,
+      );
+
+      expect(mockReplace).not.toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('unprotected routes (not in ROUTE_MODULE_MAP) never redirect', () => {
+      mockPathname = '/dashboard/settings/profile';
+
+      mockedUseAuthStore.mockReturnValue({
+        user: {
+          id: 'u4',
+          firstName: 'Regular',
+          lastName: 'User',
+          role: 'EAPCounseling_Counselor',
+          roleEntity: { adminAccess: false, name: 'EAPCounseling_Counselor' },
+        },
+        can: jest.fn().mockReturnValue(false),
+        logout: mockLogout,
+        fetchUser: mockFetchUser,
+        updateLastActivity: mockUpdateLastActivity,
+        checkSessionTimeout: mockCheckSessionTimeout,
+        extendSession: mockExtendSession,
+        showSessionWarning: false,
+        lastActivity: Date.now(),
+        sessionTimeoutMinutes: 30,
+      });
+
+      render(
+        <DashboardLayout>
+          <div>test</div>
+        </DashboardLayout>,
+      );
+
+      expect(mockReplace).not.toHaveBeenCalledWith('/dashboard');
+    });
   });
 });
