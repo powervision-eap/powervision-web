@@ -101,10 +101,12 @@ function FlagCheckboxRow({
   perm,
   onChange,
   disabled,
+  moduleName,
 }: {
   perm: RolePermission | undefined;
   onChange: (flag: FlagKey, value: boolean) => void;
   disabled?: boolean;
+  moduleName: string;
 }) {
   return (
     <div className="flex items-center gap-1">
@@ -117,7 +119,7 @@ function FlagCheckboxRow({
             type="button"
             role="checkbox"
             aria-checked={checked}
-            aria-label={title.replace(' — ', ': ')}
+            aria-label={`${moduleName}: ${title.replace(' — ', ': ')}`}
             title={title}
             disabled={disabled}
             // Prevent the browser from scrolling the focused button into view on click.
@@ -305,6 +307,7 @@ function ModuleGroup({
                     perm={permMap[mod.key]}
                     onChange={(flag, value) => onChange(mod.key, flag, value)}
                     disabled={disabled}
+                    moduleName={mod.label}
                   />
                 </div>
               );
