@@ -228,86 +228,19 @@ describe('auth utilities', () => {
 
   // ─── getRoleDefaultPath ───────────────────────────────
   describe('getRoleDefaultPath', () => {
-    // Admin roles
-    it('returns /dashboard for Super_Admin', () => {
+    // All roles return /dashboard — the function is simplified to a single return.
+    it('returns /dashboard when a known role is provided', () => {
       expect(getRoleDefaultPath('Super_Admin')).toBe('/dashboard');
     });
 
-    it('returns /dashboard for InformationSystems_Admin', () => {
-      expect(getRoleDefaultPath('InformationSystems_Admin')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for SystemsMaintenance_Admin', () => {
-      expect(getRoleDefaultPath('SystemsMaintenance_Admin')).toBe('/dashboard');
-    });
-
-    // EAP Counseling
-    it('returns /dashboard for EAPCounseling_Manager', () => {
+    it('returns /dashboard for any non-admin role', () => {
       expect(getRoleDefaultPath('EAPCounseling_Manager')).toBe('/dashboard');
     });
 
-    it('returns /dashboard for EAPCounseling_Counselor', () => {
-      expect(getRoleDefaultPath('EAPCounseling_Counselor')).toBe('/dashboard');
-    });
-
-    // EAP Hotline
-    it('returns /dashboard for EAPIntakeSupport_Manager', () => {
-      expect(getRoleDefaultPath('EAPIntakeSupport_Manager')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for EAPIntakeSupport_Staff', () => {
-      expect(getRoleDefaultPath('EAPIntakeSupport_Staff')).toBe('/dashboard');
-    });
-
-    // Account Management
-    it('returns /dashboard for AccountManagement_Admin', () => {
-      expect(getRoleDefaultPath('AccountManagement_Admin')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for AccountManagement_Manager', () => {
-      expect(getRoleDefaultPath('AccountManagement_Manager')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for AccountManagement_Staff', () => {
-      expect(getRoleDefaultPath('AccountManagement_Staff')).toBe('/dashboard');
-    });
-
-    // Training
-    it('returns /dashboard for TrainingServices_Manager', () => {
-      expect(getRoleDefaultPath('TrainingServices_Manager')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for TrainingServices_Staff', () => {
-      expect(getRoleDefaultPath('TrainingServices_Staff')).toBe('/dashboard');
-    });
-
-    // Accounting
-    it('returns /dashboard for Accounting_Manager', () => {
-      expect(getRoleDefaultPath('Accounting_Manager')).toBe('/dashboard');
-    });
-
-    it('returns /dashboard for Accounting_Staff', () => {
-      expect(getRoleDefaultPath('Accounting_Staff')).toBe('/dashboard');
-    });
-
-    // Client
-    it('returns /dashboard for Regular_User', () => {
-      expect(getRoleDefaultPath('Regular_User')).toBe('/dashboard');
-    });
-
-    // Edge cases
-    it('returns /dashboard for unknown role', () => {
-      expect(getRoleDefaultPath('unknown' as string)).toBe('/dashboard');
-    });
-
-    it('returns /dashboard when no role argument and no user in session', () => {
+    it('returns /dashboard for unknown or undefined role', () => {
+      expect(getRoleDefaultPath('unknown_role')).toBe('/dashboard');
       expect(getRoleDefaultPath()).toBe('/dashboard');
-    });
-
-    it('reads role from current session when no argument provided', () => {
-      const session = createSession({ user: { role: 'EAPCounseling_Counselor' } });
-      sessionStorage.setItem('pv_session', JSON.stringify(session));
-      expect(getRoleDefaultPath()).toBe('/dashboard');
+      expect(getRoleDefaultPath(undefined)).toBe('/dashboard');
     });
   });
 });

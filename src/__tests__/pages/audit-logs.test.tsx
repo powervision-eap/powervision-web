@@ -23,10 +23,6 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
-  // Export the real constant so <RoleGuard allowedRoles={ADMIN_ROLES}> receives the
-  // correct array in tests — without this the page gets undefined and RoleGuard
-  // shows the fallback for every non-Super_Admin role.
-  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -91,7 +87,7 @@ function setupToast() {
   return { addToast };
 }
 
-/** Await the page heading (h1) to appear — confirms data loaded and RoleGuard passed */
+/** Await the page heading (h1) to appear — confirms data loaded and PermissionGuard passed */
 async function waitForPageLoaded() {
   await waitFor(() =>
     expect(screen.getByRole('heading', { level: 1, name: 'Audit Logs' })).toBeInTheDocument(),

@@ -60,7 +60,9 @@ function setup({
 }: {
   isRouteEnabledFn?: (href: string) => boolean;
 } = {}) {
-  mockedUseAuthStore.mockReturnValue({ user: mockUser });
+  // Always provide `can` so future non-admin tests don't crash if admin bypass
+  // is not active and the filter calls can(section.module, 'navigate').
+  mockedUseAuthStore.mockReturnValue({ user: mockUser, can: jest.fn().mockReturnValue(true) });
   mockedIsRouteEnabled.mockImplementation(isRouteEnabledFn);
 }
 
@@ -156,13 +158,17 @@ describe('SettingsPage', () => {
   });
 
   it('hides the Administration section for non-admin users', () => {
-    // EAP Counselor has no adminAccess — Administration section must be invisible
+    // EAP Counselor has no adminAccess — Administration section must be invisible.
+    // Provide `can` because the filter calls can(section.module, 'navigate') for non-admin users.
     const counselorUser = {
       ...mockUser,
       role: 'EAPCounseling_Counselor',
       roleEntity: { ...mockUser.roleEntity, name: 'EAPCounseling_Counselor', adminAccess: false },
     };
-    mockedUseAuthStore.mockReturnValue({ user: counselorUser });
+    mockedUseAuthStore.mockReturnValue({
+      user: counselorUser,
+      can: jest.fn().mockReturnValue(false),
+    });
     mockedIsRouteEnabled.mockReturnValue(true);
 
     render(<SettingsPage />);

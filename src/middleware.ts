@@ -50,16 +50,15 @@ const protectedRoutes = [
   '/design-system',
 ];
 
-// Routes that require admin role (subset of protected)
+// Routes that require admin role (subset of protected).
+// Note: service-codes, problem-categories, reference-data, and source-triggers are
+// gated via co-located layout.tsx guards (assertPermission) rather than here,
+// allowing future fine-grained module permission checks per role.
 const adminOnlyRoutes = [
   '/dashboard/settings/audit-logs',
   '/dashboard/settings/branding',
   '/dashboard/settings/email-templates',
   '/dashboard/settings/roles',
-  '/dashboard/settings/service-codes',
-  '/dashboard/settings/problem-categories',
-  '/dashboard/settings/reference-data',
-  '/dashboard/settings/source-triggers',
   '/dashboard/users',
 ];
 

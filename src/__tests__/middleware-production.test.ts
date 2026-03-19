@@ -366,42 +366,31 @@ describe('Middleware (DEV_MODE=false)', () => {
       expect(res.headers.get('location')).toContain('/dashboard');
     });
 
+    // service-codes, problem-categories, reference-data, source-triggers are no longer
+    // in adminOnlyRoutes — they are gated by co-located layout.tsx assertPermission()
+    // guards instead. The middleware only enforces authentication (not admin access)
+    // for these routes, so any authenticated user passes through the middleware layer.
     it.each([
       '/dashboard/settings/service-codes',
       '/dashboard/settings/problem-categories',
       '/dashboard/settings/reference-data',
       '/dashboard/settings/source-triggers',
-    ])('allows admin user to access %s', async (route) => {
-      const adminJwt = await signTestJwt({
-        role: 'Super_Admin',
-        adminAccess: true,
-        sub: 'test-admin',
-        email: 'admin@test.com',
-      });
-      const middleware = getMiddleware();
-      const req = createRequest(route, { 'auth-token': adminJwt });
-      const res = await middleware(req);
-      expect(res.status).toBe(200);
-    });
-
-    it.each([
-      '/dashboard/settings/service-codes',
-      '/dashboard/settings/problem-categories',
-      '/dashboard/settings/reference-data',
-      '/dashboard/settings/source-triggers',
-    ])('redirects non-admin user from %s to dashboard', async (route) => {
-      const nonAdminJwt = await signTestJwt({
-        role: 'EAPCounseling_Counselor',
-        adminAccess: false,
-        sub: 'test-counselor',
-        email: 'counselor@test.com',
-      });
-      const middleware = getMiddleware();
-      const req = createRequest(route, { 'auth-token': nonAdminJwt });
-      const res = await middleware(req);
-      expect(res.status).toBe(307);
-      expect(res.headers.get('location')).toContain('/dashboard');
-    });
+    ])(
+      'allows any authenticated user through middleware for %s (layout guards access)',
+      async (route) => {
+        const counselorJwt = await signTestJwt({
+          role: 'EAPCounseling_Counselor',
+          adminAccess: false,
+          sub: 'test-counselor',
+          email: 'counselor@test.com',
+        });
+        const middleware = getMiddleware();
+        const req = createRequest(route, { 'auth-token': counselorJwt });
+        const res = await middleware(req);
+        // Middleware passes authenticated users through; layout.tsx assertPermission() handles the gate
+        expect(res.status).toBe(200);
+      },
+    );
 
     it('redirects to /login?session=invalid when JWT is missing required claims', async () => {
       // JWT missing required claims (sub, email, role) should redirect to login with session=invalid

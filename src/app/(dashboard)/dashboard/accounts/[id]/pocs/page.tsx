@@ -305,8 +305,8 @@ export default function AccountPOCsPage() {
       (e.target as HTMLFormElement).reset();
       addToast({
         type: 'success',
-        title: 'POC added',
-        message: 'Point of contact has been added successfully.',
+        title: 'POC invited',
+        message: 'A user account has been created and a temporary password sent to their email.',
       });
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });

@@ -49,7 +49,6 @@ jest.mock('@/lib/services/roles', () => ({
 
 jest.mock('@/stores/auth-store', () => ({
   useAuthStore: jest.fn(),
-  ADMIN_ROLES: ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'],
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -111,6 +110,11 @@ function setupMocks({ adminAccess = false }: { adminAccess?: boolean } = {}) {
         name: adminAccess ? 'Super_Admin' : 'EAPCounseling_Manager',
       },
     },
+    // Simulate DB-sourced permission: Super_Admin has user_role_security:update
+    can: jest.fn(
+      (module: string, action: string) =>
+        adminAccess && module === 'user_role_security' && action === 'update',
+    ),
   });
   mockedUseToast.mockReturnValue({ addToast });
   mockGetPermissions.mockResolvedValue({ data: { data: [] } });

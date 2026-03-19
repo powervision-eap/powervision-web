@@ -676,10 +676,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   return can('account_management', 'navigate') || can('eap_contract', 'navigate');
                 }
                 if (item.module) return can(item.module, 'navigate');
-                // adminOnly without module: fallback guard — currently no nav items
-                // reach this path (all restricted items now use module keys).
-                // TODO: Remove adminOnly from NavItem interface once middleware aligns
-                // with module-based gating.
+                // adminOnly without module: legacy fallback guard — no nav items
+                // currently reach this path (all restricted items use module keys).
                 if (item.adminOnly) return false;
                 // Default: visible
                 return true;

@@ -21,8 +21,9 @@ interface SettingsItem {
   href: string;
   description: string;
   sprint: number;
-  /** If true, item is only shown to users with adminAccess */
-  adminOnly?: boolean;
+  /** Module key for permission-based gating via can(). Shown to admin users or users
+   *  who have at least navigate access to this module. */
+  module?: string;
 }
 
 interface SettingsSection {
@@ -31,8 +32,9 @@ interface SettingsSection {
   icon: React.ReactNode;
   color: string;
   items: SettingsItem[];
-  /** If true, the entire section is hidden from non-admin users */
-  adminOnly?: boolean;
+  /** Module key for permission-based gating via can(). The entire section is hidden
+   *  unless the user is an admin or has navigate access to this module. */
+  module?: string;
 }
 
 const settingsSections: SettingsSection[] = [
@@ -173,7 +175,7 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/security/session-timeout',
         description: 'Configure inactivity timeout by role',
         sprint: 1,
-        adminOnly: true,
+        module: 'settings_management',
       },
       {
         name: 'API Keys',
@@ -202,7 +204,7 @@ const settingsSections: SettingsSection[] = [
         />
       </svg>
     ),
-    adminOnly: true,
+    module: 'settings_management',
     color: 'bg-danger-50 text-danger-600 border-danger-200',
     items: [
       {
@@ -264,7 +266,7 @@ const settingsSections: SettingsSection[] = [
 ];
 
 export default function SettingsPage() {
-  const { user } = useAuthStore();
+  const { user, can } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
 
   return (
@@ -306,7 +308,7 @@ export default function SettingsPage() {
       {/* Settings Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {settingsSections
-          .filter((section) => !section.adminOnly || isAdminUser)
+          .filter((section) => !section.module || isAdminUser || can(section.module, 'navigate'))
           .map((section) => (
             <Card key={section.title}>
               <CardHeader>
@@ -321,7 +323,7 @@ export default function SettingsPage() {
               <CardContent className="p-0">
                 <div className="divide-y divide-secondary-100">
                   {section.items
-                    .filter((item) => !item.adminOnly || isAdminUser)
+                    .filter((item) => !item.module || isAdminUser || can(item.module, 'navigate'))
                     .map((item) => {
                       const enabled = isRouteEnabled(item.href);
 

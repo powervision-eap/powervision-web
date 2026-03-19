@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { RoleGuard, PermissionGuard } from '@/components/auth/RoleGuard';
+import { PermissionGuard, PlatformGuard } from '@/components/auth/PermissionGuard';
 import { useAuthStore } from '@/stores/auth-store';
 import { hasAtLeastLevel } from '@/lib/services/roles';
 
@@ -10,97 +10,14 @@ jest.mock('@/stores/auth-store', () => ({
 
 const mockedUseAuthStore = useAuthStore as unknown as jest.Mock;
 
-// ── RoleGuard ─────────────────────────────────────────────────────────────────
-describe('RoleGuard', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('shows fallback when user is not authenticated', () => {
-    mockedUseAuthStore.mockReturnValue({ isAuthenticated: false, user: null });
-    render(
-      <RoleGuard allowedRoles="EAPCounseling_Manager" fallback={<div>Access Denied</div>}>
-        <div>Protected Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-  });
-
-  it('shows children when user has matching role (string)', () => {
-    mockedUseAuthStore.mockReturnValue({
-      isAuthenticated: true,
-      user: { id: '1', role: 'EAPCounseling_Manager' },
-    });
-    render(
-      <RoleGuard allowedRoles="EAPCounseling_Manager" fallback={<div>Access Denied</div>}>
-        <div>Protected Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.getByText('Protected Content')).toBeInTheDocument();
-    expect(screen.queryByText('Access Denied')).not.toBeInTheDocument();
-  });
-
-  it('shows fallback when user has non-matching role', () => {
-    mockedUseAuthStore.mockReturnValue({
-      isAuthenticated: true,
-      user: { id: '1', role: 'Regular_User' },
-    });
-    render(
-      <RoleGuard allowedRoles="EAPCounseling_Manager" fallback={<div>Access Denied</div>}>
-        <div>Protected Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.getByText('Access Denied')).toBeInTheDocument();
-  });
-
-  it('shows children when user role matches one in array', () => {
-    mockedUseAuthStore.mockReturnValue({
-      isAuthenticated: true,
-      user: { id: '1', role: 'AccountManagement_Manager' },
-    });
-    render(
-      <RoleGuard
-        allowedRoles={['Super_Admin', 'AccountManagement_Manager']}
-        fallback={<div>Access Denied</div>}
-      >
-        <div>Protected Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.getByText('Protected Content')).toBeInTheDocument();
-  });
-
-  it('shows children for Super_Admin regardless of allowedRoles', () => {
-    mockedUseAuthStore.mockReturnValue({
-      isAuthenticated: true,
-      user: { id: '1', role: 'Super_Admin' },
-    });
-    render(
-      <RoleGuard allowedRoles="Regular_User" fallback={<div>Access Denied</div>}>
-        <div>Admin Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.getByText('Admin Content')).toBeInTheDocument();
-  });
-
-  it('renders nothing when fallback not provided and access denied', () => {
-    mockedUseAuthStore.mockReturnValue({ isAuthenticated: false, user: null });
-    const { container } = render(
-      <RoleGuard allowedRoles="EAPCounseling_Manager">
-        <div>Protected Content</div>
-      </RoleGuard>,
-    );
-    expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    expect(container.innerHTML).toBe('');
-  });
-});
-
 // ── PermissionGuard ───────────────────────────────────────────────────────────
 describe('PermissionGuard', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('shows children for Super_Admin regardless of module/level', () => {
+  it('shows children for admin role (adminAccess=true) regardless of module/level', () => {
     mockedUseAuthStore.mockReturnValue({
       isAuthenticated: true,
-      user: { id: '1', role: 'Super_Admin' },
+      user: { id: '1', role: 'Super_Admin', roleEntity: { adminAccess: true } },
       can: () => false, // would normally deny
     });
     render(
@@ -111,10 +28,10 @@ describe('PermissionGuard', () => {
     expect(screen.getByText('Admin Content')).toBeInTheDocument();
   });
 
-  it('shows children for InformationSystems_Admin regardless of module/level', () => {
+  it('shows children for InformationSystems_Admin (adminAccess=true)', () => {
     mockedUseAuthStore.mockReturnValue({
       isAuthenticated: true,
-      user: { id: '1', role: 'InformationSystems_Admin' },
+      user: { id: '1', role: 'InformationSystems_Admin', roleEntity: { adminAccess: true } },
       can: () => false,
     });
     render(
@@ -125,10 +42,24 @@ describe('PermissionGuard', () => {
     expect(screen.getByText('IS Admin Content')).toBeInTheDocument();
   });
 
+  it('shows children for SystemsMaintenance_Admin (adminAccess=true)', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'SystemsMaintenance_Admin', roleEntity: { adminAccess: true } },
+      can: () => false,
+    });
+    render(
+      <PermissionGuard module="audit_logs" level="read" fallback={<div>No Access</div>}>
+        <div>SM Admin Content</div>
+      </PermissionGuard>,
+    );
+    expect(screen.getByText('SM Admin Content')).toBeInTheDocument();
+  });
+
   it('uses can() to check module permission for regular roles', () => {
     mockedUseAuthStore.mockReturnValue({
       isAuthenticated: true,
-      user: { id: '1', role: 'EAPCounseling_Counselor' },
+      user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: { adminAccess: false } },
       can: (module: string, level: string) => module === 'provider_portal' && level === 'read',
     });
     render(
@@ -142,7 +73,7 @@ describe('PermissionGuard', () => {
   it('shows fallback when can() returns false', () => {
     mockedUseAuthStore.mockReturnValue({
       isAuthenticated: true,
-      user: { id: '1', role: 'Regular_User' },
+      user: { id: '1', role: 'Regular_User', roleEntity: { adminAccess: false } },
       can: () => false,
     });
     render(
@@ -171,6 +102,160 @@ describe('PermissionGuard', () => {
       </PermissionGuard>,
     );
     expect(container.innerHTML).toBe('');
+  });
+
+  it('calls can() with the correct module and level', () => {
+    const canFn = jest.fn(() => true);
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: { adminAccess: false } },
+      can: canFn,
+    });
+    render(
+      <PermissionGuard module="provider_portal" level="write">
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+    expect(canFn).toHaveBeenCalledWith('provider_portal', 'write');
+  });
+
+  it('renders a custom React element as fallback', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: { adminAccess: false } },
+      can: () => false,
+    });
+    render(
+      <PermissionGuard
+        module="reports"
+        level="read"
+        fallback={<span data-testid="custom-fallback">Upgrade required</span>}
+      >
+        <div>Reports</div>
+      </PermissionGuard>,
+    );
+    expect(screen.getByTestId('custom-fallback')).toBeInTheDocument();
+    expect(screen.getByText('Upgrade required')).toBeInTheDocument();
+  });
+
+  it.each(['none', 'restricted', 'navigate', 'read', 'create', 'write', 'full'] as const)(
+    'renders children when can() allows level "%s"',
+    (level) => {
+      mockedUseAuthStore.mockReturnValue({
+        isAuthenticated: true,
+        user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: { adminAccess: false } },
+        can: () => true,
+      });
+      render(
+        <PermissionGuard module="dashboard" level={level}>
+          <div>{`${level} allowed`}</div>
+        </PermissionGuard>,
+      );
+      expect(screen.getByText(`${level} allowed`)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    'user_profile',
+    'scheduler_portal',
+    'mobile_client_portal',
+    'hotline_portal',
+    'critical_case',
+    'content_pages',
+  ])('passes module "%s" to can()', (module) => {
+    const canFn = jest.fn(() => true);
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: { adminAccess: false } },
+      can: canFn,
+    });
+    render(
+      <PermissionGuard module={module} level="read">
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+    expect(canFn).toHaveBeenCalledWith(module, 'read');
+  });
+
+  it('shows fallback when user has no roleEntity (no admin access)', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: { id: '1', role: 'EAPCounseling_Counselor', roleEntity: null },
+      can: () => false,
+    });
+    render(
+      <PermissionGuard module="provider_portal" level="read" fallback={<div>No Access</div>}>
+        <div>Content</div>
+      </PermissionGuard>,
+    );
+    expect(screen.getByText('No Access')).toBeInTheDocument();
+  });
+});
+
+// ── PlatformGuard ─────────────────────────────────────────────────────────────
+describe('PlatformGuard', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('shows children for admin role (adminAccess=true) bypassing platform checks', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        role: 'Super_Admin',
+        roleEntity: { adminAccess: true, cmsAccess: false, mobileAccess: false },
+      },
+    });
+    render(
+      <PlatformGuard platform="mobile" fallback={<div>No Mobile</div>}>
+        <div>Mobile Content</div>
+      </PlatformGuard>,
+    );
+    // Admin bypasses platform check even if mobileAccess=false
+    expect(screen.getByText('Mobile Content')).toBeInTheDocument();
+  });
+
+  it('shows children when cmsAccess=true', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        role: 'EAPCounseling_Manager',
+        roleEntity: { adminAccess: false, cmsAccess: true, mobileAccess: false },
+      },
+    });
+    render(
+      <PlatformGuard platform="cms" fallback={<div>No CMS</div>}>
+        <div>CMS Content</div>
+      </PlatformGuard>,
+    );
+    expect(screen.getByText('CMS Content')).toBeInTheDocument();
+  });
+
+  it('shows fallback when mobileAccess=false for non-admin', () => {
+    mockedUseAuthStore.mockReturnValue({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        role: 'EAPCounseling_Manager',
+        roleEntity: { adminAccess: false, cmsAccess: true, mobileAccess: false },
+      },
+    });
+    render(
+      <PlatformGuard platform="mobile" fallback={<div>No Mobile</div>}>
+        <div>Mobile Content</div>
+      </PlatformGuard>,
+    );
+    expect(screen.getByText('No Mobile')).toBeInTheDocument();
+  });
+
+  it('shows fallback when not authenticated', () => {
+    mockedUseAuthStore.mockReturnValue({ isAuthenticated: false, user: null });
+    render(
+      <PlatformGuard platform="cms" fallback={<div>No Access</div>}>
+        <div>Content</div>
+      </PlatformGuard>,
+    );
+    expect(screen.getByText('No Access')).toBeInTheDocument();
   });
 });
 

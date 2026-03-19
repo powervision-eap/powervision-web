@@ -4,49 +4,6 @@ import { ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { type AccessLevel } from '@/lib/services/roles';
 
-// ── RoleGuard — coarse-grained: checks user.role string ──────────────────────
-
-interface RoleGuardProps {
-  /**
-   * Role name(s) allowed to view children.
-   * Matches against the user's role field (system key e.g. 'Super_Admin').
-   * If array, user must have ANY of the listed roles.
-   */
-  allowedRoles: string | string[];
-  children: ReactNode;
-  /** Rendered when user doesn't have the required role. Defaults to null. */
-  fallback?: ReactNode;
-}
-
-/**
- * Coarse-grained role guard — gates by role name.
- *
- * @deprecated Admin routes are now gated at the middleware level via
- * `adminOnlyRoutes` in `src/middleware.ts`, and module-level access is
- * checked via the client-side module gate in `src/app/(dashboard)/layout.tsx`.
- * Prefer `PermissionGuard` for fine-grained module permission checks, or
- * the middleware admin gate for page-level admin access control.
- * `RoleGuard` is retained for backward compatibility.
- *
- * @example
- * <RoleGuard allowedRoles={['Super_Admin', 'InformationSystems_Admin']}>
- *   <AdminPanel />
- * </RoleGuard>
- */
-export function RoleGuard({ allowedRoles, children, fallback = null }: RoleGuardProps) {
-  const { user, isAuthenticated } = useAuthStore();
-
-  if (!isAuthenticated || !user) return <>{fallback}</>;
-
-  // Super_Admin bypasses all role restrictions
-  if (user.role === 'Super_Admin') return <>{children}</>;
-
-  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
-  if (!roles.includes(user.role)) return <>{fallback}</>;
-
-  return <>{children}</>;
-}
-
 // ── PermissionGuard — fine-grained: checks dynamic module permission level ────
 
 interface PermissionGuardProps {
@@ -69,7 +26,8 @@ interface PermissionGuardProps {
  * Fine-grained permission guard — gates by dynamic module access level.
  *
  * Uses the `modulePermissions` map loaded from the DB after login.
- * Super_Admin and InformationSystems_Admin always pass.
+ * Roles with adminAccess=true always pass (covers Super_Admin, InformationSystems_Admin,
+ * SystemsMaintenance_Admin, and any future admin roles without requiring a hardcoded list).
  *
  * @example
  * // Show Edit button only if user can write to provider_portal
@@ -93,8 +51,9 @@ export function PermissionGuard({
 
   if (!isAuthenticated || !user) return <>{fallback}</>;
 
-  // Admin roles bypass all module restrictions
-  if (user.role === 'Super_Admin' || user.role === 'InformationSystems_Admin') {
+  // All admin roles bypass module restrictions — check via DB-sourced adminAccess flag
+  // rather than a hardcoded role name list, so new admin roles work automatically.
+  if (user.roleEntity?.adminAccess === true) {
     return <>{children}</>;
   }
 
@@ -115,12 +74,16 @@ interface PlatformGuardProps {
  * These flags are stored on the Role and returned with the user profile.
  *
  * Uses actual platform flags from user.roleEntity instead of heuristics.
+ * Roles with adminAccess=true bypass all platform checks (they can access
+ * all platform surfaces without needing individual flags set).
  */
 export function PlatformGuard({ platform, children, fallback = null }: PlatformGuardProps) {
   const { user, isAuthenticated } = useAuthStore();
 
   if (!isAuthenticated || !user) return <>{fallback}</>;
-  if (user.role === 'Super_Admin') return <>{children}</>;
+
+  // Admin roles bypass platform checks — use DB-sourced flag, not hardcoded role names.
+  if (user.roleEntity?.adminAccess === true) return <>{children}</>;
 
   // Use actual platform flags from role entity
   const roleEntity = user.roleEntity;

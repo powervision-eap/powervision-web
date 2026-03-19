@@ -48,4 +48,11 @@ describe('PocsPage', () => {
       expect(accountsService.getPocs).toHaveBeenCalledWith('acc-1');
     });
   });
+
+  it('shows Add POC button when account is loaded', async () => {
+    render(<PocsPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Add POC/i)).toBeInTheDocument();
+    });
+  });
 });

@@ -230,8 +230,8 @@ export default function AuditLogsPage() {
     if (hasPrev) setPage((p) => p - 1);
   };
 
-  // Wait for both auth user AND audit log data — avoids RoleGuard flashing "Access
-  // Denied" if the data API resolves before fetchUser() completes.
+  // Wait for both auth user AND audit log data — avoids the access-denied guard
+  // flashing if the data API resolves before fetchUser() completes.
   if (isAuthLoading || (isLoading && auditLogs.length === 0)) {
     return (
       <div className="space-y-6">

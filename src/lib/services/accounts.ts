@@ -109,6 +109,7 @@ export interface AccountPoc {
   department: string | null;
   createdAt: string;
   updatedAt: string;
+  userId?: string | null; // linked user account ID (set when POC has CMS login access)
 }
 
 export interface HeadcountHistory {

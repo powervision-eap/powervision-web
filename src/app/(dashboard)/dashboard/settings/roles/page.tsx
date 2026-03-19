@@ -21,7 +21,7 @@ import {
 } from '@/lib/services/roles';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useAuthStore, ADMIN_ROLES } from '@/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 // ── UAT #9: Independent per-action permission flags ───────────────────────────
 // Backend schema stores 5 boolean columns (canNavigate … canDelete) per module.
@@ -976,17 +976,20 @@ function RoleEditor({
 export default function RolesPage() {
   const router = useRouter();
   const { addToast } = useToast();
-  const { user } = useAuthStore();
+  const { user, can } = useAuthStore();
   // TC-7.3: Only users with adminAccess can view role management.
   // Redirect anyone who navigates here directly without sufficient permissions.
   // `user === null` means auth has resolved and the user is definitely not logged in.
   // `user === undefined` (initial/loading state) must NOT trigger the redirect — doing
   // so would bounce authenticated admins before the store hydrates.
   const isAdminUser = user?.roleEntity?.adminAccess === true;
-  // Only the three privileged system-admin roles may edit system-role permissions.
-  // Using adminAccess alone would allow AccountManagement_Admin to bypass the
-  // "Only Super Administrators are authorized" guard shown in the UI (TC-7.3 / auth bug fix).
-  const isSuperAdmin = ADMIN_ROLES.includes(user?.roleEntity?.name ?? '');
+  // Only privileged system-admin roles (Super_Admin, InformationSystems_Admin,
+  // SystemsMaintenance_Admin) have the user_role_security:update permission in the DB.
+  // AccountManagement_Admin has adminAccess=true but must not edit system role permissions
+  // (TC-7.3 / auth bug fix). Using can() reads from the DB-sourced permission map,
+  // so no hardcoded role list is needed.
+  // false until modulePermissions hydrate from the store — safe: restrictive default
+  const isSuperAdmin = can('user_role_security', 'update');
   useEffect(() => {
     if (user !== null && !isAdminUser) {
       router.replace('/dashboard/settings');

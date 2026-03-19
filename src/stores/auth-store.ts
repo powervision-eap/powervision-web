@@ -24,12 +24,6 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
-// TODO (POW-209): Replace ADMIN_ROLES with a can('user_role_security', 'update') permission
-// check when the permission matrix covers the super-admin-only role editor edge case.
-// The roles/page.tsx uses this to distinguish Super_Admin (can edit role permissions) from
-// AccountManagement_Admin (has adminAccess=true but must not edit system role permissions).
-export const ADMIN_ROLES = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
-
 /**
  * Normalise a raw permissionsVersion value from the API to a numeric timestamp.
  * The backend may return an ISO date string or a numeric ms timestamp; both are
