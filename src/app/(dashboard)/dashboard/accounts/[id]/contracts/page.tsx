@@ -258,7 +258,7 @@ export default function AccountContractsPage() {
         rateType: formData.get('rateType') || undefined,
         dataDestructionRequired: false,
         premiumAccess: formData.get('premiumAccess') === 'on',
-        contractedHeadcount: contracts.length === 0 ? formData.get('contractedHeadcount') || 0 : 0,
+        contractedHeadcount: formData.get('contractedHeadcount') || 0,
         billingFrequency: formData.get('billingFrequency') || undefined,
         billingTiming: formData.get('billingTiming') || undefined,
         postEmploymentSessionsAllowed: formData.get('postEmploymentSessionsAllowed') || undefined,
@@ -306,8 +306,7 @@ export default function AccountContractsPage() {
         dataDestructionRequired: false,
         retentionPeriodMonths: null,
         premiumAccess: formData.get('premiumAccess') === 'on',
-        contractedHeadcount:
-          contracts.length === 0 ? Number(formData.get('contractedHeadcount')) || 0 : 0,
+        contractedHeadcount: Number(formData.get('contractedHeadcount')) || 0,
         mobilizationFee: mobFeeEnabled && mobFeeAmount ? Number(mobFeeAmount) : null,
         mobilizationFeeNotes: mobFeeEnabled && mobFeeNotes ? mobFeeNotes : null,
         serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : null,
@@ -602,17 +601,15 @@ export default function AccountContractsPage() {
                   value={newEndDate}
                   onChange={(e) => setNewEndDate(e.target.value)}
                 />
-                {contracts.length === 0 && (
-                  <Input
-                    label="Initial Headcount"
-                    name="contractedHeadcount"
-                    type="number"
-                    min="0"
-                    placeholder="e.g., 500"
-                    hint="Can be updated quarterly"
-                    required
-                  />
-                )}
+                <Input
+                  label="Initial Headcount"
+                  name="contractedHeadcount"
+                  type="number"
+                  min="0"
+                  placeholder="e.g., 500"
+                  hint="Can be updated quarterly"
+                  required
+                />
                 <Input label="Currency" name="currency" placeholder="PHP" defaultValue="PHP" />
                 {/* ── Rate Section ── */}
                 <div className="md:col-span-2">
