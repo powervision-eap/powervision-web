@@ -275,7 +275,7 @@ function ModuleGroup({
        * is not meaningful. On sm+ we show the side-by-side layout and the
        * sticky header makes sense.
        */}
-      <div className="sticky top-0 z-10 hidden items-center rounded-t-xl border border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm sm:flex">
+      <div className="sticky top-0 z-10 flex items-center rounded-t-xl border border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm">
         <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
         <div className="flex gap-1">
           {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
@@ -291,14 +291,7 @@ function ModuleGroup({
       </div>
 
       {/* Rows wrapper */}
-      <div
-        className={cn(
-          'overflow-hidden border border-secondary-200',
-          // On mobile no sticky header → full rounded box.
-          // On sm+ the sticky header provides the top edge → rounded-b only.
-          'rounded-xl sm:rounded-b-xl sm:rounded-t-none sm:border-t-0',
-        )}
-      >
+      <div className="overflow-hidden rounded-b-xl border border-t-0 border-secondary-200">
         {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
           <div key={groupName}>
             {/* Group label */}
