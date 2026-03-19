@@ -93,7 +93,7 @@ export default function HRDashboardSettingsPage() {
         </CardContent>
       </Card>
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* Dashboard Widgets */}
         <Card className="mb-6">
           <CardHeader>

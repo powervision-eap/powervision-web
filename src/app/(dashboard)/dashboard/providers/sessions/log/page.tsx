@@ -195,7 +195,7 @@ export default function SessionLogPage() {
         </CardContent>
       </Card>
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* Session Details */}
         <Card className="mb-6">
           <CardHeader>

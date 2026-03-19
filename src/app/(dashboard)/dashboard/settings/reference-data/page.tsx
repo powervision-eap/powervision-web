@@ -462,7 +462,7 @@ export default function ReferenceDataPage() {
             <DialogTitle>{editingItem ? 'Edit Reference Item' : 'Add Reference Item'}</DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
             {/* Category */}
             {editingItem ? (
               <div className="space-y-1">

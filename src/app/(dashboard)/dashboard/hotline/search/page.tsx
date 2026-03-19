@@ -59,7 +59,7 @@ export default function HotlineSearchPage() {
       {/* Search Form */}
       <Card>
         <CardContent>
-          <form onSubmit={handleSearch}>
+          <form noValidate onSubmit={handleSearch}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div className="md:col-span-2">
                 <Input

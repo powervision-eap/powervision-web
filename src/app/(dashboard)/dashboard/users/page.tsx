@@ -644,7 +644,7 @@ export default function UsersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit(handleSaveUser)} className="space-y-4">
+          <form noValidate onSubmit={handleSubmit(handleSaveUser)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <Input
                 label="First Name"

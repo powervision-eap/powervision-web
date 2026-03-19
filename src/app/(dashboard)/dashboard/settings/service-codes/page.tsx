@@ -357,7 +357,7 @@ export default function ServiceCodesPage() {
           <DialogHeader>
             <DialogTitle>{editingCode ? 'Edit Service Type' : 'Add Service Type'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <Input
               label="Name"
               required

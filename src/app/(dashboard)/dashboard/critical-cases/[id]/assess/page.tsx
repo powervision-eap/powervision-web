@@ -339,7 +339,7 @@ export default function AssessCriticalCasePage() {
           <CardTitle>New Screening</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <NativeSelectField
                 label="Current Risk Level"

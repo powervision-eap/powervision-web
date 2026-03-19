@@ -434,7 +434,7 @@ export default function AccountPOCsPage() {
             <CardTitle>Add New Point of Contact</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleAddPoc}>
+            <form noValidate onSubmit={handleAddPoc}>
               <PocFormFields
                 key="add-poc-form"
                 phone={addPhone}
@@ -492,7 +492,7 @@ export default function AccountPOCsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleEditPoc}>
+            <form noValidate onSubmit={handleEditPoc}>
               <PocFormFields
                 key={editingPoc.id}
                 poc={editingPoc}

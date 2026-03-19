@@ -587,7 +587,7 @@ export default function EditContractPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Contract Details</CardTitle>

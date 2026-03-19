@@ -322,7 +322,7 @@ export default function AccountHeadcountPage() {
             <CardTitle>Submit Headcount Update</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount)}>
+            <form noValidate onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount)}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input
                   label="Effective Date"

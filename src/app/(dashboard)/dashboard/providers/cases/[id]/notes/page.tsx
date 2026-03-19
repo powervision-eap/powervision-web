@@ -162,7 +162,7 @@ export default function CaseNotesPage() {
           <CardTitle>Add Note</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             <div className="mb-4 md:w-64">
               <NativeSelectField
                 label="Note Type"

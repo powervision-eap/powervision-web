@@ -446,7 +446,7 @@ export default function EditProviderPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>

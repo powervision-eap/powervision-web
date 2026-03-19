@@ -476,7 +476,7 @@ export default function SourceTriggersPage() {
                   : 'Fill in the details to create a new source/trigger category.'}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <Input
               label="Name"
               required

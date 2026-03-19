@@ -322,7 +322,7 @@ export default function NewProviderPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* User Linking — tab between Link Existing and Create New */}
         <Card className="mb-6">
           <CardHeader className="pb-3">

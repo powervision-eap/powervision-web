@@ -614,7 +614,7 @@ export default function AccountContractsPage() {
             <CardTitle>New Contract</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateContract}>
+            <form noValidate onSubmit={handleCreateContract}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input
                   label="Contract Number"

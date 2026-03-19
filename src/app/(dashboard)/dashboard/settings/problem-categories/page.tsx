@@ -494,7 +494,7 @@ export default function ProblemCategoriesPage() {
                   : 'Fill in the details to create a new presenting problem.'}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <Input
               label="Name"
               required

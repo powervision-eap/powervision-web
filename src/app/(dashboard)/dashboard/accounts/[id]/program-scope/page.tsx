@@ -263,7 +263,7 @@ export default function ProgramScopePage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmitScope(onEditScope)}>
+            <form noValidate onSubmit={handleSubmitScope(onEditScope)}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Input
                   label="Mode"
@@ -338,7 +338,7 @@ export default function ProgramScopePage() {
           {/* Inline create form — only one UI state is open at a time */}
           {creatingScope && (
             <CardContent className="border-b-2 border-secondary-100">
-              <form onSubmit={handleSubmitNewScope(onCreateScope)}>
+              <form noValidate onSubmit={handleSubmitNewScope(onCreateScope)}>
                 <p className="mb-3 text-sm font-medium text-secondary-700">New Scope Entry</p>
 
                 {/* Service Code — required for new records; immutable on edit */}

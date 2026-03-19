@@ -78,7 +78,7 @@ export default function ProcessServiceOrderPage() {
         </CardContent>
       </Card>
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* Assignment */}
         <Card className="mb-6">
           <CardHeader>

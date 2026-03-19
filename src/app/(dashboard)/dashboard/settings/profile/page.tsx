@@ -172,7 +172,7 @@ export default function ProfilePage() {
           )}
         </CardHeader>
         <CardContent>
-          <form className="space-y-6" onSubmit={handleSave}>
+          <form noValidate className="space-y-6" onSubmit={handleSave}>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Input
                 label="First Name"
