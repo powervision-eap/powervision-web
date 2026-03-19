@@ -228,12 +228,30 @@ export default function NewProviderPage() {
 
   const [userError, setUserError] = useState<string | null>(null);
 
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUserError(null);
+    setFieldErrors({});
 
+    // Validate required fields
+    const errs: Record<string, string> = {};
     if (userMode === 'link' && !linkedUserId) {
       setUserError('Please select a user to link this provider to.');
+      errs.linkedUserId = 'Required';
+    }
+    if (!firstName.trim()) errs.firstName = 'First name is required';
+    if (!lastName.trim()) errs.lastName = 'Last name is required';
+    if (!email.trim()) errs.email = 'Email is required';
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
       return;
     }
 
@@ -484,6 +502,7 @@ export default function NewProviderPage() {
                 value={firstName}
                 disabled={!linkedUserId}
                 readOnly={!!linkedUserId}
+                error={fieldErrors.firstName}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -494,7 +513,14 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => setFirstName(e.target.value)}
+                onChange={(e) => {
+                  setFirstName(e.target.value);
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.firstName;
+                    return next;
+                  });
+                }}
               />
               <Input
                 label="Last Name"
@@ -503,6 +529,7 @@ export default function NewProviderPage() {
                 value={lastName}
                 disabled={!linkedUserId}
                 readOnly={!!linkedUserId}
+                error={fieldErrors.lastName}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -513,7 +540,14 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => setLastName(e.target.value)}
+                onChange={(e) => {
+                  setLastName(e.target.value);
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.lastName;
+                    return next;
+                  });
+                }}
               />
               <Input
                 label="Email"
@@ -523,6 +557,7 @@ export default function NewProviderPage() {
                 value={email}
                 disabled={!linkedUserId}
                 readOnly={!!linkedUserId}
+                error={fieldErrors.email}
                 action={
                   linkedUserId ? (
                     <Lock
@@ -533,7 +568,14 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.email;
+                    return next;
+                  });
+                }}
               />
               {/* Span both columns so the two phone fields sit side-by-side below */}
               <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
