@@ -160,9 +160,15 @@ export default function ProblemCategoriesPage() {
   const mainIssuesForDropdown = useMemo(
     () =>
       categories
-        .filter((c) => !c.parentCategoryId && c.isActive && c.id !== editingCategory?.id)
+        .filter(
+          (c) =>
+            !c.parentCategoryId &&
+            c.isActive &&
+            c.id !== editingCategory?.id &&
+            (!formCategorySetId || c.categorySetId === formCategorySetId),
+        )
         .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name)),
-    [categories, editingCategory],
+    [categories, editingCategory, formCategorySetId],
   );
 
   const isDuplicateName =
@@ -504,11 +510,21 @@ export default function ProblemCategoriesPage() {
             />
             {editingCategory && <Input label="Code" value={formCode} readOnly disabled />}
             <NativeSelectField
-              label="Category Set"
+              label="Type"
               value={formCategorySetId}
-              onChange={(e) => setFormCategorySetId(e.target.value)}
+              onChange={(e) => {
+                const nextSetId = e.target.value;
+                setFormCategorySetId(nextSetId);
+                // Clear parent if it no longer belongs to the newly selected type
+                if (formParentCategoryId) {
+                  const parent = categories.find((c) => c.id === formParentCategoryId);
+                  if (parent && nextSetId && parent.categorySetId !== nextSetId) {
+                    setFormParentCategoryId('');
+                  }
+                }
+              }}
             >
-              <option value="">Select category set...</option>
+              <option value="">Select type...</option>
               {categorySets.map((cs) => (
                 <option key={cs.id} value={cs.id}>
                   {cs.name}
@@ -516,7 +532,7 @@ export default function ProblemCategoriesPage() {
               ))}
             </NativeSelectField>
             <NativeSelectField
-              label="Parent Problem"
+              label="Parent Category"
               value={formParentCategoryId}
               onChange={(e) => setFormParentCategoryId(e.target.value)}
             >

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 import React from 'react';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -242,6 +242,58 @@ describe('ProblemCategoriesPage', () => {
         screen.getByText(/a presenting problem with this name already exists/i),
       ).toBeInTheDocument();
     });
+  });
+
+  // ── TC-10.2: Parent Category filtered by Type ──────────────────────────────
+
+  it('filters parent category dropdown options by selected type', async () => {
+    render(<ProblemCategoriesPage />);
+    await waitFor(() => screen.getByText(/add presenting problem/i));
+
+    fireEvent.click(screen.getByText(/add presenting problem/i));
+
+    const dialog = screen.getByRole('dialog');
+    const typeSelect = within(dialog).getByDisplayValue('Select type...');
+    const parentEl = within(dialog).getByDisplayValue('None (top-level)');
+    const parentSelect: HTMLSelectElement = parentEl as unknown as HTMLSelectElement;
+
+    // No type selected → all active parents shown (Anxiety is active; Depression is inactive)
+    const optionTexts = () =>
+      Array.from(parentSelect.options).map((o) => (o).text);
+    expect(optionTexts()).toContain('Anxiety');
+
+    // Select "Personal" (cs-1) → Anxiety (cs-1) should remain
+    fireEvent.change(typeSelect, { target: { value: 'cs-1' } });
+    expect(optionTexts()).toContain('Anxiety');
+
+    // Select "Work" (cs-2) → Anxiety (cs-1) should disappear
+    fireEvent.change(typeSelect, { target: { value: 'cs-2' } });
+    expect(optionTexts()).not.toContain('Anxiety');
+
+    // Clear type → Anxiety should reappear
+    fireEvent.change(typeSelect, { target: { value: '' } });
+    expect(optionTexts()).toContain('Anxiety');
+  });
+
+  it('clears parent category when type changes to incompatible set', async () => {
+    render(<ProblemCategoriesPage />);
+    await waitFor(() => screen.getByText(/add presenting problem/i));
+
+    fireEvent.click(screen.getByText(/add presenting problem/i));
+
+    const dialog = screen.getByRole('dialog');
+    const typeSelect = within(dialog).getByDisplayValue('Select type...');
+    const parentEl = within(dialog).getByDisplayValue('None (top-level)');
+    const parentSelect: HTMLSelectElement = parentEl as unknown as HTMLSelectElement;
+
+    // Select Personal → then pick Anxiety as parent
+    fireEvent.change(typeSelect, { target: { value: 'cs-1' } });
+    fireEvent.change(parentSelect, { target: { value: '1' } });
+    expect(parentSelect.value).toBe('1');
+
+    // Switch to Work → parent should auto-clear (Anxiety doesn't belong to Work)
+    fireEvent.change(typeSelect, { target: { value: 'cs-2' } });
+    expect(parentSelect.value).toBe('');
   });
 
   // ── Edit dialog ────────────────────────────────────────────────────────────
