@@ -57,6 +57,9 @@ jest.mock('@/lib/services', () => ({
     }),
     getContracts: jest.fn().mockResolvedValue({ data: { data: [] } }),
     getPocs: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    getHierarchy: jest
+      .fn()
+      .mockResolvedValue({ data: { data: { parentAccount: null, subAccounts: [] } } }),
   },
   casesService: {
     getByAccount: jest.fn().mockResolvedValue({ data: { data: [] } }),
@@ -122,6 +125,108 @@ describe('AccountDetailPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Try Again')).toBeInTheDocument();
+    });
+  });
+
+  describe('Sub-Accounts card', () => {
+    const baseAccount = {
+      id: 'acc-1',
+      name: 'Acme Corp',
+      industry: 'Technology',
+      headcount: 500,
+      isActive: true,
+      companyCode: 'ACME001',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      tin: null,
+      vatStatus: null,
+      logoUrl: null,
+      secondaryLogoUrl: null,
+      faviconUrl: null,
+      brandColor: null,
+      address: null,
+      city: null,
+      state: null,
+      country: 'PH',
+      zipCode: null,
+      phone: null,
+      email: null,
+      website: null,
+      inceptionDate: null,
+      terminationDate: null,
+      accountType: null,
+      alias: null,
+      primaryOffice: null,
+      managerId: null,
+      parentAccountId: null,
+      billingAddress: null,
+      billingCity: null,
+      billingState: null,
+      billingZipCode: null,
+      billingCountry: null,
+      billingSameAsMailing: true,
+      infomercialsFormat: null,
+      categorySetId: null,
+    };
+
+    it('renders Sub-Accounts card when account has sub-accounts and no parent', async () => {
+      const { accountsService } = jest.requireMock('@/lib/services');
+      accountsService.getHierarchy.mockResolvedValueOnce({
+        data: {
+          data: {
+            parentAccount: null,
+            subAccounts: [{ id: 'sub-1', name: 'Sub Corp', isActive: true }],
+          },
+        },
+      });
+
+      render(<AccountDetailPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Viewing:')).toBeInTheDocument();
+      });
+    });
+
+    it('renders Sub-Accounts card when account is a sub-account (has parentAccountId)', async () => {
+      const { accountsService } = jest.requireMock('@/lib/services');
+      accountsService.getById.mockResolvedValueOnce({
+        data: { data: { ...baseAccount, parentAccountId: 'parent-1' } },
+      });
+      accountsService.getHierarchy.mockResolvedValueOnce({
+        data: {
+          data: {
+            parentAccount: { id: 'parent-1', name: 'Parent Corp', isActive: true },
+            subAccounts: [],
+          },
+        },
+      });
+
+      render(<AccountDetailPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Viewing:')).toBeInTheDocument();
+      });
+    });
+
+    it('does not render Sub-Accounts card when account has no sub-accounts and no parent', async () => {
+      const { accountsService } = jest.requireMock('@/lib/services');
+      accountsService.getHierarchy.mockResolvedValueOnce({
+        data: {
+          data: {
+            parentAccount: null,
+            subAccounts: [],
+          },
+        },
+      });
+
+      render(<AccountDetailPage />);
+
+      await waitFor(() => {
+        // Verify page is loaded (account name is visible)
+        expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
+      });
+
+      expect(screen.queryByText('Viewing:')).not.toBeInTheDocument();
     });
   });
 });
