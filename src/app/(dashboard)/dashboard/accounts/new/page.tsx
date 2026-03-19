@@ -83,13 +83,12 @@ function NewAccountForm() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<AccountInput>({
     resolver: zodResolver(accountSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       billingSameAsMailing: true,
-      inceptionDate: new Date().toISOString().split('T')[0],
       parentAccountId: preselectedParentId || '',
     },
   });
@@ -493,7 +492,7 @@ function NewAccountForm() {
               Cancel
             </Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Account'}
           </Button>
         </div>

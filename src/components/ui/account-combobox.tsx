@@ -8,8 +8,9 @@ import { accountsService, type Account } from '@/lib/services/accounts';
 
 /**
  * Combobox for selecting a parent account.
- * Fetches all accounts (any nesting depth) so accounts can be nested freely.
- * The excludeId prop prevents self-selection on the edit page.
+ * Always fetches top-level accounts only (topLevelOnly: true) because only
+ * root accounts can be parent accounts — nesting is limited to one level.
+ * Future use as a general account picker would need topLevelOnly made configurable.
  */
 export interface AccountComboboxProps {
   /** Current selected account ID (controlled) */
@@ -65,6 +66,9 @@ export function AccountCombobox({
       try {
         const res = await accountsService.list({
           search: debouncedInput || undefined,
+          // Restrict to top-level accounts: only root accounts can be parents
+          // (backend enforces max depth = 1; see AccountComboboxProps JSDoc).
+          topLevelOnly: true,
           excludeId: excludeId || undefined,
           limit: 20,
           page: 1,
