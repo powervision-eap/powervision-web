@@ -91,11 +91,10 @@ export default function EditAccountPage() {
     watch,
     setValue,
     reset,
-    trigger,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<AccountEditInput>({
     resolver: zodResolver(accountEditSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       billingSameAsMailing: true,
     },
@@ -148,10 +147,6 @@ export default function EditAccountPage() {
             parentAccountId: account.parentAccountId ?? undefined,
             isActive: account.isActive ?? true,
           });
-          // Force validation run on pre-filled data so the Save button is enabled
-          // immediately. Without this, mode:'onChange' leaves isValid=false until
-          // the user interacts with a field.
-          void trigger();
         }
         // Fetch reference data dropdowns — non-fatal
         referenceDataService
@@ -188,7 +183,7 @@ export default function EditAccountPage() {
     return () => {
       cancelled = true;
     };
-  }, [accountId, reset, trigger]);
+  }, [accountId, reset]);
 
   const onSubmit = async (data: AccountEditInput) => {
     setIsSubmitting(true);
@@ -610,7 +605,7 @@ export default function EditAccountPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/accounts/${accountId}`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
