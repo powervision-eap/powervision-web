@@ -267,9 +267,11 @@ function ModuleGroup({
        *   2. overflow-hidden content wrapper – rounded-b-xl
        * The shared border is produced by the outer rounded-xl wrapper.
        */}
-      <div className="rounded-xl border border-secondary-200">
+      {/* overflow-x-auto lets the table scroll horizontally on small screens
+          while the sticky column header remains pinned vertically. */}
+      <div className="overflow-x-auto rounded-xl border border-secondary-200">
         {/* Sticky column-label header */}
-        <div className="sticky top-0 z-10 flex items-center rounded-t-xl border-b border-secondary-200 bg-secondary-50 px-4 py-2">
+        <div className="sticky top-0 z-10 flex min-w-[480px] items-center border-b border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm">
           <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
           <div className="flex gap-1">
             {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
@@ -285,7 +287,7 @@ function ModuleGroup({
         </div>
 
         {/* Rows — overflow-hidden clips them to the bottom rounded corners */}
-        <div className="overflow-hidden rounded-b-xl">
+        <div className="min-w-[480px] overflow-hidden rounded-b-xl">
           {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
             <div key={groupName}>
               {/* Group label */}
@@ -812,9 +814,9 @@ function RoleEditor({
         </div>
 
         {/* ── Scrollable body ── */}
-        <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-8 overflow-y-auto px-4 py-6 sm:px-6">
           {/* Identity */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label="Display Name"
               value={displayName}
@@ -840,7 +842,7 @@ function RoleEditor({
             <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-secondary-400">
               Platform Access
             </h4>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <PlatformToggle
                 label="Admin Panel"
                 description="System administration"
