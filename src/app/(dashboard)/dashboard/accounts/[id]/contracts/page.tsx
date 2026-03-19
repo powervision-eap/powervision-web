@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import {
   accountsService,
   Account,
   Contract,
+  HeadcountHistory,
   serviceCodesService,
   ServiceCode,
   referenceDataService,
@@ -45,6 +46,12 @@ const MODALITY_LABELS: Record<string, string> = {
   online: 'Online',
   pv_office: 'PV Office',
   client_office: 'Client Site',
+};
+
+// Human-readable labels for headcount-history source values.
+const SOURCE_LABELS: Record<string, string> = {
+  manual: 'quarterly update',
+  contract_creation: 'contract',
 };
 
 // ---------------------------------------------------------------------------
@@ -86,6 +93,7 @@ export default function AccountContractsPage() {
   ]);
   const [account, setAccount] = useState<Account | null>(null);
   const [contracts, setContracts] = useState<Contract[]>([]);
+  const [headcountHistory, setHeadcountHistory] = useState<HeadcountHistory[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
   const [planTypeItems, setPlanTypeItems] = useState<ReferenceItem[]>([]);
@@ -100,6 +108,45 @@ export default function AccountContractsPage() {
   const [extendStartDate, setExtendStartDate] = useState('');
   const [extendEndDate, setExtendEndDate] = useState('');
   const [isExtending, setIsExtending] = useState(false);
+
+  // ---------------------------------------------------------------------------
+  // Latest headcount — pre-fill from the most recent source (contract OR headcount_history),
+  // picking whichever has the later effective/start date.
+  // Placed here (before any early returns) to satisfy React Rules of Hooks.
+  // ---------------------------------------------------------------------------
+  const latestHeadcount = useMemo(() => {
+    let bestDate = 0; // epoch — any valid date will be > this
+    let bestHeadcount = 0;
+    let bestSource = '';
+
+    // Candidate 1: most recent contract's contractedHeadcount (by startDate)
+    for (const c of contracts) {
+      const d = new Date(c.startDate).getTime();
+      if (c.contractedHeadcount > 0 && d > bestDate) {
+        bestDate = d;
+        bestHeadcount = c.contractedHeadcount;
+        bestSource = 'contract';
+      }
+    }
+
+    // Candidate 2: most recent headcount_history record (by effectiveDate).
+    // Backend returns records sorted DESC by effectiveDate, so index 0 is the latest.
+    // Sort client-side as a safety net in case the order changes.
+    const sortedHistory = [...headcountHistory].sort(
+      (a, b) => new Date(b.effectiveDate).getTime() - new Date(a.effectiveDate).getTime(),
+    );
+    const latestHistory = sortedHistory[0];
+    if (latestHistory !== undefined) {
+      const d = new Date(latestHistory.effectiveDate).getTime();
+      if (latestHistory.headcount > 0 && d > bestDate) {
+        bestDate = d;
+        bestHeadcount = latestHistory.headcount;
+        bestSource = SOURCE_LABELS[latestHistory.source] ?? latestHistory.source;
+      }
+    }
+
+    return { value: bestHeadcount, source: bestSource };
+  }, [contracts, headcountHistory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,6 +201,17 @@ export default function AccountContractsPage() {
           }
         } catch {
           // Plan type ref data unavailable — options will be empty.
+        }
+
+        // Fetch account-level headcount history — non-fatal.
+        // Used to pre-fill Initial Headcount when creating a new contract.
+        try {
+          const headcountRes = await accountsService.getHeadcount(accountId);
+          if (!cancelled) {
+            setHeadcountHistory(headcountRes.data.data);
+          }
+        } catch {
+          // Headcount history unavailable — pre-fill will fall back to contract data only.
         }
       } catch (err) {
         if (!cancelled) {
@@ -503,16 +561,6 @@ export default function AccountContractsPage() {
   };
 
   // ---------------------------------------------------------------------------
-  // Latest headcount — pre-fill from the most recent contract (by start date)
-  // ---------------------------------------------------------------------------
-  const latestHeadcount =
-    contracts.length > 0
-      ? ([...contracts].sort(
-          (a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-        )[0]?.contractedHeadcount ?? 0)
-      : 0;
-
-  // ---------------------------------------------------------------------------
   // Form validity gate — drives the Create Contract button disabled state
   // ---------------------------------------------------------------------------
   const hasCoverage =
@@ -611,16 +659,21 @@ export default function AccountContractsPage() {
                   value={newEndDate}
                   onChange={(e) => setNewEndDate(e.target.value)}
                 />
+                {/*
+                  Safe to use defaultValue (uncontrolled) because headcountHistory is
+                  fetched before setIsLoading(false), and this form is only rendered
+                  after isLoading === false (showNewContract toggled by user action).
+                */}
                 <Input
                   label="Initial Headcount"
                   name="contractedHeadcount"
                   type="number"
                   min="0"
                   placeholder="e.g., 500"
-                  defaultValue={latestHeadcount > 0 ? latestHeadcount : undefined}
+                  defaultValue={latestHeadcount.value > 0 ? latestHeadcount.value : undefined}
                   hint={
-                    latestHeadcount > 0
-                      ? `Latest headcount: ${latestHeadcount.toLocaleString()} · Will create a new headcount record`
+                    latestHeadcount.value > 0
+                      ? `Latest headcount: ${latestHeadcount.value.toLocaleString()} (from ${latestHeadcount.source}) · Will create a new headcount record`
                       : 'Can be updated quarterly'
                   }
                   required

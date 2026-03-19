@@ -15,6 +15,13 @@ jest.mock('@/lib/services', () => ({
       data: { data: { id: 'acc-1', name: 'Acme Corp', isActive: true } },
     }),
     getContracts: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    getHeadcount: jest.fn().mockResolvedValue({ data: { data: [] } }),
+  },
+  serviceCodesService: {
+    list: jest.fn().mockResolvedValue({ data: { data: [], meta: { total: 0 } } }),
+  },
+  referenceDataService: {
+    getByCategory: jest.fn().mockResolvedValue({ data: { data: [] } }),
   },
 }));
 
