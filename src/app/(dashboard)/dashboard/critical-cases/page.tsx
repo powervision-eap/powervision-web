@@ -247,9 +247,9 @@ export default function CriticalCasesPage() {
                               <Badge variant={risk?.variant}>Risk: {risk?.label}</Badge>
                               <Badge variant={status.variant}>{status.label}</Badge>
                             </div>
-                            <p className="font-medium text-secondary-900">{critCase.summary}</p>
+                            <p className="font-medium text-secondary-900">{critCase.riskType}</p>
                             <p className="text-sm text-secondary-500">
-                              {critCase.description || 'No description provided'}
+                              {critCase.assessmentNotes || 'No assessment notes'}
                             </p>
                             <TextLink
                               href={`/dashboard/cases/${critCase.caseId}`}
@@ -284,7 +284,7 @@ export default function CriticalCasesPage() {
                           </div>
                           <div>
                             <span className="text-secondary-500">By: </span>
-                            <span className="text-secondary-700">{critCase.flaggedById}</span>
+                            <span className="text-secondary-700">{critCase.assessedBy}</span>
                           </div>
                         </div>
                       </div>

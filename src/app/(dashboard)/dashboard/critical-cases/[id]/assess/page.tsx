@@ -177,9 +177,9 @@ export default function AssessCriticalCasePage() {
                   Current Risk: {risk?.label}
                 </Badge>
               </div>
-              <p className="font-medium text-secondary-900">{criticalCase.summary}</p>
+              <p className="font-medium text-secondary-900">{criticalCase.riskType}</p>
               <p className="text-sm text-secondary-500">
-                {criticalCase.description || 'No description'}
+                {criticalCase.assessmentNotes || 'No assessment notes'}
               </p>
               <TextLink href={`/dashboard/cases/${criticalCase.caseId}`} className="mt-1 text-sm">
                 Case: {criticalCase.caseId.slice(0, 8)}
@@ -187,7 +187,7 @@ export default function AssessCriticalCasePage() {
             </div>
             <div className="text-right text-sm text-secondary-500">
               <p>Reported: {new Date(criticalCase.createdAt).toLocaleString()}</p>
-              <p>By: {criticalCase.flaggedById}</p>
+              <p>By: {criticalCase.assessedBy}</p>
             </div>
           </div>
         </CardContent>

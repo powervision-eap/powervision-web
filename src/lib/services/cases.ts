@@ -9,7 +9,7 @@ export interface Case {
   categoryCode: string | null;
   subcategoryCode: string | null;
   status: 'open' | 'in_progress' | 'closed' | 'cancelled';
-  priority: 'low' | 'medium' | 'high' | 'critical';
+  priority: 'low' | 'normal' | 'high' | 'urgent';
   summary: string;
   description: string | null;
   assignedProviderId: string | null;

@@ -28,9 +28,9 @@ const priorityConfig: Record<
   string,
   { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }
 > = {
-  critical: { label: 'Critical', variant: 'danger' },
+  urgent: { label: 'Urgent', variant: 'danger' },
   high: { label: 'High', variant: 'danger' },
-  medium: { label: 'Medium', variant: 'warning' },
+  normal: { label: 'Normal', variant: 'info' },
   low: { label: 'Low', variant: 'secondary' },
 };
 
@@ -71,7 +71,7 @@ export default function ProviderCasesPage() {
   const filteredCases = filter === 'all' ? cases : cases.filter((c) => c.status === filter);
 
   const activeCases = cases.filter((c) => c.status === 'open' || c.status === 'in_progress');
-  const highPriority = cases.filter((c) => c.priority === 'high' || c.priority === 'critical');
+  const highPriority = cases.filter((c) => c.priority === 'high' || c.priority === 'urgent');
 
   if (isLoading) {
     return (

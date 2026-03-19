@@ -52,8 +52,9 @@ export default function CreateCriticalCasePage() {
       const response = await criticalCasesService.create({
         caseId: data.caseId,
         riskLevel: data.riskLevel,
-        summary: data.description,
-        description: data.description ?? null,
+        riskType: data.category,
+        assessmentNotes: data.description || undefined,
+        actionTaken: data.actionsTaken || undefined,
       });
       addToast({
         type: 'success',

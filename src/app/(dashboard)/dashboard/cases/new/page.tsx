@@ -37,7 +37,7 @@ export default function NewCasePage() {
     resolver: zodResolver(caseSchema),
     mode: 'onTouched',
     defaultValues: {
-      priority: 'medium',
+      priority: 'normal',
       sessionLimit: 6,
     },
   });
@@ -55,7 +55,7 @@ export default function NewCasePage() {
         employeeId: data.employeeId,
         accountId: data.accountId || undefined,
         categoryCode: data.categoryCode || undefined,
-        priority: (data.priority ?? 'medium') as 'low' | 'medium' | 'high' | 'critical',
+        priority: (data.priority ?? 'normal'),
         summary: data.summary ?? data.presentingIssue ?? '',
         description: data.presentingIssue || undefined,
         sessionLimit: data.sessionLimit ?? 6,
@@ -145,9 +145,9 @@ export default function NewCasePage() {
                 {...register('priority')}
               >
                 <option value="low">Low</option>
-                <option value="medium">Medium</option>
+                <option value="normal">Normal</option>
                 <option value="high">High</option>
-                <option value="critical">Critical</option>
+                <option value="urgent">Urgent</option>
               </NativeSelectField>
               <NativeSelectField
                 label="Referral Source"

@@ -52,7 +52,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {/* Quote */}
           <div className="max-w-lg">
             <blockquote className="text-2xl font-light leading-relaxed text-ivory/90 xl:text-3xl">
-              &ldquo;Your Partner in Creating an Empowering Workplace Atmosphere&rdquo;
+              &ldquo;Empowering people to thrive at work and in life&rdquo;
             </blockquote>
             <div className="mt-6 flex items-center gap-3">
               <div className="h-px w-12 bg-ivory/40" />

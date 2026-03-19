@@ -374,8 +374,9 @@ describe('validators', () => {
   describe('caseSchema', () => {
     const valid = {
       employeeId: 'EMP001',
+      accountId: 'ACC001',
       type: 'individual',
-      priority: 'medium',
+      priority: 'normal',
       presentingIssue: 'This is a presenting issue that is long enough.',
       sessionsAuthorized: 6,
     };
@@ -389,12 +390,32 @@ describe('validators', () => {
       expect(caseSchema.safeParse(rest).success).toBe(false);
     });
 
+    it('fails without accountId', () => {
+      const { accountId, ...rest } = valid;
+      expect(caseSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with empty accountId', () => {
+      expect(caseSchema.safeParse({ ...valid, accountId: '' }).success).toBe(false);
+    });
+
     it('fails with invalid type enum', () => {
       expect(caseSchema.safeParse({ ...valid, type: 'invalid' }).success).toBe(false);
     });
 
     it('fails with invalid priority enum', () => {
       expect(caseSchema.safeParse({ ...valid, priority: 'invalid' }).success).toBe(false);
+    });
+
+    it('accepts all valid priority values', () => {
+      for (const priority of ['low', 'normal', 'high', 'urgent']) {
+        expect(caseSchema.safeParse({ ...valid, priority }).success).toBe(true);
+      }
+    });
+
+    it('rejects legacy priority values medium and critical', () => {
+      expect(caseSchema.safeParse({ ...valid, priority: 'medium' }).success).toBe(false);
+      expect(caseSchema.safeParse({ ...valid, priority: 'critical' }).success).toBe(false);
     });
 
     it('fails with presentingIssue shorter than 10 chars', () => {

@@ -226,14 +226,14 @@ export const caseSchema = z.object({
   // Original required/validated fields (preserved for backward compat / tests)
   employeeId: z.string().min(1, 'Please select an employee'),
   type: z.enum(['individual', 'couples', 'family', 'crisis', 'manager_consultation']).optional(),
-  priority: z.enum(['low', 'medium', 'high', 'urgent', 'critical']).optional().default('medium'),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).optional().default('normal'),
   presentingIssue: z
     .string()
     .refine((v) => !v || v.length >= 10, 'Please provide more detail about the presenting issue')
     .optional(),
   sessionsAuthorized: z.coerce.number().min(1).max(20).optional(),
   // Extended optional fields
-  accountId: z.string().optional(),
+  accountId: z.string().min(1, 'Please select an account'),
   categoryCode: z.string().optional(),
   summary: z.string().optional(),
   sessionLimit: z.coerce.number().min(1).optional(),
