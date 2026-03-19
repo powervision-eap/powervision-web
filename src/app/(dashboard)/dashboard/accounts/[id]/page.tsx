@@ -233,8 +233,11 @@ export default function AccountDetailPage() {
     setUploading(true);
     try {
       const formData = new FormData();
-      formData.append('file', uploadFile);
+      // label must come BEFORE file in the multipart stream so that
+      // @fastify/multipart's req.file() can read it from file.fields
+      // (only fields sent before the file part are available there).
       formData.append('label', uploadLabel.trim() || uploadFile.name);
+      formData.append('file', uploadFile);
       await accountsService.uploadDocument(accountId, formData);
       addToast({ type: 'success', title: 'Document uploaded' });
       setUploadFile(null);
