@@ -97,6 +97,14 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasChanges) {
+      addToast({
+        type: 'info',
+        title: 'No changes',
+        message: 'No changes to save. Edit your name to update your profile.',
+      });
+      return;
+    }
     try {
       setIsSaving(true);
       const response = await api.patch<{ data: User }>('/api/v1/auth/profile', {
@@ -198,6 +206,7 @@ export default function ProfilePage() {
               <div className="flex justify-end gap-3 border-t-2 border-secondary-100 pt-4">
                 <Button
                   variant="outline"
+                  disabled={isSaving}
                   onClick={() => {
                     setIsEditing(false);
                     setFirstName(user?.firstName ?? '');
@@ -206,8 +215,8 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSaving || !hasChanges}>
-                  {isSaving ? 'Saving...' : 'Save Changes'}
+                <Button type="submit" isLoading={isSaving} loadingText="Saving...">
+                  Save Changes
                 </Button>
               </div>
             )}

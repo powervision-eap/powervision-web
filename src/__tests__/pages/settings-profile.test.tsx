@@ -131,6 +131,23 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
   });
 
+  it('Save without changes shows info toast and does NOT call api.patch', async () => {
+    const { addToast } = setupMocks();
+
+    render(<ProfilePage />);
+
+    // Enter edit mode but leave the fields untouched
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /save changes/i }).closest('form')!);
+
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'info', title: 'No changes' }),
+      ),
+    );
+    expect(mockApiPatch).not.toHaveBeenCalled();
+  });
+
   it('Save calls api.patch with firstName/lastName and updates store', async () => {
     const { setUser, addToast } = setupMocks();
     const updatedUser = { ...mockUser, firstName: 'Jane', lastName: 'Smith' };
@@ -172,6 +189,9 @@ describe('ProfilePage', () => {
     render(<ProfilePage />);
 
     fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    const firstNameInput = screen.getByDisplayValue('John');
+    await userEvent.clear(firstNameInput);
+    await userEvent.type(firstNameInput, 'Jane');
     fireEvent.submit(screen.getByRole('button', { name: /save changes/i }).closest('form')!);
 
     await waitFor(() =>

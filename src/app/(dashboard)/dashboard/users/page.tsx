@@ -32,7 +32,7 @@ import { useToast } from '@/stores/ui-store';
 import { usersService } from '@/lib/services';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
-import { emailField, strongPasswordField, getPasswordChecks } from '@/lib/validators';
+import { emailField, strongPasswordField } from '@/lib/validators';
 
 const roleConfig: Record<
   string,
@@ -148,14 +148,6 @@ export default function UsersPage() {
   });
 
   const newPasswordValue = watch('newPassword', '');
-  const confirmPasswordValue = watch('confirmPassword', '');
-
-  // Disable Save when the admin has started typing a new password but it is
-  // not yet valid or the confirm field doesn't match.
-  const passwordBlocksSave =
-    !!newPasswordValue &&
-    (!getPasswordChecks(newPasswordValue).every((c) => c.valid) ||
-      newPasswordValue !== confirmPasswordValue);
 
   useEffect(() => {
     let cancelled = false;
@@ -250,6 +242,22 @@ export default function UsersPage() {
 
   const handleSaveUser = async (data: EditUserForm) => {
     if (!editingUser) return;
+    if (isLoadingRoles) {
+      addToast({
+        type: 'error',
+        title: 'Roles loading',
+        message: 'Please wait for roles to finish loading.',
+      });
+      return;
+    }
+    if (rolesError) {
+      addToast({
+        type: 'error',
+        title: 'Roles unavailable',
+        message: 'Could not load roles. Please retry before saving.',
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       const payload: Partial<User> & { password?: string } = {
@@ -896,12 +904,7 @@ export default function UsersPage() {
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                isLoading={isSaving}
-                loadingText="Saving..."
-                disabled={isLoadingRoles || !!rolesError || passwordBlocksSave}
-              >
+              <Button type="submit" isLoading={isSaving} loadingText="Saving...">
                 Save Changes
               </Button>
             </DialogFooter>
