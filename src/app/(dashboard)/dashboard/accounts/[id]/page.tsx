@@ -519,7 +519,7 @@ export default function AccountDetailPage() {
             </Button>
             {/* Issue 4: Only show to roles that can call POST /api/v1/accounts.
                 Issue 7: Standardised to plus icon (same as the card header button). */}
-            {canCreateAccount && !account.parentAccountId && (
+            {canCreateAccount && (
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/dashboard/accounts/new?parentAccountId=${accountId}`}>
                   <svg
@@ -1206,44 +1206,18 @@ export default function AccountDetailPage() {
           </Card>
 
           {/* Sub-Accounts */}
-          {!account.parentAccountId && (
-            <Card className="lg:col-span-3">
-              <CardHeader className="flex flex-row items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-base">Sub-Accounts</CardTitle>
-                  {subAccounts.length > 0 && (
-                    <Badge variant="secondary">{subAccounts.length}</Badge>
-                  )}
-                </div>
-                {/* Issue 4: Only shown to roles allowed by the backend POST guard. */}
-                {canCreateAccount && (
-                  <Button size="sm" variant="outline" asChild>
-                    <Link href={`/dashboard/accounts/new?parentAccountId=${accountId}`}>
-                      <svg
-                        className="mr-2 h-4 w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
-                      Add Sub-Account
-                    </Link>
-                  </Button>
-                )}
-              </CardHeader>
-              <CardContent className="p-0">
-                {/* Issue 3: Surface a retry affordance when the hierarchy fetch failed
-                    so ops staff aren't silently shown "No sub-accounts yet." on API errors. */}
-                {hierarchyError ? (
-                  <div className="flex items-center gap-2 px-6 py-4 text-sm text-warning-600">
+          <Card className="lg:col-span-3">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-base">Sub-Accounts</CardTitle>
+                {subAccounts.length > 0 && <Badge variant="secondary">{subAccounts.length}</Badge>}
+              </div>
+              {/* Issue 4: Only shown to roles allowed by the backend POST guard. */}
+              {canCreateAccount && (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={`/dashboard/accounts/new?parentAccountId=${accountId}`}>
                     <svg
-                      className="h-4 w-4 shrink-0"
+                      className="mr-2 h-4 w-4"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -1252,50 +1226,70 @@ export default function AccountDetailPage() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
-                        d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                        d="M12 4v16m8-8H4"
                       />
                     </svg>
-                    <span>Failed to load sub-accounts.</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void fetchHierarchy()}
-                      className="ml-1"
+                    Add Sub-Account
+                  </Link>
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="p-0">
+              {/* Issue 3: Surface a retry affordance when the hierarchy fetch failed
+                    so ops staff aren't silently shown "No sub-accounts yet." on API errors. */}
+              {hierarchyError ? (
+                <div className="flex items-center gap-2 px-6 py-4 text-sm text-warning-600">
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                    />
+                  </svg>
+                  <span>Failed to load sub-accounts.</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void fetchHierarchy()}
+                    className="ml-1"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : subAccounts.length > 0 ? (
+                <div className="divide-y divide-secondary-100">
+                  {subAccounts.map((sub) => (
+                    <div
+                      key={sub.id}
+                      className="flex items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
                     >
-                      Retry
-                    </Button>
-                  </div>
-                ) : subAccounts.length > 0 ? (
-                  <div className="divide-y divide-secondary-100">
-                    {subAccounts.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="flex items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
-                      >
-                        <div>
-                          <TextLink href={`/dashboard/accounts/${sub.id}`} className="font-medium">
-                            {sub.name}
-                          </TextLink>
-                          {sub.companyCode && (
-                            <p className="font-mono text-sm text-secondary-500">
-                              {sub.companyCode}
-                            </p>
-                          )}
-                        </div>
-                        <Badge variant={sub.isActive ? 'success' : 'secondary'}>
-                          {sub.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
+                      <div>
+                        <TextLink href={`/dashboard/accounts/${sub.id}`} className="font-medium">
+                          {sub.name}
+                        </TextLink>
+                        {sub.companyCode && (
+                          <p className="font-mono text-sm text-secondary-500">{sub.companyCode}</p>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center gap-3 py-8">
-                    <p className="text-secondary-500">No sub-accounts yet.</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                      <Badge variant={sub.isActive ? 'success' : 'secondary'}>
+                        {sub.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-3 py-8">
+                  <p className="text-secondary-500">No sub-accounts yet.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Recent Cases */}
           <Card className="lg:col-span-3">
