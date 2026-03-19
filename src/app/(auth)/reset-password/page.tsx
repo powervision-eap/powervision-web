@@ -233,7 +233,7 @@ export default function ResetPasswordPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {/* New Password */}
         <div>
           <label className="mb-2 block text-sm font-medium text-secondary-700">New Password</label>

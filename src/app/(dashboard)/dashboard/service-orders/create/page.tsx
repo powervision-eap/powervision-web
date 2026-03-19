@@ -125,7 +125,7 @@ export default function CreateServiceOrderPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Account Selection */}
         <Card className="mb-6">
           <CardHeader>

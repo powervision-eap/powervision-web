@@ -1,19 +1,34 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import NewAccountPage from '@/app/(dashboard)/dashboard/accounts/new/page';
+import { accountsService } from '@/lib/services';
+
+// ── Shared mock state ──────────────────────────────────────────────────────────
+// Variables prefixed with 'mock' are exempt from Jest's hoisting-scope restriction
+// and can safely be referenced inside jest.mock() factory functions.
+const mockPush = jest.fn();
+const mockAddToast = jest.fn();
+
+// ── Module mocks ───────────────────────────────────────────────────────────────
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   usePathname: () => '/dashboard/accounts/new',
   // useSearchParams is required by NewAccountForm (wrapped in Suspense).
-  // Return null for parentAccountId so tests exercise the default "Add Account" path.
-  useSearchParams: () => ({ get: jest.fn().mockReturnValue(null) }),
+  // new URLSearchParams() satisfies ReadonlyURLSearchParams (.has, .getAll, .entries, …)
+  // and returns null for any key by default — exercising the "Add Account" path.
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 jest.mock('@/lib/services', () => ({
   accountsService: {
     create: jest.fn().mockResolvedValue({ data: { data: { id: 'new-1' } } }),
     list: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    // getById is called when preselectedParentId is set; mock it to prevent warnings.
+    getById: jest
+      .fn()
+      .mockResolvedValue({ data: { data: { id: 'parent-1', name: 'Parent Corp' } } }),
   },
   referenceDataService: {
     getByCategory: jest
@@ -23,15 +38,31 @@ jest.mock('@/lib/services', () => ({
 }));
 
 jest.mock('@/stores/ui-store', () => ({
-  useToast: () => ({ addToast: jest.fn() }),
+  useToast: () => ({ addToast: mockAddToast }),
 }));
 
+// ── Typed mock references ──────────────────────────────────────────────────────
+// clearAllMocks() clears call history only — mockResolvedValue implementations persist.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+const mockCreate = (accountsService as unknown as { create: jest.Mock }).create;
+
+// ── Tests ──────────────────────────────────────────────────────────────────────
+
 describe('NewAccountPage', () => {
+  beforeEach(() => {
+    // Clear call history between tests; mockResolvedValue implementations are preserved.
+    jest.clearAllMocks();
+  });
+
+  // ── Smoke tests ──────────────────────────────────────────────────────────────
+
   it('renders page header with "Add Account"', async () => {
     render(<NewAccountPage />);
     // 'Add Account' appears in both the h1 and the breadcrumb
     await waitFor(() => {
       expect(screen.getAllByText('Add Account').length).toBeGreaterThan(0);
+      // useSearchParams().get() returns null → preselectedParentId is falsy → getById is never called.
+      expect(accountsService.getById).not.toHaveBeenCalled();
     });
   });
 
@@ -74,6 +105,82 @@ describe('NewAccountPage', () => {
       expect(screen.queryByLabelText(/billing email/i)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/payment terms/i)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/invoice frequency/i)).not.toBeInTheDocument();
+    });
+  });
+
+  // ── Submit-validation helpers ─────────────────────────────────────────────────
+
+  /** Returns the account creation form, asserting it is present in the document. */
+  function getForm(): HTMLElement {
+    const form = screen.getByRole('button', { name: /create account/i }).closest('form');
+    expect(form).toBeInTheDocument();
+    return form!;
+  }
+
+  // ── Submit-validation tests ───────────────────────────────────────────────────
+  // All three tests use the proven fireEvent.submit(form) pattern established in
+  // users-invite.test.tsx:138. fireEvent.click(button) is NOT used — it does not
+  // reliably trigger RHF's handleSubmit through JSDOM's synthetic event system.
+
+  it('submitting empty form shows required field errors', async () => {
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
+
+    fireEvent.submit(getForm());
+
+    await waitFor(() => {
+      expect(screen.getByText('Account name must be at least 2 characters')).toBeInTheDocument();
+      expect(screen.getByText('Company code is required')).toBeInTheDocument();
+      expect(screen.getByText('Inception date is required')).toBeInTheDocument();
+      expect(screen.getByText('Street address is required')).toBeInTheDocument();
+    });
+  });
+
+  it('submitting empty form does not call accountsService.create', async () => {
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
+
+    fireEvent.submit(getForm());
+
+    // Wait for RHF validation to run (errors appear in DOM), then assert no API call.
+    await waitFor(() => {
+      expect(screen.getByText('Account name must be at least 2 characters')).toBeInTheDocument();
+    });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('submitting valid form calls API with correct payload and navigates', async () => {
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
+
+    await userEvent.type(screen.getByLabelText(/company name/i), 'Acme Corp');
+    // company code is a plain text <input> — userEvent.type is intentional (no masking quirks).
+    await userEvent.type(screen.getByLabelText(/company code/i), 'ACME-001');
+    // Date inputs in JSDOM require fireEvent.change — userEvent.type does not work reliably.
+    fireEvent.change(screen.getByLabelText(/start date/i), {
+      target: { value: '2024-01-01' },
+    });
+    await userEvent.type(screen.getByLabelText(/street address/i), '123 Shaw Blvd');
+
+    fireEvent.submit(getForm());
+
+    await waitFor(() => {
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Acme Corp',
+          companyCode: 'ACME-001',
+          inceptionDate: '2024-01-01',
+          address: '123 Shaw Blvd',
+        }),
+      );
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'success',
+          title: 'Account created',
+          message: 'The new account has been created successfully.',
+        }),
+      );
+      expect(mockPush).toHaveBeenCalledWith('/dashboard/accounts');
     });
   });
 });

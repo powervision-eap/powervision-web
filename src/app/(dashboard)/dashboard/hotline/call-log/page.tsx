@@ -135,7 +135,7 @@ export default function CallLogPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Caller Info */}
         <Card className="mb-6">
           <CardHeader>

@@ -152,7 +152,7 @@ const InviteUserPageContent = (): JSX.Element => {
         }
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
         {/* User Information */}
         <Card>
           <CardHeader>

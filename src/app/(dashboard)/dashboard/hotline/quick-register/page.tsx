@@ -83,7 +83,7 @@ export default function QuickRegisterPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Basic Information */}
         <Card className="mb-6">
           <CardHeader>

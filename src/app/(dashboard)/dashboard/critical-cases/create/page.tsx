@@ -111,7 +111,7 @@ export default function CreateCriticalCasePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>

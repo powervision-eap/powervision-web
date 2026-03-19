@@ -206,7 +206,7 @@ function NewAccountForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Company Information */}
         <Card className="mb-6">
           <CardHeader>

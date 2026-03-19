@@ -87,7 +87,7 @@ export default function NewCasePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Employee Information */}
         <Card className="mb-6">
           <CardHeader>

@@ -85,7 +85,7 @@ export default function NewEmployeePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>

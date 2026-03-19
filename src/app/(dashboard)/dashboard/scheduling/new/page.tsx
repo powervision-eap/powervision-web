@@ -176,7 +176,7 @@ export default function NewAppointmentPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>

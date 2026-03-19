@@ -95,7 +95,7 @@ export default function ChangePasswordPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
             <Input
               label="Current Password"
               type="password"
