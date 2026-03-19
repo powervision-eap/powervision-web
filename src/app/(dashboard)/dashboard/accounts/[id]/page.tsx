@@ -921,8 +921,8 @@ export default function AccountDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Active Contract */}
-          {activeContract && (
+          {/* Active Contract / No-Contract CTA */}
+          {activeContract ? (
             <Card className="lg:col-span-2">
               <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <CardTitle className="text-base">Active Contract</CardTitle>
@@ -1162,6 +1162,46 @@ export default function AccountDetailPage() {
                     View all contracts →
                   </Link>
                 </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="lg:col-span-2">
+              <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                <svg
+                  className="mb-4 h-12 w-12 text-secondary-300"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                <p className="mb-1 text-sm font-semibold text-secondary-700">No contracts yet</p>
+                <p className="mb-4 text-xs text-secondary-400">
+                  Create the first contract for this account to get started.
+                </p>
+                <Button size="sm" asChild>
+                  <Link href={`/dashboard/accounts/${accountId}/contracts`}>
+                    <svg
+                      className="mr-2 h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 4v16m8-8H4"
+                      />
+                    </svg>
+                    New Contract
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           )}
