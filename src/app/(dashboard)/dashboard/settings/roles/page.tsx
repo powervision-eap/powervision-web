@@ -129,9 +129,12 @@ function FlagCheckboxRow({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => !disabled && onChange(key, !checked)}
             className={cn(
-              'flex h-8 w-10 cursor-pointer items-center justify-center rounded-md border-2 transition-all',
+              // Responsive size: compact on mobile so all 6 columns fit
+              // without horizontal scroll (which would break sticky).
+              // 24px × 28px on mobile → 40px × 32px on sm+.
+              'flex h-7 w-6 cursor-pointer items-center justify-center rounded-md border-2 transition-all sm:h-8 sm:w-10',
               // Visual separator before the "Own only" modifier column
-              isModifier && 'ml-1 border-l-0',
+              isModifier && 'ml-0.5 border-l-0 sm:ml-1',
               checked
                 ? isModifier
                   ? 'border-amber-400 bg-amber-50'
@@ -142,7 +145,7 @@ function FlagCheckboxRow({
           >
             <svg
               className={cn(
-                'h-4 w-4 transition-all',
+                'h-3 w-3 transition-all sm:h-4 sm:w-4',
                 checked
                   ? isModifier
                     ? 'text-amber-600'
@@ -276,7 +279,7 @@ function ModuleGroup({
             <span
               key={key}
               title={colTitle}
-              className={cn('w-10 text-center text-[11px] font-bold', color)}
+              className={cn('w-6 text-center text-[10px] font-bold sm:w-10 sm:text-[11px]', color)}
             >
               {label}
             </span>
@@ -284,12 +287,12 @@ function ModuleGroup({
         </div>
       </div>
 
-      {/* Rows — overflow-x-auto enables horizontal scroll on mobile without
-          affecting the sticky header above. min-w forces the scroll to kick in
-          before columns are clipped. overflow-hidden + rounded-b-xl clips rows
+      {/* Rows — no overflow-x-auto here (would break position:sticky above).
+          Checkboxes are sized responsively so all 6 columns fit on mobile
+          without horizontal scroll. overflow-hidden + rounded-b-xl clips rows
           to the bottom rounded corners of the visual box. */}
-      <div className="overflow-x-auto rounded-b-xl border border-t-0 border-secondary-200">
-        <div className="min-w-[480px] overflow-hidden rounded-b-xl">
+      <div className="overflow-hidden rounded-b-xl border border-t-0 border-secondary-200">
+        <div>
           {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
             <div key={groupName}>
               {/* Group label */}
