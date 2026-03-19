@@ -34,10 +34,10 @@ export default function QuickRegisterPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<QuickRegisterInput>({
     resolver: zodResolver(quickRegisterSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   const onSubmit = async (data: QuickRegisterInput) => {
@@ -208,7 +208,7 @@ export default function QuickRegisterPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Registering...' : 'Register & Log Call'}
           </Button>
         </div>

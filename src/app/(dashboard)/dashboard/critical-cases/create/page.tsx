@@ -33,10 +33,10 @@ export default function CreateCriticalCasePage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<CriticalCaseInput>({
     resolver: zodResolver(criticalCaseSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       riskLevel: 'high' as const,
     },
@@ -298,7 +298,7 @@ export default function CreateCriticalCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/critical-cases">Cancel</Link>
           </Button>
-          <Button type="submit" variant="danger" disabled={!isValid || isSubmitting}>
+          <Button type="submit" variant="danger" disabled={isSubmitting}>
             {isSubmitting ? 'Submitting...' : 'Submit Critical Case Report'}
           </Button>
         </div>

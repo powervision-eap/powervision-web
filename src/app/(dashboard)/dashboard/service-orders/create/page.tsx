@@ -71,10 +71,10 @@ export default function CreateServiceOrderPage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<ServiceOrderInput>({
     resolver: zodResolver(serviceOrderSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       priority: 'normal',
       quantity: 1,
@@ -248,7 +248,7 @@ export default function CreateServiceOrderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/service-orders">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Service Order'}
           </Button>
         </div>

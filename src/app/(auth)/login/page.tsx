@@ -42,13 +42,11 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    mode: 'onTouched',
   });
-
-  const [emailVal, passwordVal] = watch(['email', 'password']);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -328,7 +326,7 @@ export default function LoginPage() {
           type="submit"
           size="lg"
           fullWidth
-          disabled={!emailVal || !passwordVal}
+          disabled={isLoading}
           isLoading={isLoading}
           loadingText="Signing in..."
         >

@@ -29,10 +29,10 @@ export default function NewEmployeePage() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<EmployeeInput>({
     resolver: zodResolver(employeeSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   const onSubmit = async (data: EmployeeInput) => {
@@ -252,7 +252,7 @@ export default function NewEmployeePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/employees">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Adding...' : 'Add Employee'}
           </Button>
         </div>

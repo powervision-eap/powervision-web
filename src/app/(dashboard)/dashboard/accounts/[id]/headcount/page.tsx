@@ -45,10 +45,10 @@ export default function AccountHeadcountPage() {
     register: registerHeadcount,
     handleSubmit: handleSubmitHeadcountForm,
     reset: resetHeadcountForm,
-    formState: { errors: headcountErrors, isValid: isHeadcountValid },
+    formState: { errors: headcountErrors },
   } = useForm<HeadcountInput>({
     resolver: zodResolver(headcountSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   useEffect(() => {
@@ -363,7 +363,7 @@ export default function AccountHeadcountPage() {
                 <Button variant="outline" type="button" onClick={() => setShowUpdateForm(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={!isHeadcountValid || isSubmitting}>
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Submitting...' : 'Submit Update'}
                 </Button>
               </div>

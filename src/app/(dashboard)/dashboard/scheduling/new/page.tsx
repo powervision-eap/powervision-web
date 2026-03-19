@@ -65,10 +65,10 @@ export default function NewAppointmentPage() {
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<SessionInput>({
     resolver: zodResolver(sessionSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       providerId: providerParam ?? '',
       mode: 'video',
@@ -408,7 +408,7 @@ export default function NewAppointmentPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/scheduling">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Scheduling...' : 'Schedule Appointment'}
           </Button>
         </div>

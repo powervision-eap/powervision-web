@@ -164,12 +164,12 @@ describe('ChangePasswordPage', () => {
     expect(screen.getByText('Incorrect current password')).toBeInTheDocument();
   });
 
-  it('renders Submit button as disabled when form is invalid', () => {
+  it('renders Submit button as enabled so users can trigger validation', () => {
     setupMocks();
     render(<ChangePasswordPage />);
 
     const submitBtn = screen.getByRole('button', { name: /update password/i });
-    // Form is pristine/invalid — button should be disabled
-    expect(submitBtn).toBeDisabled();
+    // Button is always enabled — clicking it triggers validation errors
+    expect(submitBtn).not.toBeDisabled();
   });
 });

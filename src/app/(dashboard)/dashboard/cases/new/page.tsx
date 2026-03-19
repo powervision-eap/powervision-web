@@ -32,10 +32,10 @@ export default function NewCasePage() {
     register,
     control,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<CaseInput>({
     resolver: zodResolver(caseSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: {
       priority: 'medium',
       sessionLimit: 6,
@@ -273,7 +273,7 @@ export default function NewCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/cases">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Case'}
           </Button>
         </div>

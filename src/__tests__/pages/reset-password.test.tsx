@@ -105,11 +105,11 @@ describe('ResetPasswordPage', () => {
       expect(screen.getByPlaceholderText(/confirm new password/i)).toBeInTheDocument();
     });
 
-    it('Reset Password button is disabled initially', async () => {
+    it('Reset Password button is enabled so users can trigger validation', async () => {
       buildStore();
       render(<ResetPasswordPage />);
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /reset password/i })).toBeDisabled(),
+        expect(screen.getByRole('button', { name: /reset password/i })).not.toBeDisabled(),
       );
     });
 
@@ -145,7 +145,7 @@ describe('ResetPasswordPage', () => {
       expect(screen.getByText(/one special character/i)).toBeInTheDocument();
     });
 
-    it('button stays disabled until all 5 requirements are satisfied', async () => {
+    it('button stays enabled even with weak password (validation on submit)', async () => {
       buildStore();
       render(<ResetPasswordPage />);
       // Wait for the form to appear (token check resolves first)
@@ -153,9 +153,9 @@ describe('ResetPasswordPage', () => {
       // Partial: missing special character
       fireEvent.change(inputs[0]!, { target: { value: 'Abcdefgh1234' } }); // no special char
       fireEvent.change(inputs[1]!, { target: { value: 'Abcdefgh1234' } });
-      // Give RHF a chance to validate — button should stay disabled
+      // Give RHF a chance to validate — button stays enabled, errors show on submit
       await new Promise((r) => setTimeout(r, 50));
-      expect(screen.getByRole('button', { name: /reset password/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /reset password/i })).not.toBeDisabled();
     });
 
     it('button becomes enabled when all requirements and matching confirm are met', async () => {

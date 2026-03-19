@@ -25,10 +25,10 @@ export default function ForgotPasswordPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<ForgotPasswordForm>({
     resolver: zodResolver(forgotPasswordSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   useEffect(() => {
@@ -206,7 +206,7 @@ export default function ForgotPasswordPage() {
           fullWidth
           isLoading={isLoading}
           loadingText="Sending..."
-          disabled={!isValid || isLoading}
+          disabled={isLoading}
         >
           Send Reset Link
         </Button>

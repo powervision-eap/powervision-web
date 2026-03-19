@@ -69,7 +69,7 @@ const InviteUserPageContent = (): JSX.Element => {
   } = useForm<InviteUserInput>({
     resolver: zodResolver(inviteUserSchema),
     defaultValues: { userType: defaultUserType },
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   const passwordValue = watch('password', '');

@@ -129,20 +129,18 @@ describe('SetPasswordPage', () => {
     });
   });
 
-  // ── TC-4.4: Submit disabled until all requirements met ────────────────────────
+  // ── TC-4.4: Submit button is always enabled — validation on click ───────────
 
-  describe('TC-4.4 — submit stays disabled until requirements are satisfied', () => {
-    it('button is disabled on empty form', () => {
+  describe('TC-4.4 — submit button always enabled, validation fires on click', () => {
+    it('button is enabled on empty form so users can trigger validation', () => {
       buildStore();
       render(<SetPasswordPage />);
-      expect(screen.getByRole('button', { name: /set password & continue/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /set password & continue/i })).not.toBeDisabled();
     });
 
-    it('button stays disabled with a weak password (missing special char)', async () => {
+    it('button stays enabled even with a weak password (validation on submit)', async () => {
       buildStore();
       render(<SetPasswordPage />);
-      // Weak passwords — fillForm will NOT wait for button-enabled because they do match
-      // (same value both inputs), so we explicitly check button stays disabled
       fireEvent.change(screen.getByPlaceholderText(/create a strong password/i), {
         target: { value: 'Abcdefgh12345' },
       });
@@ -150,7 +148,7 @@ describe('SetPasswordPage', () => {
         target: { value: 'Abcdefgh12345' },
       });
       await new Promise((r) => setTimeout(r, 50)); // allow RHF validation tick
-      expect(screen.getByRole('button', { name: /set password & continue/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /set password & continue/i })).not.toBeDisabled();
     });
 
     it('button is enabled when all requirements are met', async () => {

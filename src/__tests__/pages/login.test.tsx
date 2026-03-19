@@ -108,36 +108,19 @@ describe('LoginPage', () => {
 
   // ── TC-1.1: Submit disabled until both fields filled ─────────────────────────
 
-  describe('TC-1.1 — Sign In button disabled until both fields are filled', () => {
-    it('Sign In button is disabled on initial render (both fields empty)', () => {
+  describe('TC-1.1 — Sign In button disabled while submitting', () => {
+    it('Sign In button is enabled on initial render', () => {
       buildStore();
       render(<LoginPage />);
-      expect(screen.getByRole('button', { name: /sign in/i })).toBeDisabled();
-    });
-
-    it('Sign In button stays disabled when only email is filled', () => {
-      buildStore();
-      render(<LoginPage />);
-      fireEvent.change(screen.getByPlaceholderText(/you@company\.com/i), {
-        target: { value: 'admin@test.com' },
-      });
-      expect(screen.getByRole('button', { name: /sign in/i })).toBeDisabled();
-    });
-
-    it('Sign In button stays disabled when only password is filled', () => {
-      buildStore();
-      render(<LoginPage />);
-      fireEvent.change(screen.getByPlaceholderText(/enter your password/i), {
-        target: { value: 'Pass@123!' },
-      });
-      expect(screen.getByRole('button', { name: /sign in/i })).toBeDisabled();
-    });
-
-    it('Sign In button is enabled once both fields have values', () => {
-      buildStore();
-      render(<LoginPage />);
-      fillForm();
+      // When not loading, button shows "Sign In"
       expect(screen.getByRole('button', { name: /sign in/i })).not.toBeDisabled();
+    });
+
+    it('Sign In button is disabled when isLoading is true', () => {
+      buildStore({ isLoading: true });
+      render(<LoginPage />);
+      // Target the loading text precisely so the test fails if the loading-text prop is removed
+      expect(screen.getByRole('button', { name: /signing in/i })).toBeDisabled();
     });
   });
 

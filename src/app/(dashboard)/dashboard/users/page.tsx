@@ -144,7 +144,7 @@ export default function UsersPage() {
   } = useForm<EditUserForm>({
     resolver: zodResolver(editUserSchema),
     defaultValues: { userType: 'others' },
-    mode: 'onChange',
+    mode: 'onTouched',
   });
 
   const newPasswordValue = watch('newPassword', '');

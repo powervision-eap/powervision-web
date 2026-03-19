@@ -74,10 +74,10 @@ describe('ForgotPasswordPage', () => {
       );
     });
 
-    it('Send Reset Link button is disabled initially (empty form)', () => {
+    it('Send Reset Link button is enabled so users can trigger validation', () => {
       buildStore();
       render(<ForgotPasswordPage />);
-      expect(screen.getByRole('button', { name: /send reset link/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /send reset link/i })).not.toBeDisabled();
     });
 
     it('shows the 1-hour expiry info note', () => {

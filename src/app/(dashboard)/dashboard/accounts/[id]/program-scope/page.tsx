@@ -51,10 +51,10 @@ export default function ProgramScopePage() {
     register: registerScope,
     handleSubmit: handleSubmitScope,
     reset: resetScopeForm,
-    formState: { errors: scopeErrors, isValid: isScopeValid },
+    formState: { errors: scopeErrors },
   } = useForm<ScopeEditInput>({
     resolver: zodResolver(scopeEditSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: { mode: '', sessionsIncluded: 0, ppuRate: null },
   });
 
@@ -64,10 +64,10 @@ export default function ProgramScopePage() {
     register: registerNewScope,
     handleSubmit: handleSubmitNewScope,
     reset: resetNewScopeForm,
-    formState: { errors: newScopeErrors, isValid: isNewScopeValid },
+    formState: { errors: newScopeErrors },
   } = useForm<ScopeCreateInput>({
     resolver: zodResolver(scopeCreateSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: { serviceCodeId: '', mode: '', sessionsIncluded: 0, ppuRate: null },
   });
 
@@ -294,7 +294,7 @@ export default function ProgramScopePage() {
                 <Button variant="outline" type="button" onClick={() => setEditingScope(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={!isScopeValid || isSubmittingEdit}>
+                <Button type="submit" disabled={isSubmittingEdit}>
                   {isSubmittingEdit ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>
@@ -408,7 +408,7 @@ export default function ProgramScopePage() {
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={!isNewScopeValid || isSubmittingCreate}>
+                  <Button type="submit" disabled={isSubmittingCreate}>
                     {isSubmittingCreate ? 'Adding...' : 'Add Scope Entry'}
                   </Button>
                 </div>
