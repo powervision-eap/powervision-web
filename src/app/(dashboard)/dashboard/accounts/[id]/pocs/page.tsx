@@ -270,6 +270,14 @@ export default function AccountPOCsPage() {
 
   const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isAddFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields (name, email, phone, POC type).',
+      });
+      return;
+    }
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
 
@@ -318,6 +326,14 @@ export default function AccountPOCsPage() {
   const handleEditPoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingPoc) return;
+    if (!isEditFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields (name, email, phone, POC type).',
+      });
+      return;
+    }
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
 
@@ -457,7 +473,7 @@ export default function AccountPOCsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting || !isAddFormValid}>
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Adding...' : 'Send Invitation'}
                 </Button>
               </div>
@@ -509,7 +525,7 @@ export default function AccountPOCsPage() {
                 <Button variant="outline" type="button" onClick={() => setEditingPoc(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting || !isEditFormValid}>
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>

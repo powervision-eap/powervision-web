@@ -115,6 +115,14 @@ export default function ServiceCodesPage() {
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const data = {
@@ -405,7 +413,7 @@ export default function ServiceCodesPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!isFormValid || isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Saving...' : editingCode ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>

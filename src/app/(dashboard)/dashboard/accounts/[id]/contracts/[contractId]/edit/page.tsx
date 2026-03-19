@@ -349,6 +349,14 @@ export default function EditContractPage() {
   // ---------------------------------------------------------------------------
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -1274,7 +1282,7 @@ export default function EditContractPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/accounts/${accountId}/contracts`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting || !isFormValid}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>

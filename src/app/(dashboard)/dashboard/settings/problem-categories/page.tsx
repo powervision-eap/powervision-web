@@ -202,6 +202,14 @@ export default function ProblemCategoriesPage() {
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       // For PATCH: always send required fields; for optional fields, send null only
@@ -559,7 +567,7 @@ export default function ProblemCategoriesPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!isFormValid || isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Saving...' : editingCategory ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>

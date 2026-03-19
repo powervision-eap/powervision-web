@@ -234,6 +234,14 @@ export default function AccountContractsPage() {
   // ---------------------------------------------------------------------------
   const handleCreateContract = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
 
@@ -1369,7 +1377,7 @@ export default function AccountContractsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting || !isFormValid}>
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Creating...' : 'Create Contract'}
                 </Button>
               </div>

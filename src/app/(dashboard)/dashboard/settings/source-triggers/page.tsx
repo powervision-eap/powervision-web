@@ -202,6 +202,14 @@ export default function SourceTriggersPage() {
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isFormValid) {
+      addToast({
+        type: 'error',
+        title: 'Missing fields',
+        message: 'Please fill in all required fields.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const data: Partial<SourceTrigger> = {
@@ -533,7 +541,7 @@ export default function SourceTriggersPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!isFormValid || isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Saving...' : editingTrigger ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>

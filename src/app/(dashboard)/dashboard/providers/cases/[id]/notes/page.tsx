@@ -63,7 +63,14 @@ export default function CaseNotesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newNote.trim()) return;
+    if (!newNote.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Empty note',
+        message: 'Please enter a note before submitting.',
+      });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -191,7 +198,7 @@ export default function CaseNotesPage() {
                 />
                 <span className="text-sm text-secondary-700">Mark as confidential</span>
               </label>
-              <Button type="submit" disabled={!newNote.trim() || isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Adding...' : 'Add Note'}
               </Button>
             </div>
