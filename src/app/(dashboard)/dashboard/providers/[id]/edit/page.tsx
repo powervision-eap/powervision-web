@@ -322,9 +322,7 @@ export default function EditProviderPage() {
   }, []);
 
   // firstName / lastName / email come from the linked user record and are read-only on this
-  // form — they can only be changed via user account management. The button is enabled as long
-  // as the provider loaded successfully (those fields will always be populated).
-  const isFormValid = firstName.trim().length > 0;
+  // form — they can only be changed via user account management.
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -990,7 +988,7 @@ export default function EditProviderPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/providers/${providerId}`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={!isFormValid || isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>

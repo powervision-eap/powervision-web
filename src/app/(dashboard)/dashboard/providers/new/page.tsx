@@ -226,8 +226,17 @@ export default function NewProviderPage() {
     };
   }, []);
 
+  const [userError, setUserError] = useState<string | null>(null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setUserError(null);
+
+    if (userMode === 'link' && !linkedUserId) {
+      setUserError('Please select a user to link this provider to.');
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -370,9 +379,11 @@ export default function NewProviderPage() {
                   required
                   name="linkedUserId"
                   value={linkedUserId}
+                  error={userError ?? undefined}
                   onChange={(e) => {
                     const uid = e.target.value;
                     setLinkedUserId(uid);
+                    setUserError(null);
                     const user = providerUsers.find((u) => u.id === uid);
                     if (user) {
                       setFirstName(user.firstName);
@@ -939,7 +950,7 @@ export default function NewProviderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/providers">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting || (userMode === 'link' && !linkedUserId)}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Adding...' : 'Add Provider'}
           </Button>
         </div>
