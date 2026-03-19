@@ -503,6 +503,16 @@ export default function AccountContractsPage() {
   };
 
   // ---------------------------------------------------------------------------
+  // Latest headcount — pre-fill from the most recent contract (by start date)
+  // ---------------------------------------------------------------------------
+  const latestHeadcount =
+    contracts.length > 0
+      ? ([...contracts].sort(
+          (a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
+        )[0]?.contractedHeadcount ?? 0)
+      : 0;
+
+  // ---------------------------------------------------------------------------
   // Form validity gate — drives the Create Contract button disabled state
   // ---------------------------------------------------------------------------
   const hasCoverage =
@@ -607,7 +617,12 @@ export default function AccountContractsPage() {
                   type="number"
                   min="0"
                   placeholder="e.g., 500"
-                  hint="Can be updated quarterly"
+                  defaultValue={latestHeadcount > 0 ? latestHeadcount : undefined}
+                  hint={
+                    latestHeadcount > 0
+                      ? `Latest headcount: ${latestHeadcount.toLocaleString()} · Will create a new headcount record`
+                      : 'Can be updated quarterly'
+                  }
                   required
                 />
                 <Input label="Currency" name="currency" placeholder="PHP" defaultValue="PHP" />
