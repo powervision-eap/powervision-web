@@ -70,6 +70,48 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({ addToast: jest.fn() }),
 }));
 
+// Shared account fixture — matches the shape returned by the outer jest.mock getById default.
+// Used in 'Sub-Accounts card' tests that need to spread-override individual fields.
+const baseAccount = {
+  id: 'acc-1',
+  name: 'Acme Corp',
+  industry: 'Technology',
+  headcount: 500,
+  isActive: true,
+  companyCode: 'ACME001',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  tin: null,
+  vatStatus: null,
+  logoUrl: null,
+  secondaryLogoUrl: null,
+  faviconUrl: null,
+  brandColor: null,
+  address: null,
+  city: null,
+  state: null,
+  country: 'PH',
+  zipCode: null,
+  phone: null,
+  email: null,
+  website: null,
+  inceptionDate: null,
+  terminationDate: null,
+  accountType: null,
+  alias: null,
+  primaryOffice: null,
+  managerId: null,
+  parentAccountId: null,
+  billingAddress: null,
+  billingCity: null,
+  billingState: null,
+  billingZipCode: null,
+  billingCountry: null,
+  billingSameAsMailing: true,
+  infomercialsFormat: null,
+  categorySetId: null,
+};
+
 describe('AccountDetailPage', () => {
   it('renders loading state initially', () => {
     render(<AccountDetailPage />);
@@ -129,46 +171,6 @@ describe('AccountDetailPage', () => {
   });
 
   describe('Sub-Accounts card', () => {
-    const baseAccount = {
-      id: 'acc-1',
-      name: 'Acme Corp',
-      industry: 'Technology',
-      headcount: 500,
-      isActive: true,
-      companyCode: 'ACME001',
-      createdAt: '2026-01-01T00:00:00Z',
-      updatedAt: '2026-01-01T00:00:00Z',
-      tin: null,
-      vatStatus: null,
-      logoUrl: null,
-      secondaryLogoUrl: null,
-      faviconUrl: null,
-      brandColor: null,
-      address: null,
-      city: null,
-      state: null,
-      country: 'PH',
-      zipCode: null,
-      phone: null,
-      email: null,
-      website: null,
-      inceptionDate: null,
-      terminationDate: null,
-      accountType: null,
-      alias: null,
-      primaryOffice: null,
-      managerId: null,
-      parentAccountId: null,
-      billingAddress: null,
-      billingCity: null,
-      billingState: null,
-      billingZipCode: null,
-      billingCountry: null,
-      billingSameAsMailing: true,
-      infomercialsFormat: null,
-      categorySetId: null,
-    };
-
     it('renders Sub-Accounts card when account has sub-accounts and no parent', async () => {
       const { accountsService } = jest.requireMock('@/lib/services');
       accountsService.getHierarchy.mockResolvedValueOnce({
@@ -227,6 +229,22 @@ describe('AccountDetailPage', () => {
       });
 
       expect(screen.queryByText('Viewing:')).not.toBeInTheDocument();
+    });
+
+    it('renders hierarchyError state with retry button when hierarchy fetch fails', async () => {
+      // TC-2.7: hierarchy fetch failure must surface an error message and a
+      // Retry button in the Sub-Accounts card so ops staff are not silently
+      // shown "No sub-accounts yet." when the API is unavailable.
+      const { accountsService } = jest.requireMock('@/lib/services');
+      accountsService.getHierarchy.mockRejectedValueOnce(new Error('Network error'));
+
+      render(<AccountDetailPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Failed to load sub-accounts.')).toBeInTheDocument();
+      });
+
+      expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
     });
   });
 });
