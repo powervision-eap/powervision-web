@@ -20,10 +20,6 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: jest.fn(),
 }));
 
-jest.mock('@/stores/auth-store', () => ({
-  COUNSELOR_ROLES: ['EAPCounseling_Counselor', 'EAPCounseling_Manager'],
-}));
-
 jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: { get: jest.fn() },

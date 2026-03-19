@@ -47,7 +47,7 @@ const navigation: NavItem[] = [
     name: 'Users',
     href: '/dashboard/users',
     sprint: 1,
-    adminOnly: true,
+    module: 'user_role_security',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -159,7 +159,7 @@ const navigation: NavItem[] = [
     name: 'Service Types',
     href: '/dashboard/settings/service-codes',
     sprint: 2,
-    adminOnly: true,
+    module: 'settings_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -175,7 +175,7 @@ const navigation: NavItem[] = [
     name: 'Presenting Problems',
     href: '/dashboard/settings/problem-categories',
     sprint: 2,
-    adminOnly: true,
+    module: 'settings_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -191,7 +191,7 @@ const navigation: NavItem[] = [
     name: 'Source/Trigger of Problems',
     href: '/dashboard/settings/source-triggers',
     sprint: 2,
-    adminOnly: true,
+    module: 'settings_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -207,7 +207,7 @@ const navigation: NavItem[] = [
     name: 'Reference Data',
     href: '/dashboard/settings/reference-data',
     sprint: 2,
-    adminOnly: true,
+    module: 'settings_management',
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -676,7 +676,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   return can('account_management', 'navigate') || can('eap_contract', 'navigate');
                 }
                 if (item.module) return can(item.module, 'navigate');
-                // Legacy adminOnly without module: hide for non-admins
+                // adminOnly without module: fallback guard — currently no nav items
+                // reach this path (all restricted items now use module keys).
+                // TODO: Remove adminOnly from NavItem interface once middleware aligns
+                // with module-based gating.
                 if (item.adminOnly) return false;
                 // Default: visible
                 return true;

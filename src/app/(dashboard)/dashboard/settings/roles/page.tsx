@@ -129,12 +129,9 @@ function FlagCheckboxRow({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => !disabled && onChange(key, !checked)}
             className={cn(
-              // Responsive size: compact on mobile so all 6 columns fit
-              // without horizontal scroll (which would break sticky).
-              // 24px × 28px on mobile → 40px × 32px on sm+.
-              'flex h-7 w-6 cursor-pointer items-center justify-center rounded-md border-2 transition-all sm:h-8 sm:w-10',
+              'flex h-8 w-10 cursor-pointer items-center justify-center rounded-md border-2 transition-all',
               // Visual separator before the "Own only" modifier column
-              isModifier && 'ml-0.5 border-l-0 sm:ml-1',
+              isModifier && 'ml-1 border-l-0',
               checked
                 ? isModifier
                   ? 'border-amber-400 bg-amber-50'
@@ -145,7 +142,7 @@ function FlagCheckboxRow({
           >
             <svg
               className={cn(
-                'h-3 w-3 transition-all sm:h-4 sm:w-4',
+                'h-4 w-4 transition-all',
                 checked
                   ? isModifier
                     ? 'text-amber-600'
@@ -271,15 +268,21 @@ function ModuleGroup({
        *  3. Visually the header (rounded-t-xl border) + rows wrapper
        *     (border-t-0 rounded-b-xl) form one seamless bordered box.
        */}
-      {/* Sticky column-label header — no overflow parent, sticks correctly */}
-      <div className="sticky top-0 z-10 flex items-center rounded-t-xl border border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm">
+      {/*
+       * Sticky column-label header.
+       * Hidden on mobile (sm:flex) — on mobile rows use a stacked layout
+       * where checkboxes sit on a second line, so fixed column alignment
+       * is not meaningful. On sm+ we show the side-by-side layout and the
+       * sticky header makes sense.
+       */}
+      <div className="sticky top-0 z-10 hidden items-center rounded-t-xl border border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm sm:flex">
         <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
         <div className="flex gap-1">
           {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
             <span
               key={key}
               title={colTitle}
-              className={cn('w-6 text-center text-[10px] font-bold sm:w-10 sm:text-[11px]', color)}
+              className={cn('w-10 text-center text-[11px] font-bold', color)}
             >
               {label}
             </span>
@@ -287,51 +290,64 @@ function ModuleGroup({
         </div>
       </div>
 
-      {/* Rows — no overflow-x-auto here (would break position:sticky above).
-          Checkboxes are sized responsively so all 6 columns fit on mobile
-          without horizontal scroll. overflow-hidden + rounded-b-xl clips rows
-          to the bottom rounded corners of the visual box. */}
-      <div className="overflow-hidden rounded-b-xl border border-t-0 border-secondary-200">
-        <div>
-          {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
-            <div key={groupName}>
-              {/* Group label */}
-              <div className="border-b border-secondary-100 bg-secondary-50/60 px-4 py-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary-400">
-                  {groupName}
-                </span>
-              </div>
-              {mods.map((mod, i) => {
-                const isLast = gi === grouped.size - 1 && i === mods.length - 1;
-                return (
-                  <div
-                    key={mod.key}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-2',
-                      !isLast && 'border-b border-secondary-100',
-                      i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
-                    )}
-                  >
-                    <div className="flex flex-1 flex-col">
+      {/* Rows wrapper */}
+      <div
+        className={cn(
+          'overflow-hidden border border-secondary-200',
+          // On mobile no sticky header → full rounded box.
+          // On sm+ the sticky header provides the top edge → rounded-b only.
+          'rounded-xl sm:rounded-b-xl sm:rounded-t-none sm:border-t-0',
+        )}
+      >
+        {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
+          <div key={groupName}>
+            {/* Group label */}
+            <div className="border-b border-secondary-100 bg-secondary-50/60 px-4 py-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary-400">
+                {groupName}
+              </span>
+            </div>
+            {mods.map((mod, i) => {
+              const isLast = gi === grouped.size - 1 && i === mods.length - 1;
+              return (
+                <div
+                  key={mod.key}
+                  className={cn(
+                    'px-4 py-2',
+                    !isLast && 'border-b border-secondary-100',
+                    i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
+                  )}
+                >
+                  {/*
+                   * Mobile (< sm): stacked layout — module name takes the
+                   * full width, checkboxes sit on the line below right-aligned.
+                   * This prevents long module names from wrapping to 5+ lines.
+                   *
+                   * Desktop (sm+): side-by-side layout with flex-1 name column.
+                   */}
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="flex-1">
                       <span className="text-sm font-medium text-secondary-800">{mod.label}</span>
                       {MODULE_DESCRIPTIONS[mod.key] && (
-                        <span className="mt-0.5 text-xs text-secondary-400">
+                        <span className="mt-0.5 block text-xs text-secondary-400">
                           {MODULE_DESCRIPTIONS[mod.key]}
                         </span>
                       )}
                     </div>
-                    <FlagCheckboxRow
-                      perm={permMap[mod.key]}
-                      onChange={(flag, value) => onChange(mod.key, flag, value)}
-                      disabled={disabled}
-                      moduleName={mod.label}
-                    />
+                    <div className="flex justify-end sm:justify-start">
+                      <FlagCheckboxRow
+                        perm={permMap[mod.key]}
+                        onChange={(flag, value) => onChange(mod.key, flag, value)}
+                        disabled={disabled}
+                        moduleName={mod.label}
+                      />
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );

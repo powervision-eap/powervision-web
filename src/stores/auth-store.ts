@@ -24,19 +24,11 @@ const DEFAULT_TIMEOUT_MIN = 30;
 const WARNING_BEFORE_MIN = 2;
 const ABSOLUTE_SESSION_HOURS = 8;
 
-export const COUNSELOR_ROLES = ['EAPCounseling_Counselor', 'EAPCounseling_Manager'];
-export const INTAKE_ROLES = ['EAPIntakeSupport_Manager', 'EAPIntakeSupport_Staff'];
-export const TRAINING_ROLES = ['TrainingServices_Manager', 'TrainingServices_Staff'];
-export const ACCOUNTING_ROLES = ['Accounting_Manager', 'Accounting_Staff'];
+// TODO (POW-209): Replace ADMIN_ROLES with a can('user_role_security', 'update') permission
+// check when the permission matrix covers the super-admin-only role editor edge case.
+// The roles/page.tsx uses this to distinguish Super_Admin (can edit role permissions) from
+// AccountManagement_Admin (has adminAccess=true but must not edit system role permissions).
 export const ADMIN_ROLES = ['Super_Admin', 'InformationSystems_Admin', 'SystemsMaintenance_Admin'];
-
-export const MANAGER_ROLES = [
-  'EAPCounseling_Manager',
-  'EAPIntakeSupport_Manager',
-  'TrainingServices_Manager',
-  'Accounting_Manager',
-  'AccountManagement_Manager',
-];
 
 /**
  * Normalise a raw permissionsVersion value from the API to a numeric timestamp.

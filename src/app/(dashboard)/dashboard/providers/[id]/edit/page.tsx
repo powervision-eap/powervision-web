@@ -186,12 +186,12 @@ export default function EditProviderPage() {
         // (license fields simply remain optional if the user lookup fails)
         const userRes = await usersService.getById(p.userId).catch(() => null);
         if (!cancelled) {
-          // Check both legacy role string and roleEntity.name — newer users may have
-          // role=null with their role stored only in roleEntity (RBAC model).
+          // Business-domain check (not RBAC): determines whether to show the license form
+          // for this provider's linked user. Uses roleEntity.name (DB-driven source of truth).
+          // Legacy role string fallback removed — all users have roleEntity populated since
+          // the RBAC migration.
           const linkedUser = userRes?.data?.data;
-          const eap =
-            linkedUser?.role === 'EAPCounseling_Counselor' ||
-            linkedUser?.roleEntity?.name === 'EAPCounseling_Counselor';
+          const eap = linkedUser?.roleEntity?.name === 'EAPCounseling_Counselor';
           setIsEapCounselor(eap);
           // Auto-expand if provider already has saved license data OR is EAP Counselor
           const hasExistingLicense = !!(

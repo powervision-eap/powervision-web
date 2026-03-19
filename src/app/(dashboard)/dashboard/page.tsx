@@ -482,7 +482,7 @@ function AdminDashboard({ isAdmin }: { isAdmin: boolean }) {
   return <DashboardPanel cards={cards} />;
 }
 
-function CounselingDashboard({ isManager }: { isManager: boolean }) {
+function CounselingDashboard() {
   const cards: DashboardCardData[] = [
     {
       href: '/dashboard/settings/profile',
@@ -530,24 +530,20 @@ function CounselingDashboard({ isManager }: { isManager: boolean }) {
       module: 'counselor_availability',
       icon: icons.sessions,
     },
-    ...(isManager
-      ? ([
-          {
-            href: '/dashboard/reports',
-            label: 'Reports',
-            description: 'Counseling utilization reports',
-            sprint: 2,
-            module: 'regular_reports',
-            icon: icons.reports,
-          },
-        ] as DashboardCardData[])
-      : []),
+    {
+      href: '/dashboard/reports',
+      label: 'Reports',
+      description: 'Counseling utilization reports',
+      sprint: 2,
+      module: 'regular_reports',
+      icon: icons.reports,
+    },
   ];
 
   return <DashboardPanel cards={cards} />;
 }
 
-function HotlineDashboard({ isManager }: { isManager: boolean }) {
+function HotlineDashboard() {
   const cards: DashboardCardData[] = [
     {
       href: '/dashboard/settings/profile',
@@ -595,18 +591,14 @@ function HotlineDashboard({ isManager }: { isManager: boolean }) {
       module: 'hotline_session_log',
       icon: icons.cases,
     },
-    ...(isManager
-      ? ([
-          {
-            href: '/dashboard/reports',
-            label: 'Reports',
-            description: 'Hotline activity and exception reports',
-            sprint: 2,
-            module: 'regular_reports',
-            icon: icons.reports,
-          },
-        ] as DashboardCardData[])
-      : []),
+    {
+      href: '/dashboard/reports',
+      label: 'Reports',
+      description: 'Hotline activity and exception reports',
+      sprint: 2,
+      module: 'regular_reports',
+      icon: icons.reports,
+    },
   ];
 
   return <DashboardPanel cards={cards} />;
@@ -676,7 +668,7 @@ function AccountDashboard() {
   return <DashboardPanel cards={cards} />;
 }
 
-function TrainingDashboard({ isManager }: { isManager: boolean }) {
+function TrainingDashboard() {
   const cards: DashboardCardData[] = [
     {
       href: '/dashboard/settings/profile',
@@ -721,24 +713,20 @@ function TrainingDashboard({ isManager }: { isManager: boolean }) {
       module: 'org_services_portal',
       icon: icons.clipboard,
     },
-    ...(isManager
-      ? ([
-          {
-            href: '/dashboard/reports',
-            label: 'Reports',
-            description: 'Training utilization and outcomes',
-            sprint: 2,
-            module: 'regular_reports',
-            icon: icons.reports,
-          },
-        ] as DashboardCardData[])
-      : []),
+    {
+      href: '/dashboard/reports',
+      label: 'Reports',
+      description: 'Training utilization and outcomes',
+      sprint: 2,
+      module: 'regular_reports',
+      icon: icons.reports,
+    },
   ];
 
   return <DashboardPanel cards={cards} />;
 }
 
-function AccountingDashboard({ isManager }: { isManager: boolean }) {
+function AccountingDashboard() {
   const cards: DashboardCardData[] = [
     {
       href: '/dashboard/settings/profile',
@@ -796,18 +784,14 @@ function AccountingDashboard({ isManager }: { isManager: boolean }) {
       module: 'regular_reports',
       icon: icons.reports,
     },
-    ...(isManager
-      ? ([
-          {
-            href: '/dashboard/reports/utilization',
-            label: 'Detailed Utilization',
-            description: 'Granular session and service usage data',
-            sprint: 2,
-            module: 'utilization_reports',
-            icon: icons.money,
-          },
-        ] as DashboardCardData[])
-      : []),
+    {
+      href: '/dashboard/reports/utilization',
+      label: 'Detailed Utilization',
+      description: 'Granular session and service usage data',
+      sprint: 2,
+      module: 'utilization_reports',
+      icon: icons.money,
+    },
   ];
 
   return <DashboardPanel cards={cards} />;
@@ -924,19 +908,11 @@ export default function DashboardPage() {
 
       {/* Role-specific content */}
       {roleGroup === 'admin' && <AdminDashboard isAdmin={isAdminAccess} />}
-      {roleGroup === 'counseling' && (
-        <CounselingDashboard isManager={user?.role === 'EAPCounseling_Manager'} />
-      )}
-      {roleGroup === 'hotline' && (
-        <HotlineDashboard isManager={user?.role === 'EAPIntakeSupport_Manager'} />
-      )}
+      {roleGroup === 'counseling' && <CounselingDashboard />}
+      {roleGroup === 'hotline' && <HotlineDashboard />}
       {roleGroup === 'account' && <AccountDashboard />}
-      {roleGroup === 'training' && (
-        <TrainingDashboard isManager={user?.role === 'TrainingServices_Manager'} />
-      )}
-      {roleGroup === 'accounting' && (
-        <AccountingDashboard isManager={user?.role === 'Accounting_Manager'} />
-      )}
+      {roleGroup === 'training' && <TrainingDashboard />}
+      {roleGroup === 'accounting' && <AccountingDashboard />}
       {roleGroup === 'client' && <EmployeeDashboard />}
     </div>
   );

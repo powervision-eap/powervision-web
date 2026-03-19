@@ -216,7 +216,6 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/roles',
         description: 'Configure access rights per role (Super Admin only)',
         sprint: 1,
-        adminOnly: true,
       },
       {
         name: 'Screenings',
@@ -229,7 +228,6 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/source-triggers',
         description: 'Manage problem source and trigger categories',
         sprint: 2,
-        adminOnly: true,
       },
       {
         name: 'Audit Logs',
@@ -254,7 +252,6 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/reference-data',
         description: 'Manage lookup tables for dropdowns (license types, specializations, etc.)',
         sprint: 2,
-        adminOnly: true,
       },
       {
         name: 'HR Dashboard',
