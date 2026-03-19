@@ -259,34 +259,36 @@ function ModuleGroup({
         {title}
       </h4>
       {/*
-       * Sticky header: the column-label row must sit OUTSIDE the
-       * overflow-hidden wrapper, otherwise the browser won't let it
-       * escape that clipping context and sticky positioning breaks.
-       * We split the visual box into three parts:
-       *   1. sticky header  – rounded-t-xl, sticky top-0 z-10
-       *   2. overflow-hidden content wrapper – rounded-b-xl
-       * The shared border is produced by the outer rounded-xl wrapper.
+       * Layout rules:
+       *  1. The sticky header MUST NOT have any overflow:* ancestor between
+       *     it and the scroll container (overflow-y-auto in RoleEditor).
+       *     Both overflow-hidden AND overflow-x-auto break position:sticky.
+       *  2. For mobile horizontal scroll we wrap only the ROWS in
+       *     overflow-x-auto — the header is a sibling above it.
+       *  3. Visually the header (rounded-t-xl border) + rows wrapper
+       *     (border-t-0 rounded-b-xl) form one seamless bordered box.
        */}
-      {/* overflow-x-auto lets the table scroll horizontally on small screens
-          while the sticky column header remains pinned vertically. */}
-      <div className="overflow-x-auto rounded-xl border border-secondary-200">
-        {/* Sticky column-label header */}
-        <div className="sticky top-0 z-10 flex min-w-[480px] items-center border-b border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm">
-          <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
-          <div className="flex gap-1">
-            {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
-              <span
-                key={key}
-                title={colTitle}
-                className={cn('w-10 text-center text-[11px] font-bold', color)}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
+      {/* Sticky column-label header — no overflow parent, sticks correctly */}
+      <div className="sticky top-0 z-10 flex items-center rounded-t-xl border border-secondary-200 bg-secondary-50 px-4 py-2 shadow-sm">
+        <span className="flex-1 text-xs font-semibold text-secondary-500">Module</span>
+        <div className="flex gap-1">
+          {FLAG_COLUMNS.map(({ key, label, title: colTitle, color }) => (
+            <span
+              key={key}
+              title={colTitle}
+              className={cn('w-10 text-center text-[11px] font-bold', color)}
+            >
+              {label}
+            </span>
+          ))}
         </div>
+      </div>
 
-        {/* Rows — overflow-hidden clips them to the bottom rounded corners */}
+      {/* Rows — overflow-x-auto enables horizontal scroll on mobile without
+          affecting the sticky header above. min-w forces the scroll to kick in
+          before columns are clipped. overflow-hidden + rounded-b-xl clips rows
+          to the bottom rounded corners of the visual box. */}
+      <div className="overflow-x-auto rounded-b-xl border border-t-0 border-secondary-200">
         <div className="min-w-[480px] overflow-hidden rounded-b-xl">
           {Array.from(grouped.entries()).map(([groupName, mods], gi) => (
             <div key={groupName}>
