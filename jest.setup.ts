@@ -21,6 +21,11 @@ jest.mock('next/navigation', () => ({
 }));
 
 // Mock ResizeObserver (required by Radix UI primitives in jsdom)
+// Mock Element.scrollIntoView (not implemented in jsdom)
+if (typeof window !== 'undefined') {
+  Element.prototype.scrollIntoView = jest.fn();
+}
+
 if (typeof window !== 'undefined' && !window.ResizeObserver) {
   window.ResizeObserver = class {
     observe() {}
