@@ -12,6 +12,7 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { useAuthStore } from '@/stores/auth-store';
 import api, { getErrorMessage, type User } from '@/lib/api';
 import { usersService } from '@/lib/services';
@@ -19,6 +20,7 @@ import { usersService } from '@/lib/services';
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const { formRef } = useFormValidation();
   const { addToast } = useToast();
   const { user, setUser, fetchUser } = useAuthStore();
 
@@ -180,7 +182,7 @@ export default function ProfilePage() {
           )}
         </CardHeader>
         <CardContent>
-          <form noValidate className="space-y-6" onSubmit={handleSave}>
+          <form ref={formRef} noValidate className="space-y-6" onSubmit={handleSave}>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Input
                 label="First Name"
