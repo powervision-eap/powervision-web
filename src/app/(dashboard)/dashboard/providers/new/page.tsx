@@ -30,7 +30,7 @@ import type { ServiceCode } from '@/lib/services/service-codes';
 import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import type { User } from '@/types';
 
 type LicenseEntry = { licenseNumber: string; licenseType: string; licenseExpiration: string };
@@ -169,7 +169,7 @@ export default function NewProviderPage() {
   const [userMode, setUserMode] = useState<'link' | 'create'>('link');
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -249,12 +249,7 @@ export default function NewProviderPage() {
 
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToFirstError();
+      onValidationError();
       return;
     }
 

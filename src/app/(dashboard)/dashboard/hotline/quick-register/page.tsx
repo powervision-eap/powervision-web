@@ -19,7 +19,7 @@ import {
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { quickRegisterSchema, type QuickRegisterInput } from '@/lib/validators';
 
 export default function QuickRegisterPage() {
@@ -31,7 +31,7 @@ export default function QuickRegisterPage() {
   const [phone, setPhone] = useState('');
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   const {
     register,
@@ -85,7 +85,7 @@ export default function QuickRegisterPage() {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Basic Information */}
         <Card className="mb-6">
           <CardHeader>

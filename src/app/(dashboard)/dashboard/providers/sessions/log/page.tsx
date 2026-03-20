@@ -19,12 +19,14 @@ import {
 import { sessionsService, casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function SessionLogPage() {
   const searchParams = useSearchParams();
   const caseIdParam = searchParams.get('case');
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useFormValidation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export default function SessionLogPage() {
         title: 'Missing case',
         message: 'Please provide a case ID to log a session.',
       });
+      scrollToFirstError();
       return;
     }
 
@@ -86,6 +89,7 @@ export default function SessionLogPage() {
         title: 'Modality required',
         message: 'Please select a session modality.',
       });
+      scrollToFirstError();
       return;
     }
 
@@ -195,7 +199,7 @@ export default function SessionLogPage() {
         </CardContent>
       </Card>
 
-      <form noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit}>
         {/* Session Details */}
         <Card className="mb-6">
           <CardHeader>

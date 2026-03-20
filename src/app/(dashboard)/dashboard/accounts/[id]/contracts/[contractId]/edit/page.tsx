@@ -29,7 +29,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { createContractSchema } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
@@ -61,7 +61,7 @@ export default function EditContractPage() {
   const contractId = params.contractId as string;
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   // Loading / error state
   const [isLoading, setIsLoading] = useState(true);
@@ -352,12 +352,7 @@ export default function EditContractPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToFirstError();
+      onValidationError();
       return;
     }
     setIsSubmitting(true);

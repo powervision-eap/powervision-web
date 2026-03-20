@@ -28,7 +28,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const PAGE_SIZE = 20;
 
@@ -55,7 +55,8 @@ const CATEGORY_SET_BADGE: Record<string, BadgeProps['variant']> = {
 
 export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
-  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
+  const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
+    useFormValidation();
   const [categories, setCategories] = useState<ProblemCategory[]>([]);
   const [categorySets, setCategorySets] = useState<CategorySet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -205,12 +206,7 @@ export default function ProblemCategoriesPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToDialogError();
+      onDialogValidationError();
       return;
     }
     setIsSubmitting(true);

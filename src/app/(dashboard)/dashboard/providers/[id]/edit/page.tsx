@@ -29,6 +29,7 @@ import type { ServiceCode } from '@/lib/services/service-codes';
 import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 type LicenseEntry = { licenseNumber: string; licenseType: string; licenseExpiration: string };
 type EducationEntry = {
@@ -50,6 +51,8 @@ export default function EditProviderPage() {
   const providerId = params.id as string;
   const router = useRouter();
   const { addToast } = useToast();
+  // formRef enables scroll-to-error when client-side validation is added.
+  const { formRef } = useFormValidation();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -444,7 +447,7 @@ export default function EditProviderPage() {
         </div>
       )}
 
-      <form noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit}>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>

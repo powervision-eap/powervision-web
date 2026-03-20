@@ -17,6 +17,7 @@ import {
 import { casesService, Case, CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function CaseNotesPage() {
   const params = useParams();
@@ -31,6 +32,7 @@ export default function CaseNotesPage() {
   const [isConfidential, setIsConfidential] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useFormValidation();
 
   useEffect(() => {
     let cancelled = false;
@@ -69,6 +71,7 @@ export default function CaseNotesPage() {
         title: 'Empty note',
         message: 'Please enter a note before submitting.',
       });
+      scrollToFirstError();
       return;
     }
     setIsSubmitting(true);
@@ -169,7 +172,7 @@ export default function CaseNotesPage() {
           <CardTitle>Add Note</CardTitle>
         </CardHeader>
         <CardContent>
-          <form noValidate onSubmit={handleSubmit}>
+          <form ref={formRef} noValidate onSubmit={handleSubmit}>
             <div className="mb-4 md:w-64">
               <NativeSelectField
                 label="Note Type"

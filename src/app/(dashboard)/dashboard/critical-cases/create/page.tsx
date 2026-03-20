@@ -20,7 +20,7 @@ import {
 import { criticalCasesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { criticalCaseSchema, type CriticalCaseInput } from '@/lib/validators';
 
 export default function CreateCriticalCasePage() {
@@ -28,7 +28,7 @@ export default function CreateCriticalCasePage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   const {
     register,
@@ -114,7 +114,7 @@ export default function CreateCriticalCasePage() {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>

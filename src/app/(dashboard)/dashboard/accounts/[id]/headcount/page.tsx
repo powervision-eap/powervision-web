@@ -25,15 +25,15 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { headcountSchema, type HeadcountInput } from '@/lib/validators';
 
 export default function AccountHeadcountPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
-  const { formRef: headcountFormRef, scrollToFirstError: scrollToHeadcountError } =
-    useScrollToError();
+  const { formRef: headcountFormRef, onValidationError: onHeadcountValidationError } =
+    useFormValidation();
 
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -328,7 +328,7 @@ export default function AccountHeadcountPage() {
             <form
               ref={headcountFormRef}
               noValidate
-              onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount, scrollToHeadcountError)}
+              onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount, onHeadcountValidationError)}
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input

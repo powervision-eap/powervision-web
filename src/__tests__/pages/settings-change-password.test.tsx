@@ -30,7 +30,13 @@ function setupMocks({
 } = {}) {
   const successFn = jest.fn();
   mockedUseAuthStore.mockReturnValue({ changePassword, isLoading, error, clearError });
-  mockedUseToast.mockReturnValue({ success: successFn, addToast: jest.fn() });
+  mockedUseToast.mockReturnValue({
+    success: successFn,
+    error: jest.fn(),
+    warning: jest.fn(),
+    info: jest.fn(),
+    addToast: jest.fn(),
+  });
   return { changePassword, clearError, successFn };
 }
 

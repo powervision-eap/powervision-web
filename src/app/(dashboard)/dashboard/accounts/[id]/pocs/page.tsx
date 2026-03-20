@@ -27,7 +27,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 // ---------------------------------------------------------------------------
 // PocFormFields — defined OUTSIDE the page component so React never treats it
@@ -168,8 +168,10 @@ export default function AccountPOCsPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
-  const { formRef: addPocFormRef, scrollToFirstError: scrollToAddPocError } = useScrollToError();
-  const { formRef: editPocFormRef, scrollToFirstError: scrollToEditPocError } = useScrollToError();
+  const { formRef: addPocFormRef, onValidationError: onAddPocValidationError } =
+    useFormValidation();
+  const { formRef: editPocFormRef, onValidationError: onEditPocValidationError } =
+    useFormValidation();
 
   const [account, setAccount] = useState<Account | null>(null);
   const [pocs, setPocs] = useState<AccountPoc[]>([]);
@@ -274,12 +276,7 @@ export default function AccountPOCsPage() {
   const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isAddFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields (name, email, phone, POC type).',
-      });
-      scrollToAddPocError();
+      onAddPocValidationError();
       return;
     }
     setIsSubmitting(true);
@@ -331,12 +328,7 @@ export default function AccountPOCsPage() {
     e.preventDefault();
     if (!editingPoc) return;
     if (!isEditFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields (name, email, phone, POC type).',
-      });
-      scrollToEditPocError();
+      onEditPocValidationError();
       return;
     }
     setIsSubmitting(true);

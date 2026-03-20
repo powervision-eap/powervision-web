@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
 import { changePasswordSchema } from '@/lib/validators';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import {
   Button,
   Input,
@@ -24,7 +24,7 @@ type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
 export default function ChangePasswordPage() {
   const { isLoading, error, changePassword, clearError } = useAuthStore();
   const toast = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSuccess, setIsSuccess] = useState(false);
 
   const {
@@ -99,7 +99,7 @@ export default function ChangePasswordPage() {
 
           <form
             ref={formRef}
-            onSubmit={handleSubmit(onSubmit, scrollToFirstError)}
+            onSubmit={handleSubmit(onSubmit, onValidationError)}
             noValidate
             className="space-y-6"
           >

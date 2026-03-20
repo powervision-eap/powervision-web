@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/cn';
 import { emailField } from '@/lib/validators';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const forgotPasswordSchema = z.object({
   email: emailField(),
@@ -20,7 +20,7 @@ type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordPage() {
   const { isLoading, error, forgotPassword, clearError } = useAuthStore();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
@@ -165,7 +165,7 @@ export default function ForgotPasswordPage() {
       {/* Form */}
       <form
         ref={formRef}
-        onSubmit={handleSubmit(onSubmit, scrollToFirstError)}
+        onSubmit={handleSubmit(onSubmit, onValidationError)}
         className="space-y-5"
         noValidate
       >

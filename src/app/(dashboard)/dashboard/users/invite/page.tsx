@@ -23,7 +23,7 @@ import { usersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { inviteUserSchema, type InviteUserInput, getPasswordChecks } from '@/lib/validators';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 type UserType = 'provider' | 'hrPoc' | 'others';
 
@@ -49,7 +49,7 @@ const InviteUserPageContent = (): JSX.Element => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
   const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
@@ -156,7 +156,7 @@ const InviteUserPageContent = (): JSX.Element => {
 
       <form
         ref={formRef}
-        onSubmit={handleSubmit(onSubmit, scrollToFirstError)}
+        onSubmit={handleSubmit(onSubmit, onValidationError)}
         noValidate
         className="space-y-6"
       >

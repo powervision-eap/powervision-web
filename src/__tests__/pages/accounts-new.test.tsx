@@ -38,7 +38,13 @@ jest.mock('@/lib/services', () => ({
 }));
 
 jest.mock('@/stores/ui-store', () => ({
-  useToast: () => ({ addToast: mockAddToast }),
+  useToast: () => ({
+    addToast: mockAddToast,
+    success: jest.fn(),
+    error: jest.fn(),
+    warning: jest.fn(),
+    info: jest.fn(),
+  }),
 }));
 
 // ── Typed mock references ──────────────────────────────────────────────────────

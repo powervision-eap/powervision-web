@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { authApi } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validators';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const DEV_MODE = false;
 
@@ -23,7 +23,7 @@ export default function ResetPasswordPage() {
   const token = searchParams.get('token') || (DEV_MODE ? 'demo-token' : null);
 
   const { isLoading, error, resetPassword, clearError } = useAuthStore();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSuccess, setIsSuccess] = useState(false);
   const [tokenInvalid, setTokenInvalid] = useState(false);
   const [tokenChecking, setTokenChecking] = useState(true);
@@ -237,7 +237,7 @@ export default function ResetPasswordPage() {
       {/* Form */}
       <form
         ref={formRef}
-        onSubmit={handleSubmit(onSubmit, scrollToFirstError)}
+        onSubmit={handleSubmit(onSubmit, onValidationError)}
         noValidate
         className="space-y-5"
       >

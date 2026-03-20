@@ -21,7 +21,7 @@ import { serviceCodesService, ServiceCode } from '@/lib/services';
 import { referenceDataService, ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const PAGE_SIZE = 20;
 
@@ -37,7 +37,8 @@ function generateCode(name: string): string {
 
 export default function ServiceCodesPage() {
   const { addToast } = useToast();
-  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
+  const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
+    useFormValidation();
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [categories, setCategories] = useState<ReferenceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -118,12 +119,7 @@ export default function ServiceCodesPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToDialogError();
+      onDialogValidationError();
       return;
     }
     setIsSubmitting(true);

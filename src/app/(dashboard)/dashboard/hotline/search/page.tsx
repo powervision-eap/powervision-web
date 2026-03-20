@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { hotlineService, type EmployeeLookupResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function HotlineSearchPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -21,10 +22,14 @@ export default function HotlineSearchPage() {
   const [searchResults, setSearchResults] = useState<EmployeeLookupResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { formRef, onValidationError } = useFormValidation();
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    if (!searchQuery.trim()) {
+      onValidationError();
+      return;
+    }
 
     setIsSearching(true);
     setError(null);
@@ -59,7 +64,7 @@ export default function HotlineSearchPage() {
       {/* Search Form */}
       <Card>
         <CardContent>
-          <form noValidate onSubmit={handleSearch}>
+          <form ref={formRef} noValidate onSubmit={handleSearch}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div className="md:col-span-2">
                 <Input

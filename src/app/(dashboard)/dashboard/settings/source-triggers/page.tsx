@@ -23,7 +23,7 @@ import type { BadgeProps } from '@/components/ui';
 import { sourceTriggersService, SourceTrigger } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const PAGE_SIZE = 20;
 
@@ -64,7 +64,8 @@ const TYPE_OPTIONS = [
 
 export default function SourceTriggersPage() {
   const { addToast } = useToast();
-  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
+  const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
+    useFormValidation();
   const [triggers, setTriggers] = useState<SourceTrigger[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -205,12 +206,7 @@ export default function SourceTriggersPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToDialogError();
+      onDialogValidationError();
       return;
     }
     setIsSubmitting(true);

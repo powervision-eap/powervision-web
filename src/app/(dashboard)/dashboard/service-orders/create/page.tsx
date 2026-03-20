@@ -19,7 +19,7 @@ import {
 import { serviceOrdersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { serviceOrderSchema, type ServiceOrderInput } from '@/lib/validators';
 
 const serviceTypes = [
@@ -64,7 +64,7 @@ const serviceTypes = [
 export default function CreateServiceOrderPage() {
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -127,7 +127,7 @@ export default function CreateServiceOrderPage() {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Account Selection */}
         <Card className="mb-6">
           <CardHeader>

@@ -37,7 +37,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { createContractSchema } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
@@ -70,8 +70,8 @@ export default function AccountContractsPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
-  const { formRef: contractFormRef, scrollToFirstError: scrollToContractError } =
-    useScrollToError();
+  const { formRef: contractFormRef, onValidationError: onContractValidationError } =
+    useFormValidation();
   const [showNewContract, setShowNewContract] = useState(false);
 
   // Controlled state for required scalar fields (needed for isFormValid gate)
@@ -238,12 +238,7 @@ export default function AccountContractsPage() {
   const handleCreateContract = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isFormValid) {
-      addToast({
-        type: 'error',
-        title: 'Missing fields',
-        message: 'Please fill in all required fields.',
-      });
-      scrollToContractError();
+      onContractValidationError();
       return;
     }
     setIsSubmitting(true);

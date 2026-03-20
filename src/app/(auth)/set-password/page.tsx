@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { strongPasswordField } from '@/lib/validators';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const firstLoginSchema = z
   .object({
@@ -36,7 +36,7 @@ export default function FirstLoginPage() {
     firstLoginRequired,
     clearError,
   } = useAuthStore();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const {
@@ -157,7 +157,7 @@ export default function FirstLoginPage() {
       {/* Form */}
       <form
         ref={formRef}
-        onSubmit={handleSubmit(onSubmit, scrollToFirstError)}
+        onSubmit={handleSubmit(onSubmit, onValidationError)}
         noValidate
         className="space-y-5"
       >

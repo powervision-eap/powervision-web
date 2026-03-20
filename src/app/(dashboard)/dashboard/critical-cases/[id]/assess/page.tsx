@@ -24,6 +24,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 const riskConfig: Record<
   string,
@@ -48,6 +49,7 @@ export default function AssessCriticalCasePage() {
   const [screeningNotes, setScreeningNotes] = useState('');
   const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
   const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +94,10 @@ export default function AssessCriticalCasePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!screeningNotes.trim()) {
+      onValidationError();
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -339,7 +345,7 @@ export default function AssessCriticalCasePage() {
           <CardTitle>New Screening</CardTitle>
         </CardHeader>
         <CardContent>
-          <form noValidate onSubmit={handleSubmit}>
+          <form ref={formRef} noValidate onSubmit={handleSubmit}>
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <NativeSelectField
                 label="Current Risk Level"

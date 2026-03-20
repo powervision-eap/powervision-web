@@ -19,7 +19,7 @@ import {
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { callLogSchema, type CallLogInput } from '@/lib/validators';
 
 export default function CallLogPage() {
@@ -29,7 +29,7 @@ export default function CallLogPage() {
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   const {
     register,
@@ -137,7 +137,7 @@ export default function CallLogPage() {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Caller Info */}
         <Card className="mb-6">
           <CardHeader>

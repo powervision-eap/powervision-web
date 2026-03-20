@@ -20,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { sessionsService, casesService, Case, providersService, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useScrollToError } from '@/hooks/use-scroll-to-error';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { sessionSchema, type SessionInput } from '@/lib/validators';
 
 const timeSlots = [
@@ -53,7 +53,7 @@ export default function NewAppointmentPage() {
   const providerParam = searchParams.get('provider');
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useScrollToError();
+  const { formRef, onValidationError } = useFormValidation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -178,7 +178,7 @@ export default function NewAppointmentPage() {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>
