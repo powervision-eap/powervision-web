@@ -136,7 +136,7 @@ function FlagCheckboxRow({
                 ? isModifier
                   ? 'border-amber-400 bg-amber-50'
                   : 'border-primary-400 bg-primary-50'
-                : 'border-secondary-200 bg-white hover:border-secondary-300',
+                : 'border-secondary-200 bg-ivory hover:border-secondary-300',
               disabled && 'cursor-not-allowed opacity-50',
             )}
           >
@@ -196,7 +196,7 @@ function PlatformToggle({
         'flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all',
         checked
           ? 'border-primary-500 bg-primary-50'
-          : 'border-secondary-200 bg-white hover:border-secondary-300',
+          : 'border-secondary-200 bg-ivory hover:border-secondary-300',
         disabled && 'cursor-not-allowed opacity-50',
       )}
     >
@@ -209,7 +209,7 @@ function PlatformToggle({
       >
         <span
           className={cn(
-            'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+            'absolute top-0.5 h-4 w-4 rounded-full bg-ivory shadow transition-transform',
             checked ? 'translate-x-4' : 'translate-x-0.5',
           )}
         />
@@ -313,7 +313,7 @@ function ModuleGroup({
                   className={cn(
                     'px-4 py-2',
                     !isLast && 'border-b border-secondary-100',
-                    i % 2 === 0 ? 'bg-white' : 'bg-secondary-50/40',
+                    i % 2 === 0 ? 'bg-ivory' : 'bg-secondary-50/40',
                   )}
                 >
                   {/*
@@ -442,7 +442,7 @@ function DeleteConfirm({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-ivory p-6 shadow-2xl">
         <div className="mb-4 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-danger-100">
             <svg
@@ -520,7 +520,7 @@ function CreateRoleModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white shadow-2xl">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-ivory shadow-2xl">
         <div className="flex items-center justify-between border-b border-secondary-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-secondary-900">Create Role</h2>
           <button onClick={onClose} className="text-secondary-400 hover:text-secondary-600">
@@ -770,7 +770,7 @@ function RoleEditor({
     <>
       <div className="flex h-full flex-col overflow-hidden">
         {/* ── Sticky header ── */}
-        <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-ivory px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {/* Back button — mobile only */}
             {onBack && (
@@ -1154,8 +1154,8 @@ export default function RolesPage() {
                       'mx-2 my-0.5 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-all',
                       'max-w-[calc(100%-16px)]',
                       isSelected
-                        ? 'border border-secondary-200 bg-white text-secondary-900 shadow-sm'
-                        : 'text-secondary-700 hover:bg-white/60',
+                        ? 'border border-secondary-200 bg-ivory text-secondary-900 shadow-sm'
+                        : 'text-secondary-700 hover:bg-ivory/60',
                     )}
                   >
                     {/* Color dot */}
@@ -1205,7 +1205,7 @@ export default function RolesPage() {
             Desktop (lg+): flex-1 remainder, always visible. */}
         <main
           className={cn(
-            'flex-1 overflow-hidden bg-white',
+            'flex-1 overflow-hidden bg-ivory',
             // On mobile, only show the editor when a role is selected.
             selectedId ? 'flex flex-col' : 'hidden lg:flex lg:flex-col',
           )}
