@@ -37,6 +37,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { createContractSchema } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
@@ -69,6 +70,8 @@ export default function AccountContractsPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
+  const { formRef: contractFormRef, scrollToFirstError: scrollToContractError } =
+    useScrollToError();
   const [showNewContract, setShowNewContract] = useState(false);
 
   // Controlled state for required scalar fields (needed for isFormValid gate)
@@ -240,6 +243,7 @@ export default function AccountContractsPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToContractError();
       return;
     }
     setIsSubmitting(true);
@@ -622,7 +626,7 @@ export default function AccountContractsPage() {
             <CardTitle>New Contract</CardTitle>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={handleCreateContract}>
+            <form ref={contractFormRef} noValidate onSubmit={handleCreateContract}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input
                   label="Contract Number"

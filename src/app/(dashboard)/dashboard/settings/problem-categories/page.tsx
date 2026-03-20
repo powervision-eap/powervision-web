@@ -28,6 +28,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 const PAGE_SIZE = 20;
 
@@ -54,6 +55,7 @@ const CATEGORY_SET_BADGE: Record<string, BadgeProps['variant']> = {
 
 export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
+  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
   const [categories, setCategories] = useState<ProblemCategory[]>([]);
   const [categorySets, setCategorySets] = useState<CategorySet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -208,6 +210,7 @@ export default function ProblemCategoriesPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToDialogError();
       return;
     }
     setIsSubmitting(true);
@@ -502,7 +505,12 @@ export default function ProblemCategoriesPage() {
                   : 'Fill in the details to create a new presenting problem.'}
             </DialogDescription>
           </DialogHeader>
-          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form
+            ref={dialogFormRef}
+            noValidate
+            onSubmit={(e) => void handleSubmit(e)}
+            className="space-y-4"
+          >
             <Input
               label="Name"
               required

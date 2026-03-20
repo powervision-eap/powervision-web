@@ -27,6 +27,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 // ---------------------------------------------------------------------------
 // PocFormFields — defined OUTSIDE the page component so React never treats it
@@ -167,6 +168,8 @@ export default function AccountPOCsPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
+  const { formRef: addPocFormRef, scrollToFirstError: scrollToAddPocError } = useScrollToError();
+  const { formRef: editPocFormRef, scrollToFirstError: scrollToEditPocError } = useScrollToError();
 
   const [account, setAccount] = useState<Account | null>(null);
   const [pocs, setPocs] = useState<AccountPoc[]>([]);
@@ -276,6 +279,7 @@ export default function AccountPOCsPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields (name, email, phone, POC type).',
       });
+      scrollToAddPocError();
       return;
     }
     setIsSubmitting(true);
@@ -332,6 +336,7 @@ export default function AccountPOCsPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields (name, email, phone, POC type).',
       });
+      scrollToEditPocError();
       return;
     }
     setIsSubmitting(true);
@@ -450,7 +455,7 @@ export default function AccountPOCsPage() {
             <CardTitle>Add New Point of Contact</CardTitle>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={handleAddPoc}>
+            <form ref={addPocFormRef} noValidate onSubmit={handleAddPoc}>
               <PocFormFields
                 key="add-poc-form"
                 phone={addPhone}
@@ -508,7 +513,7 @@ export default function AccountPOCsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={handleEditPoc}>
+            <form ref={editPocFormRef} noValidate onSubmit={handleEditPoc}>
               <PocFormFields
                 key={editingPoc.id}
                 poc={editingPoc}

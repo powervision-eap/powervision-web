@@ -23,6 +23,7 @@ import type { BadgeProps } from '@/components/ui';
 import { sourceTriggersService, SourceTrigger } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 const PAGE_SIZE = 20;
 
@@ -63,6 +64,7 @@ const TYPE_OPTIONS = [
 
 export default function SourceTriggersPage() {
   const { addToast } = useToast();
+  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
   const [triggers, setTriggers] = useState<SourceTrigger[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +210,7 @@ export default function SourceTriggersPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToDialogError();
       return;
     }
     setIsSubmitting(true);
@@ -484,7 +487,12 @@ export default function SourceTriggersPage() {
                   : 'Fill in the details to create a new source/trigger category.'}
             </DialogDescription>
           </DialogHeader>
-          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form
+            ref={dialogFormRef}
+            noValidate
+            onSubmit={(e) => void handleSubmit(e)}
+            className="space-y-4"
+          >
             <Input
               label="Name"
               required

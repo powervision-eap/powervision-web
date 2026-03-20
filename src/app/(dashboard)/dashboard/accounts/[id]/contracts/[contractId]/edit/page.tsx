@@ -29,6 +29,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { createContractSchema } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
@@ -60,6 +61,7 @@ export default function EditContractPage() {
   const contractId = params.contractId as string;
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
 
   // Loading / error state
   const [isLoading, setIsLoading] = useState(true);
@@ -355,6 +357,7 @@ export default function EditContractPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToFirstError();
       return;
     }
     setIsSubmitting(true);
@@ -595,7 +598,7 @@ export default function EditContractPage() {
         </div>
       )}
 
-      <form noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit}>
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Contract Details</CardTitle>

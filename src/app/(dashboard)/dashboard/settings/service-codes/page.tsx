@@ -21,6 +21,7 @@ import { serviceCodesService, ServiceCode } from '@/lib/services';
 import { referenceDataService, ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 const PAGE_SIZE = 20;
 
@@ -36,6 +37,7 @@ function generateCode(name: string): string {
 
 export default function ServiceCodesPage() {
   const { addToast } = useToast();
+  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [categories, setCategories] = useState<ReferenceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -121,6 +123,7 @@ export default function ServiceCodesPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToDialogError();
       return;
     }
     setIsSubmitting(true);
@@ -365,7 +368,12 @@ export default function ServiceCodesPage() {
           <DialogHeader>
             <DialogTitle>{editingCode ? 'Edit Service Type' : 'Add Service Type'}</DialogTitle>
           </DialogHeader>
-          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <form
+            ref={dialogFormRef}
+            noValidate
+            onSubmit={(e) => void handleSubmit(e)}
+            className="space-y-4"
+          >
             <Input
               label="Name"
               required

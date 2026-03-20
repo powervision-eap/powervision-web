@@ -19,6 +19,7 @@ import {
 import { referenceDataService, ReferenceItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +44,7 @@ function toSnakeCase(str: string): string {
 
 export default function ReferenceDataPage() {
   const { addToast } = useToast();
+  const { formRef: dialogFormRef, scrollToFirstError: scrollToDialogError } = useScrollToError();
 
   const [items, setItems] = useState<ReferenceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,6 +122,7 @@ export default function ReferenceDataPage() {
         title: 'Missing fields',
         message: 'Please fill in all required fields.',
       });
+      scrollToDialogError();
       return;
     }
     setIsSubmitting(true);
@@ -470,7 +473,12 @@ export default function ReferenceDataPage() {
             <DialogTitle>{editingItem ? 'Edit Reference Item' : 'Add Reference Item'}</DialogTitle>
           </DialogHeader>
 
-          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+          <form
+            ref={dialogFormRef}
+            noValidate
+            onSubmit={(e) => void handleSubmit(e)}
+            className="space-y-5"
+          >
             {/* Category */}
             {editingItem ? (
               <div className="space-y-1">
