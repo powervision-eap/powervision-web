@@ -29,15 +29,16 @@ function setupMocks({
   clearError = jest.fn(),
 } = {}) {
   const successFn = jest.fn();
+  const errorToastFn = jest.fn();
   mockedUseAuthStore.mockReturnValue({ changePassword, isLoading, error, clearError });
   mockedUseToast.mockReturnValue({
     success: successFn,
-    error: jest.fn(),
+    error: errorToastFn,
     warning: jest.fn(),
     info: jest.fn(),
     addToast: jest.fn(),
   });
-  return { changePassword, clearError, successFn };
+  return { changePassword, clearError, successFn, errorToastFn };
 }
 
 function fillForm({
@@ -122,6 +123,21 @@ describe('ChangePasswordPage', () => {
         screen.getByText('The passwords you entered do not match. Please try again.'),
       ).toBeInTheDocument(),
     );
+  });
+
+  it('submitting empty form shows validation error toast and scrolls', async () => {
+    const { errorToastFn } = setupMocks();
+    render(<ChangePasswordPage />);
+
+    fireEvent.submit(screen.getByRole('button', { name: /update password/i }).closest('form')!);
+
+    await waitFor(() => {
+      expect(errorToastFn).toHaveBeenCalledWith(
+        'Missing required fields',
+        'Please fill in all required fields marked with an asterisk.',
+      );
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
   });
 
   it('shows "must be different" error when new password equals current password', async () => {

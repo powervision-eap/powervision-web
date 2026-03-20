@@ -9,6 +9,7 @@ import { accountsService } from '@/lib/services';
 // and can safely be referenced inside jest.mock() factory functions.
 const mockPush = jest.fn();
 const mockAddToast = jest.fn();
+const mockErrorToast = jest.fn();
 
 // ── Module mocks ───────────────────────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({
     addToast: mockAddToast,
     success: jest.fn(),
-    error: jest.fn(),
+    error: mockErrorToast,
     warning: jest.fn(),
     info: jest.fn(),
   }),
@@ -127,6 +128,33 @@ describe('NewAccountPage', () => {
   // All three tests use the proven fireEvent.submit(form) pattern established in
   // users-invite.test.tsx:138. fireEvent.click(button) is NOT used — it does not
   // reliably trigger RHF's handleSubmit through JSDOM's synthetic event system.
+
+  it('submitting empty form shows validation error toast', async () => {
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
+
+    fireEvent.submit(getForm());
+
+    await waitFor(() => {
+      // useFormValidation.onValidationError() calls useToast().error()
+      expect(mockErrorToast).toHaveBeenCalledWith(
+        'Missing required fields',
+        'Please fill in all required fields marked with an asterisk.',
+      );
+    });
+  });
+
+  it('submitting empty form scrolls to first error field', async () => {
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
+
+    fireEvent.submit(getForm());
+
+    await waitFor(() => {
+      // scrollIntoView is mocked globally in jest.setup.ts
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+  });
 
   it('submitting empty form shows required field errors', async () => {
     render(<NewAccountPage />);

@@ -83,10 +83,17 @@ const nonCmsRole = {
 
 function setupMocks() {
   const addToast = jest.fn();
+  const errorToast = jest.fn();
   const push = jest.fn();
-  mockedUseToast.mockReturnValue({ addToast, success: jest.fn(), error: jest.fn() });
+  mockedUseToast.mockReturnValue({
+    addToast,
+    success: jest.fn(),
+    error: errorToast,
+    warning: jest.fn(),
+    info: jest.fn(),
+  });
   mockedUseRouter.mockReturnValue({ push });
-  return { addToast, push };
+  return { addToast, errorToast, push };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -140,6 +147,37 @@ describe('InviteUserPage', () => {
     await waitFor(() => {
       expect(screen.getByText('First name is required')).toBeInTheDocument();
       expect(screen.getByText('Last name is required')).toBeInTheDocument();
+    });
+  });
+
+  it('validation: submitting empty form shows validation error toast', async () => {
+    const { errorToast } = setupMocks();
+    mockRolesList.mockResolvedValue({ data: { data: [cmsRole] } });
+    render(<InviteUserPage />);
+
+    await waitFor(() => expect(screen.queryByText(/loading roles/i)).not.toBeInTheDocument());
+
+    fireEvent.submit(screen.getByRole('button', { name: /create user/i }).closest('form')!);
+
+    await waitFor(() => {
+      expect(errorToast).toHaveBeenCalledWith(
+        'Missing required fields',
+        'Please fill in all required fields marked with an asterisk.',
+      );
+    });
+  });
+
+  it('validation: submitting empty form scrolls to first error', async () => {
+    setupMocks();
+    mockRolesList.mockResolvedValue({ data: { data: [cmsRole] } });
+    render(<InviteUserPage />);
+
+    await waitFor(() => expect(screen.queryByText(/loading roles/i)).not.toBeInTheDocument());
+
+    fireEvent.submit(screen.getByRole('button', { name: /create user/i }).closest('form')!);
+
+    await waitFor(() => {
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     });
   });
 
