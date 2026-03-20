@@ -1973,10 +1973,11 @@ export default function AccountDetailPage() {
                 </DialogClose>
                 <Button
                   variant="danger"
-                  disabled={isDeleting}
+                  isLoading={isDeleting}
+                  loadingText="Deleting…"
                   onClick={() => void handleConfirmDelete()}
                 >
-                  {isDeleting ? 'Deleting…' : 'Delete Account'}
+                  Delete Account
                 </Button>
               </>
             )}

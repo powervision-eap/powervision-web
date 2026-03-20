@@ -19,6 +19,7 @@ import {
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { callLogSchema, type CallLogInput } from '@/lib/validators';
 
 export default function CallLogPage() {
@@ -28,6 +29,7 @@ export default function CallLogPage() {
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
 
   const {
     register,
@@ -135,7 +137,7 @@ export default function CallLogPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Caller Info */}
         <Card className="mb-6">
           <CardHeader>
@@ -273,8 +275,8 @@ export default function CallLogPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Call Log'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+            Save Call Log
           </Button>
         </div>
       </form>

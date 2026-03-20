@@ -20,6 +20,7 @@ import {
 import { casesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { caseSchema, type CaseInput } from '@/lib/validators';
 
 export default function NewCasePage() {
@@ -27,6 +28,7 @@ export default function NewCasePage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
 
   const {
     register,
@@ -55,7 +57,7 @@ export default function NewCasePage() {
         employeeId: data.employeeId,
         accountId: data.accountId || undefined,
         categoryCode: data.categoryCode || undefined,
-        priority: (data.priority ?? 'normal'),
+        priority: data.priority ?? 'normal',
         summary: data.summary ?? data.presentingIssue ?? '',
         description: data.presentingIssue || undefined,
         sessionLimit: data.sessionLimit ?? 6,
@@ -87,7 +89,7 @@ export default function NewCasePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Employee Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -273,8 +275,8 @@ export default function NewCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/cases">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Case'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+            Create Case
           </Button>
         </div>
       </form>

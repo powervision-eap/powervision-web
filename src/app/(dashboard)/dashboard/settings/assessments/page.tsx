@@ -185,7 +185,7 @@ export default function AssessmentsSettingsPage() {
         ))}
       </div>
 
-      {/* Assessments List */}
+      {/* Screenings List */}
       <Card>
         <CardHeader>
           <CardTitle>Screenings ({filteredAssessments.length})</CardTitle>

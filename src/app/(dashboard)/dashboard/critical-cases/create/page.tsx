@@ -20,6 +20,7 @@ import {
 import { criticalCasesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { criticalCaseSchema, type CriticalCaseInput } from '@/lib/validators';
 
 export default function CreateCriticalCasePage() {
@@ -27,6 +28,7 @@ export default function CreateCriticalCasePage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
 
   const {
     register,
@@ -112,7 +114,7 @@ export default function CreateCriticalCasePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>
@@ -299,8 +301,13 @@ export default function CreateCriticalCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/critical-cases">Cancel</Link>
           </Button>
-          <Button type="submit" variant="danger" disabled={isSubmitting}>
-            {isSubmitting ? 'Submitting...' : 'Submit Critical Case Report'}
+          <Button
+            type="submit"
+            variant="danger"
+            isLoading={isSubmitting}
+            loadingText="Submitting..."
+          >
+            Submit Critical Case Report
           </Button>
         </div>
       </form>

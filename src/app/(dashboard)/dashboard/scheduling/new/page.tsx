@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { sessionsService, casesService, Case, providersService, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { sessionSchema, type SessionInput } from '@/lib/validators';
 
 const timeSlots = [
@@ -52,6 +53,7 @@ export default function NewAppointmentPage() {
   const providerParam = searchParams.get('provider');
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -176,7 +178,7 @@ export default function NewAppointmentPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>
@@ -408,8 +410,8 @@ export default function NewAppointmentPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/scheduling">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Scheduling...' : 'Schedule Appointment'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Scheduling...">
+            Schedule Appointment
           </Button>
         </div>
       </form>

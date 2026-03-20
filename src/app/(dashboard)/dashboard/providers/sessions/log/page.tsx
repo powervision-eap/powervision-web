@@ -327,8 +327,8 @@ export default function SessionLogPage() {
             <Link href="/dashboard/providers/cases">Cancel</Link>
           </Button>
           <Button variant="outline">Save as Draft</Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Submitting...' : 'Submit Session Log'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
+            Submit Session Log
           </Button>
         </div>
       </form>

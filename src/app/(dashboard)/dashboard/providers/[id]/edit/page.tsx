@@ -988,8 +988,8 @@ export default function EditProviderPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/providers/${providerId}`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+            Save Changes
           </Button>
         </div>
       </form>

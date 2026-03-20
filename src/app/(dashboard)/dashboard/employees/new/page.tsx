@@ -18,11 +18,13 @@ import {
 import { employeesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
 export default function NewEmployeePage() {
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -85,7 +87,7 @@ export default function NewEmployeePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -252,8 +254,8 @@ export default function NewEmployeePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/employees">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : 'Add Employee'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
+            Add Employee
           </Button>
         </div>
       </form>

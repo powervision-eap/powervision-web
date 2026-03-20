@@ -413,8 +413,8 @@ export default function ServiceCodesPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving...' : editingCode ? 'Update' : 'Create'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+                {editingCode ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>
           </form>

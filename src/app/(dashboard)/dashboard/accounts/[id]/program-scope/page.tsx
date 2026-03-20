@@ -24,6 +24,7 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import {
   scopeEditSchema,
   type ScopeEditInput,
@@ -35,6 +36,8 @@ export default function ProgramScopePage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
+  const { formRef: editFormRef, scrollToFirstError: scrollToEditError } = useScrollToError();
+  const { formRef: createFormRef, scrollToFirstError: scrollToCreateError } = useScrollToError();
 
   const [editingScope, setEditingScope] = useState<ProgramScope | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -263,7 +266,11 @@ export default function ProgramScopePage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={handleSubmitScope(onEditScope)}>
+            <form
+              ref={editFormRef}
+              noValidate
+              onSubmit={handleSubmitScope(onEditScope, scrollToEditError)}
+            >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Input
                   label="Mode"
@@ -294,8 +301,8 @@ export default function ProgramScopePage() {
                 <Button variant="outline" type="button" onClick={() => setEditingScope(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmittingEdit}>
-                  {isSubmittingEdit ? 'Saving...' : 'Save Changes'}
+                <Button type="submit" isLoading={isSubmittingEdit} loadingText="Saving...">
+                  Save Changes
                 </Button>
               </div>
             </form>
@@ -338,7 +345,11 @@ export default function ProgramScopePage() {
           {/* Inline create form — only one UI state is open at a time */}
           {creatingScope && (
             <CardContent className="border-b-2 border-secondary-100">
-              <form noValidate onSubmit={handleSubmitNewScope(onCreateScope)}>
+              <form
+                ref={createFormRef}
+                noValidate
+                onSubmit={handleSubmitNewScope(onCreateScope, scrollToCreateError)}
+              >
                 <p className="mb-3 text-sm font-medium text-secondary-700">New Scope Entry</p>
 
                 {/* Service Code — required for new records; immutable on edit */}
@@ -408,8 +419,8 @@ export default function ProgramScopePage() {
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isSubmittingCreate}>
-                    {isSubmittingCreate ? 'Adding...' : 'Add Scope Entry'}
+                  <Button type="submit" isLoading={isSubmittingCreate} loadingText="Adding...">
+                    Add Scope Entry
                   </Button>
                 </div>
               </form>

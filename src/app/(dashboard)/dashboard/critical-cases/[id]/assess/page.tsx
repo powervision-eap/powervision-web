@@ -179,7 +179,7 @@ export default function AssessCriticalCasePage() {
               </div>
               <p className="font-medium text-secondary-900">{criticalCase.riskType}</p>
               <p className="text-sm text-secondary-500">
-                {criticalCase.assessmentNotes || 'No assessment notes'}
+                {criticalCase.assessmentNotes || 'No screening notes'}
               </p>
               <TextLink href={`/dashboard/cases/${criticalCase.caseId}`} className="mt-1 text-sm">
                 Case: {criticalCase.caseId.slice(0, 8)}
@@ -387,8 +387,8 @@ export default function AssessCriticalCasePage() {
               <Button variant="outline" asChild>
                 <Link href="/dashboard/critical-cases">Cancel</Link>
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Submitting...' : 'Submit Screening'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
+                Submit Screening
               </Button>
             </div>
           </form>

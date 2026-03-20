@@ -567,8 +567,8 @@ export default function ProblemCategoriesPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving...' : editingCategory ? 'Update' : 'Create'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+                {editingCategory ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>
           </form>

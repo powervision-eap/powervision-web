@@ -1282,8 +1282,8 @@ export default function EditContractPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/accounts/${accountId}/contracts`}>Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+            Save Changes
           </Button>
         </div>
       </form>

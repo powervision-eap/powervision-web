@@ -25,12 +25,15 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { headcountSchema, type HeadcountInput } from '@/lib/validators';
 
 export default function AccountHeadcountPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
+  const { formRef: headcountFormRef, scrollToFirstError: scrollToHeadcountError } =
+    useScrollToError();
 
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -322,7 +325,11 @@ export default function AccountHeadcountPage() {
             <CardTitle>Submit Headcount Update</CardTitle>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount)}>
+            <form
+              ref={headcountFormRef}
+              noValidate
+              onSubmit={handleSubmitHeadcountForm(onSubmitHeadcount, scrollToHeadcountError)}
+            >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input
                   label="Effective Date"
@@ -363,8 +370,8 @@ export default function AccountHeadcountPage() {
                 <Button variant="outline" type="button" onClick={() => setShowUpdateForm(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Submit Update'}
+                <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
+                  Submit Update
                 </Button>
               </div>
             </form>

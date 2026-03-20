@@ -7,3 +7,5 @@ export { useSignalR } from './useSignalR';
 export { useAppInsights } from './useAppInsights';
 export { useUsersQuery } from './use-users-query';
 export { useReferenceLabels, formatRefValue } from './use-reference-labels';
+export { useScrollToError } from './use-scroll-to-error';
+export { useFormMode } from './use-form-mode';

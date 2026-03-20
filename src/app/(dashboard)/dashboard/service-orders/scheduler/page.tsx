@@ -251,9 +251,11 @@ export default function ServiceOrderSchedulerPage() {
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!selectedTrainer || sessions.length < serviceOrder.quantity || isSubmitting}
+              disabled={!selectedTrainer || sessions.length < serviceOrder.quantity}
+              isLoading={isSubmitting}
+              loadingText="Confirming..."
             >
-              {isSubmitting ? 'Confirming...' : 'Confirm Schedule'}
+              Confirm Schedule
             </Button>
           </div>
         </CardContent>

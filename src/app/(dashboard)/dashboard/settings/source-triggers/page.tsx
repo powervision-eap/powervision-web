@@ -541,8 +541,8 @@ export default function SourceTriggersPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving...' : editingTrigger ? 'Update' : 'Create'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+                {editingTrigger ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>
           </form>

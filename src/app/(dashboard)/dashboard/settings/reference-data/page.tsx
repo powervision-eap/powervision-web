@@ -529,8 +529,8 @@ export default function ReferenceDataPage() {
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : editingItem ? 'Update' : 'Create'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+                {editingItem ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>
           </form>

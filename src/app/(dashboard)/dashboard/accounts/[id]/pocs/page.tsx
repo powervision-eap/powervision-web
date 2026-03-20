@@ -473,8 +473,8 @@ export default function AccountPOCsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Adding...' : 'Send Invitation'}
+                <Button type="submit" isLoading={isSubmitting} loadingText="Sending...">
+                  Send Invitation
                 </Button>
               </div>
             </form>
@@ -525,8 +525,8 @@ export default function AccountPOCsPage() {
                 <Button variant="outline" type="button" onClick={() => setEditingPoc(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving...' : 'Save Changes'}
+                <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+                  Save Changes
                 </Button>
               </div>
             </form>

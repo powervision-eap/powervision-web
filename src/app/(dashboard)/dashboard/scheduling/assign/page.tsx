@@ -343,8 +343,8 @@ export default function SchedulingAssignPage() {
                   {selectedProviderData?.licenseNumber} on {selectedDate} at {selectedTime}
                 </p>
               </div>
-              <Button onClick={handleAssign} disabled={isSubmitting}>
-                {isSubmitting ? 'Assigning...' : 'Confirm Assignment'}
+              <Button onClick={handleAssign} isLoading={isSubmitting} loadingText="Assigning...">
+                Confirm Assignment
               </Button>
             </div>
           </CardContent>

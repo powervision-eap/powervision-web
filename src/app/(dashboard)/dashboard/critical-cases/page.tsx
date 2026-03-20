@@ -249,7 +249,7 @@ export default function CriticalCasesPage() {
                             </div>
                             <p className="font-medium text-secondary-900">{critCase.riskType}</p>
                             <p className="text-sm text-secondary-500">
-                              {critCase.assessmentNotes || 'No assessment notes'}
+                              {critCase.assessmentNotes || 'No screening notes'}
                             </p>
                             <TextLink
                               href={`/dashboard/cases/${critCase.caseId}`}

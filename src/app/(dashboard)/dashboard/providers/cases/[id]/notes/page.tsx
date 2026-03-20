@@ -198,8 +198,8 @@ export default function CaseNotesPage() {
                 />
                 <span className="text-sm text-secondary-700">Mark as confidential</span>
               </label>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Adding...' : 'Add Note'}
+              <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
+                Add Note
               </Button>
             </div>
           </form>

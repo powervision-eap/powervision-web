@@ -1377,8 +1377,8 @@ export default function AccountContractsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Creating...' : 'Create Contract'}
+                <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+                  Create Contract
                 </Button>
               </div>
             </form>

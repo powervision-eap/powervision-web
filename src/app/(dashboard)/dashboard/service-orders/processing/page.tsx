@@ -169,8 +169,8 @@ export default function ProcessServiceOrderPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/service-orders">Cancel</Link>
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Processing...' : 'Approve & Schedule'}
+            <Button type="submit" isLoading={isSubmitting} loadingText="Processing...">
+              Approve & Schedule
             </Button>
           </div>
         </div>

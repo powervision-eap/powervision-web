@@ -33,6 +33,7 @@ import { usersService } from '@/lib/services';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
 import { emailField, strongPasswordField } from '@/lib/validators';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 
 const roleConfig: Record<
   string,
@@ -100,6 +101,8 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { addToast } = useToast();
+  const { formRef: editUserFormRef, scrollToFirstError: scrollToEditUserError } =
+    useScrollToError();
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -652,7 +655,12 @@ export default function UsersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form noValidate onSubmit={handleSubmit(handleSaveUser)} className="space-y-4">
+          <form
+            ref={editUserFormRef}
+            noValidate
+            onSubmit={handleSubmit(handleSaveUser, scrollToEditUserError)}
+            className="space-y-4"
+          >
             <div className="grid grid-cols-2 gap-4">
               <Input
                 label="First Name"

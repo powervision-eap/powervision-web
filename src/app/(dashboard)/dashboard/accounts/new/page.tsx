@@ -21,6 +21,7 @@ import {
 import { accountsService, referenceDataService, type ReferenceItem } from '@/lib/services';
 import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useScrollToError } from '@/hooks/use-scroll-to-error';
 import { accountSchema, type AccountInput } from '@/lib/validators';
 
 function NewAccountForm() {
@@ -28,6 +29,7 @@ function NewAccountForm() {
   const searchParams = useSearchParams();
   const preselectedParentId = searchParams.get('parentAccountId');
   const { addToast } = useToast();
+  const { formRef, scrollToFirstError } = useScrollToError();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -206,7 +208,7 @@ function NewAccountForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, scrollToFirstError)} noValidate>
         {/* Company Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -492,8 +494,8 @@ function NewAccountForm() {
               Cancel
             </Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Account'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+            Create Account
           </Button>
         </div>
       </form>

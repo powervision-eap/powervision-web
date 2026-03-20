@@ -992,8 +992,8 @@ export default function NewProviderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/providers">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : 'Add Provider'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+            Add Provider
           </Button>
         </div>
       </form>
