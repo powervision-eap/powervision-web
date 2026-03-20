@@ -236,7 +236,7 @@ export default function UploadResultsPage() {
               </thead>
               <tbody className="divide-y divide-secondary-100">
                 {errors.map((errorItem, index) => (
-                  <tr key={index} className="hover:bg-danger-50/50">
+                  <tr key={index} className="hover:bg-danger-50">
                     <td className="px-6 py-3 font-mono text-sm">{errorItem.row ?? index + 1}</td>
                     <td className="px-6 py-3">
                       <Badge variant="secondary">{errorItem.field ?? 'unknown'}</Badge>

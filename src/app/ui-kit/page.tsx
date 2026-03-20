@@ -3448,8 +3448,8 @@ export default function UIKitPage() {
                 },
                 {
                   label: 'Error',
-                  cls: 'border-danger-400 bg-danger-50/50',
-                  desc: 'border-danger-400 bg-danger-50/50',
+                  cls: 'border-danger-400',
+                  desc: 'border-danger-400',
                 },
               ].map((s) => (
                 <div

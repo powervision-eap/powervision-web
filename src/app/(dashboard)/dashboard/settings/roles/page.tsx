@@ -129,7 +129,7 @@ function FlagCheckboxRow({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => !disabled && onChange(key, !checked)}
             className={cn(
-              'flex h-8 w-10 cursor-pointer items-center justify-center rounded-md border-2 transition-all',
+              'flex h-8 w-10 cursor-pointer items-center justify-center rounded-xl border-2 transition-all',
               // Visual separator before the "Own only" modifier column (desktop only)
               isModifier && 'border-l-0 sm:ml-1',
               checked

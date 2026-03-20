@@ -1023,16 +1023,16 @@ export default function AccountDetailPage() {
                   <div>
                     <p className="text-xs text-secondary-400">Coverage</p>
                     <div className="mt-0.5 flex flex-wrap gap-1">
-                      <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                      <span className="rounded-xl bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
                         Employees
                       </span>
                       {activeContract.dependentsIncluded && (
-                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                        <span className="rounded-xl bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
                           Dependents
                         </span>
                       )}
                       {(activeContract.postEmploymentDays ?? 0) > 0 && (
-                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
+                        <span className="rounded-xl bg-secondary-100 px-1.5 py-0.5 text-xs font-medium text-secondary-700">
                           Separated ({activeContract.postEmploymentDays}d)
                         </span>
                       )}
@@ -1132,12 +1132,12 @@ export default function AccountDetailPage() {
                               <p className="min-w-[120px] text-sm font-medium text-secondary-800">
                                 {getScName(alloc.serviceCodeId)}
                               </p>
-                              <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-xs text-secondary-600">
+                              <span className="rounded-xl bg-secondary-100 px-2 py-0.5 text-xs text-secondary-600">
                                 {modalityLabel}
                               </span>
                               <span
                                 className={cn(
-                                  'rounded-md px-2 py-0.5 text-xs font-semibold',
+                                  'rounded-xl px-2 py-0.5 text-xs font-semibold',
                                   alloc.billingType === 'ppu'
                                     ? 'bg-bronze/10 text-bronze'
                                     : 'bg-primary-100 text-primary-700',

@@ -359,7 +359,7 @@ export default function AccountsPage() {
                         {account.name}
                       </TextLink>
                       {account.parentAccountId && (
-                        <span className="rounded-md bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-500">
+                        <span className="rounded-xl bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-500">
                           SUB
                         </span>
                       )}

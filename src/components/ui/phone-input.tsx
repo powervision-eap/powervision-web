@@ -180,7 +180,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
               'placeholder:text-secondary-400 focus-visible:outline-none',
               'disabled:cursor-not-allowed disabled:border-secondary-200 disabled:bg-secondary-50 disabled:text-secondary-500',
               hasError
-                ? 'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10'
+                ? 'border-danger-400 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10'
                 : 'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
               className,
             )}

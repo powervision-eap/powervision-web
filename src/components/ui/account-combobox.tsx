@@ -197,7 +197,7 @@ export function AccountCombobox({
     'flex h-12 w-full items-center justify-between rounded-xl border-2 bg-white px-4 py-3.5 text-sm transition-all duration-200',
     'hover:border-secondary-300',
     error
-      ? 'border-danger-400 bg-danger-50/50 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10'
+      ? 'border-danger-400 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10'
       : 'border-secondary-200 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/10',
     open && !error && 'border-primary-500 ring-4 ring-primary-500/10',
     disabled && 'cursor-not-allowed border-secondary-200 bg-secondary-50 text-secondary-500',
@@ -229,7 +229,7 @@ export function AccountCombobox({
                   {selectedAccount.name}
                 </span>
                 {selectedAccount.companyCode && (
-                  <span className="shrink-0 rounded-md bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-500">
+                  <span className="shrink-0 rounded-xl bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-500">
                     {selectedAccount.companyCode}
                   </span>
                 )}
@@ -369,7 +369,7 @@ export function AccountCombobox({
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <span className="truncate font-medium">{account.name}</span>
                       {account.companyCode && (
-                        <span className="shrink-0 rounded-md bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-500">
+                        <span className="shrink-0 rounded-xl bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-500">
                           {account.companyCode}
                         </span>
                       )}

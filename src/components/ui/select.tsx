@@ -17,8 +17,7 @@ const selectTriggerVariants = cva(
       variant: {
         default:
           'border-secondary-200 hover:border-secondary-300 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10',
-        error:
-          'border-danger-400 bg-danger-50/50 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10',
+        error: 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10',
       },
       size: {
         sm: 'h-10 text-sm rounded-xl',
