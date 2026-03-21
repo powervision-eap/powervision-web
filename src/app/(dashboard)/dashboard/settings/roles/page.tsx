@@ -360,6 +360,7 @@ function Field({
   hint,
   multiline,
   disabled,
+  required,
 }: {
   label: string;
   value: string;
@@ -368,6 +369,7 @@ function Field({
   hint?: string;
   multiline?: boolean;
   disabled?: boolean;
+  required?: boolean;
 }) {
   if (multiline) {
     return (
@@ -378,6 +380,7 @@ function Field({
         placeholder={placeholder}
         hint={hint}
         disabled={disabled}
+        required={required}
         rows={2}
         textareaSize="sm"
       />
@@ -392,6 +395,7 @@ function Field({
       placeholder={placeholder}
       hint={hint}
       disabled={disabled}
+      required={required}
     />
   );
 }
@@ -536,14 +540,16 @@ function CreateRoleModal({
         </div>
         <div className="space-y-4 px-6 py-5">
           <Field
-            label="Role Key *"
+            label="Role Key"
+            required
             value={name}
             onChange={(v) => setName(v.replace(/[^a-zA-Z0-9_]/g, ''))}
             placeholder="e.g. Custom_Role"
             hint="Letters, numbers, underscores only. Cannot be changed after creation."
           />
           <Field
-            label="Display Name *"
+            label="Display Name"
+            required
             value={displayName}
             onChange={setDisplayName}
             placeholder="e.g. Custom Role"

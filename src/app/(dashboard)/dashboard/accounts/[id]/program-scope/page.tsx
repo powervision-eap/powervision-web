@@ -360,7 +360,7 @@ export default function ProgramScopePage() {
                   </label>
                   <select
                     {...registerNewScope('serviceCodeId')}
-                    className="h-10 w-full rounded-xl border-2 border-secondary-200 bg-white px-3 text-sm text-secondary-900 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+                    className="h-10 w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 text-sm text-secondary-900 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
                     aria-label="Service code"
                   >
                     <option value="">Select service code…</option>

@@ -700,8 +700,8 @@ export default function EditContractPage() {
                         className={cn(
                           'rounded-xl border-2 px-4 py-3 text-left transition-all duration-200',
                           rateType === opt.value
-                            ? 'border-primary-500 bg-white shadow-sm ring-4 ring-primary-500/10'
-                            : 'border-secondary-200 bg-white hover:border-secondary-300',
+                            ? 'border-primary-500 bg-ivory shadow-sm ring-4 ring-primary-500/10'
+                            : 'border-secondary-200 bg-ivory hover:border-secondary-300',
                         )}
                       >
                         <p
@@ -740,7 +740,7 @@ export default function EditContractPage() {
                             className={cn(
                               'rounded-[9px] px-4 text-xs font-semibold transition-all duration-200',
                               tierBasis === opt.value
-                                ? 'bg-white text-secondary-900 shadow-sm'
+                                ? 'bg-ivory text-secondary-900 shadow-sm'
                                 : 'text-secondary-500 hover:text-secondary-700',
                             )}
                           >
@@ -802,7 +802,7 @@ export default function EditContractPage() {
                                 className={cn(
                                   'rounded-[9px] px-4 text-xs font-semibold transition-all duration-200',
                                   headcountRateMode === opt.value
-                                    ? 'bg-white text-secondary-900 shadow-sm'
+                                    ? 'bg-ivory text-secondary-900 shadow-sm'
                                     : 'text-secondary-500 hover:text-secondary-700',
                                 )}
                               >
@@ -832,7 +832,7 @@ export default function EditContractPage() {
                           <span />
                         </div>
 
-                        <div className="divide-y divide-secondary-100 bg-white">
+                        <div className="divide-y divide-secondary-100 bg-ivory">
                           {tiers.map((tier, idx) => (
                             <div
                               key={tier.id}
@@ -849,7 +849,7 @@ export default function EditContractPage() {
                                   }
                                   placeholder={tierBasis === 'utilization' ? '0' : '1000'}
                                   aria-label="Range from"
-                                  className="h-9 w-full rounded-xl border-2 border-secondary-200 bg-white px-3 pr-8 text-sm text-secondary-900 placeholder:text-secondary-300 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+                                  className="h-9 w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 pr-8 text-sm text-secondary-900 placeholder:text-secondary-300 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
                                 />
                                 {tierBasis === 'utilization' && (
                                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-secondary-400">
@@ -875,7 +875,7 @@ export default function EditContractPage() {
                                         : '1999'
                                   }
                                   aria-label="Range to"
-                                  className="h-9 w-full rounded-xl border-2 border-secondary-200 bg-white px-3 pr-8 text-sm text-secondary-900 placeholder:text-secondary-300 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+                                  className="h-9 w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 pr-8 text-sm text-secondary-900 placeholder:text-secondary-300 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
                                 />
                                 {tierBasis === 'utilization' && tier.rangeTo !== '' && (
                                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-secondary-400">
@@ -916,7 +916,7 @@ export default function EditContractPage() {
                                       ? 'Fixed rate per month'
                                       : 'PEPM rate'
                                   }
-                                  className="h-full w-full bg-white px-2 text-sm text-secondary-900 placeholder:text-secondary-300 focus:outline-none"
+                                  className="h-full w-full bg-ivory px-2 text-sm text-secondary-900 placeholder:text-secondary-300 focus:outline-none"
                                 />
                               </div>
 
@@ -1033,8 +1033,8 @@ export default function EditContractPage() {
                           className={cn(
                             'flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all duration-200',
                             checked
-                              ? 'border-primary-500 bg-white shadow-sm ring-4 ring-primary-500/10'
-                              : 'border-secondary-200 bg-white hover:border-secondary-300',
+                              ? 'border-primary-500 bg-ivory shadow-sm ring-4 ring-primary-500/10'
+                              : 'border-secondary-200 bg-ivory hover:border-secondary-300',
                           )}
                         >
                           <div
@@ -1042,7 +1042,7 @@ export default function EditContractPage() {
                               'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-all duration-200',
                               checked
                                 ? 'border-primary-500 bg-primary-500'
-                                : 'border-secondary-300 bg-white',
+                                : 'border-secondary-300 bg-ivory',
                             )}
                           >
                             {checked && (
@@ -1154,12 +1154,12 @@ export default function EditContractPage() {
                             'h-6 w-11 rounded-full border-2 transition-all duration-200',
                             mobFeeEnabled
                               ? 'border-primary-500 bg-primary-500'
-                              : 'border-secondary-300 bg-white',
+                              : 'border-secondary-300 bg-ivory',
                           )}
                         />
                         <div
                           className={cn(
-                            'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200',
+                            'absolute top-0.5 h-5 w-5 rounded-full bg-ivory shadow-sm transition-all duration-200',
                             mobFeeEnabled ? 'left-[22px]' : 'left-0.5',
                           )}
                         />
@@ -1174,7 +1174,7 @@ export default function EditContractPage() {
                           <label className="mb-1.5 block text-sm font-medium text-secondary-700">
                             Amount <span className="text-danger-500">*</span>
                           </label>
-                          <div className="flex h-12 overflow-hidden rounded-xl border-2 border-secondary-200 bg-white transition-all duration-200 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/10">
+                          <div className="flex h-12 overflow-hidden rounded-xl border-2 border-secondary-200 bg-ivory transition-all duration-200 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/10">
                             <div className="flex shrink-0 items-center border-r-2 border-secondary-200 bg-secondary-50 px-3 text-sm font-medium text-secondary-600">
                               {currency || 'PHP'}
                             </div>
@@ -1200,7 +1200,7 @@ export default function EditContractPage() {
                             value={mobFeeNotes}
                             onChange={(e) => setMobFeeNotes(e.target.value)}
                             placeholder="e.g. Covers onboarding, system setup, initial training..."
-                            className="w-full rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+                            className="w-full rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 text-sm text-secondary-900 transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
                           />
                         </div>
                       </div>
@@ -1259,7 +1259,7 @@ export default function EditContractPage() {
                     Compliance &amp; Flags
                   </p>
                   {/* Premium Access */}
-                  <div className="rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 transition-colors hover:border-secondary-300">
+                  <div className="rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 transition-colors hover:border-secondary-300">
                     <Checkbox
                       id="editPremiumAccess"
                       checked={premiumAccess}

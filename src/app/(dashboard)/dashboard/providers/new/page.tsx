@@ -362,7 +362,7 @@ export default function NewProviderPage() {
                 onClick={() => setUserMode('link')}
                 className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
                   userMode === 'link'
-                    ? 'bg-white text-primary-700 shadow-sm'
+                    ? 'bg-ivory text-primary-700 shadow-sm'
                     : 'text-secondary-600 hover:text-secondary-900'
                 }`}
               >
@@ -379,7 +379,7 @@ export default function NewProviderPage() {
                 }}
                 className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
                   userMode === 'create'
-                    ? 'bg-white text-primary-700 shadow-sm'
+                    ? 'bg-ivory text-primary-700 shadow-sm'
                     : 'text-secondary-600 hover:text-secondary-900'
                 }`}
               >

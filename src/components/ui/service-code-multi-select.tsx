@@ -131,12 +131,12 @@ export function ServiceCodeMultiSelect({
             if (e.key === 'Escape') setOpen(false);
           }}
           className={cn(
-            'w-full rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 text-sm transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
+            'w-full rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 text-sm transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
             disabled && 'cursor-not-allowed bg-secondary-50 text-secondary-500',
           )}
         />
         {open && !disabled && (
-          <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-secondary-200 bg-white shadow-xl">
+          <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-secondary-200 bg-ivory shadow-xl">
             {loading && <div className="px-4 py-3 text-sm text-secondary-500">Searching…</div>}
             {!loading && suggestions.length === 0 && (
               <div className="px-4 py-3 text-sm text-secondary-400">

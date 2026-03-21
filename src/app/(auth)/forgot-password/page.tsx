@@ -170,7 +170,9 @@ export default function ForgotPasswordPage() {
         noValidate
       >
         <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">Email Address</label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">
+            Email Address<span className="ml-1 text-danger-500">*</span>
+          </label>
           <div className="relative">
             <input
               type="email"

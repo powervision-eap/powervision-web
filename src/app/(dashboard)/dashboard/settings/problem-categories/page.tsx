@@ -333,7 +333,7 @@ export default function ProblemCategoriesPage() {
       </div>
 
       {/* Table */}
-      <Card className="border-2 border-secondary-100 bg-white">
+      <Card className="border-2 border-secondary-100 bg-ivory">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

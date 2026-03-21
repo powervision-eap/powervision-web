@@ -218,7 +218,9 @@ export default function LoginPage() {
       >
         {/* Email Field */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">Email Address</label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">
+            Email Address<span className="ml-1 text-danger-500">*</span>
+          </label>
           <div className="relative">
             <input
               type="email"
@@ -257,7 +259,9 @@ export default function LoginPage() {
 
         {/* Password Field */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">Password</label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">
+            Password<span className="ml-1 text-danger-500">*</span>
+          </label>
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}

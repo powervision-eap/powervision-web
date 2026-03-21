@@ -301,7 +301,7 @@ export default function ViewContractPage() {
         ].map(({ label, value, sub }) => (
           <div
             key={label}
-            className="rounded-2xl border-2 border-secondary-100 bg-white p-4 text-center"
+            className="rounded-2xl border-2 border-secondary-100 bg-ivory p-4 text-center"
           >
             <p className="text-2xl font-bold tabular-nums text-secondary-900">{value}</p>
             <p className="mt-0.5 text-xs text-secondary-400">{sub}</p>
@@ -388,7 +388,7 @@ export default function ViewContractPage() {
                       : `By Headcount · ${tieredRates.headcountRateMode === 'fixed' ? 'Fixed Rate/mo' : 'PEPM'}`}
                   </p>
                 </div>
-                <div className="divide-y divide-secondary-100 bg-white">
+                <div className="divide-y divide-secondary-100 bg-ivory">
                   {tieredRates.tiers?.map((tier, idx) => (
                     <div
                       key={tier.id ?? idx}
@@ -415,7 +415,7 @@ export default function ViewContractPage() {
           <div>
             <SectionHeader>Plan Coverage</SectionHeader>
             <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm font-medium text-secondary-700">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm font-medium text-secondary-700">
                 <svg
                   className="h-4 w-4 text-success-500"
                   fill="none"
@@ -432,7 +432,7 @@ export default function ViewContractPage() {
                 Employees
               </span>
               {contract.dependentsIncluded && (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm font-medium text-secondary-700">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm font-medium text-secondary-700">
                   <svg
                     className="h-4 w-4 text-success-500"
                     fill="none"
@@ -450,7 +450,7 @@ export default function ViewContractPage() {
                 </span>
               )}
               {(contract.postEmploymentDays ?? 0) > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm font-medium text-secondary-700">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm font-medium text-secondary-700">
                   <svg
                     className="h-4 w-4 text-success-500"
                     fill="none"
@@ -548,7 +548,7 @@ export default function ViewContractPage() {
                     Price / Session
                   </p>
                 </div>
-                <div className="divide-y divide-secondary-100 bg-white">
+                <div className="divide-y divide-secondary-100 bg-ivory">
                   {contract.serviceTypeAllocations.map((alloc, idx) => {
                     const fmt = (n: number) =>
                       Number(n).toLocaleString(undefined, {

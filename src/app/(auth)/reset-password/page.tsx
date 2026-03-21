@@ -243,7 +243,9 @@ export default function ResetPasswordPage() {
       >
         {/* New Password */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">New Password</label>
+          <label className="mb-2 block text-sm font-medium text-secondary-700">
+            New Password<span className="ml-1 text-danger-500">*</span>
+          </label>
           <div className="relative">
             <input
               type={showNewPassword ? 'text' : 'password'}
@@ -306,7 +308,7 @@ export default function ResetPasswordPage() {
         {/* Confirm Password */}
         <div>
           <label className="mb-2 block text-sm font-medium text-secondary-700">
-            Confirm Password
+            Confirm Password<span className="ml-1 text-danger-500">*</span>
           </label>
           <div className="relative">
             <input
