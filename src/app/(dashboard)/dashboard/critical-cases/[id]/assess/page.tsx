@@ -46,6 +46,7 @@ export default function AssessCriticalCasePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [screeningNotes, setScreeningNotes] = useState('');
   const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
   const { addToast } = useToast();
@@ -92,8 +93,12 @@ export default function AssessCriticalCasePage() {
     };
   }, [criticalCaseId]);
 
+  const notesError =
+    submitted && !screeningNotes.trim() ? 'Screening notes are required' : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     if (!screeningNotes.trim()) {
       onValidationError();
       return;
@@ -367,6 +372,7 @@ export default function AssessCriticalCasePage() {
                 placeholder="Document current status, observations, and clinical judgment..."
                 value={screeningNotes}
                 onChange={(e) => setScreeningNotes(e.target.value)}
+                error={notesError}
               />
             </div>
             <div className="mb-4">
