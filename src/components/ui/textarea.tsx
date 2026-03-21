@@ -77,6 +77,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         <textarea
           id={textareaId}
           className={cn(textareaVariants({ variant: computedVariant, textareaSize }), className)}
+          aria-invalid={!!error || undefined}
           ref={ref}
           value={value}
           maxLength={maxLength}

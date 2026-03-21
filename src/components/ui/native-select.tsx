@@ -50,6 +50,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             'pr-10',
             className,
           )}
+          aria-invalid={!!error || undefined}
           {...props}
         >
           {children}
