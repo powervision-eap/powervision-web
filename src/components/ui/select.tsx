@@ -11,7 +11,7 @@ const SelectGroup = SelectPrimitive.Group;
 const SelectValue = SelectPrimitive.Value;
 
 const selectTriggerVariants = cva(
-  'flex w-full items-center justify-between border-2 bg-ivory px-4 text-sm text-secondary-900 cursor-pointer transition-all duration-200 placeholder:text-secondary-400 focus:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200 [&>span]:line-clamp-1',
+  'flex w-full items-center justify-between border-2 bg-white px-4 text-sm text-secondary-900 cursor-pointer transition-all duration-200 placeholder:text-secondary-400 focus:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200 [&>span]:line-clamp-1',
   {
     variants: {
       variant: {
