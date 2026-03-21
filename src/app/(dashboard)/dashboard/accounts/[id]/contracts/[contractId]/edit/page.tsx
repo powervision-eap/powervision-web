@@ -16,6 +16,7 @@ import {
   NativeSelectField,
   ServiceTypeAllocationBuilder,
   Checkbox,
+  FieldError,
 } from '@/components/ui';
 import type { AllocationRow } from '@/components/ui';
 import {
@@ -1095,22 +1096,7 @@ export default function EditContractPage() {
                       );
                     })}
                   </div>
-                  {fieldErrors.coverage && (
-                    <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-                      <svg
-                        className="h-4 w-4 flex-shrink-0"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      {fieldErrors.coverage}
-                    </p>
-                  )}
+                  <FieldError message={fieldErrors.coverage} />
 
                   {planCoverage.separatedEmployees && (
                     <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">

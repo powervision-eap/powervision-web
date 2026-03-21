@@ -4,6 +4,7 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { Label } from './input';
+import { FieldError } from './field-error';
 
 const textareaVariants = cva(
   'flex min-h-[120px] w-full border-2 bg-white px-4 py-3.5 text-secondary-900 transition-all duration-200 placeholder:text-secondary-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200 resize-none overflow-y-auto',
@@ -85,18 +86,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         />
         <div className="mt-2 flex items-start justify-between">
           <div className="flex-1">
-            {error && (
-              <p className="flex items-center gap-1.5 text-sm text-danger-600">
-                <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fillRule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                {error}
-              </p>
-            )}
+            <FieldError message={error} className="mt-0" />
             {hint && !error && <p className="text-sm text-secondary-500">{hint}</p>}
           </div>
           {charCount && maxLength && (

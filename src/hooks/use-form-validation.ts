@@ -13,6 +13,11 @@ import { useToast } from '@/stores/ui-store';
  *
  * For manual forms: call `onValidationError()` in your validation-failure branch,
  * or use `scrollToFirstError` separately when you need a custom toast message.
+ *
+ * Field-level errors are rendered by the FieldError component
+ * (`@/components/ui/field-error`), which is built into Input, Textarea,
+ * NativeSelectField, PhoneInput, and SelectField. For custom / manual
+ * validation fields, use `<FieldError message={error} />` directly.
  */
 export function useFormValidation() {
   const { error: showErrorToast } = useToast();

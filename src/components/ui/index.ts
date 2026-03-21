@@ -153,6 +153,10 @@ export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, SimpleTooltip
 export { Checkbox, CheckboxGroup } from './checkbox';
 export type { CheckboxProps } from './checkbox';
 
+// Field Error
+export { FieldError } from './field-error';
+export type { FieldErrorProps } from './field-error';
+
 // Switch
 export { Switch } from './switch';
 export type { SwitchProps } from './switch';

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { Label } from './input';
+import { FieldError } from './field-error';
 
 export const nativeSelectVariants = cva(
   'flex w-full border-2 bg-white px-4 text-sm cursor-pointer transition-all duration-200 appearance-none focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:text-secondary-500 disabled:border-secondary-200',
@@ -87,18 +88,7 @@ const NativeSelectField = React.forwardRef<HTMLSelectElement, NativeSelectFieldP
         <NativeSelect id={selectId} error={error} ref={ref} {...props}>
           {children}
         </NativeSelect>
-        {error && (
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-            <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            {error}
-          </p>
-        )}
+        <FieldError message={error} />
         {hint && !error && <p className="mt-2 text-sm text-secondary-500">{hint}</p>}
       </div>
     );
