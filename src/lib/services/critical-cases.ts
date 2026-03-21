@@ -91,7 +91,7 @@ export const criticalCasesService = {
   notify: (id: string, data: { recipientIds: string[]; message: string }) =>
     api.post<{ data: { notified: number } }>(`/api/v1/critical-cases/${id}/notify`, data),
 
-  review: (id: string, data: { notes?: string }) =>
+  review: (id: string, data: { resolutionNotes?: string }) =>
     api.patch<{ data: CriticalCase }>(`/api/v1/critical-cases/${id}/review`, data),
 
   resolve: (id: string, data: { resolution: string }) =>

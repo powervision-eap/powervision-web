@@ -76,6 +76,7 @@ export default function ProblemCategoriesPage() {
   const [formParentCategoryId, setFormParentCategoryId] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
+  const [dialogSubmitted, setDialogSubmitted] = useState(false);
 
   // Reset to page 1 when search or filter changes
   useEffect(() => {
@@ -184,6 +185,14 @@ export default function ProblemCategoriesPage() {
 
   const isFormValid = formName.trim().length > 0 && formCode.trim().length > 0 && !isDuplicateName;
 
+  // Computed field errors — only shown after first dialog submit attempt
+  const nameError =
+    dialogSubmitted && !formName.trim()
+      ? 'Name is required'
+      : isDuplicateName
+        ? 'A presenting problem with this name already exists.'
+        : undefined;
+
   // ─── Dialog helpers ───────────────────────────────────────────────────────────
 
   const openDialog = (cat: ProblemCategory | null, preselectedParent?: string) => {
@@ -200,11 +209,13 @@ export default function ProblemCategoriesPage() {
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingCategory(null);
+    setDialogSubmitted(false);
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setDialogSubmitted(true);
     if (!isFormValid) {
       onDialogValidationError();
       return;
@@ -516,9 +527,7 @@ export default function ProblemCategoriesPage() {
                 setFormName(e.target.value);
                 if (!editingCategory) setFormCode(generateCode(e.target.value));
               }}
-              error={
-                isDuplicateName ? 'A presenting problem with this name already exists.' : undefined
-              }
+              error={nameError}
             />
             {editingCategory && <Input label="Code" value={formCode} readOnly disabled />}
             <NativeSelectField

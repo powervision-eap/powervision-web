@@ -58,6 +58,7 @@ export default function ServiceCodesPage() {
   const [formDescription, setFormDescription] = useState('');
   const [formBillable, setFormBillable] = useState(true);
   const [formIsActive, setFormIsActive] = useState(true);
+  const [dialogSubmitted, setDialogSubmitted] = useState(false);
 
   const isDuplicateName =
     formName.trim().length > 0 &&
@@ -67,6 +68,15 @@ export default function ServiceCodesPage() {
     );
 
   const isFormValid = formName.trim().length > 0 && formCategory.length > 0 && !isDuplicateName;
+
+  // Computed field errors — only shown after first dialog submit attempt
+  const nameError =
+    dialogSubmitted && !formName.trim()
+      ? 'Name is required'
+      : isDuplicateName
+        ? 'A service type with this name already exists.'
+        : undefined;
+  const categoryError = dialogSubmitted && !formCategory ? 'Category is required' : undefined;
 
   // Reset to page 1 whenever filters change
   useEffect(() => {
@@ -113,11 +123,13 @@ export default function ServiceCodesPage() {
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingCode(null);
+    setDialogSubmitted(false);
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setDialogSubmitted(true);
     if (!isFormValid) {
       onDialogValidationError();
       return;
@@ -379,13 +391,14 @@ export default function ServiceCodesPage() {
                 setFormName(e.target.value);
                 if (!editingCode) setFormCode(generateCode(e.target.value));
               }}
-              error={isDuplicateName ? 'A service type with this name already exists.' : undefined}
+              error={nameError}
             />
             <NativeSelectField
               label="Category"
               required
               value={formCategory}
               onChange={(e) => setFormCategory(e.target.value)}
+              error={categoryError}
             >
               <option value="">Select category...</option>
               {categories.map((cat) => (

@@ -84,6 +84,7 @@ export default function SourceTriggersPage() {
   const [formParentTriggerId, setFormParentTriggerId] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
+  const [dialogSubmitted, setDialogSubmitted] = useState(false);
 
   // Reset to page 1 when search or filter changes
   useEffect(() => {
@@ -184,6 +185,14 @@ export default function SourceTriggersPage() {
 
   const isFormValid = formName.trim().length > 0 && formCode.trim().length > 0 && !isDuplicateName;
 
+  // Computed field errors — only shown after first dialog submit attempt
+  const nameError =
+    dialogSubmitted && !formName.trim()
+      ? 'Name is required'
+      : isDuplicateName
+        ? 'A source/trigger with this name already exists.'
+        : undefined;
+
   // ─── Dialog helpers ───────────────────────────────────────────────────────────
 
   const openDialog = (trig: SourceTrigger | null, preselectedParent?: string) => {
@@ -200,11 +209,13 @@ export default function SourceTriggersPage() {
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingTrigger(null);
+    setDialogSubmitted(false);
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setDialogSubmitted(true);
     if (!isFormValid) {
       onDialogValidationError();
       return;
@@ -498,9 +509,7 @@ export default function SourceTriggersPage() {
                 setFormName(e.target.value);
                 if (!editingTrigger) setFormCode(generateCode(e.target.value));
               }}
-              error={
-                isDuplicateName ? 'A source/trigger with this name already exists.' : undefined
-              }
+              error={nameError}
             />
             {editingTrigger && <Input label="Code" value={formCode} readOnly disabled />}
             {!formParentTriggerId && (

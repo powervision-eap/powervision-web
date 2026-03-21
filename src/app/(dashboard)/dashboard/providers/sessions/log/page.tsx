@@ -26,9 +26,10 @@ export default function SessionLogPage() {
   const caseIdParam = searchParams.get('case');
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useFormValidation();
+  const { formRef, onValidationError } = useFormValidation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [caseData, setCaseData] = useState<Case | null>(null);
   const [isLoadingCase, setIsLoadingCase] = useState(!!caseIdParam);
@@ -71,25 +72,18 @@ export default function SessionLogPage() {
     };
   }, [caseIdParam]);
 
+  // Required-field errors — only shown after first submit attempt
+  const caseIdError =
+    submitted && !caseIdParam ? 'A case must be selected to log a session.' : undefined;
+  const sessionDateError = submitted && !sessionDate ? 'Session date is required' : undefined;
+  const sessionTimeError = submitted && !sessionTime ? 'Session time is required' : undefined;
+  const sessionModeError = submitted && !sessionMode ? 'Modality is required' : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!caseIdParam) {
-      addToast({
-        type: 'error',
-        title: 'Missing case',
-        message: 'Please provide a case ID to log a session.',
-      });
-      scrollToFirstError();
-      return;
-    }
-
-    if (!sessionMode) {
-      addToast({
-        type: 'error',
-        title: 'Modality required',
-        message: 'Please select a session modality.',
-      });
-      scrollToFirstError();
+    setSubmitted(true);
+    if (!caseIdParam || !sessionDate || !sessionTime || !sessionMode) {
+      onValidationError();
       return;
     }
 
@@ -167,6 +161,12 @@ export default function SessionLogPage() {
         </div>
       )}
 
+      {caseIdError && (
+        <div className="rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
+          <p className="text-sm text-danger-600">{caseIdError}</p>
+        </div>
+      )}
+
       {/* Case Context */}
       <Card className="bg-secondary-50">
         <CardContent>
@@ -213,6 +213,7 @@ export default function SessionLogPage() {
                 required
                 value={sessionDate}
                 onChange={(e) => setSessionDate(e.target.value)}
+                error={sessionDateError}
               />
               <Input
                 label="Session Time"
@@ -220,6 +221,7 @@ export default function SessionLogPage() {
                 required
                 value={sessionTime}
                 onChange={(e) => setSessionTime(e.target.value)}
+                error={sessionTimeError}
               />
               <NativeSelectField
                 label="Duration"
@@ -234,8 +236,10 @@ export default function SessionLogPage() {
               <ReferenceSelect
                 category="modality"
                 label="Modality"
+                required
                 value={sessionMode}
                 onValueChange={setSessionMode}
+                error={sessionModeError}
               />
               <NativeSelectField
                 label="Session Status"

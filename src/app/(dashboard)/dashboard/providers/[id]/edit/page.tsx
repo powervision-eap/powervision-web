@@ -51,11 +51,11 @@ export default function EditProviderPage() {
   const providerId = params.id as string;
   const router = useRouter();
   const { addToast } = useToast();
-  // formRef enables scroll-to-error when client-side validation is added.
-  const { formRef } = useFormValidation();
+  const { formRef, onValidationError } = useFormValidation();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isEapCounselor, setIsEapCounselor] = useState(false);
@@ -327,8 +327,29 @@ export default function EditProviderPage() {
   // firstName / lastName / email come from the linked user record and are read-only on this
   // form — they can only be changed via user account management.
 
+  // Required-field errors — only shown after first submit attempt
+  const providerTypeError = submitted && !providerType ? 'Provider type is required' : undefined;
+  const licenseNumberError =
+    submitted && isEapCounselor && showLicenseForm && !licenses[0]?.licenseNumber
+      ? 'License number is required for EAP Counselors'
+      : undefined;
+  const licenseTypeError =
+    submitted && isEapCounselor && showLicenseForm && !licenses[0]?.licenseType
+      ? 'License type is required for EAP Counselors'
+      : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    const hasErrors =
+      !providerType ||
+      (isEapCounselor &&
+        showLicenseForm &&
+        (!licenses[0]?.licenseNumber || !licenses[0]?.licenseType));
+    if (hasErrors) {
+      onValidationError();
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
 
@@ -524,8 +545,10 @@ export default function EditProviderPage() {
                 <ReferenceSelect
                   category="provider_type"
                   label="Provider Type"
+                  required
                   value={providerType}
                   onValueChange={setProviderType}
+                  error={providerTypeError}
                 />
               </div>
 
@@ -618,6 +641,7 @@ export default function EditProviderPage() {
                           }
                           value={license.licenseNumber}
                           onChange={(e) => updateLicense(index, 'licenseNumber', e.target.value)}
+                          error={index === 0 ? licenseNumberError : undefined}
                         />
                         <ReferenceSelect
                           category="license_type"
@@ -625,6 +649,7 @@ export default function EditProviderPage() {
                           required={index === 0 && isEapCounselor}
                           value={license.licenseType}
                           onValueChange={(val) => updateLicense(index, 'licenseType', val)}
+                          error={index === 0 ? licenseTypeError : undefined}
                         />
                         <Input
                           label="License Expiration"

@@ -14,7 +14,6 @@ import {
   TextLink,
   NativeSelectField,
   Textarea,
-  Input,
 } from '@/components/ui';
 import {
   criticalCasesService,
@@ -107,7 +106,7 @@ export default function AssessCriticalCasePage() {
 
     try {
       await criticalCasesService.review(criticalCaseId, {
-        notes: screeningNotes,
+        resolutionNotes: screeningNotes,
       });
 
       if (updatedRiskLevel !== criticalCase?.riskLevel) {
@@ -351,7 +350,7 @@ export default function AssessCriticalCasePage() {
         </CardHeader>
         <CardContent>
           <form ref={formRef} noValidate onSubmit={handleSubmit}>
-            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="mb-4">
               <NativeSelectField
                 label="Current Risk Level"
                 value={updatedRiskLevel}
@@ -362,7 +361,6 @@ export default function AssessCriticalCasePage() {
                 <option value="medium">Medium - Elevated risk</option>
                 <option value="low">Low - Monitoring</option>
               </NativeSelectField>
-              <Input label="Next Follow-up" type="datetime-local" />
             </div>
             <div className="mb-4">
               <Textarea

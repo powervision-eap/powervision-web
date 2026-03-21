@@ -148,7 +148,7 @@ describe('criticalCasesService', () => {
   });
 
   it('review calls PATCH /api/v1/critical-cases/:id/review', async () => {
-    const payload = { notes: 'Reviewed and escalated' };
+    const payload = { resolutionNotes: 'Reviewed and escalated' };
     mockApi.patch.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.review('cc-123', payload);
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/review', payload);

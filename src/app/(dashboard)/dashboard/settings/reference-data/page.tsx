@@ -63,6 +63,7 @@ export default function ReferenceDataPage() {
   const [formCategoryName, setFormCategoryName] = useState('');
   const [formLabel, setFormLabel] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
+  const [dialogSubmitted, setDialogSubmitted] = useState(false);
 
   const derivedCategory = toSnakeCase(formCategoryName);
   const derivedValue = toSnakeCase(formLabel);
@@ -112,11 +113,13 @@ export default function ReferenceDataPage() {
   const closeDialog = () => {
     setShowDialog(false);
     setEditingItem(null);
+    setDialogSubmitted(false);
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setDialogSubmitted(true);
     if (!isFormValid) {
       onDialogValidationError();
       return;
@@ -235,6 +238,20 @@ export default function ReferenceDataPage() {
     (!!editingItem || formCategoryName.trim().length > 0) &&
     !isDuplicateLabel &&
     !isDuplicateCategory;
+
+  // Computed field errors — only shown after first dialog submit attempt
+  const categoryError =
+    dialogSubmitted && !editingItem && !formCategoryName.trim()
+      ? 'Category is required'
+      : isDuplicateCategory
+        ? 'A category with this name already exists.'
+        : undefined;
+  const labelError =
+    dialogSubmitted && !formLabel.trim()
+      ? 'Name is required'
+      : isDuplicateLabel
+        ? 'A name with this value already exists in this category.'
+        : undefined;
 
   // ── Filter + sort + paginate ───────────────────────────────────────────
   const filteredItems = useMemo(
@@ -495,9 +512,7 @@ export default function ReferenceDataPage() {
                   value={formCategoryName}
                   onChange={(e) => setFormCategoryName(e.target.value)}
                   list="category-datalist"
-                  error={
-                    isDuplicateCategory ? 'A category with this name already exists.' : undefined
-                  }
+                  error={categoryError}
                 />
                 <datalist id="category-datalist">
                   {dynamicCategories.map((c) => (
@@ -515,11 +530,7 @@ export default function ReferenceDataPage() {
               placeholder="e.g. Individual Counseling"
               value={formLabel}
               onChange={(e) => setFormLabel(e.target.value)}
-              error={
-                isDuplicateLabel
-                  ? 'A name with this value already exists in this category.'
-                  : undefined
-              }
+              error={labelError}
             />
 
             {/* Active */}
