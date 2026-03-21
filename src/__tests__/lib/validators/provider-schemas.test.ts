@@ -55,6 +55,7 @@ describe('createProviderFormSchema', () => {
     email: 'jane.doe@example.com',
     userMode: 'link' as const,
     providerStatus: 'active',
+    linkedUserId: '123e4567-e89b-12d3-a456-426614174000',
   };
 
   it('passes with required fields', () => {
@@ -94,8 +95,15 @@ describe('createProviderFormSchema', () => {
     ).toBe(true);
   });
 
-  it('passes with linkedUserId as empty string (optional)', () => {
-    expect(createProviderFormSchema.safeParse({ ...valid, linkedUserId: '' }).success).toBe(true);
+  it('fails with linkedUserId as empty string when userMode is link', () => {
+    expect(createProviderFormSchema.safeParse({ ...valid, linkedUserId: '' }).success).toBe(false);
+  });
+
+  it('passes with linkedUserId as empty string when userMode is create', () => {
+    expect(
+      createProviderFormSchema.safeParse({ ...valid, linkedUserId: '', userMode: 'create' })
+        .success,
+    ).toBe(true);
   });
 
   it('fails with invalid linkedUserId (not UUID)', () => {

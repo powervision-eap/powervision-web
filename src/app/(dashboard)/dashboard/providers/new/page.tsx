@@ -63,7 +63,6 @@ export default function NewProviderPage() {
     handleSubmit,
     control,
     setValue,
-    setError,
     watch,
     formState: { errors: formErrors },
   } = useForm<CreateProviderFormData>({
@@ -180,13 +179,6 @@ export default function NewProviderPage() {
   }, []);
 
   const onSubmit = async (data: CreateProviderFormData) => {
-    // Extra validation: linked user must be selected in 'link' mode
-    if (userMode === 'link' && !data.linkedUserId) {
-      setError('linkedUserId', { message: 'Please select a user to link this provider to.' });
-      onValidationError();
-      return;
-    }
-
     setIsSubmitting(true);
     setApiError(null);
 
@@ -418,7 +410,7 @@ export default function NewProviderPage() {
                   ) : undefined
                 }
                 {...register('firstName')}
-                error={formErrors.firstName?.message}
+                error={watchedLinkedUserId ? formErrors.firstName?.message : undefined}
               />
               <Input
                 label="Last Name"
@@ -437,7 +429,7 @@ export default function NewProviderPage() {
                   ) : undefined
                 }
                 {...register('lastName')}
-                error={formErrors.lastName?.message}
+                error={watchedLinkedUserId ? formErrors.lastName?.message : undefined}
               />
               <Input
                 label="Email"
@@ -457,7 +449,7 @@ export default function NewProviderPage() {
                   ) : undefined
                 }
                 {...register('email')}
-                error={formErrors.email?.message}
+                error={watchedLinkedUserId ? formErrors.email?.message : undefined}
               />
               <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
                 <Controller
