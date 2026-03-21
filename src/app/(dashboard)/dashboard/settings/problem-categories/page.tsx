@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardContent,
@@ -29,11 +31,14 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  problemCategorySchema,
+  type ProblemCategoryFormData,
+} from '@/lib/validators/problem-category-schemas';
 
 const PAGE_SIZE = 20;
 
 /** Auto-generate a stable code slug from a human name */
-// Problem category codes use UPPER_SNAKE_CASE by convention (matches seed codes: ANXIETY, GEN_ANXIETY)
 function generateCode(name: string): string {
   return name
     .toUpperCase()
@@ -57,6 +62,8 @@ export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
+
+  // Page-level (non-form) state
   const [categories, setCategories] = useState<ProblemCategory[]>([]);
   const [categorySets, setCategorySets] = useState<CategorySet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -69,16 +76,46 @@ export default function ProblemCategoriesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
-  // Form state
-  const [formName, setFormName] = useState('');
-  const [formCode, setFormCode] = useState('');
-  const [formCategorySetId, setFormCategorySetId] = useState('');
-  const [formParentCategoryId, setFormParentCategoryId] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [formIsActive, setFormIsActive] = useState(true);
-  const [dialogSubmitted, setDialogSubmitted] = useState(false);
+  // RHF form — handles all dialog form fields
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors: formErrors },
+  } = useForm<ProblemCategoryFormData>({
+    resolver: zodResolver(problemCategorySchema),
+    mode: 'onTouched',
+    defaultValues: {
+      name: '',
+      code: '',
+      description: '',
+      categorySetId: '',
+      parentCategoryId: '',
+      isActive: true,
+    },
+  });
 
-  // Reset to page 1 when search or filter changes
+  const watchedCategorySetId = watch('categorySetId');
+  const watchedParentCategoryId = watch('parentCategoryId');
+  const watchedIsActive = watch('isActive');
+  const watchedCode = watch('code');
+  const watchedName = watch('name');
+
+  // Client-side duplicate check — cross-validates against loaded categories list
+  // (Zod schema can't access component state, so we check here and merge with RHF errors)
+  const isDuplicateName =
+    (watchedName?.trim().length ?? 0) > 0 &&
+    categories.some(
+      (c) =>
+        c.name.trim().toLowerCase() === watchedName?.trim().toLowerCase() &&
+        c.id !== editingCategory?.id,
+    );
+  const nameDisplayError =
+    formErrors.name?.message ??
+    (isDuplicateName ? 'A presenting problem with this name already exists.' : undefined);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedCategorySet]);
@@ -112,19 +149,15 @@ export default function ProblemCategoriesPage() {
 
   const { mainRows, subMap } = useMemo(() => {
     const term = searchTerm.toLowerCase();
-
-    const matches = (c: ProblemCategory) => {
-      const matchesSearch = !term || c.name.toLowerCase().includes(term);
-      const matchesCategorySet = !selectedCategorySet || c.categorySetId === selectedCategorySet;
-      return matchesSearch && matchesCategorySet;
-    };
+    const matches = (c: ProblemCategory) =>
+      (!term || c.name.toLowerCase().includes(term)) &&
+      (!selectedCategorySet || c.categorySetId === selectedCategorySet);
 
     const allMains = categories
       .filter((c) => !c.parentCategoryId)
       .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name));
 
     const knownMainIds = new Set(allMains.map((m) => m.id));
-
     const subsByParent = new Map<string, ProblemCategory[]>();
     for (const c of categories) {
       if (!c.parentCategoryId || !knownMainIds.has(c.parentCategoryId)) continue;
@@ -141,7 +174,6 @@ export default function ProblemCategoriesPage() {
 
     const resultMains: ProblemCategory[] = [];
     const resultSubMap = new Map<string, ProblemCategory[]>();
-
     for (const main of allMains) {
       const filteredSubs = (subsByParent.get(main.id) ?? []).filter(matches);
       if (matches(main) || filteredSubs.length > 0) {
@@ -149,11 +181,8 @@ export default function ProblemCategoriesPage() {
         resultSubMap.set(main.id, filteredSubs);
       }
     }
-
     return { mainRows: resultMains, subMap: resultSubMap };
   }, [categories, searchTerm, selectedCategorySet]);
-
-  // ─── Pagination ───────────────────────────────────────────────────────────────
 
   const totalPages = Math.max(1, Math.ceil(mainRows.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -169,76 +198,57 @@ export default function ProblemCategoriesPage() {
             !c.parentCategoryId &&
             c.isActive &&
             c.id !== editingCategory?.id &&
-            (!formCategorySetId || c.categorySetId === formCategorySetId),
+            (!watchedCategorySetId || c.categorySetId === watchedCategorySetId),
         )
         .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name)),
-    [categories, editingCategory, formCategorySetId],
+    [categories, editingCategory, watchedCategorySetId],
   );
-
-  const isDuplicateName =
-    formName.trim().length > 0 &&
-    categories.some(
-      (c) =>
-        c.name.trim().toLowerCase() === formName.trim().toLowerCase() &&
-        c.id !== editingCategory?.id,
-    );
-
-  const isFormValid = formName.trim().length > 0 && formCode.trim().length > 0 && !isDuplicateName;
-
-  // Computed field errors — only shown after first dialog submit attempt
-  const nameError =
-    dialogSubmitted && !formName.trim()
-      ? 'Name is required'
-      : isDuplicateName
-        ? 'A presenting problem with this name already exists.'
-        : undefined;
 
   // ─── Dialog helpers ───────────────────────────────────────────────────────────
 
   const openDialog = (cat: ProblemCategory | null, preselectedParent?: string) => {
     setEditingCategory(cat);
-    setFormName(cat?.name ?? '');
-    setFormCode(cat?.code ?? '');
-    setFormCategorySetId(cat?.categorySetId ?? '');
-    setFormParentCategoryId(cat?.parentCategoryId ?? preselectedParent ?? '');
-    setFormDescription(cat?.description ?? '');
-    setFormIsActive(cat ? cat.isActive : true);
+    reset({
+      name: cat?.name ?? '',
+      code: cat?.code ?? '',
+      categorySetId: cat?.categorySetId ?? '',
+      parentCategoryId: cat?.parentCategoryId ?? preselectedParent ?? '',
+      description: cat?.description ?? '',
+      isActive: cat ? cat.isActive : true,
+    });
     setShowAddDialog(true);
   };
 
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingCategory(null);
-    setDialogSubmitted(false);
+    reset();
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setDialogSubmitted(true);
-    if (!isFormValid) {
+  const onSubmit = async (data: ProblemCategoryFormData) => {
+    if (isDuplicateName) {
       onDialogValidationError();
       return;
     }
     setIsSubmitting(true);
     try {
-      // For PATCH: always send required fields; for optional fields, send null only
-      // when editing (to allow clearing), omit entirely on create if empty.
-      const data: Partial<ProblemCategory> = {
-        name: formName,
-        ...(editingCategory ? {} : { code: formCode }),
-        isActive: formIsActive,
+      const payload: Partial<ProblemCategory> = {
+        name: data.name,
+        ...(editingCategory ? {} : { code: data.code }),
+        isActive: data.isActive,
       };
-      if (formDescription || editingCategory) data.description = formDescription || null;
-      if (formParentCategoryId || editingCategory)
-        data.parentCategoryId = formParentCategoryId || null;
-      if (formCategorySetId || editingCategory) data.categorySetId = formCategorySetId || null;
+      if (data.description || editingCategory) payload.description = data.description || null;
+      if (data.parentCategoryId || editingCategory)
+        payload.parentCategoryId = data.parentCategoryId || null;
+      if (data.categorySetId || editingCategory) payload.categorySetId = data.categorySetId || null;
+
       if (editingCategory) {
-        const res = await problemCategoriesService.update(editingCategory.id, data);
+        const res = await problemCategoriesService.update(editingCategory.id, payload);
         setCategories((prev) => prev.map((c) => (c.id === editingCategory.id ? res.data.data : c)));
         addToast({ type: 'success', title: 'Updated', message: 'Presenting problem updated.' });
       } else {
-        const res = await problemCategoriesService.create(data);
+        const res = await problemCategoriesService.create(payload);
         setCategories((prev) => [...prev, res.data.data]);
         addToast({ type: 'success', title: 'Created', message: 'Presenting problem created.' });
       }
@@ -263,14 +273,12 @@ export default function ProblemCategoriesPage() {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setTogglingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(cat.id);
-        return next;
+        const s = new Set(prev);
+        s.delete(cat.id);
+        return s;
       });
     }
   };
-
-  // ─── Loading / Error states ───────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -302,8 +310,6 @@ export default function ProblemCategoriesPage() {
       </div>
     );
   }
-
-  // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
@@ -368,7 +374,6 @@ export default function ProblemCategoriesPage() {
                     const subs = subMap.get(main.id) ?? [];
                     return (
                       <Fragment key={main.id}>
-                        {/* Primary issue row */}
                         <tr className="border-b border-secondary-100 hover:bg-secondary-50">
                           <td className="px-4 py-3 font-medium text-secondary-900">{main.name}</td>
                           <td className="px-4 py-3">
@@ -407,8 +412,6 @@ export default function ProblemCategoriesPage() {
                             </div>
                           </td>
                         </tr>
-
-                        {/* Sub-issue rows */}
                         {subs.map((sub) => (
                           <tr
                             key={sub.id}
@@ -456,7 +459,6 @@ export default function ProblemCategoriesPage() {
             </table>
           </div>
 
-          {/* Pagination */}
           {mainRows.length > PAGE_SIZE && (
             <div className="flex items-center justify-between border-t border-secondary-100 px-4 py-3">
               <p className="text-sm text-secondary-500">
@@ -500,14 +502,14 @@ export default function ProblemCategoriesPage() {
             <DialogTitle>
               {editingCategory
                 ? 'Edit Presenting Problem'
-                : formParentCategoryId
+                : watchedParentCategoryId
                   ? 'Add Sub-Problem'
                   : 'Add Presenting Problem'}
             </DialogTitle>
             <DialogDescription className="sr-only">
               {editingCategory
                 ? 'Edit the details of this presenting problem.'
-                : formParentCategoryId
+                : watchedParentCategoryId
                   ? 'Add a sub-problem under the selected presenting problem.'
                   : 'Fill in the details to create a new presenting problem.'}
             </DialogDescription>
@@ -515,35 +517,35 @@ export default function ProblemCategoriesPage() {
           <form
             ref={dialogFormRef}
             noValidate
-            onSubmit={(e) => void handleSubmit(e)}
+            onSubmit={handleSubmit(onSubmit, onDialogValidationError)}
             className="space-y-4"
           >
             <Input
               label="Name"
               required
               maxLength={100}
-              value={formName}
-              onChange={(e) => {
-                setFormName(e.target.value);
-                if (!editingCategory) setFormCode(generateCode(e.target.value));
-              }}
-              error={nameError}
+              {...register('name', {
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                  if (!editingCategory) setValue('code', generateCode(e.target.value));
+                },
+              })}
+              error={nameDisplayError}
             />
-            {editingCategory && <Input label="Code" value={formCode} readOnly disabled />}
+            {editingCategory && <Input label="Code" value={watchedCode} readOnly disabled />}
             <NativeSelectField
               label="Type"
-              value={formCategorySetId}
-              onChange={(e) => {
-                const nextSetId = e.target.value;
-                setFormCategorySetId(nextSetId);
-                // Clear parent if it no longer belongs to the newly selected type
-                if (formParentCategoryId) {
-                  const parent = categories.find((c) => c.id === formParentCategoryId);
-                  if (parent && nextSetId && parent.categorySetId !== nextSetId) {
-                    setFormParentCategoryId('');
+              {...register('categorySetId', {
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
+                  const nextSetId = e.target.value;
+                  const parentId = watch('parentCategoryId');
+                  if (parentId) {
+                    const parent = categories.find((c) => c.id === parentId);
+                    if (parent && nextSetId && parent.categorySetId !== nextSetId) {
+                      setValue('parentCategoryId', '');
+                    }
                   }
-                }
-              }}
+                },
+              })}
             >
               <option value="">Select type...</option>
               {categorySets.map((cs) => (
@@ -552,11 +554,7 @@ export default function ProblemCategoriesPage() {
                 </option>
               ))}
             </NativeSelectField>
-            <NativeSelectField
-              label="Parent Category"
-              value={formParentCategoryId}
-              onChange={(e) => setFormParentCategoryId(e.target.value)}
-            >
+            <NativeSelectField label="Parent Category" {...register('parentCategoryId')}>
               <option value="">None (top-level)</option>
               {mainIssuesForDropdown.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -568,13 +566,13 @@ export default function ProblemCategoriesPage() {
               label="Description"
               maxLength={500}
               rows={3}
-              value={formDescription}
-              onChange={(e) => setFormDescription(e.target.value)}
+              {...register('description')}
+              error={formErrors.description?.message}
             />
             <Checkbox
               label="Active"
-              checked={formIsActive}
-              onCheckedChange={(checked) => setFormIsActive(checked === true)}
+              checked={watchedIsActive}
+              onCheckedChange={(checked) => setValue('isActive', checked === true)}
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>

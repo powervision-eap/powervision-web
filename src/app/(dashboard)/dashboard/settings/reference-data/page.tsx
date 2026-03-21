@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardContent,
@@ -20,10 +22,13 @@ import { referenceDataService, ReferenceItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  referenceItemSchema,
+  type ReferenceItemFormData,
+} from '@/lib/validators/reference-data-schemas';
 
 const PAGE_SIZE = 20;
 
-/** Convert snake_case category key → Title Case for display */
 function formatCategoryLabel(category: string): string {
   return category
     .split('_')
@@ -31,7 +36,6 @@ function formatCategoryLabel(category: string): string {
     .join(' ');
 }
 
-/** Convert any human-readable string → snake_case machine key */
 function toSnakeCase(str: string): string {
   return str
     .trim()
@@ -59,16 +63,25 @@ export default function ReferenceDataPage() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // ── Form state ─────────────────────────────────────────────────────────
-  const [formCategoryName, setFormCategoryName] = useState('');
-  const [formLabel, setFormLabel] = useState('');
-  const [formIsActive, setFormIsActive] = useState(true);
-  const [dialogSubmitted, setDialogSubmitted] = useState(false);
+  // RHF form for add/edit dialog
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors: formErrors },
+  } = useForm<ReferenceItemFormData>({
+    resolver: zodResolver(referenceItemSchema),
+    mode: 'onTouched',
+    defaultValues: { categoryName: '', label: '', isActive: true },
+  });
 
-  const derivedCategory = toSnakeCase(formCategoryName);
-  const derivedValue = toSnakeCase(formLabel);
+  const watchedCategoryName = watch('categoryName');
+  const watchedIsActive = watch('isActive');
+  const derivedCategory = toSnakeCase(watchedCategoryName ?? '');
+  const derivedValue = toSnakeCase(watch('label') ?? '');
 
-  // Derived category list from loaded items
   const dynamicCategories = useMemo(
     () =>
       [...new Set(items.map((i) => i.category))]
@@ -77,12 +90,10 @@ export default function ReferenceDataPage() {
     [items],
   );
 
-  // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedCategory]);
 
-  // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
@@ -101,45 +112,41 @@ export default function ReferenceDataPage() {
     };
   }, []);
 
-  // ── Dialog helpers ─────────────────────────────────────────────────────
   const openDialog = (item: ReferenceItem | null) => {
     setEditingItem(item);
-    setFormCategoryName(item ? formatCategoryLabel(item.category) : '');
-    setFormLabel(item?.label ?? '');
-    setFormIsActive(item ? item.isActive : true);
+    reset({
+      categoryName: item ? formatCategoryLabel(item.category) : '',
+      label: item?.label ?? '',
+      isActive: item ? item.isActive : true,
+    });
     setShowDialog(true);
   };
 
   const closeDialog = () => {
     setShowDialog(false);
     setEditingItem(null);
-    setDialogSubmitted(false);
+    reset();
   };
 
-  // ── Submit ─────────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setDialogSubmitted(true);
-    if (!isFormValid) {
-      onDialogValidationError();
-      return;
-    }
+  const onSubmit = async (data: ReferenceItemFormData) => {
     setIsSubmitting(true);
     try {
       if (editingItem) {
         const res = await referenceDataService.update(editingItem.id, {
-          label: formLabel,
-          isActive: formIsActive,
+          label: data.label,
+          isActive: data.isActive,
         });
         setItems((prev) => prev.map((i) => (i.id === editingItem.id ? res.data.data : i)));
         addToast({ type: 'success', title: 'Updated', message: 'Reference item updated.' });
       } else {
+        const cat = toSnakeCase(data.categoryName);
+        const val = toSnakeCase(data.label);
         const res = await referenceDataService.create({
-          category: derivedCategory,
-          value: derivedValue,
-          label: formLabel,
+          category: cat,
+          value: val,
+          label: data.label,
           sortOrder: 0,
-          isActive: formIsActive,
+          isActive: data.isActive,
           isSystem: false,
         });
         setItems((prev) => [...prev, res.data.data]);
@@ -153,7 +160,6 @@ export default function ReferenceDataPage() {
     }
   };
 
-  // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (item: ReferenceItem) => {
     if (togglingIds.has(item.id)) return;
     setTogglingIds((prev) => new Set(prev).add(item.id));
@@ -166,42 +172,32 @@ export default function ReferenceDataPage() {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setTogglingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(item.id);
-        return next;
+        const s = new Set(prev);
+        s.delete(item.id);
+        return s;
       });
     }
   };
 
-  // ── Reorder ────────────────────────────────────────────────────────────
-  // Only available when a single category is selected and search is empty.
   const canReorder = !!selectedCategory && !searchTerm;
 
   const handleReorder = async (absIdx: number, direction: 'up' | 'down') => {
     if (!canReorder) return;
     const swapIdx = direction === 'up' ? absIdx - 1 : absIdx + 1;
     if (swapIdx < 0 || swapIdx >= filteredItems.length) return;
-
-    // Normalise sortOrders (handles default-zero case) then swap
     const normalised = filteredItems.map((item, i) => ({ id: item.id, sortOrder: i }));
     const tmp = normalised[absIdx]!.sortOrder;
     normalised[absIdx]!.sortOrder = normalised[swapIdx]!.sortOrder;
     normalised[swapIdx]!.sortOrder = tmp;
-
-    // Snapshot for rollback
     const snapshot = filteredItems.map((i) => ({ id: i.id, sortOrder: i.sortOrder }));
-
-    // Optimistic update
     const lookup = new Map(normalised.map((n) => [n.id, n.sortOrder]));
     setItems((prev) =>
       prev.map((i) => (lookup.has(i.id) ? { ...i, sortOrder: lookup.get(i.id)! } : i)),
     );
-
     setIsReordering(true);
     try {
       await referenceDataService.reorder(normalised);
     } catch (err) {
-      // Rollback
       const rollback = new Map(snapshot.map((s) => [s.id, s.sortOrder]));
       setItems((prev) =>
         prev.map((i) => (rollback.has(i.id) ? { ...i, sortOrder: rollback.get(i.id)! } : i)),
@@ -212,48 +208,6 @@ export default function ReferenceDataPage() {
     }
   };
 
-  // ── Duplicate validation ───────────────────────────────────────────────
-  const candidateCategory = editingItem ? editingItem.category : derivedCategory;
-  const isDuplicateLabel =
-    formLabel.trim().length > 0 &&
-    items.some(
-      (item) =>
-        item.category === candidateCategory &&
-        item.label.trim().toLowerCase() === formLabel.trim().toLowerCase() &&
-        item.id !== editingItem?.id,
-    );
-
-  const isDuplicateCategory =
-    !editingItem &&
-    formCategoryName.trim().length > 0 &&
-    derivedCategory.length > 0 &&
-    !items.some((item) => item.category === derivedCategory) &&
-    items.some(
-      (item) =>
-        formatCategoryLabel(item.category).toLowerCase() === formCategoryName.trim().toLowerCase(),
-    );
-
-  const isFormValid =
-    formLabel.trim().length > 0 &&
-    (!!editingItem || formCategoryName.trim().length > 0) &&
-    !isDuplicateLabel &&
-    !isDuplicateCategory;
-
-  // Computed field errors — only shown after first dialog submit attempt
-  const categoryError =
-    dialogSubmitted && !editingItem && !formCategoryName.trim()
-      ? 'Category is required'
-      : isDuplicateCategory
-        ? 'A category with this name already exists.'
-        : undefined;
-  const labelError =
-    dialogSubmitted && !formLabel.trim()
-      ? 'Name is required'
-      : isDuplicateLabel
-        ? 'A name with this value already exists in this category.'
-        : undefined;
-
-  // ── Filter + sort + paginate ───────────────────────────────────────────
   const filteredItems = useMemo(
     () =>
       items
@@ -283,7 +237,6 @@ export default function ReferenceDataPage() {
   const rangeStart = filteredItems.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredItems.length);
 
-  // ── Loading / error states ─────────────────────────────────────────────
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -304,7 +257,6 @@ export default function ReferenceDataPage() {
     );
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
       <PageHeader
@@ -388,7 +340,6 @@ export default function ReferenceDataPage() {
                         key={item.id}
                         className="border-b border-secondary-100 hover:bg-secondary-50"
                       >
-                        {/* Reorder arrows — only when category filtered + no search */}
                         {canReorder && (
                           <td className="px-4 py-3">
                             <div className="flex flex-col gap-0.5">
@@ -442,7 +393,6 @@ export default function ReferenceDataPage() {
             </table>
           </div>
 
-          {/* Pagination */}
           {filteredItems.length > PAGE_SIZE && (
             <div className="flex items-center justify-between border-t border-secondary-100 px-4 py-3">
               <p className="text-sm text-secondary-500">
@@ -489,7 +439,7 @@ export default function ReferenceDataPage() {
           <form
             ref={dialogFormRef}
             noValidate
-            onSubmit={(e) => void handleSubmit(e)}
+            onSubmit={handleSubmit(onSubmit, onDialogValidationError)}
             className="space-y-5"
           >
             {/* Category */}
@@ -509,10 +459,10 @@ export default function ReferenceDataPage() {
                   required
                   maxLength={100}
                   placeholder="e.g. Service Type, Risk Level"
-                  value={formCategoryName}
-                  onChange={(e) => setFormCategoryName(e.target.value)}
+                  {...register('categoryName')}
                   list="category-datalist"
-                  error={categoryError}
+                  error={formErrors.categoryName?.message}
+                  hint={derivedCategory ? `→ stored as: ${derivedCategory}` : undefined}
                 />
                 <datalist id="category-datalist">
                   {dynamicCategories.map((c) => (
@@ -528,16 +478,16 @@ export default function ReferenceDataPage() {
               required
               maxLength={255}
               placeholder="e.g. Individual Counseling"
-              value={formLabel}
-              onChange={(e) => setFormLabel(e.target.value)}
-              error={labelError}
+              {...register('label')}
+              error={formErrors.label?.message}
+              hint={!editingItem && derivedValue ? `→ stored as: ${derivedValue}` : undefined}
             />
 
             {/* Active */}
             <Checkbox
               label="Active"
-              checked={formIsActive}
-              onCheckedChange={(checked) => setFormIsActive(checked === true)}
+              checked={watchedIsActive}
+              onCheckedChange={(checked) => setValue('isActive', checked === true)}
             />
 
             <DialogFooter>

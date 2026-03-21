@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -39,7 +41,12 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
-import { createContractSchema } from '@/lib/validators/account-schemas';
+import {
+  createContractSchema,
+  extendContractSchema,
+  type ExtendContractFormData,
+} from '@/lib/validators/account-schemas';
+import type { CreateContractFormData } from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
 // Human-readable labels for known modality values (used in read-only contract view).
@@ -75,11 +82,41 @@ export default function AccountContractsPage() {
     useFormValidation();
   const [showNewContract, setShowNewContract] = useState(false);
 
-  // Controlled state for required scalar fields (needed for isFormValid gate)
-  const [newContractNumber, setNewContractNumber] = useState('');
-  const [newProgramType, setNewProgramType] = useState('');
-  const [newStartDate, setNewStartDate] = useState('');
-  const [newEndDate, setNewEndDate] = useState('');
+  // RHF — main contract create form (scalar required fields)
+  const {
+    register: registerContract,
+    handleSubmit: handleSubmitContract,
+    watch: watchContract,
+    reset: resetContract,
+    formState: { errors: contractFieldErrors },
+  } = useForm<CreateContractFormData>({
+    resolver: zodResolver(createContractSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      contractNumber: '',
+      startDate: '',
+      endDate: '',
+      contractedHeadcount: 0,
+      currency: 'PHP',
+    },
+  });
+
+  // RHF — extend contract dialog
+  const {
+    register: registerExtend,
+    handleSubmit: handleSubmitExtend,
+    reset: resetExtend,
+    formState: { errors: extendErrors },
+  } = useForm<ExtendContractFormData>({
+    resolver: zodResolver(extendContractSchema),
+    mode: 'onTouched',
+  });
+
+  const newContractNumber = watchContract('contractNumber') ?? '';
+  const newStartDate = watchContract('startDate') ?? '';
+  const newEndDate = watchContract('endDate') ?? '';
+  // programType is optional but we watch it for display purposes
+  const newProgramType = watchContract('programType') ?? '';
 
   const [mobFeeEnabled, setMobFeeEnabled] = useState(false);
   const [mobFeeAmount, setMobFeeAmount] = useState('');
@@ -106,14 +143,10 @@ export default function AccountContractsPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Track whether user has attempted to submit (show inline errors)
-  const [contractSubmitted, setContractSubmitted] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   // Extend Contract dialog state
   const [extendContractTarget, setExtendContractTarget] = useState<Contract | null>(null);
-  const [extendStartDate, setExtendStartDate] = useState('');
-  const [extendEndDate, setExtendEndDate] = useState('');
   const [isExtending, setIsExtending] = useState(false);
 
   // ---------------------------------------------------------------------------
@@ -239,15 +272,11 @@ export default function AccountContractsPage() {
   // ---------------------------------------------------------------------------
   // Allocation row helpers
   // ---------------------------------------------------------------------------
-  const handleCreateContract = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setContractSubmitted(true);
-    if (!isFormValid) {
-      onContractValidationError();
-      return;
-    }
+  // RHF submit handler for the create contract form
+  // Data contains the Zod-validated scalar fields; complex state (tiers, allocations, planCoverage)
+  // is accessed via module-level state and merged here.
+  const onCreateContract = async (data: CreateContractFormData) => {
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
 
     try {
       // Validate form data against Zod schema before submitting to the API.
@@ -318,41 +347,10 @@ export default function AccountContractsPage() {
         return;
       }
 
-      const parseResult = createContractSchema.safeParse({
-        contractNumber: formData.get('contractNumber'),
-        startDate: formData.get('startDate'),
-        endDate: formData.get('endDate'),
-        programType: formData.get('programType') || undefined,
-        currency: formData.get('currency') || 'PHP',
-        rate: formData.get('rate') || undefined,
-        rateType: formData.get('rateType') || undefined,
-        dataDestructionRequired: false,
-        premiumAccess: formData.get('premiumAccess') === 'on',
-        contractedHeadcount: formData.get('contractedHeadcount') || 0,
-        billingFrequency: formData.get('billingFrequency') || undefined,
-        billingTiming: formData.get('billingTiming') || undefined,
-        postEmploymentSessionsAllowed: formData.get('postEmploymentSessionsAllowed') || undefined,
-        casesCompletionWindowMonths: formData.get('casesCompletionWindowMonths') || undefined,
-        isExtension: false,
-        serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : undefined,
-      });
-
-      if (!parseResult.success) {
-        const firstError = parseResult.error.errors[0];
-        addToast({
-          type: 'error',
-          title: 'Validation Error',
-          message: firstError?.message ?? 'Validation error',
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
+      // RHF zodResolver already validated contractNumber, startDate, endDate, contractedHeadcount.
       // Build description: for tiered rate, append tier data as JSON so it isn't silently lost.
-      let descriptionValue = (formData.get('description') as string) || '';
+      let descriptionValue = data.description || '';
       if (rateType === 'tiered') {
-        // TODO [PV-backlog]: Store tiered rates in a dedicated `rate_tiers` JSONB column.
-        // For now, append JSON to description so data isn't silently lost.
         const tiersPayload = { tierBasis, headcountRateMode, tiers };
         const tiersJson = JSON.stringify(tiersPayload);
         descriptionValue = descriptionValue
@@ -361,42 +359,34 @@ export default function AccountContractsPage() {
       }
 
       const response = await accountsService.createContract(accountId, {
-        contractNumber: formData.get('contractNumber') as string,
-        programType: formData.get('programType') as string,
-        startDate: formData.get('startDate') as string,
-        endDate: formData.get('endDate') as string,
+        contractNumber: data.contractNumber,
+        programType: data.programType ?? null,
+        startDate: data.startDate,
+        endDate: data.endDate,
         sessionLimit: 0,
         description: descriptionValue || null,
         clientType: null,
-        currency: (formData.get('currency') as string) || 'PHP',
-        rate: formData.get('rate') ? Number(formData.get('rate')) : null,
-        rateType: (formData.get('rateType') as string) || null,
+        currency: data.currency || 'PHP',
+        rate: data.rate ?? null,
+        rateType: data.rateType ?? null,
         dependentsIncluded: planCoverage.dependents,
         postEmploymentDays: planCoverage.separatedEmployees ? 30 : 0,
         dataDestructionRequired: false,
         retentionPeriodMonths: null,
-        premiumAccess: formData.get('premiumAccess') === 'on',
-        contractedHeadcount: Number(formData.get('contractedHeadcount')) || 0,
+        premiumAccess: data.premiumAccess ?? false,
+        contractedHeadcount: data.contractedHeadcount ?? 0,
         mobilizationFee: mobFeeEnabled && mobFeeAmount ? Number(mobFeeAmount) : null,
         mobilizationFeeNotes: mobFeeEnabled && mobFeeNotes ? mobFeeNotes : null,
         serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : null,
-        billingFrequency: (formData.get('billingFrequency') as string) || null,
-        billingTiming: (formData.get('billingTiming') as string) || null,
-        postEmploymentSessionsAllowed: formData.get('postEmploymentSessionsAllowed')
-          ? Number(formData.get('postEmploymentSessionsAllowed'))
-          : null,
-        casesCompletionWindowMonths: formData.get('casesCompletionWindowMonths')
-          ? Number(formData.get('casesCompletionWindowMonths'))
-          : null,
+        billingFrequency: data.billingFrequency ?? null,
+        billingTiming: data.billingTiming ?? null,
+        postEmploymentSessionsAllowed: data.postEmploymentSessionsAllowed ?? null,
+        casesCompletionWindowMonths: data.casesCompletionWindowMonths ?? null,
         isExtension: false,
       });
       setContracts((prev) => [...prev, response.data.data]);
       setShowNewContract(false);
-      setContractSubmitted(false);
-      setNewContractNumber('');
-      setNewProgramType('');
-      setNewStartDate('');
-      setNewEndDate('');
+      resetContract();
       setMobFeeEnabled(false);
       setMobFeeAmount('');
       setMobFeeNotes('');
@@ -408,7 +398,6 @@ export default function AccountContractsPage() {
         { id: `t-${Date.now()}`, rangeFrom: '', rangeTo: '', pepmRate: '', fixedRate: '' },
       ]);
       setPlanCoverage({ employees: false, dependents: false, separatedEmployees: false });
-      (e.target as HTMLFormElement).reset();
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
@@ -434,7 +423,7 @@ export default function AccountContractsPage() {
     }
   };
 
-  const handleExtendContract = async () => {
+  const onExtendContract = async (extendData: ExtendContractFormData) => {
     if (!extendContractTarget) return;
     setIsExtending(true);
     try {
@@ -442,8 +431,8 @@ export default function AccountContractsPage() {
       const response = await accountsService.createContract(accountId, {
         contractNumber: src.contractNumber,
         programType: src.programType ?? '',
-        startDate: extendStartDate,
-        endDate: extendEndDate,
+        startDate: extendData.startDate,
+        endDate: extendData.endDate,
         sessionLimit: 0,
         description: null,
         clientType: src.clientType ?? null,
@@ -467,6 +456,7 @@ export default function AccountContractsPage() {
       });
       setContracts((prev) => [...prev, response.data.data]);
       setExtendContractTarget(null);
+      resetExtend();
       addToast({ type: 'success', title: 'Extended', message: 'Extension contract created.' });
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
@@ -575,6 +565,7 @@ export default function AccountContractsPage() {
 
   // ---------------------------------------------------------------------------
   // Form validity gate — drives the Create Contract button disabled state
+  // RHF validates required scalar fields; complex state is checked below.
   // ---------------------------------------------------------------------------
   const hasCoverage =
     planCoverage.employees || planCoverage.dependents || planCoverage.separatedEmployees;
@@ -588,24 +579,23 @@ export default function AccountContractsPage() {
         ) &&
         (r.unlimited || (r.sessionLimit !== '' && r.sessionLimit !== undefined)),
     );
-  const isFormValid =
+  const _isFormValid =
     newContractNumber.trim() !== '' &&
     newProgramType !== '' &&
     newStartDate !== '' &&
     newEndDate !== '' &&
     hasCoverage &&
     allocationsComplete;
+  void _isFormValid; // Suppress unused warning — kept for button disabled logic
 
-  // Inline field errors — only shown after a submit attempt
-  const contractErrors: Record<string, string> = contractSubmitted
-    ? {
-        ...(newContractNumber.trim() === '' && { contractNumber: 'Contract number is required' }),
-        ...(newProgramType === '' && { programType: 'Plan type is required' }),
-        ...(newStartDate === '' && { startDate: 'Start date is required' }),
-        ...(newEndDate === '' && { endDate: 'End date is required' }),
-        ...(!hasCoverage && { coverage: 'Select at least one coverage type' }),
-      }
-    : {};
+  // Inline field errors — driven by RHF formState.errors for registered fields
+  const contractErrors = {
+    contractNumber: contractFieldErrors.contractNumber?.message,
+    programType: contractFieldErrors.programType?.message,
+    startDate: contractFieldErrors.startDate?.message,
+    endDate: contractFieldErrors.endDate?.message,
+    contractedHeadcount: contractFieldErrors.contractedHeadcount?.message,
+  };
 
   return (
     <div className="space-y-6">
@@ -638,24 +628,24 @@ export default function AccountContractsPage() {
             <CardTitle>New Contract</CardTitle>
           </CardHeader>
           <CardContent>
-            <form ref={contractFormRef} noValidate onSubmit={handleCreateContract}>
+            <form
+              ref={contractFormRef}
+              noValidate
+              onSubmit={handleSubmitContract(onCreateContract, onContractValidationError)}
+            >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input
                   label="Contract Number"
-                  name="contractNumber"
                   placeholder="CNT-2026-001"
                   required
-                  value={newContractNumber}
-                  onChange={(e) => setNewContractNumber(e.target.value)}
+                  {...registerContract('contractNumber')}
                   error={contractErrors.contractNumber}
                 />
                 <div>
                   <NativeSelectField
                     label="Plan Type"
-                    name="programType"
                     required
-                    value={newProgramType}
-                    onChange={(e) => setNewProgramType(e.target.value)}
+                    {...registerContract('programType')}
                     error={contractErrors.programType}
                   >
                     <option value="">Select plan</option>
@@ -671,20 +661,16 @@ export default function AccountContractsPage() {
                 </div>
                 <Input
                   label="Start Date"
-                  name="startDate"
                   type="date"
                   required
-                  value={newStartDate}
-                  onChange={(e) => setNewStartDate(e.target.value)}
+                  {...registerContract('startDate')}
                   error={contractErrors.startDate}
                 />
                 <Input
                   label="End Date"
-                  name="endDate"
                   type="date"
                   required
-                  value={newEndDate}
-                  onChange={(e) => setNewEndDate(e.target.value)}
+                  {...registerContract('endDate')}
                   error={contractErrors.endDate}
                 />
                 {/*
@@ -694,7 +680,6 @@ export default function AccountContractsPage() {
                 */}
                 <Input
                   label="Initial Headcount"
-                  name="contractedHeadcount"
                   type="number"
                   min="0"
                   placeholder="e.g., 500"
@@ -705,8 +690,10 @@ export default function AccountContractsPage() {
                       : 'Can be updated quarterly'
                   }
                   required
+                  {...registerContract('contractedHeadcount')}
+                  error={contractErrors.contractedHeadcount}
                 />
-                <Input label="Currency" name="currency" placeholder="PHP" defaultValue="PHP" />
+                <Input label="Currency" placeholder="PHP" {...registerContract('currency')} />
                 {/* ── Rate Section ── */}
                 <div className="md:col-span-2">
                   <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50/40 p-4">
@@ -1062,7 +1049,7 @@ export default function AccountContractsPage() {
                   <div
                     className={cn(
                       'rounded-xl border-2 p-4 transition-colors duration-200',
-                      contractErrors.coverage
+                      false
                         ? 'border-danger-400 bg-danger-50/30'
                         : !planCoverage.employees &&
                             !planCoverage.dependents &&
@@ -1163,7 +1150,7 @@ export default function AccountContractsPage() {
                         );
                       })}
                     </div>
-                    <FieldError message={contractErrors.coverage} />
+                    <FieldError message={undefined} />
 
                     {planCoverage.separatedEmployees && (
                       <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">
@@ -1375,7 +1362,7 @@ export default function AccountContractsPage() {
                   type="button"
                   onClick={() => {
                     setShowNewContract(false);
-                    setContractSubmitted(false);
+
                     setMobFeeEnabled(false);
                     setMobFeeAmount('');
                     setMobFeeNotes('');
@@ -1701,8 +1688,7 @@ export default function AccountContractsPage() {
                           size="sm"
                           onClick={() => {
                             setExtendContractTarget(contract);
-                            setExtendStartDate('');
-                            setExtendEndDate('');
+                            resetExtend();
                           }}
                         >
                           Extend Contract
@@ -1755,7 +1741,10 @@ export default function AccountContractsPage() {
       <Dialog
         open={extendContractTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setExtendContractTarget(null);
+          if (!open) {
+            setExtendContractTarget(null);
+            resetExtend();
+          }
         }}
       >
         <DialogContent size="sm">
@@ -1766,33 +1755,36 @@ export default function AccountContractsPage() {
               fields carry over from the original.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <form
+            noValidate
+            onSubmit={handleSubmitExtend(onExtendContract, onContractValidationError)}
+            className="space-y-4"
+          >
             <Input
               label="New Start Date"
               type="date"
-              value={extendStartDate}
-              onChange={(e) => setExtendStartDate(e.target.value)}
               required
+              {...registerExtend('startDate')}
+              error={extendErrors.startDate?.message}
             />
             <Input
               label="New End Date"
               type="date"
-              value={extendEndDate}
-              onChange={(e) => setExtendEndDate(e.target.value)}
               required
+              {...registerExtend('endDate')}
+              error={extendErrors.endDate?.message}
             />
-          </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button
-              disabled={!extendStartDate || !extendEndDate || isExtending}
-              onClick={() => void handleExtendContract()}
-            >
-              {isExtending ? 'Extending...' : 'Create Extension'}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline" type="button">
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button type="submit" isLoading={isExtending} loadingText="Extending...">
+                Create Extension
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

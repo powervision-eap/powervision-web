@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardContent,
@@ -24,11 +26,13 @@ import { sourceTriggersService, SourceTrigger } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  sourceTriggerSchema,
+  type SourceTriggerFormData,
+} from '@/lib/validators/source-trigger-schemas';
 
 const PAGE_SIZE = 20;
 
-/** Auto-generate a stable code slug from a human name */
-// Source/trigger codes use UPPER_SNAKE_CASE by convention (matches seed codes: ST_WORK, STW_ADJUSTMENT)
 function generateCode(name: string): string {
   return name
     .toUpperCase()
@@ -66,6 +70,7 @@ export default function SourceTriggersPage() {
   const { addToast } = useToast();
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
+
   const [triggers, setTriggers] = useState<SourceTrigger[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,29 +82,41 @@ export default function SourceTriggersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
-  // Form state
-  const [formName, setFormName] = useState('');
-  const [formCode, setFormCode] = useState('');
-  const [formType, setFormType] = useState('');
-  const [formParentTriggerId, setFormParentTriggerId] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [formIsActive, setFormIsActive] = useState(true);
-  const [dialogSubmitted, setDialogSubmitted] = useState(false);
+  // RHF form for add/edit dialog
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors: formErrors },
+  } = useForm<SourceTriggerFormData>({
+    resolver: zodResolver(sourceTriggerSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      name: '',
+      code: '',
+      type: '',
+      parentTriggerId: '',
+      description: '',
+      isActive: true,
+    },
+  });
 
-  // Reset to page 1 when search or filter changes
+  const watchedParentTriggerId = watch('parentTriggerId');
+  const watchedIsActive = watch('isActive');
+  const watchedCode = watch('code');
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedType]);
 
-  // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
       try {
         const res = await sourceTriggersService.list({ page: 1, limit: 500 });
-        if (!cancelled) {
-          setTriggers(res.data.data);
-        }
+        if (!cancelled) setTriggers(res.data.data);
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
       } finally {
@@ -112,23 +129,16 @@ export default function SourceTriggersPage() {
     };
   }, []);
 
-  // ─── Derived data ─────────────────────────────────────────────────────────────
-
   const { mainRows, subMap } = useMemo(() => {
     const term = searchTerm.toLowerCase();
-
-    const matches = (t: SourceTrigger) => {
-      const matchesSearch = !term || t.name.toLowerCase().includes(term);
-      const matchesType = !selectedType || t.type === selectedType;
-      return matchesSearch && matchesType;
-    };
+    const matches = (t: SourceTrigger) =>
+      (!term || t.name.toLowerCase().includes(term)) && (!selectedType || t.type === selectedType);
 
     const allMains = triggers
       .filter((t) => !t.parentTriggerId)
       .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name));
 
     const knownMainIds = new Set(allMains.map((m) => m.id));
-
     const subsByParent = new Map<string, SourceTrigger[]>();
     for (const t of triggers) {
       if (!t.parentTriggerId || !knownMainIds.has(t.parentTriggerId)) continue;
@@ -145,7 +155,6 @@ export default function SourceTriggersPage() {
 
     const resultMains: SourceTrigger[] = [];
     const resultSubMap = new Map<string, SourceTrigger[]>();
-
     for (const main of allMains) {
       const filteredSubs = (subsByParent.get(main.id) ?? []).filter(
         (s) => !term || s.name.toLowerCase().includes(term),
@@ -155,11 +164,8 @@ export default function SourceTriggersPage() {
         resultSubMap.set(main.id, filteredSubs);
       }
     }
-
     return { mainRows: resultMains, subMap: resultSubMap };
   }, [triggers, searchTerm, selectedType]);
-
-  // ─── Pagination ───────────────────────────────────────────────────────────────
 
   const totalPages = Math.max(1, Math.ceil(mainRows.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -175,67 +181,44 @@ export default function SourceTriggersPage() {
     [triggers, editingTrigger],
   );
 
-  const isDuplicateName =
-    formName.trim().length > 0 &&
-    triggers.some(
-      (t) =>
-        t.name.trim().toLowerCase() === formName.trim().toLowerCase() &&
-        t.id !== editingTrigger?.id,
-    );
-
-  const isFormValid = formName.trim().length > 0 && formCode.trim().length > 0 && !isDuplicateName;
-
-  // Computed field errors — only shown after first dialog submit attempt
-  const nameError =
-    dialogSubmitted && !formName.trim()
-      ? 'Name is required'
-      : isDuplicateName
-        ? 'A source/trigger with this name already exists.'
-        : undefined;
-
-  // ─── Dialog helpers ───────────────────────────────────────────────────────────
-
   const openDialog = (trig: SourceTrigger | null, preselectedParent?: string) => {
     setEditingTrigger(trig);
-    setFormName(trig?.name ?? '');
-    setFormCode(trig?.code ?? '');
-    setFormType(trig?.type ?? '');
-    setFormParentTriggerId(trig?.parentTriggerId ?? preselectedParent ?? '');
-    setFormDescription(trig?.description ?? '');
-    setFormIsActive(trig ? trig.isActive : true);
+    reset({
+      name: trig?.name ?? '',
+      code: trig?.code ?? '',
+      type: (trig?.type as SourceTriggerFormData['type']) ?? '',
+      parentTriggerId: trig?.parentTriggerId ?? preselectedParent ?? '',
+      description: trig?.description ?? '',
+      isActive: trig ? trig.isActive : true,
+    });
     setShowAddDialog(true);
   };
 
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingTrigger(null);
-    setDialogSubmitted(false);
+    reset();
   };
 
-  // ── Submit ─────────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setDialogSubmitted(true);
-    if (!isFormValid) {
-      onDialogValidationError();
-      return;
-    }
+  const onSubmit = async (data: SourceTriggerFormData) => {
     setIsSubmitting(true);
     try {
-      const data: Partial<SourceTrigger> = {
-        name: formName,
-        ...(editingTrigger ? {} : { code: formCode }),
-        isActive: formIsActive,
+      const payload: Partial<SourceTrigger> = {
+        name: data.name,
+        ...(editingTrigger ? {} : { code: data.code }),
+        isActive: data.isActive,
       };
-      if (formDescription || editingTrigger) data.description = formDescription || null;
-      if (formParentTriggerId || editingTrigger) data.parentTriggerId = formParentTriggerId || null;
-      if (formType || editingTrigger) data.type = formType || null;
+      if (data.description || editingTrigger) payload.description = data.description || null;
+      if (data.parentTriggerId || editingTrigger)
+        payload.parentTriggerId = data.parentTriggerId || null;
+      if (data.type || editingTrigger) payload.type = data.type || null;
+
       if (editingTrigger) {
-        const res = await sourceTriggersService.update(editingTrigger.id, data);
+        const res = await sourceTriggersService.update(editingTrigger.id, payload);
         setTriggers((prev) => prev.map((t) => (t.id === editingTrigger.id ? res.data.data : t)));
         addToast({ type: 'success', title: 'Updated', message: 'Source/trigger updated.' });
       } else {
-        const res = await sourceTriggersService.create(data);
+        const res = await sourceTriggersService.create(payload);
         setTriggers((prev) => [...prev, res.data.data]);
         addToast({ type: 'success', title: 'Created', message: 'Source/trigger created.' });
       }
@@ -247,7 +230,6 @@ export default function SourceTriggersPage() {
     }
   };
 
-  // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (trig: SourceTrigger) => {
     if (togglingIds.has(trig.id)) return;
     const next = !trig.isActive;
@@ -260,14 +242,12 @@ export default function SourceTriggersPage() {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setTogglingIds((prev) => {
-        const updatedSet = new Set(prev);
-        updatedSet.delete(trig.id);
-        return updatedSet;
+        const s = new Set(prev);
+        s.delete(trig.id);
+        return s;
       });
     }
   };
-
-  // ─── Loading / Error states ───────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -299,8 +279,6 @@ export default function SourceTriggersPage() {
       </div>
     );
   }
-
-  // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
@@ -360,7 +338,6 @@ export default function SourceTriggersPage() {
                     const subs = subMap.get(main.id) ?? [];
                     return (
                       <Fragment key={main.id}>
-                        {/* Main trigger row */}
                         <tr className="border-b border-secondary-100 hover:bg-secondary-50">
                           <td className="px-4 py-3 font-medium text-secondary-900">{main.name}</td>
                           <td className="px-4 py-3">
@@ -397,8 +374,6 @@ export default function SourceTriggersPage() {
                             </div>
                           </td>
                         </tr>
-
-                        {/* Sub-option rows */}
                         {subs.map((sub) => (
                           <tr
                             key={sub.id}
@@ -438,7 +413,6 @@ export default function SourceTriggersPage() {
             </table>
           </div>
 
-          {/* Pagination */}
           {mainRows.length > PAGE_SIZE && (
             <div className="flex items-center justify-between border-t border-secondary-100 px-4 py-3">
               <p className="text-sm text-secondary-500">
@@ -482,14 +456,14 @@ export default function SourceTriggersPage() {
             <DialogTitle>
               {editingTrigger
                 ? 'Edit Source/Trigger'
-                : formParentTriggerId
+                : watchedParentTriggerId
                   ? 'Add Sub-Option'
                   : 'Add Source/Trigger'}
             </DialogTitle>
             <DialogDescription className="sr-only">
               {editingTrigger
                 ? 'Edit the details of this source/trigger category.'
-                : formParentTriggerId
+                : watchedParentTriggerId
                   ? 'Add a sub-option under the selected source/trigger category.'
                   : 'Fill in the details to create a new source/trigger category.'}
             </DialogDescription>
@@ -497,27 +471,23 @@ export default function SourceTriggersPage() {
           <form
             ref={dialogFormRef}
             noValidate
-            onSubmit={(e) => void handleSubmit(e)}
+            onSubmit={handleSubmit(onSubmit, onDialogValidationError)}
             className="space-y-4"
           >
             <Input
               label="Name"
               required
               maxLength={100}
-              value={formName}
-              onChange={(e) => {
-                setFormName(e.target.value);
-                if (!editingTrigger) setFormCode(generateCode(e.target.value));
-              }}
-              error={nameError}
+              {...register('name', {
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                  if (!editingTrigger) setValue('code', generateCode(e.target.value));
+                },
+              })}
+              error={formErrors.name?.message}
             />
-            {editingTrigger && <Input label="Code" value={formCode} readOnly disabled />}
-            {!formParentTriggerId && (
-              <NativeSelectField
-                label="Type"
-                value={formType}
-                onChange={(e) => setFormType(e.target.value)}
-              >
+            {editingTrigger && <Input label="Code" value={watchedCode} readOnly disabled />}
+            {!watchedParentTriggerId && (
+              <NativeSelectField label="Type" {...register('type')}>
                 <option value="">Select type...</option>
                 {TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -526,11 +496,7 @@ export default function SourceTriggersPage() {
                 ))}
               </NativeSelectField>
             )}
-            <NativeSelectField
-              label="Parent Trigger"
-              value={formParentTriggerId}
-              onChange={(e) => setFormParentTriggerId(e.target.value)}
-            >
+            <NativeSelectField label="Parent Trigger" {...register('parentTriggerId')}>
               <option value="">None (top-level)</option>
               {mainTriggersForDropdown.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -542,13 +508,13 @@ export default function SourceTriggersPage() {
               label="Description"
               maxLength={500}
               rows={3}
-              value={formDescription}
-              onChange={(e) => setFormDescription(e.target.value)}
+              {...register('description')}
+              error={formErrors.description?.message}
             />
             <Checkbox
               label="Active"
-              checked={formIsActive}
-              onCheckedChange={(checked) => setFormIsActive(checked === true)}
+              checked={watchedIsActive}
+              onCheckedChange={(checked) => setValue('isActive', checked === true)}
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>

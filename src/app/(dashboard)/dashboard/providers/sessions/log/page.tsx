@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -20,8 +22,12 @@ import { sessionsService, casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  sessionLogFormSchema,
+  type SessionLogFormData,
+} from '@/lib/validators/session-log-schemas';
 
-export default function SessionLogPage() {
+function SessionLogForm() {
   const searchParams = useSearchParams();
   const caseIdParam = searchParams.get('case');
   const router = useRouter();
@@ -29,23 +35,29 @@ export default function SessionLogPage() {
   const { formRef, onValidationError } = useFormValidation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [caseData, setCaseData] = useState<Case | null>(null);
   const [isLoadingCase, setIsLoadingCase] = useState(!!caseIdParam);
 
-  // Form state
-  const [sessionDate, setSessionDate] = useState('');
-  const [sessionTime, setSessionTime] = useState('');
-  const [duration, setDuration] = useState('60');
-  const [sessionMode, setSessionMode] = useState<string>('');
-  const [sessionType, setSessionType] = useState<'individual' | 'couple' | 'family' | 'group'>(
-    'individual',
-  );
-  const [sessionStatus, setSessionStatus] = useState<'completed' | 'no_show' | 'cancelled'>(
-    'completed',
-  );
-  const [notes, setNotes] = useState('');
+  // RHF form
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors: formErrors },
+  } = useForm<SessionLogFormData>({
+    resolver: zodResolver(sessionLogFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      sessionDate: '',
+      sessionTime: '',
+      duration: 60,
+      sessionMode: '',
+      sessionType: 'individual',
+      sessionStatus: 'completed',
+      notes: '',
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -54,15 +66,11 @@ export default function SessionLogPage() {
         try {
           setIsLoadingCase(true);
           const response = await casesService.getById(caseIdParam);
-          if (!cancelled) {
-            setCaseData(response.data.data);
-          }
-        } catch (err) {
-          // Case may not exist, that's okay
+          if (!cancelled) setCaseData(response.data.data);
+        } catch {
+          // Case may not exist
         } finally {
-          if (!cancelled) {
-            setIsLoadingCase(false);
-          }
+          if (!cancelled) setIsLoadingCase(false);
         }
       };
       void fetchCase();
@@ -72,51 +80,35 @@ export default function SessionLogPage() {
     };
   }, [caseIdParam]);
 
-  // Required-field errors — only shown after first submit attempt
-  const caseIdError =
-    submitted && !caseIdParam ? 'A case must be selected to log a session.' : undefined;
-  const sessionDateError = submitted && !sessionDate ? 'Session date is required' : undefined;
-  const sessionTimeError = submitted && !sessionTime ? 'Session time is required' : undefined;
-  const sessionModeError = submitted && !sessionMode ? 'Modality is required' : undefined;
+  const caseIdError = !caseIdParam ? 'A case must be selected to log a session.' : undefined;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (!caseIdParam || !sessionDate || !sessionTime || !sessionMode) {
+  const onSubmit = async (data: SessionLogFormData) => {
+    if (!caseIdParam) {
       onValidationError();
       return;
     }
-
     setIsSubmitting(true);
     setError(null);
-
     try {
       const session = await sessionsService.create({
         caseId: caseIdParam,
-        type: sessionType,
-        // TODO [PV-backlog]: widen Session.mode to string once sessions.ts enum is migrated
-        mode: sessionMode as 'face_to_face' | 'video' | 'phone' | 'chat',
-        status:
-          sessionStatus === 'completed'
-            ? 'completed'
-            : sessionStatus === 'no_show'
-              ? 'no_show'
-              : 'cancelled',
-        scheduledDate: sessionDate || null,
-        scheduledTime: sessionTime || null,
-        duration: parseInt(duration, 10),
-        notes: notes || null,
+        type: data.sessionType,
+        mode: data.sessionMode as 'face_to_face' | 'video' | 'phone' | 'chat',
+        status: data.sessionStatus,
+        scheduledDate: data.sessionDate || null,
+        scheduledTime: data.sessionTime || null,
+        duration: data.duration,
+        notes: data.notes || null,
       });
 
-      // If session was marked as completed, also call complete endpoint
-      if (sessionStatus === 'completed' && session.data.data.id) {
+      if (data.sessionStatus === 'completed' && session.data.data.id) {
         try {
           await sessionsService.complete(session.data.data.id, {
-            notes: notes || undefined,
-            duration: parseInt(duration, 10),
+            notes: data.notes || undefined,
+            duration: data.duration,
           });
         } catch {
-          // Complete may fail if already completed, that's okay
+          // Complete may fail if already completed
         }
       }
 
@@ -199,7 +191,7 @@ export default function SessionLogPage() {
         </CardContent>
       </Card>
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onValidationError)}>
         {/* Session Details */}
         <Card className="mb-6">
           <CardHeader>
@@ -211,50 +203,43 @@ export default function SessionLogPage() {
                 label="Session Date"
                 type="date"
                 required
-                value={sessionDate}
-                onChange={(e) => setSessionDate(e.target.value)}
-                error={sessionDateError}
+                {...register('sessionDate')}
+                error={formErrors.sessionDate?.message}
               />
               <Input
                 label="Session Time"
                 type="time"
                 required
-                value={sessionTime}
-                onChange={(e) => setSessionTime(e.target.value)}
-                error={sessionTimeError}
+                {...register('sessionTime')}
+                error={formErrors.sessionTime?.message}
               />
-              <NativeSelectField
-                label="Duration"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-              >
+              <NativeSelectField label="Duration" {...register('duration')}>
                 <option value="30">30 minutes</option>
                 <option value="45">45 minutes</option>
                 <option value="60">60 minutes</option>
                 <option value="90">90 minutes</option>
               </NativeSelectField>
-              <ReferenceSelect
-                category="modality"
-                label="Modality"
-                required
-                value={sessionMode}
-                onValueChange={setSessionMode}
-                error={sessionModeError}
+              {/* ReferenceSelect uses onValueChange, not onChange — use Controller */}
+              <Controller
+                control={control}
+                name="sessionMode"
+                render={({ field }) => (
+                  <ReferenceSelect
+                    category="modality"
+                    label="Modality"
+                    required
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    error={formErrors.sessionMode?.message}
+                  />
+                )}
               />
-              <NativeSelectField
-                label="Session Status"
-                value={sessionStatus}
-                onChange={(e) => setSessionStatus(e.target.value as typeof sessionStatus)}
-              >
+              <NativeSelectField label="Session Status" {...register('sessionStatus')}>
                 <option value="completed">Completed</option>
                 <option value="no_show">No Show</option>
                 <option value="cancelled">Cancelled</option>
               </NativeSelectField>
-              <NativeSelectField
-                label="Session Category"
-                value={sessionType}
-                onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
-              >
+              <NativeSelectField label="Session Category" {...register('sessionType')}>
                 <option value="individual">Individual</option>
                 <option value="couple">Couple</option>
                 <option value="family">Family</option>
@@ -280,8 +265,7 @@ export default function SessionLogPage() {
                 label="Session Summary"
                 rows={5}
                 placeholder="Summarize the session content and client response..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                {...register('notes')}
               />
               <Textarea
                 label="Interventions Used"
@@ -341,5 +325,20 @@ export default function SessionLogPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function SessionLogPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-3xl space-y-6">
+          <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+          <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
+        </div>
+      }
+    >
+      <SessionLogForm />
+    </Suspense>
   );
 }

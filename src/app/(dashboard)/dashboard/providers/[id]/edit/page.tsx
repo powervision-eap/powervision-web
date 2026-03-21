@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -30,21 +32,10 @@ import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
-
-type LicenseEntry = { licenseNumber: string; licenseType: string; licenseExpiration: string };
-type EducationEntry = {
-  degree: string;
-  institution: string;
-  fieldOfStudy: string;
-  yearGraduated: string;
-};
-type CertificationEntry = {
-  certificationName: string;
-  issuingOrganization: string;
-  certificationNumber: string;
-  issueDate: string;
-  expiryDate: string;
-};
+import {
+  editProviderFormSchema,
+  type EditProviderFormData,
+} from '@/lib/validators/provider-schemas';
 
 export default function EditProviderPage() {
   const params = useParams();
@@ -55,128 +46,80 @@ export default function EditProviderPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // Display-only (read-only) state — not form-submitted fields
+  const [displayName, setDisplayName] = useState('');
+
+  // UI-only state
   const [isEapCounselor, setIsEapCounselor] = useState(false);
-  // License section visibility — true when provider already has a license OR is EAP Counselor
   const [showLicenseForm, setShowLicenseForm] = useState(false);
 
-  // Form state
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [workPhone, setWorkPhone] = useState('');
-  const [providerType, setProviderType] = useState('');
-
-  // Up to 5 licenses — mirrors the create form pattern
-  const [licenses, setLicenses] = useState<LicenseEntry[]>([
-    { licenseNumber: '', licenseType: '', licenseExpiration: '' },
-  ]);
-  const [licenseKeys, setLicenseKeys] = useState<string[]>(() => [crypto.randomUUID()]);
-
-  const addLicense = () => {
-    if (licenses.length >= 5) return;
-    setLicenses((prev) => [...prev, { licenseNumber: '', licenseType: '', licenseExpiration: '' }]);
-    setLicenseKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
-
-  const removeLicense = (index: number) => {
-    if (index === 0) return;
-    setLicenses((prev) => prev.filter((_, i) => i !== index));
-    setLicenseKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateLicense = (index: number, field: keyof LicenseEntry, value: string) => {
-    setLicenses((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
+  // External multi-select state (not validated by schema)
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [selectedDialects, setSelectedDialects] = useState<string[]>([]);
-  const [bio, setBio] = useState('');
-  const [maxCaseload, setMaxCaseload] = useState('');
-  const [providerStatus, setProviderStatus] = useState('active');
-  const [personnelId, setPersonnelId] = useState('');
-  const [team, setTeam] = useState('');
-  const [specializationNotes, setSpecializationNotes] = useState('');
-  // Service type allocations — replaces old multi-selects for categories/types/modality
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
 
-  // Up to 5 education entries
-  const [educations, setEducations] = useState<EducationEntry[]>([
-    { degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' },
-  ]);
-  // Stable keys prevent React from reusing DOM nodes by position when entries are removed
-  // (same pattern as certKeys for certifications directly below)
-  const [eduKeys, setEduKeys] = useState<string[]>(() => [crypto.randomUUID()]);
-
-  const addEducation = () => {
-    if (educations.length >= 5) return;
-    setEducations((prev) => [
-      ...prev,
-      { degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' },
-    ]);
-    setEduKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
-
-  const removeEducation = (index: number) => {
-    if (index === 0) return;
-    setEducations((prev) => prev.filter((_, i) => i !== index));
-    setEduKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateEducation = (index: number, field: keyof EducationEntry, value: string) => {
-    setEducations((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
-
-  // Up to 5 certification entries
-  const [certifications, setCertifications] = useState<CertificationEntry[]>([
-    {
-      certificationName: '',
-      issuingOrganization: '',
-      certificationNumber: '',
-      issueDate: '',
-      expiryDate: '',
+  // RHF form
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    setError,
+    formState: { errors: formErrors },
+  } = useForm<EditProviderFormData>({
+    resolver: zodResolver(editProviderFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      phone: '',
+      workPhone: '',
+      providerTypeValue: '',
+      providerStatus: 'active',
+      personnelId: '',
+      team: '',
+      specializationNotes: '',
+      bio: '',
+      maxCaseload: undefined,
+      startDate: '',
+      endDate: '',
+      licenses: [{ licenseNumber: '', licenseType: '', licenseExpiration: '' }],
+      educations: [{ degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' }],
+      certifications: [
+        {
+          certificationName: '',
+          issuingOrganization: '',
+          certificationNumber: '',
+          issueDate: '',
+          expiryDate: '',
+        },
+      ],
     },
-  ]);
-  // Stable keys prevent React from reusing DOM nodes by position when entries are removed
-  const [certKeys, setCertKeys] = useState<string[]>(() => [crypto.randomUUID()]);
+  });
 
-  const addCertification = () => {
-    if (certifications.length >= 5) return;
-    setCertifications((prev) => [
-      ...prev,
-      {
-        certificationName: '',
-        issuingOrganization: '',
-        certificationNumber: '',
-        issueDate: '',
-        expiryDate: '',
-      },
-    ]);
-    setCertKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
+  const watchedProviderType = watch('providerTypeValue');
 
-  const removeCertification = (index: number) => {
-    if (index === 0) return;
-    setCertifications((prev) => prev.filter((_, i) => i !== index));
-    setCertKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateCertification = (index: number, field: keyof CertificationEntry, value: string) => {
-    setCertifications((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
+  const {
+    fields: licenseFields,
+    append: appendLicense,
+    remove: removeLicense,
+    replace: replaceLicenses,
+  } = useFieldArray({ control, name: 'licenses' });
+  const {
+    fields: educationFields,
+    append: appendEducation,
+    remove: removeEducation,
+  } = useFieldArray({ control, name: 'educations' });
+  const {
+    fields: certFields,
+    append: appendCertification,
+    remove: removeCertification,
+  } = useFieldArray({ control, name: 'certifications' });
 
   // Fetch existing provider and pre-fill form
   useEffect(() => {
@@ -185,65 +128,116 @@ export default function EditProviderPage() {
       try {
         const res = await providersService.getById(providerId);
         const p = res.data.data;
-        // Fetch linked user role in parallel with state updates — failure is non-fatal
-        // (license fields simply remain optional if the user lookup fails)
         const userRes = await usersService.getById(p.userId).catch(() => null);
+
         if (!cancelled) {
-          // Business-domain check (not RBAC): determines whether to show the license form
-          // for this provider's linked user. Uses roleEntity.name (DB-driven source of truth).
-          // Legacy role string fallback removed — all users have roleEntity populated since
-          // the RBAC migration.
           const linkedUser = userRes?.data?.data;
           const eap = linkedUser?.roleEntity?.name === 'EAPCounseling_Counselor';
           setIsEapCounselor(eap);
-          // Auto-expand if provider already has saved license data OR is EAP Counselor
           const hasExistingLicense = !!(
-            p.licenseNumber || p.licenses?.some((l) => l.licenseNumber || l.licenseType)
+            p.licenseNumber ||
+            p.licenses?.some(
+              (l: { licenseNumber?: string; licenseType?: string }) =>
+                l.licenseNumber || l.licenseType,
+            )
           );
           setShowLicenseForm(eap || hasExistingLicense);
-          setFirstName(p.firstName);
-          setLastName(p.lastName);
-          setEmail(p.email);
-          setPhone(p.phone ?? '');
-          setWorkPhone(p.workPhone ?? '');
-          setProviderType(p.providerTypeValue ?? '');
-          // Pre-fill licenses — use the licenses array if available, fall back to legacy single fields
-          if (p.licenses && p.licenses.length > 0) {
-            setLicenses(
-              p.licenses.map((l) => ({
-                licenseNumber: l.licenseNumber ?? '',
-                licenseType: l.licenseType ?? '',
-                licenseExpiration: l.licenseExpiration ?? '',
-              })),
-            );
-            setLicenseKeys(p.licenses.map(() => crypto.randomUUID()));
-          } else {
-            setLicenses([
-              {
-                licenseNumber: p.licenseNumber ?? '',
-                licenseType: p.licenseTypeValue ?? '',
-                licenseExpiration: '',
-              },
-            ]);
-            setLicenseKeys([crypto.randomUUID()]);
-          }
+          setDisplayName(`${p.firstName} ${p.lastName}`);
+
+          // Pre-fill form via reset
+          const licenses =
+            p.licenses && p.licenses.length > 0
+              ? p.licenses.map(
+                  (l: {
+                    licenseNumber?: string;
+                    licenseType?: string;
+                    licenseExpiration?: string;
+                  }) => ({
+                    licenseNumber: l.licenseNumber ?? '',
+                    licenseType: l.licenseType ?? '',
+                    licenseExpiration: l.licenseExpiration ?? '',
+                  }),
+                )
+              : [
+                  {
+                    licenseNumber: p.licenseNumber ?? '',
+                    licenseType: p.licenseTypeValue ?? '',
+                    licenseExpiration: '',
+                  },
+                ];
+
+          const educations =
+            p.educations && p.educations.length > 0
+              ? p.educations.map(
+                  (edu: {
+                    degree?: string;
+                    institution?: string;
+                    fieldOfStudy?: string;
+                    yearGraduated?: string;
+                  }) => ({
+                    degree: edu.degree ?? '',
+                    institution: edu.institution ?? '',
+                    fieldOfStudy: edu.fieldOfStudy ?? '',
+                    yearGraduated: edu.yearGraduated ?? '',
+                  }),
+                )
+              : [{ degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' }];
+
+          const certifications =
+            p.certifications && p.certifications.length > 0
+              ? p.certifications.map(
+                  (cert: {
+                    certificationName?: string;
+                    issuingOrganization?: string;
+                    certificationNumber?: string;
+                    issueDate?: string;
+                    expiryDate?: string;
+                  }) => ({
+                    certificationName: cert.certificationName ?? '',
+                    issuingOrganization: cert.issuingOrganization ?? '',
+                    certificationNumber: cert.certificationNumber ?? '',
+                    issueDate: cert.issueDate ?? '',
+                    expiryDate: cert.expiryDate ?? '',
+                  }),
+                )
+              : [
+                  {
+                    certificationName: '',
+                    issuingOrganization: '',
+                    certificationNumber: '',
+                    issueDate: '',
+                    expiryDate: '',
+                  },
+                ];
+
+          reset({
+            firstName: p.firstName,
+            lastName: p.lastName,
+            email: p.email,
+            phone: p.phone ?? '',
+            workPhone: p.workPhone ?? '',
+            providerTypeValue: p.providerTypeValue ?? '',
+            providerStatus: p.providerStatus ?? 'active',
+            personnelId: p.personnelId ?? '',
+            team: p.team ?? '',
+            specializationNotes: p.specializationNotes ?? '',
+            bio: p.bio ?? '',
+            maxCaseload: p.maxCaseload ?? undefined,
+            startDate: (p.startDate ?? '').slice(0, 10),
+            endDate: (p.endDate ?? '').slice(0, 10),
+            licenses,
+            educations,
+            certifications,
+          });
+
           setSelectedSpecialties(p.specializations ?? []);
           setSelectedLanguages(p.languages ?? []);
           setSelectedDialects(p.dialects ?? []);
-          setBio(p.bio ?? '');
-          setMaxCaseload(
-            p.maxCaseload !== null && p.maxCaseload !== undefined ? String(p.maxCaseload) : '',
-          );
-          setProviderStatus(p.providerStatus ?? 'active');
-          setPersonnelId(p.personnelId ?? '');
-          setTeam(p.team ?? '');
-          setSpecializationNotes(p.specializationNotes ?? '');
-          // Reconstruct allocations from saved serviceTypes + sessionModes.
-          // Price/billing data is not stored per-provider yet — rows default to plan billing.
+
           if (p.serviceTypes && p.serviceTypes.length > 0) {
             const savedModalities = p.sessionModes ?? ['face_to_face', 'online'];
             setAllocations(
-              p.serviceTypes.map((scId) => ({
+              p.serviceTypes.map((scId: string) => ({
                 rowId: crypto.randomUUID(),
                 serviceCodeId: scId,
                 activeModalities: savedModalities,
@@ -253,35 +247,6 @@ export default function EditProviderPage() {
                 unlimited: false,
               })),
             );
-          }
-          // Use .slice(0, 10) to normalise full ISO timestamps to YYYY-MM-DD for
-          // the date input (backend may return "2024-06-15T00:00:00.000Z")
-          setStartDate((p.startDate ?? '').slice(0, 10));
-          setEndDate((p.endDate ?? '').slice(0, 10));
-          // Pre-fill educations — normalise optional API fields to empty strings for form state
-          if (p.educations && p.educations.length > 0) {
-            setEducations(
-              p.educations.map((edu) => ({
-                degree: edu.degree ?? '',
-                institution: edu.institution ?? '',
-                fieldOfStudy: edu.fieldOfStudy ?? '',
-                yearGraduated: edu.yearGraduated ?? '',
-              })),
-            );
-            setEduKeys(p.educations.map(() => crypto.randomUUID()));
-          }
-          // Pre-fill certifications — normalise optional API fields to empty strings for form state
-          if (p.certifications && p.certifications.length > 0) {
-            setCertifications(
-              p.certifications.map((cert) => ({
-                certificationName: cert.certificationName ?? '',
-                issuingOrganization: cert.issuingOrganization ?? '',
-                certificationNumber: cert.certificationNumber ?? '',
-                issueDate: cert.issueDate ?? '',
-                expiryDate: cert.expiryDate ?? '',
-              })),
-            );
-            setCertKeys(p.certifications.map(() => crypto.randomUUID()));
           }
         }
       } catch (err) {
@@ -294,9 +259,8 @@ export default function EditProviderPage() {
     return () => {
       cancelled = true;
     };
-  }, [providerId]);
+  }, [providerId, reset]);
 
-  // Load service codes and modality reference data for the allocation builder
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -315,7 +279,7 @@ export default function EditProviderPage() {
           setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
         }
       } catch {
-        // Non-fatal — allocation builder shows empty dropdown
+        /* Non-fatal */
       }
     };
     void load();
@@ -324,65 +288,54 @@ export default function EditProviderPage() {
     };
   }, []);
 
-  // firstName / lastName / email come from the linked user record and are read-only on this
-  // form — they can only be changed via user account management.
-
-  // Required-field errors — only shown after first submit attempt
-  const providerTypeError = submitted && !providerType ? 'Provider type is required' : undefined;
-  const licenseNumberError =
-    submitted && isEapCounselor && showLicenseForm && !licenses[0]?.licenseNumber
-      ? 'License number is required for EAP Counselors'
-      : undefined;
-  const licenseTypeError =
-    submitted && isEapCounselor && showLicenseForm && !licenses[0]?.licenseType
-      ? 'License type is required for EAP Counselors'
-      : undefined;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    const hasErrors =
-      !providerType ||
-      (isEapCounselor &&
-        showLicenseForm &&
-        (!licenses[0]?.licenseNumber || !licenses[0]?.licenseType));
-    if (hasErrors) {
-      onValidationError();
-      return;
+  const onSubmit = async (data: EditProviderFormData) => {
+    // Conditional license validation for EAP Counselors
+    if (isEapCounselor && showLicenseForm) {
+      const primary = data.licenses?.[0];
+      let hasLicenseError = false;
+      if (!primary?.licenseNumber) {
+        setError('licenses.0.licenseNumber', {
+          message: 'License number is required for EAP Counselors',
+        });
+        hasLicenseError = true;
+      }
+      if (!primary?.licenseType) {
+        setError('licenses.0.licenseType', {
+          message: 'License type is required for EAP Counselors',
+        });
+        hasLicenseError = true;
+      }
+      if (hasLicenseError) {
+        onValidationError();
+        return;
+      }
     }
+
     setIsSubmitting(true);
-    setError(null);
+    setApiError(null);
 
     try {
       await providersService.update(providerId, {
-        // firstName / lastName / email are read-only — owned by the user table, not updated here
-        phone: phone || undefined,
-        workPhone: workPhone || undefined,
-        // Only include license data when the section is shown (EAP Counselor or opted-in).
-        // Explicitly send null when the user removed the license so the backend clears it.
-        licenseNumber: showLicenseForm ? licenses[0]?.licenseNumber || undefined : null,
-        licenseTypeValue: showLicenseForm ? licenses[0]?.licenseType || undefined : null,
+        phone: data.phone || undefined,
+        workPhone: data.workPhone || undefined,
+        licenseNumber: showLicenseForm ? data.licenses?.[0]?.licenseNumber || undefined : null,
+        licenseTypeValue: showLicenseForm ? data.licenses?.[0]?.licenseType || undefined : null,
         licenses: showLicenseForm
           ? (() => {
-              const f = licenses.filter(
+              const f = (data.licenses ?? []).filter(
                 (l) => l.licenseNumber || l.licenseType || l.licenseExpiration,
               );
               return f.length ? f : undefined;
             })()
           : null,
-        providerTypeValue: providerType || undefined,
+        providerTypeValue: data.providerTypeValue || undefined,
         specializations: selectedSpecialties,
-        specializationNotes: specializationNotes || undefined,
-        // languages is not yet persisted by the backend (no languages column in the
-        // providers entity / DTO).  Include once the backlog item lands.
-        bio: bio || undefined,
-        maxCaseload: maxCaseload ? parseInt(maxCaseload, 10) : undefined,
-        providerStatus,
-        personnelId: personnelId || undefined,
-        team: team || undefined,
-        // Map allocations → flat arrays the backend supports.
-        // billingType/sessionLimit/unlimited are initialised in every AllocationRow but are
-        // never written or read here — UI is hidden via showBilling={false} showSessions={false}.
+        specializationNotes: data.specializationNotes || undefined,
+        bio: data.bio || undefined,
+        maxCaseload: data.maxCaseload ?? undefined,
+        providerStatus: data.providerStatus ?? 'active',
+        personnelId: data.personnelId || undefined,
+        team: data.team || undefined,
         serviceTypes:
           allocations.length > 0
             ? allocations.map((r) => r.serviceCodeId).filter(Boolean)
@@ -393,18 +346,16 @@ export default function EditProviderPage() {
             : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-        // Coerce empty-filter result to undefined so the backend receives no key
-        // rather than `educations: []`, which would silently drift null → [] in the DB.
+        startDate: data.startDate || undefined,
+        endDate: data.endDate || undefined,
         educations: (() => {
-          const f = educations.filter(
+          const f = (data.educations ?? []).filter(
             (edu) => edu.degree || edu.institution || edu.fieldOfStudy || edu.yearGraduated,
           );
           return f.length ? f : undefined;
         })(),
         certifications: (() => {
-          const f = certifications.filter(
+          const f = (data.certifications ?? []).filter(
             (c) =>
               c.certificationName ||
               c.issuingOrganization ||
@@ -415,6 +366,7 @@ export default function EditProviderPage() {
           return f.length ? f : undefined;
         })(),
       } as Record<string, unknown>);
+
       addToast({
         type: 'success',
         title: 'Provider updated',
@@ -422,7 +374,7 @@ export default function EditProviderPage() {
       });
       router.push(`/dashboard/providers/${providerId}`);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -457,25 +409,24 @@ export default function EditProviderPage() {
         description="Update provider details"
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
-          { label: `${firstName} ${lastName}`, href: `/dashboard/providers/${providerId}` },
+          { label: displayName, href: `/dashboard/providers/${providerId}` },
           { label: 'Edit' },
         ]}
       />
 
-      {error && (
+      {apiError && (
         <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-600">{error}</p>
+          <p className="text-danger-600">{apiError}</p>
         </div>
       )}
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onValidationError)}>
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Personal Information</CardTitle>
           </CardHeader>
           <CardContent>
-            {/* Read-only notice — these fields are sourced from the linked user account */}
             <p className="mb-4 flex items-center gap-2 rounded-xl border-2 border-secondary-100 bg-secondary-50 px-4 py-3 text-sm text-secondary-500">
               <svg
                 className="h-4 w-4 flex-shrink-0 text-secondary-400"
@@ -495,39 +446,49 @@ export default function EditProviderPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input
                 label="First Name"
-                value={firstName}
+                {...register('firstName')}
                 readOnly
                 className="cursor-default bg-secondary-50 text-secondary-600 hover:border-secondary-200 focus-visible:border-secondary-200 focus-visible:ring-0"
               />
               <Input
                 label="Last Name"
-                value={lastName}
+                {...register('lastName')}
                 readOnly
                 className="cursor-default bg-secondary-50 text-secondary-600 hover:border-secondary-200 focus-visible:border-secondary-200 focus-visible:ring-0"
               />
               <Input
                 label="Email"
                 type="email"
-                value={email}
+                {...register('email')}
                 readOnly
                 className="cursor-default bg-secondary-50 text-secondary-600 hover:border-secondary-200 focus-visible:border-secondary-200 focus-visible:ring-0"
               />
               <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
-                <PhoneInput
-                  label="Personal / Mobile Phone"
+                <Controller
+                  control={control}
                   name="phone"
-                  value={phone}
-                  onChange={setPhone}
-                  hint="Provider's personal mobile number"
-                  validateOnChange
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Personal / Mobile Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Provider's personal mobile number"
+                      validateOnChange
+                    />
+                  )}
                 />
-                <PhoneInput
-                  label="Work Phone"
+                <Controller
+                  control={control}
                   name="workPhone"
-                  value={workPhone}
-                  onChange={setWorkPhone}
-                  hint="Office or clinic landline / work mobile"
-                  validateOnChange
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Work Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Office or clinic landline / work mobile"
+                      validateOnChange
+                    />
+                  )}
                 />
               </div>
             </div>
@@ -542,23 +503,24 @@ export default function EditProviderPage() {
           <CardContent>
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <ReferenceSelect
-                  category="provider_type"
-                  label="Provider Type"
-                  required
-                  value={providerType}
-                  onValueChange={setProviderType}
-                  error={providerTypeError}
+                <Controller
+                  control={control}
+                  name="providerTypeValue"
+                  render={({ field }) => (
+                    <ReferenceSelect
+                      category="provider_type"
+                      label="Provider Type"
+                      required
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      error={formErrors.providerTypeValue?.message}
+                    />
+                  )}
                 />
               </div>
 
-              {/* ── License section ─────────────────────────────────────────────────
-                  EAP Counselors: always visible, fields are required.
-                  All other roles: collapsed by default ("No License"); auto-expanded
-                  when the provider already has saved license data.
-              ─────────────────────────────────────────────────────────────────── */}
+              {/* License section */}
               {!isEapCounselor && !showLicenseForm ? (
-                /* Collapsed state — non-EAP default */
                 <div className="flex items-center justify-between rounded-xl border-2 border-dashed border-secondary-200 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-secondary-500">No license</span>
@@ -576,28 +538,22 @@ export default function EditProviderPage() {
                   </Button>
                 </div>
               ) : (
-                /* Expanded state — EAP Counselors (required) or opted-in / existing license */
                 <>
-                  {licenses.map((license, index) => (
-                    <div
-                      key={licenseKeys[index]}
-                      className="rounded-xl border-2 border-secondary-100 p-4"
-                    >
+                  {licenseFields.map((field, index) => (
+                    <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                       <div className="mb-3 flex items-center justify-between">
                         <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                           License {index + 1}
                         </p>
                         <div className="flex items-center gap-2">
-                          {/* Non-EAP only: allow collapsing back to "No License" on the first entry */}
-                          {!isEapCounselor && index === 0 && licenses.length === 1 && (
+                          {!isEapCounselor && index === 0 && licenseFields.length === 1 && (
                             <button
                               type="button"
                               onClick={() => {
                                 setShowLicenseForm(false);
-                                setLicenses([
+                                replaceLicenses([
                                   { licenseNumber: '', licenseType: '', licenseExpiration: '' },
                                 ]);
-                                setLicenseKeys([crypto.randomUUID()]);
                               }}
                               className="text-xs text-secondary-400 hover:text-danger-500"
                             >
@@ -639,36 +595,47 @@ export default function EditProviderPage() {
                               ? 'Required for EAP Counselors'
                               : 'State-issued license number'
                           }
-                          value={license.licenseNumber}
-                          onChange={(e) => updateLicense(index, 'licenseNumber', e.target.value)}
-                          error={index === 0 ? licenseNumberError : undefined}
+                          {...register(`licenses.${index}.licenseNumber`)}
+                          error={
+                            index === 0
+                              ? formErrors.licenses?.[0]?.licenseNumber?.message
+                              : undefined
+                          }
                         />
-                        <ReferenceSelect
-                          category="license_type"
-                          label="License Type"
-                          required={index === 0 && isEapCounselor}
-                          value={license.licenseType}
-                          onValueChange={(val) => updateLicense(index, 'licenseType', val)}
-                          error={index === 0 ? licenseTypeError : undefined}
+                        <Controller
+                          control={control}
+                          name={`licenses.${index}.licenseType`}
+                          render={({ field: f }) => (
+                            <ReferenceSelect
+                              category="license_type"
+                              label="License Type"
+                              required={index === 0 && isEapCounselor}
+                              value={f.value ?? ''}
+                              onValueChange={f.onChange}
+                              error={
+                                index === 0
+                                  ? formErrors.licenses?.[0]?.licenseType?.message
+                                  : undefined
+                              }
+                            />
+                          )}
                         />
                         <Input
                           label="License Expiration"
                           type="date"
-                          value={license.licenseExpiration}
-                          onChange={(e) =>
-                            updateLicense(index, 'licenseExpiration', e.target.value)
-                          }
+                          {...register(`licenses.${index}.licenseExpiration`)}
                         />
                       </div>
                     </div>
                   ))}
-
-                  {licenses.length < 5 && (
+                  {licenseFields.length < 5 && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={addLicense}
+                      onClick={() =>
+                        appendLicense({ licenseNumber: '', licenseType: '', licenseExpiration: '' })
+                      }
                       className="self-start"
                     >
                       + Add Another License
@@ -678,11 +645,7 @@ export default function EditProviderPage() {
               )}
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <NativeSelectField
-                  label="Provider Status"
-                  value={providerStatus}
-                  onChange={(e) => setProviderStatus(e.target.value)}
-                >
+                <NativeSelectField label="Provider Status" {...register('providerStatus')}>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                   <option value="onboarding">Onboarding</option>
@@ -695,21 +658,10 @@ export default function EditProviderPage() {
                   <option value="non_compliant">Non-Compliant</option>
                   <option value="pending_renewal">Pending Renewal</option>
                 </NativeSelectField>
-                <Input
-                  label="Personnel ID"
-                  placeholder="EMP-001"
-                  value={personnelId}
-                  onChange={(e) => setPersonnelId(e.target.value)}
-                />
-                <Input
-                  label="Team"
-                  placeholder="Clinical Team A"
-                  value={team}
-                  onChange={(e) => setTeam(e.target.value)}
-                />
+                <Input label="Personnel ID" placeholder="EMP-001" {...register('personnelId')} />
+                <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
               </div>
             </div>
-            {/* end flex-col gap-4 */}
           </CardContent>
         </Card>
 
@@ -720,8 +672,8 @@ export default function EditProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
-              {certifications.map((cert, index) => (
-                <div key={certKeys[index]} className="rounded-xl border-2 border-secondary-100 p-4">
+              {certFields.map((field, index) => (
+                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                       Certification {index + 1}
@@ -754,51 +706,46 @@ export default function EditProviderPage() {
                     <Input
                       label="Certification Name"
                       placeholder="e.g. Licensed Psychologist"
-                      value={cert.certificationName}
-                      onChange={(e) =>
-                        updateCertification(index, 'certificationName', e.target.value)
-                      }
+                      {...register(`certifications.${index}.certificationName`)}
                     />
                     <Input
                       label="Issuing Organization"
                       placeholder="e.g. Professional Regulation Commission"
-                      value={cert.issuingOrganization}
-                      onChange={(e) =>
-                        updateCertification(index, 'issuingOrganization', e.target.value)
-                      }
+                      {...register(`certifications.${index}.issuingOrganization`)}
                     />
                     <Input
                       label="Certification Number"
                       placeholder="e.g. PRC-00123"
-                      value={cert.certificationNumber}
-                      onChange={(e) =>
-                        updateCertification(index, 'certificationNumber', e.target.value)
-                      }
+                      {...register(`certifications.${index}.certificationNumber`)}
                       className="md:col-span-2"
                     />
                     <Input
                       label="Issue Date"
                       type="date"
-                      value={cert.issueDate}
-                      onChange={(e) => updateCertification(index, 'issueDate', e.target.value)}
+                      {...register(`certifications.${index}.issueDate`)}
                     />
                     <Input
                       label="Expiry Date"
                       type="date"
-                      value={cert.expiryDate}
-                      onChange={(e) => updateCertification(index, 'expiryDate', e.target.value)}
-                      min={cert.issueDate || undefined}
+                      {...register(`certifications.${index}.expiryDate`)}
                     />
                   </div>
                 </div>
               ))}
-
-              {certifications.length < 5 && (
+              {certFields.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={addCertification}
+                  onClick={() =>
+                    appendCertification({
+                      certificationName: '',
+                      issuingOrganization: '',
+                      certificationNumber: '',
+                      issueDate: '',
+                      expiryDate: '',
+                    })
+                  }
                   className="self-start"
                 >
                   + Add Certification
@@ -815,8 +762,8 @@ export default function EditProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
-              {educations.map((edu, index) => (
-                <div key={eduKeys[index]} className="rounded-xl border-2 border-secondary-100 p-4">
+              {educationFields.map((field, index) => (
+                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                       Education {index + 1}
@@ -849,20 +796,17 @@ export default function EditProviderPage() {
                     <Input
                       label="Degree / Credential"
                       placeholder="Master of Science in Psychology"
-                      value={edu.degree}
-                      onChange={(e) => updateEducation(index, 'degree', e.target.value)}
+                      {...register(`educations.${index}.degree`)}
                     />
                     <Input
                       label="Institution / School"
                       placeholder="University of the Philippines"
-                      value={edu.institution}
-                      onChange={(e) => updateEducation(index, 'institution', e.target.value)}
+                      {...register(`educations.${index}.institution`)}
                     />
                     <Input
                       label="Field of Study"
                       placeholder="Clinical Psychology"
-                      value={edu.fieldOfStudy}
-                      onChange={(e) => updateEducation(index, 'fieldOfStudy', e.target.value)}
+                      {...register(`educations.${index}.fieldOfStudy`)}
                     />
                     <Input
                       label="Year Graduated"
@@ -870,19 +814,24 @@ export default function EditProviderPage() {
                       placeholder="2018"
                       min="1950"
                       max="2099"
-                      value={edu.yearGraduated}
-                      onChange={(e) => updateEducation(index, 'yearGraduated', e.target.value)}
+                      {...register(`educations.${index}.yearGraduated`)}
                     />
                   </div>
                 </div>
               ))}
-
-              {educations.length < 5 && (
+              {educationFields.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={addEducation}
+                  onClick={() =>
+                    appendEducation({
+                      degree: '',
+                      institution: '',
+                      fieldOfStudy: '',
+                      yearGraduated: '',
+                    })
+                  }
                   className="self-start"
                 >
                   + Add Education
@@ -903,25 +852,21 @@ export default function EditProviderPage() {
                 label="Max Caseload"
                 type="number"
                 placeholder="e.g., 25"
-                value={maxCaseload}
-                onChange={(e) => setMaxCaseload(e.target.value)}
                 hint="Maximum number of active cases"
+                {...register('maxCaseload')}
               />
               <div />
               <Input
                 label="Start Date"
                 type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
                 hint="Provider's engagement or employment start date"
+                {...register('startDate')}
               />
               <Input
                 label="End Date"
                 type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                hint="Provider's engagement end date (leave blank if ongoing)"
-                min={startDate ? startDate : undefined}
+                hint="Leave blank if ongoing"
+                {...register('endDate')}
               />
             </div>
           </CardContent>
@@ -942,18 +887,17 @@ export default function EditProviderPage() {
               />
               <Textarea
                 label="Specialization Notes"
-                value={specializationNotes}
-                onChange={(e) => setSpecializationNotes(e.target.value)}
                 rows={2}
-                placeholder="Additional notes on specializations, e.g. 'Specializes in Spanish-speaking minors'"
-                hint="Free-text notes about specializations or custom entries (max 500 chars)"
+                placeholder="Additional notes on specializations"
+                hint="Free-text notes (max 500 chars)"
                 maxLength={500}
+                {...register('specializationNotes')}
               />
             </div>
           </CardContent>
         </Card>
 
-        {/* Languages & Dialects — backed by configurable reference data */}
+        {/* Languages & Dialects */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Languages &amp; Dialects</CardTitle>
@@ -965,14 +909,14 @@ export default function EditProviderPage() {
                 label="Languages"
                 selected={selectedLanguages}
                 onChange={setSelectedLanguages}
-                hint="Select all languages the provider can conduct sessions in"
+                hint="Select all languages"
               />
               <ReferenceMultiSelect
                 category="dialect"
                 label="Dialects"
                 selected={selectedDialects}
                 onChange={setSelectedDialects}
-                hint="Select specific dialects or regional variants the provider speaks"
+                hint="Select specific dialects"
               />
             </div>
           </CardContent>
@@ -989,7 +933,7 @@ export default function EditProviderPage() {
               serviceCodes={serviceCodes}
               modalityItems={modalityItems}
               onChange={setAllocations}
-              priceRequired={providerType !== 'full_time'}
+              priceRequired={watchedProviderType !== 'full_time'}
               showBilling={false}
               showSessions={false}
             />
@@ -1003,15 +947,13 @@ export default function EditProviderPage() {
           </CardHeader>
           <CardContent>
             <Textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
               rows={4}
               placeholder="Brief bio or professional summary..."
+              {...register('bio')}
             />
           </CardContent>
         </Card>
 
-        {/* Form Actions */}
         <div className="flex justify-end gap-3">
           <Button variant="outline" asChild>
             <Link href={`/dashboard/providers/${providerId}`}>Cancel</Link>

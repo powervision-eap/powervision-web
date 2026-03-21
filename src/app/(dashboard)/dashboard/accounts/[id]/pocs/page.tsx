@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -28,145 +30,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
-
-// ---------------------------------------------------------------------------
-// PocFormFields — defined OUTSIDE the page component so React never treats it
-// as a new component type across renders (avoids remounting / focus loss).
-// Use `key={poc.id}` or `key="add"` at the call-site to force a remount when
-// the editing target changes so that `defaultValue` / `defaultChecked` reset.
-// ---------------------------------------------------------------------------
-
-interface PocFormFieldsProps {
-  poc?: AccountPoc;
-  phone: string;
-  onPhoneChange: (e164: string) => void;
-  pocType: string;
-  onPocTypeChange: (value: string) => void;
-  onFirstNameChange: (v: string) => void;
-  onLastNameChange: (v: string) => void;
-  onEmailChange: (v: string) => void;
-  existingPrimaryName?: string;
-  /** Field-level errors — only shown after a submit attempt */
-  errors?: Record<string, string>;
-}
-
-function PocFormFields({
-  poc,
-  phone,
-  onPhoneChange,
-  pocType,
-  onPocTypeChange,
-  onFirstNameChange,
-  onLastNameChange,
-  onEmailChange,
-  existingPrimaryName,
-  errors = {},
-}: PocFormFieldsProps) {
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <Input
-        label="First Name"
-        name="firstName"
-        placeholder="Jane"
-        defaultValue={poc?.firstName ?? ''}
-        onChange={(e) => onFirstNameChange(e.target.value)}
-        error={errors.firstName}
-        required
-      />
-      <Input
-        label="Last Name"
-        name="lastName"
-        placeholder="Smith"
-        defaultValue={poc?.lastName ?? ''}
-        onChange={(e) => onLastNameChange(e.target.value)}
-        error={errors.lastName}
-        required
-      />
-      <Input
-        label="Email"
-        name="email"
-        type="email"
-        placeholder="jane@company.com"
-        defaultValue={poc?.email ?? ''}
-        onChange={(e) => onEmailChange(e.target.value)}
-        error={errors.email}
-        required
-      />
-      <PhoneInput
-        label="Phone"
-        value={phone}
-        onChange={onPhoneChange}
-        hint="Provider's personal mobile number"
-        error={errors.phone}
-        required
-      />
-      <ReferenceSelect
-        category="poc_type"
-        label="POC Type"
-        name="designation"
-        value={pocType}
-        onValueChange={onPocTypeChange}
-        placeholder="Select POC type..."
-        error={errors.pocType}
-        required
-      />
-      <Input
-        label="Department"
-        name="department"
-        placeholder="Human Resources"
-        defaultValue={poc?.department ?? ''}
-      />
-
-      <div className="md:col-span-2">
-        <Textarea
-          label="Description"
-          name="address"
-          rows={2}
-          placeholder="Brief description or notes about this contact..."
-          defaultValue={poc?.address ?? ''}
-        />
-      </div>
-
-      <div className="space-y-1.5 md:col-span-2">
-        <Checkbox
-          name="isPrimary"
-          label="Mark as primary HR contact for this account"
-          defaultChecked={poc?.isPrimary ?? false}
-          size="sm"
-        />
-        {existingPrimaryName && (
-          <p className="pl-1 text-xs text-amber-600">
-            ⚠ <strong>{existingPrimaryName}</strong> is currently the primary contact. Checking this
-            will remove their primary status.
-          </p>
-        )}
-      </div>
-
-      <div className="md:col-span-2">
-        <CheckboxGroup label="Authorizations">
-          {[
-            { name: 'auth_booking', label: 'Booking Management', key: 'booking' },
-            { name: 'auth_reports', label: 'Reports Access', key: 'reports' },
-            { name: 'auth_billing', label: 'Billing & Invoices', key: 'billing' },
-            {
-              name: 'auth_employee_management',
-              label: 'Employee Management',
-              key: 'employee_management',
-            },
-          ].map(({ name, label, key }) => (
-            <Checkbox
-              key={name}
-              name={name}
-              label={label}
-              defaultChecked={poc?.authorizations?.includes(key) ?? false}
-              size="sm"
-            />
-          ))}
-        </CheckboxGroup>
-      </div>
-    </div>
-  );
-}
+import { pocFormSchema, type PocFormData } from '@/lib/validators/poc-schemas';
 
 // ---------------------------------------------------------------------------
 // Page
@@ -190,57 +54,59 @@ export default function AccountPOCsPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Phone (E.164) — controlled so PhoneInput can be validated
-  const [addPhone, setAddPhone] = useState('');
-  const [editPhone, setEditPhone] = useState('');
+  // Add POC form — RHF
+  const {
+    register: registerAdd,
+    handleSubmit: handleSubmitAdd,
+    control: addControl,
+    reset: resetAdd,
+    formState: { errors: addErrors },
+  } = useForm<PocFormData>({
+    resolver: zodResolver(pocFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      designation: '',
+      department: '',
+      address: '',
+      isPrimary: false,
+      authorizations: [],
+    },
+  });
 
-  // Required-field tracking for the Add form
-  const [addFirstName, setAddFirstName] = useState('');
-  const [addLastName, setAddLastName] = useState('');
-  const [addEmail, setAddEmail] = useState('');
-  const [addPocType, setAddPocType] = useState('');
-
-  // Required-field tracking for the Edit form
-  const [editFirstName, setEditFirstName] = useState('');
-  const [editLastName, setEditLastName] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editPocType, setEditPocType] = useState('');
-
-  // Track whether the user has attempted to submit (shows inline errors)
-  const [addSubmitted, setAddSubmitted] = useState(false);
-  const [editSubmitted, setEditSubmitted] = useState(false);
-
-  // Derived submit-button guards
-  const isAddFormValid =
-    addFirstName.trim() !== '' &&
-    addLastName.trim() !== '' &&
-    addEmail.trim() !== '' &&
-    addPhone.length > 0 &&
-    addPocType !== '';
-
-  const isEditFormValid =
-    editFirstName.trim() !== '' &&
-    editLastName.trim() !== '' &&
-    editEmail.trim() !== '' &&
-    editPhone.length > 0 &&
-    editPocType !== '';
+  // Edit POC form — separate RHF instance
+  const {
+    register: registerEdit,
+    handleSubmit: handleSubmitEdit,
+    control: editControl,
+    reset: resetEdit,
+    formState: { errors: editErrors },
+  } = useForm<PocFormData>({
+    resolver: zodResolver(pocFormSchema),
+    mode: 'onTouched',
+  });
 
   // Sync edit-form state when the editing target changes
   useEffect(() => {
     if (editingPoc) {
-      setEditPhone(editingPoc.phone ?? '');
-      setEditPocType(editingPoc.designation ?? '');
-      setEditFirstName(editingPoc.firstName ?? '');
-      setEditLastName(editingPoc.lastName ?? '');
-      setEditEmail(editingPoc.email ?? '');
+      resetEdit({
+        firstName: editingPoc.firstName ?? '',
+        lastName: editingPoc.lastName ?? '',
+        email: editingPoc.email ?? '',
+        phone: editingPoc.phone ?? '',
+        designation: editingPoc.designation ?? '',
+        department: editingPoc.department ?? '',
+        address: editingPoc.address ?? '',
+        isPrimary: editingPoc.isPrimary ?? false,
+        authorizations: editingPoc.authorizations ?? [],
+      });
     } else {
-      setEditPhone('');
-      setEditPocType('');
-      setEditFirstName('');
-      setEditLastName('');
-      setEditEmail('');
+      resetEdit();
     }
-  }, [editingPoc]);
+  }, [editingPoc, resetEdit]);
 
   // Fetch account, POCs, and poc_type reference items in parallel
   useEffect(() => {
@@ -270,73 +136,41 @@ export default function AccountPOCsPage() {
     };
   }, [accountId]);
 
-  // Resolves a stored designation value → human-readable label.
-  // Falls back to the raw value so pre-existing free-text designations still display.
   const getPocTypeLabel = useCallback(
     (value: string) => pocTypes.find((t) => t.value === value)?.label ?? value,
     [pocTypes],
   );
 
   const resetAddForm = () => {
-    setAddFirstName('');
-    setAddLastName('');
-    setAddEmail('');
-    setAddPocType('');
-    setAddPhone('');
-    setAddSubmitted(false);
+    resetAdd({
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      designation: '',
+      department: '',
+      address: '',
+      isPrimary: false,
+      authorizations: [],
+    });
   };
 
-  // Build error maps for inline field errors (only shown after submit attempt)
-  const addErrors: Record<string, string> = addSubmitted
-    ? {
-        ...(addFirstName.trim() === '' && { firstName: 'First name is required' }),
-        ...(addLastName.trim() === '' && { lastName: 'Last name is required' }),
-        ...(addEmail.trim() === '' && { email: 'Email is required' }),
-        ...(addPhone.length === 0 && { phone: 'Phone number is required' }),
-        ...(addPocType === '' && { pocType: 'POC type is required' }),
-      }
-    : {};
-
-  const editErrors: Record<string, string> = editSubmitted
-    ? {
-        ...(editFirstName.trim() === '' && { firstName: 'First name is required' }),
-        ...(editLastName.trim() === '' && { lastName: 'Last name is required' }),
-        ...(editEmail.trim() === '' && { email: 'Email is required' }),
-        ...(editPhone.length === 0 && { phone: 'Phone number is required' }),
-        ...(editPocType === '' && { pocType: 'POC type is required' }),
-      }
-    : {};
-
-  const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setAddSubmitted(true);
-    if (!isAddFormValid) {
-      onAddPocValidationError();
-      return;
-    }
+  const onAddPoc = async (data: PocFormData) => {
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-
     try {
-      const authorizations: string[] = [];
-      if (formData.get('auth_booking') === 'on') authorizations.push('booking');
-      if (formData.get('auth_reports') === 'on') authorizations.push('reports');
-      if (formData.get('auth_billing') === 'on') authorizations.push('billing');
-      if (formData.get('auth_employee_management') === 'on')
-        authorizations.push('employee_management');
-
       const response = await accountsService.createPoc(accountId, {
-        firstName: formData.get('firstName') as string,
-        lastName: formData.get('lastName') as string,
-        email: formData.get('email') as string,
-        phone: addPhone,
-        designation: addPocType,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone,
+        designation: data.designation,
         jobTitle: undefined,
         contactLevel: null,
-        department: (formData.get('department') as string) || null,
-        address: (formData.get('address') as string) || null,
-        authorizations: authorizations.length > 0 ? authorizations : null,
-        isPrimary: formData.get('isPrimary') === 'on',
+        department: data.department || null,
+        address: data.address || null,
+        authorizations:
+          data.authorizations && data.authorizations.length > 0 ? data.authorizations : null,
+        isPrimary: data.isPrimary ?? false,
       });
       const newPoc = response.data.data;
       if (newPoc.isPrimary) {
@@ -346,7 +180,6 @@ export default function AccountPOCsPage() {
       }
       setShowAddPOC(false);
       resetAddForm();
-      (e.target as HTMLFormElement).reset();
       addToast({
         type: 'success',
         title: 'POC invited',
@@ -359,37 +192,23 @@ export default function AccountPOCsPage() {
     }
   };
 
-  const handleEditPoc = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const onEditPoc = async (data: PocFormData) => {
     if (!editingPoc) return;
-    setEditSubmitted(true);
-    if (!isEditFormValid) {
-      onEditPocValidationError();
-      return;
-    }
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-
     try {
-      const authorizations: string[] = [];
-      if (formData.get('auth_booking') === 'on') authorizations.push('booking');
-      if (formData.get('auth_reports') === 'on') authorizations.push('reports');
-      if (formData.get('auth_billing') === 'on') authorizations.push('billing');
-      if (formData.get('auth_employee_management') === 'on')
-        authorizations.push('employee_management');
-
       const res = await accountsService.updatePoc(accountId, editingPoc.id, {
-        firstName: formData.get('firstName') as string,
-        lastName: formData.get('lastName') as string,
-        email: formData.get('email') as string,
-        phone: editPhone,
-        designation: editPocType,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone,
+        designation: data.designation,
         jobTitle: undefined,
         contactLevel: null,
-        department: (formData.get('department') as string) || null,
-        address: (formData.get('address') as string) || null,
-        authorizations: authorizations.length > 0 ? authorizations : null,
-        isPrimary: formData.get('isPrimary') === 'on',
+        department: data.department || null,
+        address: data.address || null,
+        authorizations:
+          data.authorizations && data.authorizations.length > 0 ? data.authorizations : null,
+        isPrimary: data.isPrimary ?? false,
       });
       const updatedPoc = res.data.data;
       if (updatedPoc.isPrimary) {
@@ -400,7 +219,6 @@ export default function AccountPOCsPage() {
         setPocs((prev) => prev.map((p) => (p.id === editingPoc.id ? updatedPoc : p)));
       }
       setEditingPoc(null);
-      setEditSubmitted(false);
       addToast({ type: 'success', title: 'Updated', message: 'POC updated.' });
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
@@ -446,6 +264,13 @@ export default function AccountPOCsPage() {
     ? `${existingPrimary.firstName} ${existingPrimary.lastName}`
     : undefined;
 
+  const AUTHORIZATION_OPTIONS = [
+    { key: 'booking', name: 'auth_booking', label: 'Booking Management' },
+    { key: 'reports', name: 'auth_reports', label: 'Reports Access' },
+    { key: 'billing', name: 'auth_billing', label: 'Billing & Invoices' },
+    { key: 'employee_management', name: 'auth_employee_management', label: 'Employee Management' },
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -484,19 +309,125 @@ export default function AccountPOCsPage() {
             <CardTitle>Add New Point of Contact</CardTitle>
           </CardHeader>
           <CardContent>
-            <form ref={addPocFormRef} noValidate onSubmit={handleAddPoc}>
-              <PocFormFields
-                key="add-poc-form"
-                phone={addPhone}
-                onPhoneChange={setAddPhone}
-                pocType={addPocType}
-                onPocTypeChange={setAddPocType}
-                onFirstNameChange={setAddFirstName}
-                onLastNameChange={setAddLastName}
-                onEmailChange={setAddEmail}
-                existingPrimaryName={existingPrimaryName}
-                errors={addErrors}
-              />
+            <form
+              ref={addPocFormRef}
+              noValidate
+              onSubmit={handleSubmitAdd(onAddPoc, onAddPocValidationError)}
+            >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input
+                  label="First Name"
+                  placeholder="Jane"
+                  required
+                  {...registerAdd('firstName')}
+                  error={addErrors.firstName?.message}
+                />
+                <Input
+                  label="Last Name"
+                  placeholder="Smith"
+                  required
+                  {...registerAdd('lastName')}
+                  error={addErrors.lastName?.message}
+                />
+                <Input
+                  label="Email"
+                  type="email"
+                  placeholder="jane@company.com"
+                  required
+                  {...registerAdd('email')}
+                  error={addErrors.email?.message}
+                />
+                <Controller
+                  control={addControl}
+                  name="phone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Provider's personal mobile number"
+                      error={addErrors.phone?.message}
+                      required
+                    />
+                  )}
+                />
+                <Controller
+                  control={addControl}
+                  name="designation"
+                  render={({ field }) => (
+                    <ReferenceSelect
+                      category="poc_type"
+                      label="POC Type"
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      placeholder="Select POC type..."
+                      error={addErrors.designation?.message}
+                      required
+                    />
+                  )}
+                />
+                <Input
+                  label="Department"
+                  placeholder="Human Resources"
+                  {...registerAdd('department')}
+                />
+                <div className="md:col-span-2">
+                  <Textarea
+                    label="Description"
+                    rows={2}
+                    placeholder="Brief description or notes about this contact..."
+                    {...registerAdd('address')}
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Controller
+                    control={addControl}
+                    name="isPrimary"
+                    render={({ field }) => (
+                      <Checkbox
+                        label="Mark as primary HR contact for this account"
+                        checked={field.value ?? false}
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
+                        size="sm"
+                      />
+                    )}
+                  />
+                  {existingPrimaryName && (
+                    <p className="pl-1 text-xs text-amber-600">
+                      ⚠ <strong>{existingPrimaryName}</strong> is currently the primary contact.
+                      Checking this will remove their primary status.
+                    </p>
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <CheckboxGroup label="Authorizations">
+                    <Controller
+                      control={addControl}
+                      name="authorizations"
+                      render={({ field }) => (
+                        <>
+                          {AUTHORIZATION_OPTIONS.map(({ key, label }) => (
+                            <Checkbox
+                              key={key}
+                              label={label}
+                              checked={(field.value ?? []).includes(key)}
+                              onCheckedChange={(checked) => {
+                                const current = field.value ?? [];
+                                if (checked) {
+                                  field.onChange([...current, key]);
+                                } else {
+                                  field.onChange(current.filter((a) => a !== key));
+                                }
+                              }}
+                              size="sm"
+                            />
+                          ))}
+                        </>
+                      )}
+                    />
+                  </CheckboxGroup>
+                </div>
+              </div>
               <div className="mt-6 flex justify-end gap-3">
                 <Button
                   variant="outline"
@@ -529,10 +460,7 @@ export default function AccountPOCsPage() {
                 variant="ghost"
                 size="icon-sm"
                 type="button"
-                onClick={() => {
-                  setEditingPoc(null);
-                  setEditSubmitted(false);
-                }}
+                onClick={() => setEditingPoc(null)}
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -546,29 +474,125 @@ export default function AccountPOCsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form ref={editPocFormRef} noValidate onSubmit={handleEditPoc}>
-              <PocFormFields
-                key={editingPoc.id}
-                poc={editingPoc}
-                phone={editPhone}
-                onPhoneChange={setEditPhone}
-                pocType={editPocType}
-                onPocTypeChange={setEditPocType}
-                onFirstNameChange={setEditFirstName}
-                onLastNameChange={setEditLastName}
-                onEmailChange={setEditEmail}
-                existingPrimaryName={existingPrimaryName}
-                errors={editErrors}
-              />
+            <form
+              ref={editPocFormRef}
+              noValidate
+              onSubmit={handleSubmitEdit(onEditPoc, onEditPocValidationError)}
+            >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input
+                  label="First Name"
+                  placeholder="Jane"
+                  required
+                  {...registerEdit('firstName')}
+                  error={editErrors.firstName?.message}
+                />
+                <Input
+                  label="Last Name"
+                  placeholder="Smith"
+                  required
+                  {...registerEdit('lastName')}
+                  error={editErrors.lastName?.message}
+                />
+                <Input
+                  label="Email"
+                  type="email"
+                  required
+                  {...registerEdit('email')}
+                  error={editErrors.email?.message}
+                />
+                <Controller
+                  control={editControl}
+                  name="phone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Provider's personal mobile number"
+                      error={editErrors.phone?.message}
+                      required
+                    />
+                  )}
+                />
+                <Controller
+                  control={editControl}
+                  name="designation"
+                  render={({ field }) => (
+                    <ReferenceSelect
+                      category="poc_type"
+                      label="POC Type"
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      placeholder="Select POC type..."
+                      error={editErrors.designation?.message}
+                      required
+                    />
+                  )}
+                />
+                <Input
+                  label="Department"
+                  placeholder="Human Resources"
+                  {...registerEdit('department')}
+                />
+                <div className="md:col-span-2">
+                  <Textarea
+                    label="Description"
+                    rows={2}
+                    placeholder="Brief description or notes about this contact..."
+                    {...registerEdit('address')}
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Controller
+                    control={editControl}
+                    name="isPrimary"
+                    render={({ field }) => (
+                      <Checkbox
+                        label="Mark as primary HR contact for this account"
+                        checked={field.value ?? false}
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
+                        size="sm"
+                      />
+                    )}
+                  />
+                  {existingPrimaryName && (
+                    <p className="pl-1 text-xs text-amber-600">
+                      ⚠ <strong>{existingPrimaryName}</strong> is currently the primary contact.
+                    </p>
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <CheckboxGroup label="Authorizations">
+                    <Controller
+                      control={editControl}
+                      name="authorizations"
+                      render={({ field }) => (
+                        <>
+                          {AUTHORIZATION_OPTIONS.map(({ key, label }) => (
+                            <Checkbox
+                              key={key}
+                              label={label}
+                              checked={(field.value ?? []).includes(key)}
+                              onCheckedChange={(checked) => {
+                                const current = field.value ?? [];
+                                if (checked) {
+                                  field.onChange([...current, key]);
+                                } else {
+                                  field.onChange(current.filter((a) => a !== key));
+                                }
+                              }}
+                              size="sm"
+                            />
+                          ))}
+                        </>
+                      )}
+                    />
+                  </CheckboxGroup>
+                </div>
+              </div>
               <div className="mt-6 flex justify-end gap-3">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => {
-                    setEditingPoc(null);
-                    setEditSubmitted(false);
-                  }}
-                >
+                <Button variant="outline" type="button" onClick={() => setEditingPoc(null)}>
                   Cancel
                 </Button>
                 <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
@@ -609,7 +633,6 @@ export default function AccountPOCsPage() {
                           </Badge>
                           {poc.isPrimary && <Badge variant="info">Primary</Badge>}
                         </div>
-                        {/* Resolve designation value → label; falls back to raw string */}
                         <p className="text-sm text-secondary-500">
                           {poc.designation ? getPocTypeLabel(poc.designation) : 'N/A'}
                         </p>

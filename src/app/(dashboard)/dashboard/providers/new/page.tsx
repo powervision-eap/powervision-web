@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -31,159 +33,109 @@ import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  createProviderFormSchema,
+  type CreateProviderFormData,
+} from '@/lib/validators/provider-schemas';
 import type { User } from '@/types';
 
-type LicenseEntry = { licenseNumber: string; licenseType: string; licenseExpiration: string };
-type EducationEntry = {
-  degree: string;
-  institution: string;
-  fieldOfStudy: string;
-  yearGraduated: string;
-};
-type CertificationEntry = {
-  certificationName: string;
-  issuingOrganization: string;
-  certificationNumber: string;
-  issueDate: string;
-  expiryDate: string;
-};
-
 export default function NewProviderPage() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
-  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
-  const [selectedDialects, setSelectedDialects] = useState<string[]>([]);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [workPhone, setWorkPhone] = useState('');
-  const [title, setTitle] = useState('');
-  const [providerType, setProviderType] = useState('');
-  const [providerStatus, setProviderStatus] = useState('active');
-  const [personnelId, setPersonnelId] = useState('');
-  const [team, setTeam] = useState('');
-  const [specializationNotes, setSpecializationNotes] = useState('');
-  // Service type allocations — replaces old multi-selects for categories/types/modality
-  const [allocations, setAllocations] = useState<AllocationRow[]>([]);
-  const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
-  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
-  // Up to 5 licenses
-  const [licenses, setLicenses] = useState<LicenseEntry[]>([
-    { licenseNumber: '', licenseType: '', licenseExpiration: '' },
-  ]);
-  // Stable keys prevent React from reusing DOM nodes by position when entries are removed
-  const [licenseKeys, setLicenseKeys] = useState<string[]>(() => [crypto.randomUUID()]);
-
-  const addLicense = () => {
-    if (licenses.length >= 5) return;
-    setLicenses((prev) => [...prev, { licenseNumber: '', licenseType: '', licenseExpiration: '' }]);
-    setLicenseKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
-
-  const removeLicense = (index: number) => {
-    if (index === 0) return;
-    setLicenses((prev) => prev.filter((_, i) => i !== index));
-    setLicenseKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateLicense = (index: number, field: keyof LicenseEntry, value: string) => {
-    setLicenses((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
-
-  // Up to 5 education entries
-  const [educations, setEducations] = useState<EducationEntry[]>([
-    { degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' },
-  ]);
-  // Stable keys prevent React from reusing DOM nodes by position when entries are removed
-  const [educationKeys, setEducationKeys] = useState<string[]>(() => [crypto.randomUUID()]);
-
-  const addEducation = () => {
-    if (educations.length >= 5) return;
-    setEducations((prev) => [
-      ...prev,
-      { degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' },
-    ]);
-    setEducationKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
-
-  const removeEducation = (index: number) => {
-    if (index === 0) return;
-    setEducations((prev) => prev.filter((_, i) => i !== index));
-    setEducationKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateEducation = (index: number, field: keyof EducationEntry, value: string) => {
-    setEducations((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
-
-  // Up to 5 certification entries
-  const [certifications, setCertifications] = useState<CertificationEntry[]>([
-    {
-      certificationName: '',
-      issuingOrganization: '',
-      certificationNumber: '',
-      issueDate: '',
-      expiryDate: '',
-    },
-  ]);
-  // Stable keys prevent React from reusing DOM nodes by position when entries are removed
-  const [certKeys, setCertKeys] = useState<string[]>(() => [crypto.randomUUID()]);
-
-  const addCertification = () => {
-    if (certifications.length >= 5) return;
-    setCertifications((prev) => [
-      ...prev,
-      {
-        certificationName: '',
-        issuingOrganization: '',
-        certificationNumber: '',
-        issueDate: '',
-        expiryDate: '',
-      },
-    ]);
-    setCertKeys((prev) => [...prev, crypto.randomUUID()]);
-  };
-
-  const removeCertification = (index: number) => {
-    if (index === 0) return;
-    setCertifications((prev) => prev.filter((_, i) => i !== index));
-    setCertKeys((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateCertification = (index: number, field: keyof CertificationEntry, value: string) => {
-    setCertifications((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)),
-    );
-  };
-
-  const [bio, setBio] = useState('');
-  const [linkedUserId, setLinkedUserId] = useState<string>('');
-  const [providerUsers, setProviderUsers] = useState<User[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
-  const [userMode, setUserMode] = useState<'link' | 'create'>('link');
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  // External state — not part of the validated form schema
+  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedDialects, setSelectedDialects] = useState<string[]>([]);
+  const [allocations, setAllocations] = useState<AllocationRow[]>([]);
+  const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
+  const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
+  const [providerUsers, setProviderUsers] = useState<User[]>([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
+  const [userMode, setUserMode] = useState<'link' | 'create'>('link');
+
+  // RHF form
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    setError,
+    watch,
+    formState: { errors: formErrors },
+  } = useForm<CreateProviderFormData>({
+    resolver: zodResolver(createProviderFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      workPhone: '',
+      title: '',
+      providerTypeValue: '',
+      providerStatus: 'active',
+      personnelId: '',
+      team: '',
+      specializationNotes: '',
+      bio: '',
+      linkedUserId: '',
+      userMode: 'link',
+      licenses: [{ licenseNumber: '', licenseType: '', licenseExpiration: '' }],
+      educations: [{ degree: '', institution: '', fieldOfStudy: '', yearGraduated: '' }],
+      certifications: [
+        {
+          certificationName: '',
+          issuingOrganization: '',
+          certificationNumber: '',
+          issueDate: '',
+          expiryDate: '',
+        },
+      ],
+    },
+  });
+
+  const watchedLinkedUserId = watch('linkedUserId');
+  const watchedProviderType = watch('providerTypeValue');
+
+  // useFieldArray for dynamic sections
+  const {
+    fields: licenseFields,
+    append: appendLicense,
+    remove: removeLicense,
+  } = useFieldArray({
+    control,
+    name: 'licenses',
+  });
+  const {
+    fields: educationFields,
+    append: appendEducation,
+    remove: removeEducation,
+  } = useFieldArray({
+    control,
+    name: 'educations',
+  });
+  const {
+    fields: certFields,
+    append: appendCertification,
+    remove: removeCertification,
+  } = useFieldArray({
+    control,
+    name: 'certifications',
+  });
+
   useEffect(() => {
     const controller = new AbortController();
-    // `mounted` guards every state update and the error toast so that an
-    // in-flight abort triggered by unmount is completely silent.
     let mounted = true;
     async function loadProviderUsers() {
       try {
         const res = await usersService.listProviderUsers(controller.signal);
         if (mounted) setProviderUsers(res.data.data ?? []);
       } catch (err) {
-        // Abort triggered by cleanup (unmount) — discard silently.
         if (!mounted) return;
-        // Genuine network / API error — surface to the admin.
         addToast({
           type: 'error',
           title: isForbiddenError(err) ? 'Permission required' : 'Failed to load provider users',
@@ -200,7 +152,6 @@ export default function NewProviderPage() {
     };
   }, [addToast]);
 
-  // Load service codes and modality reference data for the allocation builder
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -219,7 +170,7 @@ export default function NewProviderPage() {
           setModalityItems(modalityRes.data.data.filter((m) => m.isActive));
         }
       } catch {
-        // Non-fatal — allocation builder shows empty dropdown with helpful text
+        // Non-fatal — allocation builder shows empty dropdown
       }
     };
     void load();
@@ -228,65 +179,44 @@ export default function NewProviderPage() {
     };
   }, []);
 
-  const [userError, setUserError] = useState<string | null>(null);
-
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setUserError(null);
-    setFieldErrors({});
-
-    // Validate required fields
-    const errs: Record<string, string> = {};
-    if (userMode === 'link' && !linkedUserId) {
-      setUserError('Please select a user to link this provider to.');
-      errs.linkedUserId = 'Required';
-    }
-    if (!firstName.trim()) errs.firstName = 'First name is required';
-    if (!lastName.trim()) errs.lastName = 'Last name is required';
-    if (!email.trim()) errs.email = 'Email is required';
-
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs);
+  const onSubmit = async (data: CreateProviderFormData) => {
+    // Extra validation: linked user must be selected in 'link' mode
+    if (userMode === 'link' && !data.linkedUserId) {
+      setError('linkedUserId', { message: 'Please select a user to link this provider to.' });
       onValidationError();
       return;
     }
 
     setIsSubmitting(true);
-    setError(null);
+    setApiError(null);
 
     try {
-      // Send all license entries; also mirror licenses[0] into the flat fields for backwards compat.
-      const primaryLicense = licenses[0] ?? {
+      const primaryLicense = data.licenses?.[0] ?? {
         licenseNumber: '',
         licenseType: '',
         licenseExpiration: '',
       };
-      const licensesPayload = licenses.filter(
+      const licensesPayload = (data.licenses ?? []).filter(
         (l) => l.licenseNumber || l.licenseType || l.licenseExpiration,
       );
+
       await providersService.create({
-        userId: linkedUserId || undefined,
-        firstName,
-        lastName,
-        email,
-        phone: phone || undefined,
-        workPhone: workPhone || undefined,
+        userId: data.linkedUserId || undefined,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone || undefined,
+        workPhone: data.workPhone || undefined,
         licenseNumber: primaryLicense.licenseNumber || undefined,
         licenseTypeValue: primaryLicense.licenseType || undefined,
         licenses: licensesPayload.length > 0 ? licensesPayload : undefined,
-        providerTypeValue: providerType || undefined,
+        providerTypeValue: data.providerTypeValue || undefined,
         specializations: selectedSpecialties,
-        specializationNotes: specializationNotes || undefined,
-        bio: bio || undefined,
-        providerStatus,
-        personnelId: personnelId || undefined,
-        team: team || undefined,
-        // Map allocations → flat arrays the backend supports.
-        // Price/billing/session data is not yet persisted for providers.
-        // billingType/sessionLimit/unlimited are initialised in every AllocationRow but are
-        // never written or read here — UI is hidden via showBilling={false} showSessions={false}.
+        specializationNotes: data.specializationNotes || undefined,
+        bio: data.bio || undefined,
+        providerStatus: data.providerStatus ?? 'active',
+        personnelId: data.personnelId || undefined,
+        team: data.team || undefined,
         serviceTypes:
           allocations.length > 0
             ? allocations.map((r) => r.serviceCodeId).filter(Boolean)
@@ -297,16 +227,14 @@ export default function NewProviderPage() {
             : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
-        // Coerce empty-filter result to undefined so the backend receives no key
-        // rather than `educations: []`, which would silently drift null → [] in the DB.
         educations: (() => {
-          const f = educations.filter(
+          const f = (data.educations ?? []).filter(
             (edu) => edu.degree || edu.institution || edu.fieldOfStudy || edu.yearGraduated,
           );
           return f.length ? f : undefined;
         })(),
         certifications: (() => {
-          const f = certifications.filter(
+          const f = (data.certifications ?? []).filter(
             (c) =>
               c.certificationName ||
               c.issuingOrganization ||
@@ -317,6 +245,7 @@ export default function NewProviderPage() {
           return f.length ? f : undefined;
         })(),
       } as Record<string, unknown>);
+
       addToast({
         type: 'success',
         title: 'Provider added',
@@ -324,7 +253,7 @@ export default function NewProviderPage() {
       });
       router.push('/dashboard/providers');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -341,21 +270,20 @@ export default function NewProviderPage() {
         ]}
       />
 
-      {error && (
+      {apiError && (
         <div role="alert" className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
-          <p className="text-danger-600">{error}</p>
+          <p className="text-danger-600">{apiError}</p>
         </div>
       )}
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit}>
-        {/* User Linking — tab between Link Existing and Create New */}
+      <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onValidationError)}>
+        {/* User Account */}
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle>User Account</CardTitle>
             <p className="mt-1 text-sm text-secondary-500">
               Link this provider to an existing user account, or create a new one.
             </p>
-            {/* Tab toggle */}
             <div className="mt-4 flex gap-1 rounded-xl bg-secondary-100 p-1">
               <button
                 type="button"
@@ -372,10 +300,10 @@ export default function NewProviderPage() {
                 type="button"
                 onClick={() => {
                   setUserMode('create');
-                  setLinkedUserId('');
-                  setFirstName('');
-                  setLastName('');
-                  setEmail('');
+                  setValue('linkedUserId', '');
+                  setValue('firstName', '');
+                  setValue('lastName', '');
+                  setValue('email', '');
                 }}
                 className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
                   userMode === 'create'
@@ -393,22 +321,20 @@ export default function NewProviderPage() {
                 <NativeSelectField
                   label="Select User"
                   required
-                  name="linkedUserId"
-                  value={linkedUserId}
-                  error={userError ?? undefined}
+                  value={watchedLinkedUserId}
+                  error={formErrors.linkedUserId?.message}
                   onChange={(e) => {
                     const uid = e.target.value;
-                    setLinkedUserId(uid);
-                    setUserError(null);
+                    setValue('linkedUserId', uid);
                     const user = providerUsers.find((u) => u.id === uid);
                     if (user) {
-                      setFirstName(user.firstName);
-                      setLastName(user.lastName);
-                      setEmail(user.email);
+                      setValue('firstName', user.firstName);
+                      setValue('lastName', user.lastName);
+                      setValue('email', user.email);
                     } else {
-                      setFirstName('');
-                      setLastName('');
-                      setEmail('');
+                      setValue('firstName', '');
+                      setValue('lastName', '');
+                      setValue('email', '');
                     }
                   }}
                   disabled={isLoadingUsers}
@@ -427,8 +353,7 @@ export default function NewProviderPage() {
                   ))}
                 </NativeSelectField>
                 <p className="mt-2 text-xs text-secondary-500">
-                  Only users flagged as &quot;Is Provider&quot; appear in this list. A user must be
-                  selected to proceed.
+                  Only users flagged as &quot;Is Provider&quot; appear in this list.
                 </p>
               </>
             ) : (
@@ -436,7 +361,7 @@ export default function NewProviderPage() {
                 <p className="text-sm text-secondary-600">
                   Create a new staff account with the <strong>Provider / Counselor</strong> user
                   type. After creation, return here and switch to{' '}
-                  <strong>Link Existing User</strong> to attach them to this provider record.
+                  <strong>Link Existing User</strong>.
                 </p>
                 <Button asChild variant="outline" className="w-full sm:w-auto">
                   <Link href="/dashboard/users/invite?userType=provider">
@@ -456,10 +381,6 @@ export default function NewProviderPage() {
                     Create New Provider User
                   </Link>
                 </Button>
-                <p className="text-xs text-secondary-400">
-                  You will be taken to the Invite User page. The Provider / Counselor type will be
-                  pre-selected.
-                </p>
               </div>
             )}
           </CardContent>
@@ -468,22 +389,11 @@ export default function NewProviderPage() {
         {/* Personal Information */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>
-              Personal Information
-              <span className="ml-2 text-xs font-normal text-secondary-400">
-                (Title field — not yet saved)
-              </span>
-            </CardTitle>
+            <CardTitle>Personal Information</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* title is captured but not yet sent — backend provider DTO
-                  does not currently include a title field. Track in PV backlog. */}
-              <NativeSelectField
-                label="Title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              >
+              <NativeSelectField label="Title" {...register('title')}>
                 <option value="">Select title</option>
                 <option value="dr">Dr.</option>
                 <option value="mr">Mr.</option>
@@ -491,18 +401,14 @@ export default function NewProviderPage() {
                 <option value="mrs">Mrs.</option>
               </NativeSelectField>
               <div />
-              {/* Manually editing pre-filled fields breaks the user link — clear it so
-                  the submit payload does not reference a stale userId alongside new values. */}
               <Input
                 label="First Name"
-                placeholder={linkedUserId ? '' : 'Select a user above first'}
                 required
-                value={firstName}
-                disabled={!linkedUserId}
-                readOnly={!!linkedUserId}
-                error={fieldErrors.firstName}
+                placeholder={watchedLinkedUserId ? '' : 'Select a user above first'}
+                disabled={!watchedLinkedUserId}
+                readOnly={!!watchedLinkedUserId}
                 action={
-                  linkedUserId ? (
+                  watchedLinkedUserId ? (
                     <Lock
                       size={14}
                       strokeWidth={2}
@@ -511,25 +417,17 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => {
-                  setFirstName(e.target.value);
-                  setFieldErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.firstName;
-                    return next;
-                  });
-                }}
+                {...register('firstName')}
+                error={formErrors.firstName?.message}
               />
               <Input
                 label="Last Name"
-                placeholder={linkedUserId ? '' : 'Select a user above first'}
                 required
-                value={lastName}
-                disabled={!linkedUserId}
-                readOnly={!!linkedUserId}
-                error={fieldErrors.lastName}
+                placeholder={watchedLinkedUserId ? '' : 'Select a user above first'}
+                disabled={!watchedLinkedUserId}
+                readOnly={!!watchedLinkedUserId}
                 action={
-                  linkedUserId ? (
+                  watchedLinkedUserId ? (
                     <Lock
                       size={14}
                       strokeWidth={2}
@@ -538,26 +436,18 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => {
-                  setLastName(e.target.value);
-                  setFieldErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.lastName;
-                    return next;
-                  });
-                }}
+                {...register('lastName')}
+                error={formErrors.lastName?.message}
               />
               <Input
                 label="Email"
                 type="email"
-                placeholder={linkedUserId ? '' : 'Select a user above first'}
                 required
-                value={email}
-                disabled={!linkedUserId}
-                readOnly={!!linkedUserId}
-                error={fieldErrors.email}
+                placeholder={watchedLinkedUserId ? '' : 'Select a user above first'}
+                disabled={!watchedLinkedUserId}
+                readOnly={!!watchedLinkedUserId}
                 action={
-                  linkedUserId ? (
+                  watchedLinkedUserId ? (
                     <Lock
                       size={14}
                       strokeWidth={2}
@@ -566,32 +456,35 @@ export default function NewProviderPage() {
                     />
                   ) : undefined
                 }
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setFieldErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.email;
-                    return next;
-                  });
-                }}
+                {...register('email')}
+                error={formErrors.email?.message}
               />
-              {/* Span both columns so the two phone fields sit side-by-side below */}
               <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
-                <PhoneInput
-                  label="Personal / Mobile Phone"
+                <Controller
+                  control={control}
                   name="phone"
-                  value={phone}
-                  onChange={setPhone}
-                  hint="Provider's personal mobile number"
-                  validateOnChange
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Personal / Mobile Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Provider's personal mobile number"
+                      validateOnChange
+                    />
+                  )}
                 />
-                <PhoneInput
-                  label="Work Phone"
+                <Controller
+                  control={control}
                   name="workPhone"
-                  value={workPhone}
-                  onChange={setWorkPhone}
-                  hint="Office or clinic landline / work mobile"
-                  validateOnChange
+                  render={({ field }) => (
+                    <PhoneInput
+                      label="Work Phone"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      hint="Office or clinic landline / work mobile"
+                      validateOnChange
+                    />
+                  )}
                 />
               </div>
             </div>
@@ -606,18 +499,23 @@ export default function NewProviderPage() {
           <CardContent>
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <ReferenceSelect
-                  category="provider_type"
-                  label="Provider Type"
-                  value={providerType}
-                  onValueChange={setProviderType}
+                <Controller
+                  control={control}
+                  name="providerTypeValue"
+                  render={({ field }) => (
+                    <ReferenceSelect
+                      category="provider_type"
+                      label="Provider Type"
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                    />
+                  )}
                 />
               </div>
-              {licenses.map((license, index) => (
-                <div
-                  key={licenseKeys[index]}
-                  className="rounded-xl border-2 border-secondary-100 p-4"
-                >
+
+              {/* Licenses — useFieldArray */}
+              {licenseFields.map((field, index) => (
+                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                       License {index + 1}
@@ -650,44 +548,45 @@ export default function NewProviderPage() {
                     <Input
                       label="License Number"
                       placeholder="LIC-123456"
-                      required={index === 0}
                       hint="State-issued license number"
-                      value={license.licenseNumber}
-                      onChange={(e) => updateLicense(index, 'licenseNumber', e.target.value)}
+                      {...register(`licenses.${index}.licenseNumber`)}
                     />
-                    <ReferenceSelect
-                      category="license_type"
-                      label="License Type"
-                      value={license.licenseType}
-                      onValueChange={(val) => updateLicense(index, 'licenseType', val)}
+                    <Controller
+                      control={control}
+                      name={`licenses.${index}.licenseType`}
+                      render={({ field: f }) => (
+                        <ReferenceSelect
+                          category="license_type"
+                          label="License Type"
+                          value={f.value ?? ''}
+                          onValueChange={f.onChange}
+                        />
+                      )}
                     />
                     <Input
                       label="License Expiration"
                       type="date"
-                      value={license.licenseExpiration}
-                      onChange={(e) => updateLicense(index, 'licenseExpiration', e.target.value)}
+                      {...register(`licenses.${index}.licenseExpiration`)}
                     />
                   </div>
                 </div>
               ))}
-
-              {licenses.length < 5 && (
+              {licenseFields.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={addLicense}
+                  onClick={() =>
+                    appendLicense({ licenseNumber: '', licenseType: '', licenseExpiration: '' })
+                  }
                   className="self-start"
                 >
                   + Add Another License
                 </Button>
               )}
+
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <NativeSelectField
-                  label="Provider Status"
-                  value={providerStatus}
-                  onChange={(e) => setProviderStatus(e.target.value)}
-                >
+                <NativeSelectField label="Provider Status" {...register('providerStatus')}>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                   <option value="onboarding">Onboarding</option>
@@ -700,19 +599,9 @@ export default function NewProviderPage() {
                   <option value="non_compliant">Non-Compliant</option>
                   <option value="pending_renewal">Pending Renewal</option>
                 </NativeSelectField>
-                <Input
-                  label="Personnel ID"
-                  placeholder="EMP-001"
-                  value={personnelId}
-                  onChange={(e) => setPersonnelId(e.target.value)}
-                />
+                <Input label="Personnel ID" placeholder="EMP-001" {...register('personnelId')} />
                 <div className="md:col-span-2">
-                  <Input
-                    label="Team"
-                    placeholder="Clinical Team A"
-                    value={team}
-                    onChange={(e) => setTeam(e.target.value)}
-                  />
+                  <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
                 </div>
               </div>
             </div>
@@ -726,8 +615,8 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
-              {certifications.map((cert, index) => (
-                <div key={certKeys[index]} className="rounded-xl border-2 border-secondary-100 p-4">
+              {certFields.map((field, index) => (
+                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                       Certification {index + 1}
@@ -760,51 +649,46 @@ export default function NewProviderPage() {
                     <Input
                       label="Certification Name"
                       placeholder="e.g. Licensed Psychologist"
-                      value={cert.certificationName}
-                      onChange={(e) =>
-                        updateCertification(index, 'certificationName', e.target.value)
-                      }
+                      {...register(`certifications.${index}.certificationName`)}
                     />
                     <Input
                       label="Issuing Organization"
                       placeholder="e.g. Professional Regulation Commission"
-                      value={cert.issuingOrganization}
-                      onChange={(e) =>
-                        updateCertification(index, 'issuingOrganization', e.target.value)
-                      }
+                      {...register(`certifications.${index}.issuingOrganization`)}
                     />
                     <Input
                       label="Certification Number"
                       placeholder="e.g. PRC-00123"
-                      value={cert.certificationNumber}
-                      onChange={(e) =>
-                        updateCertification(index, 'certificationNumber', e.target.value)
-                      }
+                      {...register(`certifications.${index}.certificationNumber`)}
                       className="md:col-span-2"
                     />
                     <Input
                       label="Issue Date"
                       type="date"
-                      value={cert.issueDate}
-                      onChange={(e) => updateCertification(index, 'issueDate', e.target.value)}
+                      {...register(`certifications.${index}.issueDate`)}
                     />
                     <Input
                       label="Expiry Date"
                       type="date"
-                      value={cert.expiryDate}
-                      onChange={(e) => updateCertification(index, 'expiryDate', e.target.value)}
-                      min={cert.issueDate || undefined}
+                      {...register(`certifications.${index}.expiryDate`)}
                     />
                   </div>
                 </div>
               ))}
-
-              {certifications.length < 5 && (
+              {certFields.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={addCertification}
+                  onClick={() =>
+                    appendCertification({
+                      certificationName: '',
+                      issuingOrganization: '',
+                      certificationNumber: '',
+                      issueDate: '',
+                      expiryDate: '',
+                    })
+                  }
                   className="self-start"
                 >
                   + Add Certification
@@ -821,11 +705,8 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
-              {educations.map((edu, index) => (
-                <div
-                  key={educationKeys[index]}
-                  className="rounded-xl border-2 border-secondary-100 p-4"
-                >
+              {educationFields.map((field, index) => (
+                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                       Education {index + 1}
@@ -858,20 +739,17 @@ export default function NewProviderPage() {
                     <Input
                       label="Degree / Credential"
                       placeholder="Master of Science in Psychology"
-                      value={edu.degree}
-                      onChange={(e) => updateEducation(index, 'degree', e.target.value)}
+                      {...register(`educations.${index}.degree`)}
                     />
                     <Input
                       label="Institution / School"
                       placeholder="University of the Philippines"
-                      value={edu.institution}
-                      onChange={(e) => updateEducation(index, 'institution', e.target.value)}
+                      {...register(`educations.${index}.institution`)}
                     />
                     <Input
                       label="Field of Study"
                       placeholder="Clinical Psychology"
-                      value={edu.fieldOfStudy}
-                      onChange={(e) => updateEducation(index, 'fieldOfStudy', e.target.value)}
+                      {...register(`educations.${index}.fieldOfStudy`)}
                     />
                     <Input
                       label="Year Graduated"
@@ -879,19 +757,24 @@ export default function NewProviderPage() {
                       placeholder="2018"
                       min="1950"
                       max="2099"
-                      value={edu.yearGraduated}
-                      onChange={(e) => updateEducation(index, 'yearGraduated', e.target.value)}
+                      {...register(`educations.${index}.yearGraduated`)}
                     />
                   </div>
                 </div>
               ))}
-
-              {educations.length < 5 && (
+              {educationFields.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={addEducation}
+                  onClick={() =>
+                    appendEducation({
+                      degree: '',
+                      institution: '',
+                      fieldOfStudy: '',
+                      yearGraduated: '',
+                    })
+                  }
                   className="self-start"
                 >
                   + Add Education
@@ -916,18 +799,17 @@ export default function NewProviderPage() {
               />
               <Textarea
                 label="Specialization Notes"
-                value={specializationNotes}
-                onChange={(e) => setSpecializationNotes(e.target.value)}
                 rows={2}
-                placeholder="Additional notes on specializations, e.g. 'Specializes in Spanish-speaking minors'"
-                hint="Free-text notes about specializations or custom entries (max 500 chars)"
+                placeholder="Additional notes on specializations"
+                hint="Free-text notes about specializations (max 500 chars)"
                 maxLength={500}
+                {...register('specializationNotes')}
               />
             </div>
           </CardContent>
         </Card>
 
-        {/* Languages & Dialects — backed by configurable reference data */}
+        {/* Languages & Dialects */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Languages &amp; Dialects</CardTitle>
@@ -946,7 +828,7 @@ export default function NewProviderPage() {
                 label="Dialects"
                 selected={selectedDialects}
                 onChange={setSelectedDialects}
-                hint="Select specific dialects or regional variants the provider speaks"
+                hint="Select specific dialects or regional variants"
               />
             </div>
           </CardContent>
@@ -963,7 +845,7 @@ export default function NewProviderPage() {
               serviceCodes={serviceCodes}
               modalityItems={modalityItems}
               onChange={setAllocations}
-              priceRequired={providerType !== 'full_time'}
+              priceRequired={watchedProviderType !== 'full_time'}
               showBilling={false}
               showSessions={false}
             />
@@ -977,10 +859,9 @@ export default function NewProviderPage() {
           </CardHeader>
           <CardContent>
             <Textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
               rows={4}
               placeholder="Brief bio or professional summary..."
+              {...register('bio')}
             />
           </CardContent>
         </Card>

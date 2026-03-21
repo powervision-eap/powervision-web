@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -24,6 +26,10 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  riskScreeningSchema,
+  type RiskScreeningFormData,
+} from '@/lib/validators/risk-screening-schemas';
 
 const riskConfig: Record<
   string,
@@ -45,11 +51,23 @@ export default function AssessCriticalCasePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [screeningNotes, setScreeningNotes] = useState('');
-  const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+
+  // RHF form
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors: formErrors },
+  } = useForm<RiskScreeningFormData>({
+    resolver: zodResolver(riskScreeningSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      updatedRiskLevel: 'low',
+      screeningNotes: '',
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -64,54 +82,42 @@ export default function AssessCriticalCasePage() {
         if (!cancelled) {
           setCriticalCase(caseResponse.data.data);
           setRiskFactors(riskResponse.data.data);
-          setUpdatedRiskLevel(caseResponse.data.data.riskLevel);
+          // Prefill risk level from fetched case
+          reset({
+            updatedRiskLevel: caseResponse.data.data
+              .riskLevel as RiskScreeningFormData['updatedRiskLevel'],
+            screeningNotes: '',
+          });
         }
 
-        // Try to load safety plan (may not exist yet)
         try {
           const safetyResponse = await criticalCasesService.getSafetyPlan(criticalCaseId);
-          if (!cancelled) {
-            setSafetyPlan(safetyResponse.data.data);
-          }
+          if (!cancelled) setSafetyPlan(safetyResponse.data.data);
         } catch {
-          // Safety plan may not exist yet, that's OK
+          // Safety plan may not exist yet
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(getErrorMessage(err));
-        }
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
+        if (!cancelled) setIsLoading(false);
       }
     };
     void fetchData();
     return () => {
       cancelled = true;
     };
-  }, [criticalCaseId]);
+  }, [criticalCaseId, reset]);
 
-  const notesError =
-    submitted && !screeningNotes.trim() ? 'Screening notes are required' : undefined;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (!screeningNotes.trim()) {
-      onValidationError();
-      return;
-    }
+  const onSubmit = async (data: RiskScreeningFormData) => {
     setIsSubmitting(true);
-
     try {
       await criticalCasesService.review(criticalCaseId, {
-        resolutionNotes: screeningNotes,
+        resolutionNotes: data.screeningNotes,
       });
 
-      if (updatedRiskLevel !== criticalCase?.riskLevel) {
+      if (data.updatedRiskLevel !== criticalCase?.riskLevel) {
         await criticalCasesService.update(criticalCaseId, {
-          riskLevel: updatedRiskLevel as CriticalCase['riskLevel'],
+          riskLevel: data.updatedRiskLevel as CriticalCase['riskLevel'],
         });
       }
 
@@ -121,16 +127,15 @@ export default function AssessCriticalCasePage() {
         message: 'The risk screening has been recorded.',
       });
 
-      // Refresh data
       const caseResponse = await criticalCasesService.getById(criticalCaseId);
       setCriticalCase(caseResponse.data.data);
-      setScreeningNotes('');
-    } catch (err) {
-      addToast({
-        type: 'error',
-        title: 'Error',
-        message: getErrorMessage(err),
+      reset({
+        updatedRiskLevel: caseResponse.data.data
+          .riskLevel as RiskScreeningFormData['updatedRiskLevel'],
+        screeningNotes: '',
       });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setIsSubmitting(false);
     }
@@ -349,12 +354,12 @@ export default function AssessCriticalCasePage() {
           <CardTitle>New Screening</CardTitle>
         </CardHeader>
         <CardContent>
-          <form ref={formRef} noValidate onSubmit={handleSubmit}>
+          <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onValidationError)}>
             <div className="mb-4">
               <NativeSelectField
                 label="Current Risk Level"
-                value={updatedRiskLevel}
-                onChange={(e) => setUpdatedRiskLevel(e.target.value)}
+                {...register('updatedRiskLevel')}
+                error={formErrors.updatedRiskLevel?.message}
               >
                 <option value="critical">Critical - Active danger</option>
                 <option value="high">High - Serious concern</option>
@@ -368,9 +373,8 @@ export default function AssessCriticalCasePage() {
                 required
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
-                value={screeningNotes}
-                onChange={(e) => setScreeningNotes(e.target.value)}
-                error={notesError}
+                {...register('screeningNotes')}
+                error={formErrors.screeningNotes?.message}
               />
             </div>
             <div className="mb-4">

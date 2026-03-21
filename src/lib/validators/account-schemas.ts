@@ -63,3 +63,14 @@ export const createContractSchema = z
   );
 
 export type CreateContractFormData = z.infer<typeof createContractSchema>;
+
+// ---------------------------------------------------------------------------
+// Extend Contract dialog schema
+// ---------------------------------------------------------------------------
+
+export const extendContractSchema = z.object({
+  startDate: z.string().min(1, 'Start date is required'),
+  endDate: z.string().min(1, 'End date is required'),
+});
+
+export type ExtendContractFormData = z.infer<typeof extendContractSchema>;

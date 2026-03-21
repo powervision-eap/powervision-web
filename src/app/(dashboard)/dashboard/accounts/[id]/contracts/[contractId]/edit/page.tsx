@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -31,7 +33,10 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
-import { createContractSchema } from '@/lib/validators/account-schemas';
+import {
+  createContractSchema,
+  type CreateContractFormData,
+} from '@/lib/validators/account-schemas';
 import { cn } from '@/lib/cn';
 
 // ---------------------------------------------------------------------------
@@ -64,11 +69,28 @@ export default function EditContractPage() {
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
 
+  // RHF — required scalar fields
+  const {
+    handleSubmit: handleSubmitEdit,
+    setValue: setRhfValue,
+    formState: { errors: rhfErrors },
+  } = useForm<CreateContractFormData>({
+    resolver: zodResolver(createContractSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      contractNumber: '',
+      programType: '',
+      startDate: '',
+      endDate: '',
+      contractedHeadcount: 0,
+      currency: 'PHP',
+    },
+  });
+
   // Loading / error state
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
   // Data
   const [account, setAccount] = useState<Account | null>(null);
@@ -114,6 +136,7 @@ export default function EditContractPage() {
   const [mobFeeEnabled, setMobFeeEnabled] = useState(false);
   const [mobFeeAmount, setMobFeeAmount] = useState('');
   const [mobFeeNotes, setMobFeeNotes] = useState('');
+  const [coverageError, setCoverageError] = useState(false);
 
   // Service type allocations
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
@@ -140,11 +163,17 @@ export default function EditContractPage() {
           }
           setContract(found);
 
-          // Pre-fill scalar fields
+          // Pre-fill scalar fields — also sync required fields into RHF
           setContractNumber(found.contractNumber ?? '');
           setProgramType(found.programType ?? '');
           setStartDate(found.startDate ? found.startDate.slice(0, 10) : '');
           setEndDate(found.endDate ? found.endDate.slice(0, 10) : '');
+          setRhfValue('contractNumber', found.contractNumber ?? '');
+          setRhfValue('programType', found.programType ?? '');
+          setRhfValue('startDate', found.startDate ? found.startDate.slice(0, 10) : '');
+          setRhfValue('endDate', found.endDate ? found.endDate.slice(0, 10) : '');
+          setRhfValue('contractedHeadcount', found.contractedHeadcount ?? 0);
+          setRhfValue('currency', found.currency ?? 'PHP');
           setContractedHeadcount(
             found.contractedHeadcount !== null ? String(found.contractedHeadcount) : '',
           );
@@ -325,6 +354,7 @@ export default function EditContractPage() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, contractId]);
 
   // ---------------------------------------------------------------------------
@@ -351,19 +381,14 @@ export default function EditContractPage() {
   // ---------------------------------------------------------------------------
   // Submit
   // ---------------------------------------------------------------------------
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (!isFormValid) {
-      onValidationError();
-      return;
-    }
+  const onEditSubmit = async (_data: CreateContractFormData) => {
     setIsSubmitting(true);
 
     try {
       const noCoverageSelected =
         !planCoverage.employees && !planCoverage.dependents && !planCoverage.separatedEmployees;
       if (noCoverageSelected) {
+        setCoverageError(true);
         addToast({
           type: 'error',
           title: 'Plan Coverage Required',
@@ -372,6 +397,7 @@ export default function EditContractPage() {
         setIsSubmitting(false);
         return;
       }
+      setCoverageError(false);
 
       // Validate: every active modality must have a price.
       const missingModalityPrice = allocations
@@ -422,41 +448,7 @@ export default function EditContractPage() {
           };
         });
 
-      const parseResult = createContractSchema.safeParse({
-        contractNumber,
-        startDate,
-        endDate,
-        programType: programType || undefined,
-        currency: currency || 'PHP',
-        rate: rateAmount || undefined,
-        rateType:
-          rateType === 'tiered'
-            ? `tiered_${tierBasis}`
-            : rateType === 'flat'
-              ? 'monthly_fee'
-              : 'pepm',
-        dataDestructionRequired: false,
-        premiumAccess,
-        contractedHeadcount: contractedHeadcount || 0,
-        billingFrequency: billingFrequency || undefined,
-        billingTiming: billingTiming || undefined,
-        postEmploymentSessionsAllowed: postEmploymentSessionsAllowed || undefined,
-        casesCompletionWindowMonths: casesCompletionWindowMonths || undefined,
-        isExtension: false,
-        serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : undefined,
-      });
-
-      if (!parseResult.success) {
-        const firstError = parseResult.error.errors[0];
-        addToast({
-          type: 'error',
-          title: 'Validation Error',
-          message: firstError?.message ?? 'Validation error',
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
+      // RHF zodResolver already validated contractNumber, startDate, endDate, contractedHeadcount.
       // Build description: for tiered rate, append tier data as JSON
       let descriptionValue = description;
       if (rateType === 'tiered') {
@@ -553,39 +545,14 @@ export default function EditContractPage() {
       })
     : null;
 
-  // ---------------------------------------------------------------------------
-  // Form validity gate — drives the Save Changes button disabled state
-  // ---------------------------------------------------------------------------
-  const editHasCoverage =
-    planCoverage.employees || planCoverage.dependents || planCoverage.separatedEmployees;
-  const editFilledAllocations = allocations.filter((r) => r.serviceCodeId !== '');
-  const editAllocationsComplete =
-    editFilledAllocations.length === 0 ||
-    editFilledAllocations.every(
-      (r) =>
-        r.activeModalities.every(
-          (v) => r.modalityPrices[v] !== '' && r.modalityPrices[v] !== undefined,
-        ) &&
-        (r.unlimited || (r.sessionLimit !== '' && r.sessionLimit !== undefined)),
-    );
-  const isFormValid =
-    contractNumber.trim() !== '' &&
-    programType !== '' &&
-    startDate !== '' &&
-    endDate !== '' &&
-    editHasCoverage &&
-    editAllocationsComplete;
-
-  // Inline field errors — only after submit attempt
-  const fieldErrors: Record<string, string> = submitted
-    ? {
-        ...(contractNumber.trim() === '' && { contractNumber: 'Contract number is required' }),
-        ...(programType === '' && { programType: 'Plan type is required' }),
-        ...(startDate === '' && { startDate: 'Start date is required' }),
-        ...(endDate === '' && { endDate: 'End date is required' }),
-        ...(!editHasCoverage && { coverage: 'Select at least one coverage type' }),
-      }
-    : {};
+  // Inline field errors — driven by RHF formState.errors
+  const fieldErrors = {
+    contractNumber: rhfErrors.contractNumber?.message,
+    programType: rhfErrors.programType?.message,
+    startDate: rhfErrors.startDate?.message,
+    endDate: rhfErrors.endDate?.message,
+    contractedHeadcount: rhfErrors.contractedHeadcount?.message,
+  };
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -607,7 +574,7 @@ export default function EditContractPage() {
         </div>
       )}
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmitEdit(onEditSubmit, onValidationError)}>
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Contract Details</CardTitle>
@@ -618,7 +585,10 @@ export default function EditContractPage() {
               <Input
                 label="Contract Number"
                 value={contractNumber}
-                onChange={(e) => setContractNumber(e.target.value)}
+                onChange={(e) => {
+                  setContractNumber(e.target.value);
+                  setRhfValue('contractNumber', e.target.value, { shouldValidate: true });
+                }}
                 placeholder="CNT-2026-001"
                 required
                 error={fieldErrors.contractNumber}
@@ -628,7 +598,10 @@ export default function EditContractPage() {
                 <NativeSelectField
                   label="Plan Type"
                   value={programType}
-                  onChange={(e) => setProgramType(e.target.value)}
+                  onChange={(e) => {
+                    setProgramType(e.target.value);
+                    setRhfValue('programType', e.target.value, { shouldValidate: true });
+                  }}
                   required
                   error={fieldErrors.programType}
                 >
@@ -654,7 +627,10 @@ export default function EditContractPage() {
                 label="Start Date"
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setRhfValue('startDate', e.target.value, { shouldValidate: true });
+                }}
                 required
                 error={fieldErrors.startDate}
               />
@@ -662,7 +638,10 @@ export default function EditContractPage() {
                 label="End Date"
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setRhfValue('endDate', e.target.value, { shouldValidate: true });
+                }}
                 required
                 error={fieldErrors.endDate}
               />
@@ -672,7 +651,14 @@ export default function EditContractPage() {
                 type="number"
                 min="0"
                 value={contractedHeadcount}
-                onChange={(e) => setContractedHeadcount(e.target.value)}
+                onChange={(e) => {
+                  setContractedHeadcount(e.target.value);
+                  setRhfValue(
+                    'contractedHeadcount',
+                    e.target.value === '' ? 0 : Number(e.target.value),
+                    { shouldValidate: true },
+                  );
+                }}
                 placeholder="e.g., 500"
                 hint="Can be updated quarterly"
                 required
@@ -996,7 +982,7 @@ export default function EditContractPage() {
                 <div
                   className={cn(
                     'rounded-xl border-2 p-4 transition-colors duration-200',
-                    fieldErrors.coverage
+                    coverageError
                       ? 'border-danger-400 bg-danger-50/30'
                       : !planCoverage.employees &&
                           !planCoverage.dependents &&
@@ -1046,9 +1032,10 @@ export default function EditContractPage() {
                         <button
                           key={key}
                           type="button"
-                          onClick={() =>
-                            setPlanCoverage((prev) => ({ ...prev, [key]: !prev[key] }))
-                          }
+                          onClick={() => {
+                            setPlanCoverage((prev) => ({ ...prev, [key]: !prev[key] }));
+                            setCoverageError(false);
+                          }}
                           aria-pressed={checked}
                           className={cn(
                             'flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all duration-200',
@@ -1096,7 +1083,9 @@ export default function EditContractPage() {
                       );
                     })}
                   </div>
-                  <FieldError message={fieldErrors.coverage} />
+                  <FieldError
+                    message={coverageError ? 'Select at least one coverage option.' : undefined}
+                  />
 
                   {planCoverage.separatedEmployees && (
                     <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">

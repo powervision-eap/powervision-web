@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardContent,
@@ -22,10 +24,10 @@ import { referenceDataService, ReferenceItem } from '@/lib/services/reference-da
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { serviceCodeSchema, type ServiceCodeFormData } from '@/lib/validators/service-code-schemas';
 
 const PAGE_SIZE = 20;
 
-/** Auto-generate a stable code slug from a human name */
 function generateCode(name: string): string {
   return name
     .toLowerCase()
@@ -39,6 +41,7 @@ export default function ServiceCodesPage() {
   const { addToast } = useToast();
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
+
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [categories, setCategories] = useState<ReferenceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,39 +54,47 @@ export default function ServiceCodesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
-  // Form state
-  const [formCode, setFormCode] = useState('');
-  const [formName, setFormName] = useState('');
-  const [formCategory, setFormCategory] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [formBillable, setFormBillable] = useState(true);
-  const [formIsActive, setFormIsActive] = useState(true);
-  const [dialogSubmitted, setDialogSubmitted] = useState(false);
+  // RHF form for add/edit dialog
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors: formErrors },
+  } = useForm<ServiceCodeFormData>({
+    resolver: zodResolver(serviceCodeSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      code: '',
+      name: '',
+      category: '',
+      description: '',
+      isBillable: true,
+      isActive: true,
+    },
+  });
 
+  const watchedIsActive = watch('isActive');
+  const watchedIsBillable = watch('isBillable');
+  const watchedName = watch('name');
+
+  // Client-side duplicate check — merges with RHF errors
   const isDuplicateName =
-    formName.trim().length > 0 &&
+    (watchedName?.trim().length ?? 0) > 0 &&
     serviceCodes.some(
       (sc) =>
-        sc.name.trim().toLowerCase() === formName.trim().toLowerCase() && sc.id !== editingCode?.id,
+        sc.name.trim().toLowerCase() === watchedName?.trim().toLowerCase() &&
+        sc.id !== editingCode?.id,
     );
+  const nameDisplayError =
+    formErrors.name?.message ??
+    (isDuplicateName ? 'A service type with this name already exists.' : undefined);
 
-  const isFormValid = formName.trim().length > 0 && formCategory.length > 0 && !isDuplicateName;
-
-  // Computed field errors — only shown after first dialog submit attempt
-  const nameError =
-    dialogSubmitted && !formName.trim()
-      ? 'Name is required'
-      : isDuplicateName
-        ? 'A service type with this name already exists.'
-        : undefined;
-  const categoryError = dialogSubmitted && !formCategory ? 'Category is required' : undefined;
-
-  // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedCategory]);
 
-  // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
@@ -108,51 +119,48 @@ export default function ServiceCodesPage() {
     };
   }, []);
 
-  // ── Dialog helpers ─────────────────────────────────────────────────────
   const openDialog = (sc: ServiceCode | null) => {
     setEditingCode(sc);
-    setFormCode(sc?.code ?? '');
-    setFormName(sc?.name ?? '');
-    setFormCategory(sc?.category ?? '');
-    setFormDescription(sc?.description ?? '');
-    setFormBillable(sc ? sc.isBillable : true);
-    setFormIsActive(sc ? sc.isActive : true);
+    reset({
+      code: sc?.code ?? '',
+      name: sc?.name ?? '',
+      category: sc?.category ?? '',
+      description: sc?.description ?? '',
+      isBillable: sc ? sc.isBillable : true,
+      isActive: sc ? sc.isActive : true,
+    });
     setShowAddDialog(true);
   };
 
   const closeDialog = () => {
     setShowAddDialog(false);
     setEditingCode(null);
-    setDialogSubmitted(false);
+    reset();
   };
 
-  // ── Submit ─────────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setDialogSubmitted(true);
-    if (!isFormValid) {
+  const onSubmit = async (data: ServiceCodeFormData) => {
+    if (isDuplicateName) {
       onDialogValidationError();
       return;
     }
     setIsSubmitting(true);
     try {
-      const data = {
-        code: formCode,
-        name: formName,
-        description: formDescription || undefined,
-        category: formCategory,
-        isBillable: formBillable,
-        isActive: formIsActive,
+      const payload = {
+        code: data.code,
+        name: data.name,
+        description: data.description || undefined,
+        category: data.category,
+        isBillable: data.isBillable,
+        isActive: data.isActive,
       };
-
       if (editingCode) {
-        const res = await serviceCodesService.update(editingCode.id, data);
+        const res = await serviceCodesService.update(editingCode.id, payload);
         setServiceCodes((prev) =>
           prev.map((sc) => (sc.id === editingCode.id ? res.data.data : sc)),
         );
         addToast({ type: 'success', title: 'Updated', message: 'Service type updated.' });
       } else {
-        const res = await serviceCodesService.create(data);
+        const res = await serviceCodesService.create(payload);
         setServiceCodes((prev) => [...prev, res.data.data]);
         addToast({ type: 'success', title: 'Created', message: 'Service type created.' });
       }
@@ -164,7 +172,6 @@ export default function ServiceCodesPage() {
     }
   };
 
-  // ── Toggle active inline ───────────────────────────────────────────────
   const handleToggleActive = async (sc: ServiceCode) => {
     if (togglingIds.has(sc.id)) return;
     setTogglingIds((prev) => new Set(prev).add(sc.id));
@@ -177,14 +184,13 @@ export default function ServiceCodesPage() {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setTogglingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(sc.id);
-        return next;
+        const s = new Set(prev);
+        s.delete(sc.id);
+        return s;
       });
     }
   };
 
-  // ── Filter + paginate ──────────────────────────────────────────────────
   const filteredCodes = serviceCodes
     .filter((sc) => {
       const matchesCategory = !selectedCategory || sc.category === selectedCategory;
@@ -203,7 +209,6 @@ export default function ServiceCodesPage() {
   const rangeStart = filteredCodes.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredCodes.length);
 
-  // ── Loading / error states ─────────────────────────────────────────────
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -224,7 +229,6 @@ export default function ServiceCodesPage() {
     );
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
       <PageHeader
@@ -333,7 +337,6 @@ export default function ServiceCodesPage() {
             </table>
           </div>
 
-          {/* Pagination */}
           {filteredCodes.length > PAGE_SIZE && (
             <div className="flex items-center justify-between border-t border-secondary-100 px-4 py-3">
               <p className="text-sm text-secondary-500">
@@ -379,26 +382,25 @@ export default function ServiceCodesPage() {
           <form
             ref={dialogFormRef}
             noValidate
-            onSubmit={(e) => void handleSubmit(e)}
+            onSubmit={handleSubmit(onSubmit, onDialogValidationError)}
             className="space-y-4"
           >
             <Input
               label="Name"
               required
               maxLength={100}
-              value={formName}
-              onChange={(e) => {
-                setFormName(e.target.value);
-                if (!editingCode) setFormCode(generateCode(e.target.value));
-              }}
-              error={nameError}
+              {...register('name', {
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                  if (!editingCode) setValue('code', generateCode(e.target.value));
+                },
+              })}
+              error={nameDisplayError}
             />
             <NativeSelectField
               label="Category"
               required
-              value={formCategory}
-              onChange={(e) => setFormCategory(e.target.value)}
-              error={categoryError}
+              {...register('category')}
+              error={formErrors.category?.message}
             >
               <option value="">Select category...</option>
               {categories.map((cat) => (
@@ -411,19 +413,19 @@ export default function ServiceCodesPage() {
               label="Description"
               maxLength={500}
               rows={3}
-              value={formDescription}
-              onChange={(e) => setFormDescription(e.target.value)}
+              {...register('description')}
+              error={formErrors.description?.message}
             />
             <div className="flex items-center gap-4">
               <Checkbox
                 label="Billable"
-                checked={formBillable}
-                onCheckedChange={(checked) => setFormBillable(checked === true)}
+                checked={watchedIsBillable}
+                onCheckedChange={(checked) => setValue('isBillable', checked === true)}
               />
               <Checkbox
                 label="Active"
-                checked={formIsActive}
-                onCheckedChange={(checked) => setFormIsActive(checked === true)}
+                checked={watchedIsActive}
+                onCheckedChange={(checked) => setValue('isActive', checked === true)}
               />
             </div>
             <DialogFooter>
