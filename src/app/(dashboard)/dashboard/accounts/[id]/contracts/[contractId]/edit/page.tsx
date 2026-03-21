@@ -67,6 +67,7 @@ export default function EditContractPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   // Data
   const [account, setAccount] = useState<Account | null>(null);
@@ -351,6 +352,7 @@ export default function EditContractPage() {
   // ---------------------------------------------------------------------------
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitted(true);
     if (!isFormValid) {
       onValidationError();
       return;
@@ -573,6 +575,17 @@ export default function EditContractPage() {
     editHasCoverage &&
     editAllocationsComplete;
 
+  // Inline field errors — only after submit attempt
+  const fieldErrors: Record<string, string> = submitted
+    ? {
+        ...(contractNumber.trim() === '' && { contractNumber: 'Contract number is required' }),
+        ...(programType === '' && { programType: 'Plan type is required' }),
+        ...(startDate === '' && { startDate: 'Start date is required' }),
+        ...(endDate === '' && { endDate: 'End date is required' }),
+        ...(!editHasCoverage && { coverage: 'Select at least one coverage type' }),
+      }
+    : {};
+
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader
@@ -607,6 +620,7 @@ export default function EditContractPage() {
                 onChange={(e) => setContractNumber(e.target.value)}
                 placeholder="CNT-2026-001"
                 required
+                error={fieldErrors.contractNumber}
               />
               {/* Plan Type */}
               <div>
@@ -615,6 +629,7 @@ export default function EditContractPage() {
                   value={programType}
                   onChange={(e) => setProgramType(e.target.value)}
                   required
+                  error={fieldErrors.programType}
                 >
                   <option value="">Select plan</option>
                   {planTypeItems.map((pt) => (
@@ -640,6 +655,7 @@ export default function EditContractPage() {
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
+                error={fieldErrors.startDate}
               />
               <Input
                 label="End Date"
@@ -647,6 +663,7 @@ export default function EditContractPage() {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 required
+                error={fieldErrors.endDate}
               />
               {/* Headcount */}
               <Input
