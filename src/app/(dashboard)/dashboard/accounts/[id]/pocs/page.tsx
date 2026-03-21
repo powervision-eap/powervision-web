@@ -46,6 +46,8 @@ interface PocFormFieldsProps {
   onLastNameChange: (v: string) => void;
   onEmailChange: (v: string) => void;
   existingPrimaryName?: string;
+  /** Field-level errors — only shown after a submit attempt */
+  errors?: Record<string, string>;
 }
 
 function PocFormFields({
@@ -58,6 +60,7 @@ function PocFormFields({
   onLastNameChange,
   onEmailChange,
   existingPrimaryName,
+  errors = {},
 }: PocFormFieldsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -67,6 +70,7 @@ function PocFormFields({
         placeholder="Jane"
         defaultValue={poc?.firstName ?? ''}
         onChange={(e) => onFirstNameChange(e.target.value)}
+        error={errors.firstName}
         required
       />
       <Input
@@ -75,6 +79,7 @@ function PocFormFields({
         placeholder="Smith"
         defaultValue={poc?.lastName ?? ''}
         onChange={(e) => onLastNameChange(e.target.value)}
+        error={errors.lastName}
         required
       />
       <Input
@@ -84,6 +89,7 @@ function PocFormFields({
         placeholder="jane@company.com"
         defaultValue={poc?.email ?? ''}
         onChange={(e) => onEmailChange(e.target.value)}
+        error={errors.email}
         required
       />
       <PhoneInput
@@ -91,6 +97,7 @@ function PocFormFields({
         value={phone}
         onChange={onPhoneChange}
         hint="Provider's personal mobile number"
+        error={errors.phone}
         required
       />
       <ReferenceSelect
@@ -100,6 +107,7 @@ function PocFormFields({
         value={pocType}
         onValueChange={onPocTypeChange}
         placeholder="Select POC type..."
+        error={errors.pocType}
         required
       />
       <Input
@@ -198,6 +206,10 @@ export default function AccountPOCsPage() {
   const [editEmail, setEditEmail] = useState('');
   const [editPocType, setEditPocType] = useState('');
 
+  // Track whether the user has attempted to submit (shows inline errors)
+  const [addSubmitted, setAddSubmitted] = useState(false);
+  const [editSubmitted, setEditSubmitted] = useState(false);
+
   // Derived submit-button guards
   const isAddFormValid =
     addFirstName.trim() !== '' &&
@@ -271,10 +283,33 @@ export default function AccountPOCsPage() {
     setAddEmail('');
     setAddPocType('');
     setAddPhone('');
+    setAddSubmitted(false);
   };
+
+  // Build error maps for inline field errors (only shown after submit attempt)
+  const addErrors: Record<string, string> = addSubmitted
+    ? {
+        ...(addFirstName.trim() === '' && { firstName: 'First name is required' }),
+        ...(addLastName.trim() === '' && { lastName: 'Last name is required' }),
+        ...(addEmail.trim() === '' && { email: 'Email is required' }),
+        ...(addPhone.length === 0 && { phone: 'Phone number is required' }),
+        ...(addPocType === '' && { pocType: 'POC type is required' }),
+      }
+    : {};
+
+  const editErrors: Record<string, string> = editSubmitted
+    ? {
+        ...(editFirstName.trim() === '' && { firstName: 'First name is required' }),
+        ...(editLastName.trim() === '' && { lastName: 'Last name is required' }),
+        ...(editEmail.trim() === '' && { email: 'Email is required' }),
+        ...(editPhone.length === 0 && { phone: 'Phone number is required' }),
+        ...(editPocType === '' && { pocType: 'POC type is required' }),
+      }
+    : {};
 
   const handleAddPoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setAddSubmitted(true);
     if (!isAddFormValid) {
       onAddPocValidationError();
       return;
@@ -327,6 +362,7 @@ export default function AccountPOCsPage() {
   const handleEditPoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingPoc) return;
+    setEditSubmitted(true);
     if (!isEditFormValid) {
       onEditPocValidationError();
       return;
@@ -364,6 +400,7 @@ export default function AccountPOCsPage() {
         setPocs((prev) => prev.map((p) => (p.id === editingPoc.id ? updatedPoc : p)));
       }
       setEditingPoc(null);
+      setEditSubmitted(false);
       addToast({ type: 'success', title: 'Updated', message: 'POC updated.' });
     } catch (err) {
       addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
@@ -458,6 +495,7 @@ export default function AccountPOCsPage() {
                 onLastNameChange={setAddLastName}
                 onEmailChange={setAddEmail}
                 existingPrimaryName={existingPrimaryName}
+                errors={addErrors}
               />
               <div className="mt-6 flex justify-end gap-3">
                 <Button
@@ -491,7 +529,10 @@ export default function AccountPOCsPage() {
                 variant="ghost"
                 size="icon-sm"
                 type="button"
-                onClick={() => setEditingPoc(null)}
+                onClick={() => {
+                  setEditingPoc(null);
+                  setEditSubmitted(false);
+                }}
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -517,9 +558,17 @@ export default function AccountPOCsPage() {
                 onLastNameChange={setEditLastName}
                 onEmailChange={setEditEmail}
                 existingPrimaryName={existingPrimaryName}
+                errors={editErrors}
               />
               <div className="mt-6 flex justify-end gap-3">
-                <Button variant="outline" type="button" onClick={() => setEditingPoc(null)}>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => {
+                    setEditingPoc(null);
+                    setEditSubmitted(false);
+                  }}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">

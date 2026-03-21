@@ -102,6 +102,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               inputVariants({ variant: computedVariant, inputSize, className }),
               hasRightSlot && 'pr-12',
             )}
+            aria-invalid={!!error || undefined}
             ref={ref}
             {...props}
           />
