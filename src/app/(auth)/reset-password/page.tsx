@@ -3,31 +3,27 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { TextLink, Button, PasswordStrengthIndicator } from '@/components/ui';
+import { TextLink, Button, PasswordStrengthIndicator, Input } from '@/components/ui';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { authApi } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
-
-const DEV_MODE = false;
 
 type ResetPasswordForm = ResetPasswordInput;
 
 export default function ResetPasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') || (DEV_MODE ? 'demo-token' : null);
+  const token = searchParams.get('token');
 
   const { isLoading, error, resetPassword, clearError } = useAuthStore();
   const { formRef, onValidationError } = useFormValidation();
   const [isSuccess, setIsSuccess] = useState(false);
   const [tokenInvalid, setTokenInvalid] = useState(false);
   const [tokenChecking, setTokenChecking] = useState(true);
-  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [countdown, setCountdown] = useState(5);
@@ -49,13 +45,13 @@ export default function ResetPasswordPage() {
   }, [clearError]);
 
   useEffect(() => {
-    if (!DEV_MODE && !token) {
+    if (!token) {
       router.replace('/forgot-password');
     }
   }, [token, router]);
 
   useEffect(() => {
-    if (!token || DEV_MODE) {
+    if (!token) {
       setTokenChecking(false);
       return;
     }
@@ -99,16 +95,6 @@ export default function ResetPasswordPage() {
       setIsSuccess(true);
     }
   }
-
-  const inputClasses = (fieldName: string, hasError: boolean) =>
-    cn(
-      'w-full px-4 py-3.5 bg-ivory border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
-      hasError
-        ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
-        : focusedField === fieldName
-          ? 'border-primary-500 ring-4 ring-primary-500/10'
-          : 'border-secondary-200 hover:border-secondary-300',
-    );
 
   if (!token) {
     return null;
@@ -242,28 +228,21 @@ export default function ResetPasswordPage() {
         className="space-y-5"
       >
         {/* New Password */}
-        <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">
-            New Password<span className="ml-1 text-danger-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type={showNewPassword ? 'text' : 'password'}
-              placeholder="Enter new password"
-              className={inputClasses('password', !!errors.password)}
-              onFocus={() => setFocusedField('password')}
-              {...register('password', {
-                onBlur: () => setFocusedField(null),
-              })}
-            />
+        <Input
+          label="New Password"
+          type={showNewPassword ? 'text' : 'password'}
+          placeholder="Enter new password"
+          autoComplete="new-password"
+          required
+          error={errors.password?.message}
+          action={
             <button
               type="button"
               onClick={() => setShowNewPassword(!showNewPassword)}
               aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
+              className="text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
             >
               {showNewPassword ? (
-                // Eye-off icon (password visible, click to hide)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -273,7 +252,6 @@ export default function ResetPasswordPage() {
                   />
                 </svg>
               ) : (
-                // Eye icon (password hidden, click to show)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -290,44 +268,26 @@ export default function ResetPasswordPage() {
                 </svg>
               )}
             </button>
-          </div>
-          {errors.password && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {errors.password.message}
-            </p>
-          )}
-        </div>
+          }
+          {...register('password')}
+        />
 
         {/* Confirm Password */}
-        <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">
-            Confirm Password<span className="ml-1 text-danger-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type={showConfirmPassword ? 'text' : 'password'}
-              placeholder="Confirm new password"
-              className={inputClasses('confirmPassword', !!errors.confirmPassword)}
-              onFocus={() => setFocusedField('confirmPassword')}
-              {...register('confirmPassword', {
-                onBlur: () => setFocusedField(null),
-              })}
-            />
+        <Input
+          label="Confirm Password"
+          type={showConfirmPassword ? 'text' : 'password'}
+          placeholder="Confirm new password"
+          autoComplete="new-password"
+          required
+          error={errors.confirmPassword?.message}
+          action={
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
+              className="text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
             >
               {showConfirmPassword ? (
-                // Eye-off icon (password visible, click to hide)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -337,7 +297,6 @@ export default function ResetPasswordPage() {
                   />
                 </svg>
               ) : (
-                // Eye icon (password hidden, click to show)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -354,20 +313,9 @@ export default function ResetPasswordPage() {
                 </svg>
               )}
             </button>
-          </div>
-          {errors.confirmPassword && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {errors.confirmPassword.message}
-            </p>
-          )}
-        </div>
+          }
+          {...register('confirmPassword')}
+        />
 
         {/* Password requirements */}
         <PasswordStrengthIndicator password={password} />

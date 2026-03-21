@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { TextLink, Button } from '@/components/ui';
+import { TextLink, Button, Input } from '@/components/ui';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -9,7 +9,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
-import { cn } from '@/lib/cn';
 import { emailField } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { WEB_VERSION, API_VERSION } from '@/generated/versions';
@@ -38,7 +37,6 @@ export default function LoginPage() {
     clearError,
   } = useAuthStore();
   const { formRef, onValidationError } = useFormValidation();
-  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -94,16 +92,6 @@ export default function LoginPage() {
       router.push(getRoleDefaultPath(authUser.role));
     }
   }
-
-  const inputClasses = (fieldName: string, hasError: boolean) =>
-    cn(
-      'w-full px-4 py-3.5 bg-ivory border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
-      hasError
-        ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
-        : focusedField === fieldName
-          ? 'border-primary-500 ring-4 ring-primary-500/10'
-          : 'border-secondary-200 hover:border-secondary-300',
-    );
 
   return (
     <div className="w-full">
@@ -217,70 +205,42 @@ export default function LoginPage() {
         noValidate
       >
         {/* Email Field */}
-        <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">
-            Email Address<span className="ml-1 text-danger-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type="email"
-              autoComplete="email"
-              placeholder="you@company.com"
-              className={inputClasses('email', !!errors.email)}
-              onFocus={() => setFocusedField('email')}
-              {...register('email', {
-                onBlur: () => setFocusedField(null),
-              })}
-            />
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                />
-              </svg>
-            </div>
-          </div>
-          {errors.email && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {errors.email.message}
-            </p>
-          )}
-        </div>
+        <Input
+          label="Email Address"
+          type="email"
+          autoComplete="email"
+          placeholder="you@company.com"
+          required
+          error={errors.email?.message}
+          icon={
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+              />
+            </svg>
+          }
+          {...register('email')}
+        />
 
         {/* Password Field */}
-        <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">
-            Password<span className="ml-1 text-danger-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              className={inputClasses('password', !!errors.password)}
-              onFocus={() => setFocusedField('password')}
-              {...register('password', {
-                onBlur: () => setFocusedField(null),
-              })}
-            />
+        <Input
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          required
+          error={errors.password?.message}
+          action={
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
+              className="text-secondary-400 transition-colors hover:text-secondary-600 focus:text-secondary-600 focus:outline-none"
             >
               {showPassword ? (
-                // Eye-off icon (password visible, click to hide)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -290,7 +250,6 @@ export default function LoginPage() {
                   />
                 </svg>
               ) : (
-                // Eye icon (password hidden, click to show)
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -307,20 +266,9 @@ export default function LoginPage() {
                 </svg>
               )}
             </button>
-          </div>
-          {errors.password && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {errors.password.message}
-            </p>
-          )}
-        </div>
+          }
+          {...register('password')}
+        />
 
         {/* Forgot password link */}
         <div className="flex justify-end">

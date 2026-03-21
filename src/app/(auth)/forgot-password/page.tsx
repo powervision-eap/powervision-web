@@ -2,13 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui';
+import { Button, Input } from '@/components/ui';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
-import { cn } from '@/lib/cn';
 import { emailField } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
 
@@ -22,7 +21,6 @@ export default function ForgotPasswordPage() {
   const { isLoading, error, forgotPassword, clearError } = useAuthStore();
   const { formRef, onValidationError } = useFormValidation();
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const {
     register,
@@ -41,16 +39,6 @@ export default function ForgotPasswordPage() {
     await forgotPassword(data.email);
     setIsSubmitted(true);
   }
-
-  const inputClasses = (fieldName: string, hasError: boolean) =>
-    cn(
-      'w-full px-4 py-3.5 bg-ivory border-2 rounded-xl text-secondary-900 placeholder:text-secondary-400 transition-all duration-200 outline-none',
-      hasError
-        ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-500/10'
-        : focusedField === fieldName
-          ? 'border-primary-500 ring-4 ring-primary-500/10'
-          : 'border-secondary-200 hover:border-secondary-300',
-    );
 
   if (isSubmitted) {
     return (
@@ -169,45 +157,25 @@ export default function ForgotPasswordPage() {
         className="space-y-5"
         noValidate
       >
-        <div>
-          <label className="mb-2 block text-sm font-medium text-secondary-700">
-            Email Address<span className="ml-1 text-danger-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type="email"
-              autoComplete="email"
-              placeholder="you@company.com"
-              className={inputClasses('email', !!errors.email)}
-              onFocus={() => setFocusedField('email')}
-              {...register('email', {
-                onBlur: () => setFocusedField(null),
-              })}
-            />
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary-400">
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                />
-              </svg>
-            </div>
-          </div>
-          {errors.email && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-danger-600">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {errors.email.message}
-            </p>
-          )}
-        </div>
+        <Input
+          label="Email Address"
+          type="email"
+          autoComplete="email"
+          placeholder="you@company.com"
+          required
+          error={errors.email?.message}
+          icon={
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+              />
+            </svg>
+          }
+          {...register('email')}
+        />
 
         <Button
           type="submit"
