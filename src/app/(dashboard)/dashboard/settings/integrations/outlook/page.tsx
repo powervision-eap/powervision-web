@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -12,11 +13,26 @@ import {
   Badge,
   PageHeader,
 } from '@/components/ui';
+import { outlookAuthSchema, OutlookAuthInput } from '@/lib/validators';
+import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function OutlookIntegrationPage() {
-  const [clientId, setClientId] = useState('');
-  const [tenantId, setTenantId] = useState('');
-  const [redirectUri, setRedirectUri] = useState('');
+  const { formRef, onValidationError } = useFormValidation();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<OutlookAuthInput>({
+    resolver: zodResolver(outlookAuthSchema),
+    mode: 'onTouched',
+  });
+
+  // OAuth flow not yet implemented — "Connect" button remains disabled.
+  // This handler is a no-op placeholder until the backend OAuth flow ships.
+  const onSubmit = async (_data: OutlookAuthInput) => {
+    /* OAuth flow not yet implemented — Sprint TBD */
+  };
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -64,29 +80,34 @@ export default function OutlookIntegrationPage() {
               &ldquo;Connect&rdquo; button is disabled until the backend OAuth flow is implemented.
             </p>
           </div>
-          <div className="space-y-4">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit(onSubmit, onValidationError)}
+            noValidate
+            className="space-y-4"
+          >
             <Input
               label="Application (Client) ID"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               hint="Found in Azure portal → App registrations → your app → Overview"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
+              error={errors.clientId?.message}
+              {...register('clientId')}
             />
             <Input
               label="Directory (Tenant) ID"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               hint="Found in Azure portal → App registrations → your app → Overview"
-              value={tenantId}
-              onChange={(e) => setTenantId(e.target.value)}
+              error={errors.tenantId?.message}
+              {...register('tenantId')}
             />
             <Input
               label="Redirect URI"
               placeholder="https://your-app.com/api/auth/outlook/callback"
               hint="Must match the redirect URI registered in Azure AD"
-              value={redirectUri}
-              onChange={(e) => setRedirectUri(e.target.value)}
+              error={errors.redirectUri?.message}
+              {...register('redirectUri')}
             />
-          </div>
+          </form>
         </CardContent>
       </Card>
 

@@ -10,3 +10,4 @@ export * from './session-log-schemas';
 export * from './risk-screening-schemas';
 export * from './provider-schemas';
 export * from './poc-schemas';
+export * from './role-schemas';

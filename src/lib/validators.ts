@@ -414,6 +414,12 @@ export const scopeCreateSchema = scopeEditSchema.extend({
 // COUNSELOR / PROVIDER VALIDATORS
 // ===========================================
 
+/**
+ * @deprecated Use `createProviderFormSchema` from `@/lib/validators/provider-schemas`
+ * instead. This schema is incomplete (19 fields vs 30+ on the backend DTO) and is
+ * not used by any active form page. Retained only for backward compatibility with
+ * existing type exports (CounselorInput).
+ */
 export const counselorSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),

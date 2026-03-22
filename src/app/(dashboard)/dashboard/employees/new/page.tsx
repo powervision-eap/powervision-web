@@ -171,6 +171,9 @@ export default function NewEmployeePage() {
                 error={errors.employeeId?.message}
                 {...register('employeeId')}
               />
+              {/* TODO: Sprint 4 — auto-populate for HR Admin via user.accountId or HR POC linkage.
+                  The backend User entity has no accountId column yet; until that column + auth
+                  context update ships, HR Admins must manually select their account here. */}
               <NativeSelectField
                 label="Account"
                 required
