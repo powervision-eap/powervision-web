@@ -46,6 +46,8 @@ export default function NewProviderPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  // EAP Counselor detection — license is required for this role
+  const [isEapCounselor, setIsEapCounselor] = useState(false);
   // External state — not part of the validated form schema
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
@@ -64,6 +66,7 @@ export default function NewProviderPage() {
     control,
     setValue,
     watch,
+    setError,
     formState: { errors: formErrors },
   } = useForm<CreateProviderFormData>({
     resolver: zodResolver(createProviderFormSchema),
@@ -179,6 +182,28 @@ export default function NewProviderPage() {
   }, []);
 
   const onSubmit = async (data: CreateProviderFormData) => {
+    // Conditional license validation for EAP Counselors (same pattern as edit form)
+    if (isEapCounselor) {
+      const primary = data.licenses?.[0];
+      let hasLicenseError = false;
+      if (!primary?.licenseNumber) {
+        setError('licenses.0.licenseNumber', {
+          message: 'License number is required for EAP Counselors',
+        });
+        hasLicenseError = true;
+      }
+      if (!primary?.licenseType) {
+        setError('licenses.0.licenseType', {
+          message: 'License type is required for EAP Counselors',
+        });
+        hasLicenseError = true;
+      }
+      if (hasLicenseError) {
+        onValidationError();
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setApiError(null);
 
@@ -323,10 +348,12 @@ export default function NewProviderPage() {
                       setValue('firstName', user.firstName);
                       setValue('lastName', user.lastName);
                       setValue('email', user.email);
+                      setIsEapCounselor(user.roleEntity?.name === 'EAPCounseling_Counselor');
                     } else {
                       setValue('firstName', '');
                       setValue('lastName', '');
                       setValue('email', '');
+                      setIsEapCounselor(false);
                     }
                   }}
                   disabled={isLoadingUsers}
@@ -498,8 +525,10 @@ export default function NewProviderPage() {
                     <ReferenceSelect
                       category="provider_type"
                       label="Provider Type"
+                      required
                       value={field.value ?? ''}
                       onValueChange={field.onChange}
+                      error={formErrors.providerTypeValue?.message}
                     />
                   )}
                 />
@@ -540,8 +569,16 @@ export default function NewProviderPage() {
                     <Input
                       label="License Number"
                       placeholder="LIC-123456"
-                      hint="State-issued license number"
+                      required={index === 0 && isEapCounselor}
+                      hint={
+                        index === 0 && isEapCounselor
+                          ? 'Required for EAP Counselors'
+                          : 'State-issued license number'
+                      }
                       {...register(`licenses.${index}.licenseNumber`)}
+                      error={
+                        index === 0 ? formErrors.licenses?.[0]?.licenseNumber?.message : undefined
+                      }
                     />
                     <Controller
                       control={control}
@@ -550,8 +587,12 @@ export default function NewProviderPage() {
                         <ReferenceSelect
                           category="license_type"
                           label="License Type"
+                          required={index === 0 && isEapCounselor}
                           value={f.value ?? ''}
                           onValueChange={f.onChange}
+                          error={
+                            index === 0 ? formErrors.licenses?.[0]?.licenseType?.message : undefined
+                          }
                         />
                       )}
                     />

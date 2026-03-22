@@ -50,7 +50,7 @@ export default function EditEmployeePage() {
       try {
         const [empRes, accRes] = await Promise.all([
           employeesService.getById(id),
-          accountsService.list({ limit: 200 }),
+          accountsService.list({ limit: 100 }),
         ]);
         if (!cancelled) {
           const emp = empRes.data.data;

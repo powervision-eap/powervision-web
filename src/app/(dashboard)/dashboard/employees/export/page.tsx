@@ -47,7 +47,7 @@ export default function EmployeeExportPage() {
     let cancelled = false;
     const fetchAccounts = async () => {
       try {
-        const res = await accountsService.list({ limit: 200 });
+        const res = await accountsService.list({ limit: 100 });
         if (!cancelled) setAccounts(res.data.data);
       } catch {
         // silently fail

@@ -36,7 +36,7 @@ export default function NewEmployeePage() {
     const fetchAccounts = async () => {
       try {
         setIsLoadingAccounts(true);
-        const res = await accountsService.list({ limit: 200 });
+        const res = await accountsService.list({ limit: 100 });
         if (!cancelled) setAccounts(res.data.data);
       } catch {
         // silently fail — dropdown stays empty with placeholder

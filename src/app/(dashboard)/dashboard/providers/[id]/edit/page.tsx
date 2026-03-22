@@ -77,6 +77,9 @@ export default function EditProviderPage() {
     resolver: zodResolver(editProviderFormSchema),
     mode: 'onTouched',
     defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
       phone: '',
       workPhone: '',
       providerTypeValue: '',
@@ -290,7 +293,7 @@ export default function EditProviderPage() {
 
   const onSubmit = async (data: EditProviderFormData) => {
     // Conditional license validation for EAP Counselors
-    if (isEapCounselor && showLicenseForm) {
+    if (isEapCounselor) {
       const primary = data.licenses?.[0];
       let hasLicenseError = false;
       if (!primary?.licenseNumber) {

@@ -62,7 +62,7 @@ export default function ProviderAssignmentsPage() {
       const [provRes, assignRes, accRes] = await Promise.all([
         providersService.getById(id, signal),
         providersService.getServiceAssignments(id, signal),
-        accountsService.list({ limit: 200 }, signal),
+        accountsService.list({ limit: 100 }, signal),
       ]);
       setProvider(provRes.data.data);
       setAssignments(assignRes.data.data);

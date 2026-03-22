@@ -67,8 +67,33 @@ export const createProviderFormSchema = z
     }
   });
 
-// Edit schema is the same — providers can update all fields
-export const editProviderFormSchema = createProviderFormSchema;
+// ---------------------------------------------------------------------------
+// Edit provider schema — no linkedUserId / userMode (provider already linked)
+// Provider Type is required on the edit form (marked with asterisk)
+// ---------------------------------------------------------------------------
+
+export const editProviderFormSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: emailField(),
+  phone: z.string().optional(),
+  workPhone: z.string().optional(),
+  providerTypeValue: z.string().min(1, 'Provider type is required'),
+  providerStatus: z.string().optional().default('active'),
+  personnelId: z.string().optional(),
+  team: z.string().optional(),
+  specializationNotes: z.string().optional(),
+  specializations: z.array(z.string()).optional(),
+  languages: z.array(z.string()).optional(),
+  dialects: z.array(z.string()).optional(),
+  licenses: z.array(licenseEntrySchema).optional(),
+  educations: z.array(educationEntrySchema).optional(),
+  certifications: z.array(certificationEntrySchema).optional(),
+  bio: z.string().optional(),
+  maxCaseload: z.coerce.number().int().min(1).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
 
 export type CreateProviderFormData = z.infer<typeof createProviderFormSchema>;
 export type EditProviderFormData = z.infer<typeof editProviderFormSchema>;
