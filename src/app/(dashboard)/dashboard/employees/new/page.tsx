@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -15,7 +15,8 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
-import { employeesService } from '@/lib/services';
+import { employeesService, accountsService } from '@/lib/services';
+import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
@@ -27,6 +28,27 @@ export default function NewEmployeePage() {
   const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchAccounts = async () => {
+      try {
+        setIsLoadingAccounts(true);
+        const res = await accountsService.list({ limit: 200 });
+        if (!cancelled) setAccounts(res.data.data);
+      } catch {
+        // silently fail — dropdown stays empty with placeholder
+      } finally {
+        if (!cancelled) setIsLoadingAccounts(false);
+      }
+    };
+    void fetchAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const {
     register,
@@ -154,12 +176,16 @@ export default function NewEmployeePage() {
                 required
                 error={errors.accountId?.message}
                 {...register('accountId')}
+                disabled={isLoadingAccounts}
               >
-                <option value="">Select company account</option>
-                <option value="acme">Acme Corporation</option>
-                <option value="globex">Globex Industries</option>
-                <option value="initech">Initech</option>
-                <option value="umbrella">Umbrella Corp</option>
+                <option value="">
+                  {isLoadingAccounts ? 'Loading accounts...' : 'Select company account'}
+                </option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
               </NativeSelectField>
               <Input
                 label="Department"

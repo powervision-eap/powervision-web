@@ -24,6 +24,7 @@ import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { employeesService, Employee } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useAuthStore } from '@/stores/auth-store';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -53,12 +54,16 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 
 export default function EmployeesPage() {
   const { addToast } = useToast();
+  const { user } = useAuthStore();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Employee>['meta'] | null>(null);
   const [search, setSearch] = useState('');
+  const [sendingCredentials, setSendingCredentials] = useState<string | null>(null);
+
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
 
   useEffect(() => {
     let cancelled = false;
@@ -90,12 +95,24 @@ export default function EmployeesPage() {
     };
   }, [page, search]);
 
-  const handleExport = () => {
-    addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Employee data is being exported to CSV.',
-    });
+  const handleSendCredentials = async (id: string, name: string) => {
+    setSendingCredentials(id);
+    try {
+      await employeesService.sendCredentials(id);
+      addToast({
+        type: 'success',
+        title: 'Credentials sent',
+        message: `Welcome email queued for ${name}.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Failed to send',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setSendingCredentials(null);
+    }
   };
 
   const totalEmployees = meta?.total ?? 0;
@@ -222,16 +239,18 @@ export default function EmployeesPage() {
               Import
             </Link>
           </Button>
-          <Button variant="outline" size="md" onClick={handleExport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            Export
+          <Button variant="outline" size="md" asChild>
+            <Link href="/dashboard/employees/export">
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              Export
+            </Link>
           </Button>
           <Button size="md" asChild>
             <Link href="/dashboard/employees/new">
@@ -378,23 +397,27 @@ export default function EmployeesPage() {
                     <Button variant="outline" size="xs" asChild>
                       <Link href={`/dashboard/employees/${employee.id}`}>View</Link>
                     </Button>
-                    <Button variant="ghost" size="icon-sm" asChild>
-                      <Link href={`/dashboard/employees/${employee.id}`}>
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                          />
-                        </svg>
-                      </Link>
-                    </Button>
+                    {isAdminUser && (
+                      <Button variant="outline" size="xs" asChild>
+                        <Link href={`/dashboard/employees/${employee.id}/edit`}>Edit</Link>
+                      </Button>
+                    )}
+                    {isAdminUser && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        disabled={sendingCredentials === employee.id}
+                        onClick={() =>
+                          handleSendCredentials(
+                            employee.id,
+                            `${employee.firstName} ${employee.lastName}`,
+                          )
+                        }
+                        title="Send welcome email"
+                      >
+                        {sendingCredentials === employee.id ? 'Sending...' : 'Send Credentials'}
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

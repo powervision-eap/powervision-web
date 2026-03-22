@@ -272,3 +272,152 @@ describe('Settings Source Triggers dialog — RHF pattern', () => {
     expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
   });
 });
+
+// ── Sprint 3 full-page forms ────────────────────────────────────────────────────
+
+describe('Employees Edit — RHF + zodResolver pattern', () => {
+  const src = readPage('(dashboard)/dashboard/employees/[id]/edit/page.tsx');
+
+  it('imports zodResolver', () => {
+    expect(src).toContain("from '@hookform/resolvers/zod'");
+  });
+
+  it('uses useForm<EmployeeInput> with zodResolver(employeeSchema)', () => {
+    expect(src).toMatch(/useForm<EmployeeInput>/);
+    expect(src).toContain('zodResolver(employeeSchema)');
+  });
+
+  it('calls onValidationError on failed submit', () => {
+    expect(src).toContain('onValidationError');
+  });
+
+  it('has formRef attached to <form>', () => {
+    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
+  });
+
+  it('uses handleSubmit with onValidationError', () => {
+    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
+  });
+});
+
+describe('Providers Availability — RHF + zodResolver pattern', () => {
+  const src = readPage('(dashboard)/dashboard/providers/[id]/availability/page.tsx');
+
+  it('imports zodResolver', () => {
+    expect(src).toContain("from '@hookform/resolvers/zod'");
+  });
+
+  it('uses useForm<WorkingHoursInput> with zodResolver(workingHoursSchema)', () => {
+    expect(src).toMatch(/useForm<WorkingHoursInput>/);
+    expect(src).toContain('zodResolver(workingHoursSchema)');
+  });
+
+  it('calls onValidationError on failed submit', () => {
+    expect(src).toContain('onValidationError');
+  });
+
+  it('has formRef attached to <form>', () => {
+    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
+  });
+
+  it('uses handleSubmit with onValidationError', () => {
+    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
+  });
+
+  it('uses watch for isBlocked', () => {
+    expect(src).toContain("watch('isBlocked')");
+  });
+
+  it('uses watch for isRecurring', () => {
+    expect(src).toContain("watch('isRecurring')");
+  });
+});
+
+describe('Providers Assignments — RHF + zodResolver pattern', () => {
+  const src = readPage('(dashboard)/dashboard/providers/[id]/assignments/page.tsx');
+
+  it('imports zodResolver', () => {
+    expect(src).toContain("from '@hookform/resolvers/zod'");
+  });
+
+  it('uses useForm<ServiceAssignmentInput> with zodResolver(serviceAssignmentSchema)', () => {
+    expect(src).toMatch(/useForm<ServiceAssignmentInput>/);
+    expect(src).toContain('zodResolver(serviceAssignmentSchema)');
+  });
+
+  it('calls onValidationError on failed submit', () => {
+    expect(src).toContain('onValidationError');
+  });
+
+  it('has formRef attached to <form>', () => {
+    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
+  });
+
+  it('uses handleSubmit with onValidationError', () => {
+    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
+  });
+});
+
+describe('Email Templates New — RHF + zodResolver pattern', () => {
+  const src = readPage('(dashboard)/dashboard/settings/email-templates/new/page.tsx');
+
+  it('imports zodResolver', () => {
+    expect(src).toContain("from '@hookform/resolvers/zod'");
+  });
+
+  it('uses useForm<EmailTemplateEditInput> with zodResolver(emailTemplateEditSchema)', () => {
+    expect(src).toMatch(/useForm<EmailTemplateEditInput>/);
+    expect(src).toContain('zodResolver(emailTemplateEditSchema)');
+  });
+
+  it('calls onValidationError on failed submit', () => {
+    expect(src).toContain('onValidationError');
+  });
+
+  it('has formRef attached to <form>', () => {
+    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
+  });
+
+  it('uses handleSubmit with onValidationError', () => {
+    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
+  });
+
+  it('uses useFieldArray for variables', () => {
+    expect(src).toContain('useFieldArray');
+    expect(src).toContain("name: 'variables'");
+  });
+});
+
+describe('Email Templates Edit — RHF + zodResolver pattern', () => {
+  const src = readPage('(dashboard)/dashboard/settings/email-templates/[id]/edit/page.tsx');
+
+  it('imports zodResolver', () => {
+    expect(src).toContain("from '@hookform/resolvers/zod'");
+  });
+
+  it('uses useForm<EmailTemplateEditInput> with zodResolver(emailTemplateEditSchema)', () => {
+    expect(src).toMatch(/useForm<EmailTemplateEditInput>/);
+    expect(src).toContain('zodResolver(emailTemplateEditSchema)');
+  });
+
+  it('calls onValidationError on failed submit', () => {
+    expect(src).toContain('onValidationError');
+  });
+
+  it('has formRef attached to <form>', () => {
+    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
+  });
+
+  it('uses handleSubmit with onValidationError', () => {
+    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
+  });
+
+  it('uses useFieldArray for variables', () => {
+    expect(src).toContain('useFieldArray');
+    expect(src).toContain("name: 'variables'");
+  });
+
+  it('watches bodyHtml', () => {
+    expect(src).toContain("watch('bodyHtml')");
+  });
+});

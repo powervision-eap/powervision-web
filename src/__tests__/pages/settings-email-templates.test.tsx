@@ -127,22 +127,22 @@ describe('EmailTemplatesPage', () => {
     expect(screen.queryByText('Template t1')).not.toBeInTheDocument();
   });
 
-  it('Edit and Preview buttons are disabled with "Coming in a future release" title', async () => {
+  it('each template row has an active "Preview & Edit" link to the edit page', async () => {
     mockList.mockResolvedValue(makeSuccess());
     render(<EmailTemplatesPage />);
 
     await waitFor(() => expect(screen.getByText('Template t1')).toBeInTheDocument());
 
-    const editBtns = screen.getAllByRole('button', { name: /edit/i });
-    editBtns.forEach((btn) => {
-      expect(btn).toBeDisabled();
-      expect(btn).toHaveAttribute('title', 'Coming in a future release');
-    });
+    // Each row should have a "Preview & Edit" link (rendered as <a> via Button asChild + Link)
+    const editLinks = screen.getAllByRole('link', { name: /preview.*edit/i });
+    expect(editLinks.length).toBe(fixtureTemplates.length);
 
-    const previewBtns = screen.getAllByRole('button', { name: /preview/i });
-    previewBtns.forEach((btn) => {
-      expect(btn).toBeDisabled();
-      expect(btn).toHaveAttribute('title', 'Coming in a future release');
+    // Each link should point to the correct edit route
+    fixtureTemplates.forEach((t, i) => {
+      expect(editLinks[i]).toHaveAttribute(
+        'href',
+        `/dashboard/settings/email-templates/${t.id}/edit`,
+      );
     });
   });
 

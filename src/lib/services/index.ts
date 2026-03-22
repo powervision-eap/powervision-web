@@ -20,7 +20,12 @@ export { sessionsService } from './sessions';
 export type { Session, SessionLimit, ProviderSchedule } from './sessions';
 
 export { providersService } from './providers';
-export type { Provider, ProviderSuggestion } from './providers';
+export type {
+  Provider,
+  ProviderSuggestion,
+  ProviderAvailability,
+  ServiceAssignment,
+} from './providers';
 
 export { hotlineService } from './hotline';
 export type { HotlineLog, EmployeeLookupResult } from './hotline';

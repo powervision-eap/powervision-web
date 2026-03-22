@@ -411,6 +411,80 @@ export const scopeCreateSchema = scopeEditSchema.extend({
 });
 
 // ===========================================
+// COUNSELOR / PROVIDER VALIDATORS
+// ===========================================
+
+export const counselorSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: emailField(),
+  phone: z.string().optional(),
+  workPhone: z.string().optional(),
+  licenseNumber: z.string().optional(),
+  licenseType: z.string().optional(),
+  specializations: z.array(z.string()).optional(),
+  credentials: z.string().optional(),
+  bio: z.string().optional(),
+  maxCaseload: z.coerce.number().min(1).max(200).optional(),
+  team: z.string().optional(),
+  personnelId: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  providerStatus: z.string().optional(),
+});
+
+export const workingHoursSchema = z.object({
+  dayOfWeek: z.coerce.number().int().min(0).max(6).optional(),
+  startTime: z.string().min(1, 'Start time is required'),
+  endTime: z.string().min(1, 'End time is required'),
+  isRecurring: z.boolean().optional().default(true),
+  specificDate: z.string().optional(),
+  isBlocked: z.boolean().optional().default(false),
+  reason: z.string().optional(),
+});
+
+// ===========================================
+// EMAIL TEMPLATE VALIDATORS
+// ===========================================
+
+export const emailTemplateEditSchema = z.object({
+  code: z
+    .string()
+    .min(1, 'Template code is required')
+    .regex(/^[a-z0-9_]+$/, 'Code must be lowercase letters, numbers, and underscores only'),
+  name: z.string().min(1, 'Template name is required'),
+  subject: z.string().min(1, 'Email subject is required'),
+  bodyHtml: z.string().min(1, 'HTML body is required'),
+  bodyText: z.string().optional(),
+  variables: z.array(z.string()).optional(),
+  isActive: z.boolean().optional().default(true),
+  accountId: z.string().uuid().optional().or(z.literal('')),
+});
+
+// ===========================================
+// SERVICE ASSIGNMENT VALIDATORS
+// ===========================================
+
+export const serviceAssignmentSchema = z.object({
+  providerId: z.string().uuid('Please select a provider'),
+  accountId: z.string().uuid('Please select an account'),
+  serviceCodeId: z.string().uuid().optional().or(z.literal('')),
+  isPrimary: z.boolean().optional().default(false),
+  startDate: z.string().min(1, 'Start date is required'),
+  endDate: z.string().optional(),
+});
+
+// ===========================================
+// OUTLOOK INTEGRATION VALIDATORS
+// ===========================================
+
+export const outlookAuthSchema = z.object({
+  clientId: z.string().min(1, 'Client ID is required'),
+  tenantId: z.string().min(1, 'Tenant ID is required'),
+  redirectUri: z.string().url('Must be a valid URL'),
+});
+
+// ===========================================
 // TYPE EXPORTS
 // ===========================================
 
@@ -441,3 +515,8 @@ export type BulkUploadInput = z.infer<typeof bulkUploadSchema>;
 export type HeadcountInput = z.infer<typeof headcountSchema>;
 export type ScopeEditInput = z.infer<typeof scopeEditSchema>;
 export type ScopeCreateInput = z.infer<typeof scopeCreateSchema>;
+export type CounselorInput = z.infer<typeof counselorSchema>;
+export type WorkingHoursInput = z.infer<typeof workingHoursSchema>;
+export type EmailTemplateEditInput = z.infer<typeof emailTemplateEditSchema>;
+export type ServiceAssignmentInput = z.infer<typeof serviceAssignmentSchema>;
+export type OutlookAuthInput = z.infer<typeof outlookAuthSchema>;

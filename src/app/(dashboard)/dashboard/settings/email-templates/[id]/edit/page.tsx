@@ -1,0 +1,337 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter, useParams } from 'next/navigation';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Input,
+  Badge,
+  PageHeader,
+  NativeSelectField,
+} from '@/components/ui';
+import { emailTemplatesService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/api';
+import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { emailTemplateEditSchema, type EmailTemplateEditInput } from '@/lib/validators';
+
+export default function EditEmailTemplatePage() {
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({});
+  const [detectedVars, setDetectedVars] = useState<string[]>([]);
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<EmailTemplateEditInput>({
+    resolver: zodResolver(emailTemplateEditSchema),
+    mode: 'onTouched',
+    defaultValues: { isActive: true, variables: [] },
+  });
+
+  const { fields, append, remove } = useFieldArray({ control, name: 'variables' as never });
+  const bodyHtml = watch('bodyHtml');
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchTemplate = async () => {
+      try {
+        const res = await emailTemplatesService.getById(id);
+        if (!cancelled) {
+          const t = res.data.data;
+          reset({
+            code: t.code,
+            name: t.name,
+            subject: t.subject,
+            bodyHtml: t.bodyHtml,
+            bodyText: t.bodyText ?? '',
+            variables: t.variables ?? [],
+            isActive: t.isActive,
+            accountId: t.accountId ?? '',
+          });
+          setIsLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setApiError(getErrorMessage(err));
+          setIsLoading(false);
+        }
+      }
+    };
+    void fetchTemplate();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reset]);
+
+  // Auto-detect {{variables}} from body HTML
+  useEffect(() => {
+    if (!bodyHtml) return;
+    const matches = [...bodyHtml.matchAll(/\{\{(\w+)\}\}/g)]
+      .map((m) => m[1])
+      .filter((v): v is string => v !== undefined);
+    const unique = [...new Set(matches)];
+    setDetectedVars(unique);
+    setPreviewVariables((prev) => {
+      const updated = { ...prev };
+      unique.forEach((v) => {
+        if (!(v in updated)) updated[v] = `[${v}]`;
+      });
+      return updated;
+    });
+  }, [bodyHtml]);
+
+  const onSubmit = async (data: EmailTemplateEditInput) => {
+    setIsSubmitting(true);
+    setApiError(null);
+    try {
+      await emailTemplatesService.update(id, {
+        code: data.code,
+        name: data.name,
+        subject: data.subject,
+        bodyHtml: data.bodyHtml,
+        bodyText: data.bodyText || undefined,
+        variables: data.variables?.filter(Boolean) ?? [],
+        isActive: data.isActive ?? true,
+        accountId: data.accountId || null,
+      });
+      addToast({
+        type: 'success',
+        title: 'Template updated',
+        message: `"${data.name}" has been saved.`,
+      });
+      router.push('/dashboard/settings/email-templates');
+    } catch (err) {
+      setApiError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePreview = async () => {
+    setIsPreviewing(true);
+    try {
+      const res = await emailTemplatesService.preview(id, previewVariables);
+      setPreviewHtml(res.data.data.html);
+    } catch (err) {
+      addToast({ type: 'error', title: 'Preview failed', message: getErrorMessage(err) });
+    } finally {
+      setIsPreviewing(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-secondary-100" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title="Edit Email Template"
+        description="Update template content and preview rendering"
+        breadcrumbs={[
+          { label: 'Settings', href: '/dashboard/settings' },
+          { label: 'Email Templates', href: '/dashboard/settings/email-templates' },
+          { label: 'Edit' },
+        ]}
+      />
+
+      {apiError && (
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
+          <p className="text-danger-600">{apiError}</p>
+        </div>
+      )}
+
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
+        {/* Template Info */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Template Info</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="Template Code"
+                required
+                hint="Unique identifier — lowercase, underscores"
+                error={errors.code?.message}
+                {...register('code')}
+              />
+              <Input
+                label="Template Name"
+                required
+                error={errors.name?.message}
+                {...register('name')}
+              />
+              <Input
+                label="Email Subject"
+                required
+                className="md:col-span-2"
+                error={errors.subject?.message}
+                {...register('subject')}
+              />
+              <NativeSelectField
+                label="Status"
+                {...register('isActive', { setValueAs: (v) => v === 'true' || v === true })}
+              >
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </NativeSelectField>
+              <Input
+                label="Account ID (optional)"
+                hint="Leave blank for global template"
+                error={errors.accountId?.message}
+                {...register('accountId')}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Template Body */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Template Body</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-secondary-700">
+                  HTML Body <span className="text-danger-500">*</span>
+                </label>
+                <textarea
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  rows={14}
+                  {...register('bodyHtml')}
+                />
+                {errors.bodyHtml && (
+                  <p className="mt-1 text-xs text-danger-600">{errors.bodyHtml.message}</p>
+                )}
+                {detectedVars.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    <span className="text-xs text-secondary-400">Detected variables:</span>
+                    {detectedVars.map((v) => (
+                      <Badge key={v} variant="info" size="sm">{`{{${v}}}`}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-secondary-700">
+                  Plain Text Fallback (optional)
+                </label>
+                <textarea
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  rows={4}
+                  {...register('bodyText')}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Variables */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Template Variables</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-secondary-500">
+              Document the variables used in this template.
+            </p>
+            <div className="space-y-2">
+              {fields.map((field, index) => (
+                <div key={field.id} className="flex gap-2">
+                  <Input placeholder="variableName" {...register(`variables.${index}` as const)} />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)}>
+                    Remove
+                  </Button>
+                </div>
+              ))}
+              <Button type="button" variant="outline" size="sm" onClick={() => append('' as never)}>
+                + Add Variable
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/settings/email-templates">Cancel</Link>
+          </Button>
+          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+            Save Changes
+          </Button>
+        </div>
+      </form>
+
+      {/* Preview Panel */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Preview</CardTitle>
+            <Button variant="outline" size="sm" onClick={handlePreview} disabled={isPreviewing}>
+              {isPreviewing ? 'Rendering...' : 'Render Preview'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {detectedVars.length > 0 && (
+            <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {detectedVars.map((v) => (
+                <Input
+                  key={v}
+                  label={v}
+                  value={previewVariables[v] ?? ''}
+                  onChange={(e) =>
+                    setPreviewVariables((prev) => ({ ...prev, [v]: e.target.value }))
+                  }
+                  placeholder={`Sample value for {{${v}}}`}
+                />
+              ))}
+            </div>
+          )}
+          {previewHtml ? (
+            <iframe
+              srcDoc={previewHtml}
+              className="h-96 w-full rounded-xl border-2 border-secondary-200"
+              sandbox="allow-same-origin"
+              title="Email preview"
+            />
+          ) : (
+            <p className="py-8 text-center text-sm text-secondary-400">
+              Click &ldquo;Render Preview&rdquo; to see how the template looks.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

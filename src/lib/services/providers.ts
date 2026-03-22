@@ -1,5 +1,32 @@
 import api, { PaginatedResponse, PaginationParams, ProvidersListParams } from '@/lib/api';
 
+export interface ProviderAvailability {
+  id: string;
+  providerId: string;
+  dayOfWeek: number | null;
+  startTime: string;
+  endTime: string;
+  isRecurring: boolean;
+  specificDate: string | null;
+  isBlocked: boolean;
+  reason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceAssignment {
+  id: string;
+  providerId: string;
+  accountId: string;
+  serviceCodeId: string | null;
+  isPrimary: boolean;
+  startDate: string;
+  endDate: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Provider {
   id: string;
   userId: string;
@@ -77,4 +104,33 @@ export const providersService = {
     api.patch<{ data: Provider }>(`/api/v1/providers/${id}`, data),
 
   archive: (id: string) => api.delete(`/api/v1/providers/${id}`),
+
+  // Availability
+  getAvailabilities: (providerId: string, signal?: AbortSignal) =>
+    api.get<{ data: ProviderAvailability[] }>(`/api/v1/providers/${providerId}/availabilities`, {
+      signal,
+    }),
+
+  createAvailability: (providerId: string, data: Partial<ProviderAvailability>) =>
+    api.post<{ data: ProviderAvailability }>(
+      `/api/v1/providers/${providerId}/availabilities`,
+      data,
+    ),
+
+  updateAvailability: (id: string, data: Partial<ProviderAvailability>) =>
+    api.patch<{ data: ProviderAvailability }>(`/api/v1/providers/availabilities/${id}`, data),
+
+  deleteAvailability: (id: string) => api.delete(`/api/v1/providers/availabilities/${id}`),
+
+  // Service Assignments
+  getServiceAssignments: (providerId: string, signal?: AbortSignal) =>
+    api.get<{ data: ServiceAssignment[] }>(`/api/v1/providers/${providerId}/service-assignments`, {
+      signal,
+    }),
+
+  createServiceAssignment: (data: Partial<ServiceAssignment>) =>
+    api.post<{ data: ServiceAssignment }>('/api/v1/providers/service-assignments', data),
+
+  deleteServiceAssignment: (id: string) =>
+    api.delete(`/api/v1/providers/service-assignments/${id}`),
 };

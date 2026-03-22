@@ -23,6 +23,11 @@ import {
   callLogSchema,
   quickRegisterSchema,
   emailField,
+  workingHoursSchema,
+  serviceAssignmentSchema,
+  emailTemplateEditSchema,
+  counselorSchema,
+  outlookAuthSchema,
 } from '@/lib/validators';
 
 describe('validators', () => {
@@ -918,6 +923,384 @@ describe('validators', () => {
     it('rejects invalid email format', () => {
       expect(schema.safeParse('notanemail').success).toBe(false);
       expect(schema.safeParse('').success).toBe(false);
+    });
+  });
+
+  // ─── workingHoursSchema ───────────────────────────────
+  describe('workingHoursSchema', () => {
+    const valid = { startTime: '09:00', endTime: '17:00' };
+
+    it('passes with valid input (defaults: isRecurring=true, isBlocked=false)', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isRecurring).toBe(true);
+        expect(result.data.isBlocked).toBe(false);
+      }
+    });
+
+    it('dayOfWeek is optional — omitted passes', () => {
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('dayOfWeek accepts 0 (Sunday, boundary)', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 0 }).success).toBe(true);
+    });
+
+    it('dayOfWeek accepts 6 (Saturday, boundary)', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 6 }).success).toBe(true);
+    });
+
+    it('dayOfWeek rejects -1', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: -1 }).success).toBe(false);
+    });
+
+    it('dayOfWeek rejects 7', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 7 }).success).toBe(false);
+    });
+
+    it('startTime is required — reject omitted', () => {
+      const { startTime, ...rest } = valid;
+      expect(workingHoursSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('startTime is required — reject empty string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, startTime: '' }).success).toBe(false);
+    });
+
+    it('endTime is required — reject omitted', () => {
+      const { endTime, ...rest } = valid;
+      expect(workingHoursSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('endTime is required — reject empty string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, endTime: '' }).success).toBe(false);
+    });
+
+    it('isRecurring is optional, defaults to true', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isRecurring).toBe(true);
+      }
+    });
+
+    it('specificDate is optional string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, specificDate: '2026-04-15' }).success).toBe(
+        true,
+      );
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('isBlocked is optional, defaults to false', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isBlocked).toBe(false);
+      }
+    });
+
+    it('reason is optional string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, reason: 'Holiday' }).success).toBe(true);
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── serviceAssignmentSchema ──────────────────────────
+  describe('serviceAssignmentSchema', () => {
+    const valid = {
+      providerId: '550e8400-e29b-41d4-a716-446655440000',
+      accountId: '550e8400-e29b-41d4-a716-446655440001',
+      startDate: '2026-04-01',
+    };
+
+    it('passes with valid input (defaults: isPrimary=false)', () => {
+      const result = serviceAssignmentSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isPrimary).toBe(false);
+      }
+    });
+
+    it('providerId required — reject omitted', () => {
+      const { providerId, ...rest } = valid;
+      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('providerId required — reject non-UUID with correct error message', () => {
+      const result = serviceAssignmentSchema.safeParse({ ...valid, providerId: 'not-uuid' });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const issue = result.error.issues.find((i) => i.path.includes('providerId'));
+        expect(issue?.message).toBe('Please select a provider');
+      }
+    });
+
+    it('accountId required — reject omitted', () => {
+      const { accountId, ...rest } = valid;
+      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('accountId required — reject non-UUID with correct error message', () => {
+      const result = serviceAssignmentSchema.safeParse({ ...valid, accountId: 'not-uuid' });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const issue = result.error.issues.find((i) => i.path.includes('accountId'));
+        expect(issue?.message).toBe('Please select an account');
+      }
+    });
+
+    it('serviceCodeId optional — accept valid UUID', () => {
+      expect(
+        serviceAssignmentSchema.safeParse({
+          ...valid,
+          serviceCodeId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('serviceCodeId optional — accept empty string', () => {
+      expect(serviceAssignmentSchema.safeParse({ ...valid, serviceCodeId: '' }).success).toBe(true);
+    });
+
+    it('serviceCodeId optional — accept omission', () => {
+      expect(serviceAssignmentSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('isPrimary optional, defaults to false', () => {
+      const result = serviceAssignmentSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isPrimary).toBe(false);
+      }
+    });
+
+    it('startDate required — reject omitted', () => {
+      const { startDate, ...rest } = valid;
+      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('startDate required — reject empty string', () => {
+      expect(serviceAssignmentSchema.safeParse({ ...valid, startDate: '' }).success).toBe(false);
+    });
+
+    it('endDate is optional', () => {
+      expect(serviceAssignmentSchema.safeParse({ ...valid, endDate: '2027-03-31' }).success).toBe(
+        true,
+      );
+      expect(serviceAssignmentSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── emailTemplateEditSchema ──────────────────────────
+  describe('emailTemplateEditSchema', () => {
+    const valid = {
+      code: 'welcome_email',
+      name: 'Welcome',
+      subject: 'Hello',
+      bodyHtml: '<p>Hi</p>',
+    };
+
+    it('passes with valid input (defaults: isActive=true)', () => {
+      const result = emailTemplateEditSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('code required — reject empty string', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, code: '' }).success).toBe(false);
+    });
+
+    it('code rejects strings with spaces', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'Has Spaces' }).success).toBe(
+        false,
+      );
+    });
+
+    it('code rejects uppercase letters', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'UPPERCASE' }).success).toBe(
+        false,
+      );
+    });
+
+    it('code accepts valid lowercase_code_123', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'valid_code_123' }).success).toBe(
+        true,
+      );
+    });
+
+    it('name required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, name: '' }).success).toBe(false);
+    });
+
+    it('subject required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, subject: '' }).success).toBe(false);
+    });
+
+    it('bodyHtml required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, bodyHtml: '' }).success).toBe(false);
+    });
+
+    it('bodyText is optional string', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, bodyText: 'Plain text' }).success).toBe(
+        true,
+      );
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('variables is optional array of strings', () => {
+      expect(
+        emailTemplateEditSchema.safeParse({ ...valid, variables: ['firstName', 'lastName'] })
+          .success,
+      ).toBe(true);
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('isActive optional, defaults to true', () => {
+      const result = emailTemplateEditSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('accountId optional — accept valid UUID', () => {
+      expect(
+        emailTemplateEditSchema.safeParse({
+          ...valid,
+          accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('accountId optional — accept empty string', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, accountId: '' }).success).toBe(true);
+    });
+
+    it('accountId optional — accept omission', () => {
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── counselorSchema ──────────────────────────────────
+  describe('counselorSchema', () => {
+    const valid = {
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@test.com',
+    };
+
+    it('passes with valid input', () => {
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('firstName required — reject omitted', () => {
+      const { firstName, ...rest } = valid;
+      expect(counselorSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('lastName required — reject omitted', () => {
+      const { lastName, ...rest } = valid;
+      expect(counselorSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('email required — reject invalid email', () => {
+      expect(counselorSchema.safeParse({ ...valid, email: 'not-an-email' }).success).toBe(false);
+    });
+
+    it('phone is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, phone: '555-1234' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('workPhone is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, workPhone: '+6328881234' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('licenseNumber is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, licenseNumber: 'LIC-001' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('licenseType is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, licenseType: 'LPC' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('maxCaseload accepts 1 (minimum boundary)', () => {
+      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 1 }).success).toBe(true);
+    });
+
+    it('maxCaseload accepts 200 (maximum boundary)', () => {
+      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 200 }).success).toBe(true);
+    });
+
+    it('maxCaseload rejects 0 (below minimum)', () => {
+      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 0 }).success).toBe(false);
+    });
+
+    it('maxCaseload rejects 201 (above maximum)', () => {
+      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 201 }).success).toBe(false);
+    });
+
+    it('maxCaseload coerces string "50" to number', () => {
+      const result = counselorSchema.safeParse({ ...valid, maxCaseload: '50' });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.maxCaseload).toBe(50);
+      }
+    });
+
+    it('specializations is optional array', () => {
+      expect(
+        counselorSchema.safeParse({ ...valid, specializations: ['anxiety', 'depression'] }).success,
+      ).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('providerStatus is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, providerStatus: 'active' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── outlookAuthSchema ────────────────────────────────
+  describe('outlookAuthSchema', () => {
+    const valid = {
+      clientId: 'app-id-123',
+      tenantId: 'tenant-456',
+      redirectUri: 'https://app.com/callback',
+    };
+
+    it('passes with valid input', () => {
+      expect(outlookAuthSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('clientId required min 1 — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, clientId: '' }).success).toBe(false);
+    });
+
+    it('tenantId required min 1 — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, tenantId: '' }).success).toBe(false);
+    });
+
+    it('redirectUri required valid URL — reject non-URL', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, redirectUri: 'not-a-url' }).success).toBe(
+        false,
+      );
+    });
+
+    it('redirectUri required valid URL — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, redirectUri: '' }).success).toBe(false);
+    });
+
+    it('redirectUri accepts a valid HTTPS URL', () => {
+      expect(
+        outlookAuthSchema.safeParse({ ...valid, redirectUri: 'https://example.com' }).success,
+      ).toBe(true);
     });
   });
 });

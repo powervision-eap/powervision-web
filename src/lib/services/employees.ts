@@ -90,7 +90,10 @@ export const employeesService = {
     }),
 
   exportEmployees: (
-    params?: { accountId?: string; format?: 'csv' | 'xlsx' },
+    params?: { accountId?: string; status?: string; format?: 'csv' | 'xlsx' },
     signal?: AbortSignal,
   ) => api.get('/api/v1/export/employees', { params, responseType: 'blob', signal }),
+
+  sendCredentials: (id: string) =>
+    api.post<{ data: { queued: boolean } }>(`/api/v1/employees/${id}/send-credentials`),
 };

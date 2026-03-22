@@ -109,16 +109,18 @@ export default function EmailTemplatesPage() {
           { label: 'Email Templates' },
         ]}
         actions={
-          <Button disabled title="Coming in a future release">
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Create Template
+          <Button asChild>
+            <Link href="/dashboard/settings/email-templates/new">
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Create Template
+            </Link>
           </Button>
         }
       />
@@ -197,16 +199,10 @@ export default function EmailTemplatesPage() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled
-                        title="Coming in a future release"
-                      >
-                        Preview
-                      </Button>
-                      <Button variant="ghost" size="sm" disabled title="Coming in a future release">
-                        Edit
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/dashboard/settings/email-templates/${template.id}/edit`}>
+                          Preview &amp; Edit
+                        </Link>
                       </Button>
                     </div>
                   </div>

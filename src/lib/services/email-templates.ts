@@ -28,4 +28,7 @@ export const emailTemplatesService = {
     api.patch<{ data: EmailTemplate }>(`/api/v1/email-templates/${id}`, data),
 
   archive: (id: string) => api.delete(`/api/v1/email-templates/${id}`),
+
+  preview: (id: string, variables: Record<string, string> = {}) =>
+    api.post<{ data: { html: string } }>(`/api/v1/email-templates/${id}/preview`, { variables }),
 };
