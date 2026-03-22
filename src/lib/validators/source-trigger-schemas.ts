@@ -19,7 +19,7 @@ export const sourceTriggerSchema = z
   })
   .superRefine((data, ctx) => {
     // Type is required only for top-level triggers (no parent)
-    if (!data.parentTriggerId && (!data.type || data.type === '')) {
+    if (!data.parentTriggerId && !data.type) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Please select a type',
