@@ -487,7 +487,12 @@ export default function SourceTriggersPage() {
             />
             {editingTrigger && <Input label="Code" value={watchedCode} readOnly disabled />}
             {!watchedParentTriggerId && (
-              <NativeSelectField label="Type" {...register('type')}>
+              <NativeSelectField
+                label="Type"
+                required
+                error={formErrors.type?.message}
+                {...register('type')}
+              >
                 <option value="">Select type...</option>
                 {TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>

@@ -534,6 +534,8 @@ export default function ProblemCategoriesPage() {
             {editingCategory && <Input label="Code" value={watchedCode} readOnly disabled />}
             <NativeSelectField
               label="Type"
+              required
+              error={formErrors.categorySetId?.message}
               {...register('categorySetId', {
                 onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
                   const nextSetId = e.target.value;

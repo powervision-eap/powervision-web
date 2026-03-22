@@ -1,10 +1,27 @@
 import { sourceTriggerSchema } from '@/lib/validators/source-trigger-schemas';
 
 describe('sourceTriggerSchema', () => {
-  const valid = { name: 'Work Stress', code: 'WORK_STRESS', isActive: true };
+  const valid = { name: 'Work Stress', code: 'WORK_STRESS', type: 'work' as const, isActive: true };
 
   it('passes with valid minimal input', () => {
     expect(sourceTriggerSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('fails when type is missing for top-level trigger (no parent)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { type: _type, ...noType } = valid;
+    expect(sourceTriggerSchema.safeParse(noType).success).toBe(false);
+  });
+
+  it('passes without type when parentTriggerId is set (sub-trigger)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { type: _type, ...noType } = valid;
+    expect(
+      sourceTriggerSchema.safeParse({
+        ...noType,
+        parentTriggerId: '123e4567-e89b-12d3-a456-426614174000',
+      }).success,
+    ).toBe(true);
   });
 
   it('fails when name is empty', () => {
@@ -27,8 +44,8 @@ describe('sourceTriggerSchema', () => {
     expect(sourceTriggerSchema.safeParse({ ...valid, type: 'work' }).success).toBe(true);
   });
 
-  it('passes with empty string type (optional)', () => {
-    expect(sourceTriggerSchema.safeParse({ ...valid, type: '' }).success).toBe(true);
+  it('fails with empty string type for top-level trigger', () => {
+    expect(sourceTriggerSchema.safeParse({ ...valid, type: '' }).success).toBe(false);
   });
 
   it('passes with valid parentTriggerId UUID', () => {
