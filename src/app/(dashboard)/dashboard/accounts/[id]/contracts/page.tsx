@@ -634,7 +634,24 @@ export default function AccountContractsPage() {
           { label: 'Contracts' },
         ]}
         actions={
-          <Button size="sm" onClick={() => setShowNewContract(!showNewContract)}>
+          <Button
+            size="sm"
+            onClick={() => {
+              if (!showNewContract) {
+                // Reset form with the latest headcount so the Initial Headcount
+                // field is pre-filled correctly. RHF's defaultValues (contractedHeadcount: 0)
+                // would otherwise override the HTML defaultValue prop via the ref callback.
+                resetContract({
+                  contractNumber: '',
+                  startDate: '',
+                  endDate: '',
+                  contractedHeadcount: latestHeadcount.value > 0 ? latestHeadcount.value : 0,
+                  currency: 'PHP',
+                });
+              }
+              setShowNewContract(!showNewContract);
+            }}
+          >
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -700,16 +717,15 @@ export default function AccountContractsPage() {
                   error={contractErrors.endDate}
                 />
                 {/*
-                  Safe to use defaultValue (uncontrolled) because headcountHistory is
-                  fetched before setIsLoading(false), and this form is only rendered
-                  after isLoading === false (showNewContract toggled by user action).
+                  Pre-fill is driven by resetContract() in the "New Contract" button
+                  handler — it passes latestHeadcount.value into RHF's internal state.
+                  Do NOT use HTML defaultValue here; RHF overrides it via the ref callback.
                 */}
                 <Input
                   label="Initial Headcount"
                   type="number"
                   min="0"
                   placeholder="e.g., 500"
-                  defaultValue={latestHeadcount.value > 0 ? latestHeadcount.value : undefined}
                   hint={
                     latestHeadcount.value > 0
                       ? `Latest headcount: ${latestHeadcount.value.toLocaleString()} (from ${latestHeadcount.source}) · Will create a new headcount record`
