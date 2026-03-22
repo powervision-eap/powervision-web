@@ -500,6 +500,14 @@ describe('Sprint 1 & 2 form pages — no bg-ivory on input elements', () => {
     ['Users List (edit dialog)', '(dashboard)/dashboard/users/page.tsx'],
   ];
 
+  // ── Sprint 3 Forms ──
+  const sprint3Forms: [string, string][] = [
+    ['Case Notes', '(dashboard)/dashboard/providers/cases/[id]/notes/page.tsx'],
+    ['Critical Case Assess', '(dashboard)/dashboard/critical-cases/[id]/assess/page.tsx'],
+    ['Hotline Search', '(dashboard)/dashboard/hotline/search/page.tsx'],
+    ['Outlook Integration', '(dashboard)/dashboard/settings/integrations/outlook/page.tsx'],
+  ];
+
   describe('Sprint 1', () => {
     it.each(sprint1Forms)('%s — no bg-ivory on input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
@@ -514,6 +522,17 @@ describe('Sprint 1 & 2 form pages — no bg-ivory on input elements', () => {
       const violations = findIvoryInputLines(filepath);
       if (violations.length > 0) {
         // Print the violation lines for easy debugging
+        const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
+        throw new Error(`Found ${violations.length} bg-ivory input line(s):\n  ${detail}`);
+      }
+    });
+  });
+
+  describe('Sprint 3', () => {
+    it.each(sprint3Forms)('%s — no bg-ivory on input elements', (_label, relativePath) => {
+      const filepath = path.join(appDir, relativePath);
+      const violations = findIvoryInputLines(filepath);
+      if (violations.length > 0) {
         const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
         throw new Error(`Found ${violations.length} bg-ivory input line(s):\n  ${detail}`);
       }
@@ -551,7 +570,13 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
     ['Accounts — Headcount', '(dashboard)/dashboard/accounts/[id]/headcount/page.tsx'],
     ['Providers — New', '(dashboard)/dashboard/providers/new/page.tsx'],
     ['Providers — Edit', '(dashboard)/dashboard/providers/[id]/edit/page.tsx'],
+    ['Providers — Sessions Log', '(dashboard)/dashboard/providers/sessions/log/page.tsx'],
     ['Users List (edit dialog)', '(dashboard)/dashboard/users/page.tsx'],
+    // Sprint 3
+    ['Case Notes', '(dashboard)/dashboard/providers/cases/[id]/notes/page.tsx'],
+    ['Critical Case Assess', '(dashboard)/dashboard/critical-cases/[id]/assess/page.tsx'],
+    ['Hotline Search', '(dashboard)/dashboard/hotline/search/page.tsx'],
+    ['Outlook Integration', '(dashboard)/dashboard/settings/integrations/outlook/page.tsx'],
   ];
 
   it.each(allForms)('%s — imports useFormValidation', (_label, relativePath) => {

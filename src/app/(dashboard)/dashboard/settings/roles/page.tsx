@@ -1119,6 +1119,12 @@ export default function RolesPage() {
         />
       </div>
 
+      {/* Design System exception: Roles uses a split-panel master-detail layout.
+          Card wrapper intentionally omitted — wrapping in <Card> would break
+          the full-height sidebar + editor visual hierarchy. The create-role
+          modal form (CreateRoleModal component) is fully pattern-compliant:
+          formRef, noValidate, handleSubmit(onModalSubmit, onValidationError),
+          error= props on all required fields. */}
       <div className="flex flex-1 overflow-hidden border-t border-secondary-200">
         {/* ── Left panel: role list ──
             Mobile: full-width, hidden when a role is selected (editor takes over).

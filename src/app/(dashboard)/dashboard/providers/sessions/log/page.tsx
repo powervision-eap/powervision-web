@@ -256,29 +256,41 @@ function SessionLogForm() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <Textarea
-                label="Presenting Issue / Focus of Session"
-                rows={3}
-                placeholder="What was the primary focus of this session?"
-              />
+              <div>
+                <Textarea
+                  label="Presenting Issue / Focus of Session"
+                  rows={3}
+                  placeholder="What was the primary focus of this session?"
+                  disabled
+                />
+                <p className="mt-1 text-xs text-secondary-400">Available in a future sprint</p>
+              </div>
               <Textarea
                 label="Session Summary"
                 rows={5}
                 placeholder="Summarize the session content and client response..."
                 {...register('notes')}
               />
-              <Textarea
-                label="Interventions Used"
-                textareaSize="sm"
-                rows={2}
-                placeholder="List therapeutic interventions or techniques used..."
-              />
-              <Textarea
-                label="Plan / Next Steps"
-                textareaSize="sm"
-                rows={2}
-                placeholder="Treatment plan and goals for next session..."
-              />
+              <div>
+                <Textarea
+                  label="Interventions Used"
+                  textareaSize="sm"
+                  rows={2}
+                  placeholder="List therapeutic interventions or techniques used..."
+                  disabled
+                />
+                <p className="mt-1 text-xs text-secondary-400">Available in a future sprint</p>
+              </div>
+              <div>
+                <Textarea
+                  label="Plan / Next Steps"
+                  textareaSize="sm"
+                  rows={2}
+                  placeholder="Treatment plan and goals for next session..."
+                  disabled
+                />
+                <p className="mt-1 text-xs text-secondary-400">Available in a future sprint</p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -290,19 +302,25 @@ function SessionLogForm() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField label="Current Risk Level">
-                <option value="none">No Risk Identified</option>
-                <option value="low">Low Risk</option>
-                <option value="medium">Medium Risk</option>
-                <option value="high">High Risk - Requires Review</option>
-                <option value="imminent">Imminent Risk - Immediate Action Required</option>
-              </NativeSelectField>
-              <NativeSelectField label="Client Progress">
-                <option value="improving">Improving</option>
-                <option value="stable">Stable</option>
-                <option value="declining">Declining</option>
-                <option value="crisis">In Crisis</option>
-              </NativeSelectField>
+              <div>
+                <NativeSelectField label="Current Risk Level" disabled>
+                  <option value="none">No Risk Identified</option>
+                  <option value="low">Low Risk</option>
+                  <option value="medium">Medium Risk</option>
+                  <option value="high">High Risk - Requires Review</option>
+                  <option value="imminent">Imminent Risk - Immediate Action Required</option>
+                </NativeSelectField>
+                <p className="mt-1 text-xs text-secondary-400">Available in a future sprint</p>
+              </div>
+              <div>
+                <NativeSelectField label="Client Progress" disabled>
+                  <option value="improving">Improving</option>
+                  <option value="stable">Stable</option>
+                  <option value="declining">Declining</option>
+                  <option value="crisis">In Crisis</option>
+                </NativeSelectField>
+                <p className="mt-1 text-xs text-secondary-400">Available in a future sprint</p>
+              </div>
             </div>
             <div className="mt-4 rounded-xl bg-warning-50 p-4">
               <p className="text-sm text-warning-700">

@@ -115,6 +115,32 @@ describe('Form Consistency — all 44 forms', () => {
     );
   });
 
+  describe('Dialog-based forms pass error props to inputs', () => {
+    const dialogPages: [string, string][] = [
+      ['Service Codes', '(dashboard)/dashboard/settings/service-codes/page.tsx'],
+      ['Problem Categories', '(dashboard)/dashboard/settings/problem-categories/page.tsx'],
+      ['Reference Data', '(dashboard)/dashboard/settings/reference-data/page.tsx'],
+      ['Source Triggers', '(dashboard)/dashboard/settings/source-triggers/page.tsx'],
+    ];
+
+    test.each(dialogPages)('%s dialog form has at least one error= prop', (label, relativePath) => {
+      const filepath = path.join(APP_DIR, relativePath);
+      if (!fs.existsSync(filepath)) return; // skip missing files
+      const content = fs.readFileSync(filepath, 'utf-8');
+      // Dialog forms must pass error props to at least one field inside their <form>
+      const hasErrorProp =
+        /error=\{formErrors\./.test(content) ||
+        /error=\{.*[Ee]rror.*\.message/.test(content) ||
+        /error=\{errors\./.test(content);
+      if (!hasErrorProp) {
+        throw new Error(
+          `[GAP-FRM-002] ${label} dialog form missing error= props on inputs. ` +
+            `Add error={formErrors.fieldName?.message} to required inputs in the dialog <form>.`,
+        );
+      }
+    });
+  });
+
   describe('RHF forms use onValidationError', () => {
     const rhfForms = formPages.filter(
       (p) => p.content.includes('useForm<') || p.content.includes('useForm('),

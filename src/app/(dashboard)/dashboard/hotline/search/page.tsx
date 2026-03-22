@@ -18,19 +18,23 @@ import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function HotlineSearchPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [queryError, setQueryError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchResults, setSearchResults] = useState<EmployeeLookupResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "Employee Search" is intentional — hotline searches for employees, not cases
   const { formRef, onValidationError } = useFormValidation();
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) {
+      setQueryError('Please enter a search term.');
       onValidationError();
       return;
     }
 
+    setQueryError(null);
     setIsSearching(true);
     setError(null);
     setHasSearched(true);
@@ -71,14 +75,23 @@ export default function HotlineSearchPage() {
                   label="Search by Name, Email, or Employee ID"
                   placeholder="Enter search term..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim()) setQueryError(null);
+                  }}
+                  error={queryError ?? undefined}
                 />
               </div>
               <NativeSelectField label="Account">
                 <option value="">All Accounts</option>
               </NativeSelectField>
               <div className="flex items-end">
-                <Button type="submit" className="w-full" disabled={isSearching}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  isLoading={isSearching}
+                  loadingText="Searching..."
+                >
                   <svg
                     className="mr-2 h-4 w-4"
                     fill="none"
@@ -92,7 +105,7 @@ export default function HotlineSearchPage() {
                       d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                     />
                   </svg>
-                  {isSearching ? 'Searching...' : 'Search'}
+                  Search
                 </Button>
               </div>
             </div>

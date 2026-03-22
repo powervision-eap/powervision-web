@@ -31,6 +31,7 @@ export default function CaseNotesPage() {
   const [noteType, setNoteType] = useState('general');
   const [isConfidential, setIsConfidential] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const { addToast } = useToast();
   const { formRef, scrollToFirstError } = useFormValidation();
 
@@ -66,6 +67,7 @@ export default function CaseNotesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNote.trim()) {
+      setNoteError('Please enter a note before submitting.');
       addToast({
         type: 'error',
         title: 'Empty note',
@@ -74,6 +76,7 @@ export default function CaseNotesPage() {
       scrollToFirstError();
       return;
     }
+    setNoteError(null);
     setIsSubmitting(true);
 
     try {
@@ -189,7 +192,11 @@ export default function CaseNotesPage() {
               rows={4}
               placeholder="Enter your note here..."
               value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
+              onChange={(e) => {
+                setNewNote(e.target.value);
+                if (e.target.value.trim()) setNoteError(null);
+              }}
+              error={noteError ?? undefined}
             />
             <div className="mt-4 flex items-center justify-between">
               <label className="flex cursor-pointer items-center gap-2">
