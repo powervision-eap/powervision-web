@@ -2,6 +2,7 @@ import {
   SPRINT,
   SPRINT_1_ROUTES,
   SPRINT_2_ROUTES,
+  SPRINT_3_ROUTES,
   isRouteEnabled,
   getSprintLabel,
   SPRINT_LABELS,
@@ -9,8 +10,8 @@ import {
 
 describe('sprint-config', () => {
   describe('constants', () => {
-    it('SPRINT equals 2', () => {
-      expect(SPRINT).toBe(2);
+    it('SPRINT equals 3', () => {
+      expect(SPRINT).toBe(3);
     });
 
     it('SPRINT_1_ROUTES is a Set', () => {
@@ -19,6 +20,14 @@ describe('sprint-config', () => {
 
     it('SPRINT_2_ROUTES is a Set', () => {
       expect(SPRINT_2_ROUTES).toBeInstanceOf(Set);
+    });
+
+    it('SPRINT_3_ROUTES is a Set', () => {
+      expect(SPRINT_3_ROUTES).toBeInstanceOf(Set);
+    });
+
+    it('SPRINT_3_ROUTES has exactly 4 routes', () => {
+      expect(SPRINT_3_ROUTES.size).toBe(4);
     });
 
     it('SPRINT_1_ROUTES has exactly 11 routes (immutable manifest check)', () => {

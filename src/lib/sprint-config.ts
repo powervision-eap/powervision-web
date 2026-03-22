@@ -5,7 +5,7 @@
  * Update SPRINT constant as development progresses.
  */
 
-export const SPRINT = 2;
+export const SPRINT = 3;
 
 /**
  * Sprint 1 enabled routes
@@ -43,6 +43,16 @@ export const SPRINT_2_ROUTES = new Set([
 ]);
 
 /**
+ * Sprint 3 enabled routes
+ */
+export const SPRINT_3_ROUTES = new Set([
+  '/dashboard/employees',
+  '/dashboard/employees/new',
+  '/dashboard/employees/export',
+  '/dashboard/settings/integrations',
+]);
+
+/**
  * Routes whose module key is registered in ROUTE_MODULE_MAP but whose
  * page.tsx has not been built yet. These are explicitly excluded from
  * isRouteEnabled so the broad prefix matches below do not accidentally
@@ -53,7 +63,7 @@ export const SPRINT_2_ROUTES = new Set([
 const PENDING_PAGE_ROUTES = new Set([
   '/dashboard/reports/provider-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
   '/dashboard/reports/hotline-audit', // page.tsx not yet built — see ROUTE_MODULE_MAP
-  '/dashboard/contracts', // not yet in ROUTE_MODULE_MAP (TODO comment only); pre-blocking for sprint:3
+  '/dashboard/contracts', // not yet in ROUTE_MODULE_MAP (TODO comment only); pre-blocking for sprint:4
   '/dashboard/counselor-availability', // no page.tsx; card exists in CounselingDashboard (sprint:4)
   '/dashboard/hotline/session-log', // no page.tsx; card exists in HotlineDashboard (sprint:4)
   '/dashboard/service-orders/session-log', // no page.tsx; card exists in AccountingDashboard (sprint:5)
@@ -71,6 +81,7 @@ export function isRouteEnabled(href: string): boolean {
 
   if (SPRINT_1_ROUTES.has(href)) return true;
   if (SPRINT_2_ROUTES.has(href)) return true;
+  if (SPRINT_3_ROUTES.has(href)) return true;
 
   // Dynamic routes under /dashboard/users/
   if (href.startsWith('/dashboard/users/')) return true;
@@ -81,6 +92,9 @@ export function isRouteEnabled(href: string): boolean {
   // Dynamic routes under /dashboard/providers/
   if (href.startsWith('/dashboard/providers/')) return true;
 
+  // Dynamic routes under /dashboard/employees/
+  if (href.startsWith('/dashboard/employees/')) return true;
+
   // Dynamic routes under /dashboard/reports/
   if (href.startsWith('/dashboard/reports/')) return true;
 
@@ -89,6 +103,10 @@ export function isRouteEnabled(href: string): boolean {
   if (href.startsWith('/dashboard/settings/problem-categories')) return true;
   if (href.startsWith('/dashboard/settings/reference-data')) return true;
   if (href.startsWith('/dashboard/settings/source-triggers')) return true;
+
+  // Sprint 3 settings
+  if (href.startsWith('/dashboard/settings/email-templates/')) return true;
+  if (href.startsWith('/dashboard/settings/integrations')) return true;
 
   return false;
 }
