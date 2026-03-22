@@ -2,8 +2,17 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Badge, Button, Input, PageHeader, Textarea } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import {
+  createRoleSchema,
+  type CreateRoleFormData,
+  editRoleSchema,
+  type EditRoleFormData,
+} from '@/lib/validators/role-schemas';
 import {
   rolesService,
   buildPermissionMap,
@@ -351,55 +360,6 @@ function ModuleGroup({
   );
 }
 
-// ── Inline text input helper ──────────────────────────────────────────────────
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  hint,
-  multiline,
-  disabled,
-  required,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  hint?: string;
-  multiline?: boolean;
-  disabled?: boolean;
-  required?: boolean;
-}) {
-  if (multiline) {
-    return (
-      <Textarea
-        label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        hint={hint}
-        disabled={disabled}
-        required={required}
-        rows={2}
-        textareaSize="sm"
-      />
-    );
-  }
-
-  return (
-    <Input
-      label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      hint={hint}
-      disabled={disabled}
-      required={required}
-    />
-  );
-}
-
 // ── Delete confirm modal ──────────────────────────────────────────────────────
 function DeleteConfirm({
   role,
@@ -512,14 +472,44 @@ function CreateRoleModal({
   onClose: () => void;
   isSaving: boolean;
 }) {
-  const [name, setName] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [description, setDescription] = useState('');
-  const [adminAccess, setAdminAccess] = useState(false);
-  const [cmsAccess, setCmsAccess] = useState(true);
-  const [mobileAccess, setMobileAccess] = useState(false);
+  const { formRef, onValidationError } = useFormValidation();
 
-  const valid = displayName.trim().length > 0 && name.trim().length > 0;
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<CreateRoleFormData>({
+    resolver: zodResolver(createRoleSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      name: '',
+      displayName: '',
+      description: '',
+      adminAccess: false,
+      cmsAccess: true,
+      mobileAccess: false,
+    },
+  });
+
+  const watchAdminAccess = watch('adminAccess');
+  const watchCmsAccess = watch('cmsAccess');
+  const watchMobileAccess = watch('mobileAccess');
+
+  // Register ref + onBlur from RHF; override onChange to sanitize input
+  const nameField = register('name');
+
+  const onModalSubmit = (data: CreateRoleFormData) => {
+    onSave({
+      name: data.name,
+      displayName: data.displayName,
+      description: data.description || undefined,
+      adminAccess: data.adminAccess,
+      cmsAccess: data.cmsAccess,
+      mobileAccess: data.mobileAccess,
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -527,7 +517,11 @@ function CreateRoleModal({
       <div className="relative z-10 w-full max-w-md rounded-2xl bg-ivory shadow-2xl">
         <div className="flex items-center justify-between border-b border-secondary-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-secondary-900">Create Role</h2>
-          <button onClick={onClose} className="text-secondary-400 hover:text-secondary-600">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-secondary-400 hover:text-secondary-600"
+          >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -538,80 +532,73 @@ function CreateRoleModal({
             </svg>
           </button>
         </div>
-        <div className="space-y-4 px-6 py-5">
-          <Field
-            label="Role Key"
-            required
-            value={name}
-            onChange={(v) => setName(v.replace(/[^a-zA-Z0-9_]/g, ''))}
-            placeholder="e.g. Custom_Role"
-            hint="Letters, numbers, underscores only. Cannot be changed after creation."
-          />
-          <Field
-            label="Display Name"
-            required
-            value={displayName}
-            onChange={setDisplayName}
-            placeholder="e.g. Custom Role"
-          />
-          <Field
-            label="Description"
-            value={description}
-            onChange={setDescription}
-            multiline
-            placeholder="Brief description of responsibilities…"
-          />
+        <form ref={formRef} noValidate onSubmit={handleSubmit(onModalSubmit, onValidationError)}>
+          <div className="space-y-4 px-6 py-5">
+            <Input
+              label="Role Key"
+              required
+              {...nameField}
+              onChange={(e) => {
+                e.target.value = e.target.value.replace(/[^a-zA-Z0-9_]/g, '');
+                void nameField.onChange(e);
+              }}
+              placeholder="e.g. Custom_Role"
+              hint="Letters, numbers, underscores only. Cannot be changed after creation."
+              error={errors.name?.message}
+            />
+            <Input
+              label="Display Name"
+              required
+              {...register('displayName')}
+              placeholder="e.g. Custom Role"
+              error={errors.displayName?.message}
+            />
+            <Textarea
+              label="Description"
+              {...register('description')}
+              placeholder="Brief description of responsibilities…"
+              rows={2}
+              textareaSize="sm"
+              error={errors.description?.message}
+            />
 
-          <div>
-            <p className="mb-2 text-sm font-medium text-secondary-700">Platform Access</p>
-            <div className="grid grid-cols-3 gap-2">
-              <PlatformToggle
-                label="Admin"
-                description="Admin panel"
-                checked={adminAccess}
-                onChange={setAdminAccess}
-              />
-              <PlatformToggle
-                label="CMS"
-                description="Web portal"
-                checked={cmsAccess}
-                onChange={setCmsAccess}
-              />
-              <PlatformToggle
-                label="Mobile"
-                description="Mobile app"
-                checked={mobileAccess}
-                onChange={setMobileAccess}
-              />
+            <div>
+              <p className="mb-2 text-sm font-medium text-secondary-700">Platform Access</p>
+              <div className="grid grid-cols-3 gap-2">
+                <PlatformToggle
+                  label="Admin"
+                  description="Admin panel"
+                  checked={watchAdminAccess}
+                  onChange={(v) => setValue('adminAccess', v, { shouldDirty: true })}
+                />
+                <PlatformToggle
+                  label="CMS"
+                  description="Web portal"
+                  checked={watchCmsAccess}
+                  onChange={(v) => setValue('cmsAccess', v, { shouldDirty: true })}
+                />
+                <PlatformToggle
+                  label="Mobile"
+                  description="Mobile app"
+                  checked={watchMobileAccess}
+                  onChange={(v) => setValue('mobileAccess', v, { shouldDirty: true })}
+                />
+              </div>
             </div>
-          </div>
 
-          <p className="rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
-            Module permissions can be configured after the role has been created.
-          </p>
-        </div>
-        <div className="flex justify-end gap-3 border-t border-secondary-100 px-6 py-4">
-          <Button variant="outline" onClick={onClose} disabled={isSaving}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() =>
-              onSave({
-                name,
-                displayName,
-                description: description || undefined,
-                adminAccess,
-                cmsAccess,
-                mobileAccess,
-              })
-            }
-            disabled={!valid}
-            isLoading={isSaving}
-            loadingText="Creating…"
-          >
-            Create Role
-          </Button>
-        </div>
+            <p className="rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-500">
+              Module permissions can be configured after the role has been created.
+            </p>
+          </div>
+          <div className="flex justify-end gap-3 border-t border-secondary-100 px-6 py-4">
+            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isSaving} loadingText="Creating…">
+              Create Role
+            </Button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -638,29 +625,56 @@ function RoleEditor({
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
 
-  // Editable meta fields
-  const [displayName, setDisplayName] = useState(role.displayName);
-  const [description, setDescription] = useState(role.description ?? '');
-  const [adminAccess, setAdminAccess] = useState(role.adminAccess);
-  const [cmsAccess, setCmsAccess] = useState(role.cmsAccess);
-  const [mobileAccess, setMobileAccess] = useState(role.mobileAccess);
-
-  // Permission map
+  // Permission map (managed outside RHF — complex nested state)
   const [permMap, setPermMap] = useState<PermissionMap>({});
   const [permsLoaded, setPermsLoaded] = useState(false);
+  const [permsDirty, setPermsDirty] = useState(false);
 
-  // Reset editor when role changes
+  const { formRef, onValidationError } = useFormValidation();
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isDirty: formDirty },
+  } = useForm<EditRoleFormData>({
+    resolver: zodResolver(editRoleSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      displayName: role.displayName,
+      description: role.description ?? '',
+      adminAccess: role.adminAccess,
+      cmsAccess: role.cmsAccess,
+      mobileAccess: role.mobileAccess,
+    },
+  });
+
+  const isDirty = formDirty || permsDirty;
+
+  const watchAdminAccess = watch('adminAccess');
+  const watchCmsAccess = watch('cmsAccess');
+  const watchMobileAccess = watch('mobileAccess');
+
+  // Reset editor only when the selected role ID changes.
+  // Deliberately omits role.displayName / role.description / role.*Access from the
+  // dependency array: including them would silently discard in-progress edits every
+  // time the parent re-fetches role data mid-session. `reset` is a stable ref from
+  // react-hook-form, so the only meaningful trigger for a full re-initialisation is
+  // a new role.id (i.e. the user switched to a different role).
   useEffect(() => {
-    setDisplayName(role.displayName);
-    setDescription(role.description ?? '');
-    setAdminAccess(role.adminAccess);
-    setCmsAccess(role.cmsAccess);
-    setMobileAccess(role.mobileAccess);
+    reset({
+      displayName: role.displayName,
+      description: role.description ?? '',
+      adminAccess: role.adminAccess,
+      cmsAccess: role.cmsAccess,
+      mobileAccess: role.mobileAccess,
+    });
     setPermMap({});
     setPermsLoaded(false);
-    setIsDirty(false);
+    setPermsDirty(false);
 
     let cancelled = false;
     rolesService
@@ -677,9 +691,7 @@ function RoleEditor({
     return () => {
       cancelled = true;
     };
-  }, [role.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const markDirty = () => setIsDirty(true);
+  }, [role.id, reset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePermChange = (key: string, flag: FlagKey, value: boolean) => {
     setPermMap((prev) => {
@@ -708,18 +720,18 @@ function RoleEditor({
       if (!anyAccessFlag) updated.isRestricted = false;
       return { ...prev, [key]: updated };
     });
-    markDirty();
+    setPermsDirty(true);
   };
 
-  const handleSave = async () => {
+  const onFormSubmit = async (data: EditRoleFormData) => {
     setIsSaving(true);
     try {
       const meta: UpdateRolePayload = {
-        displayName,
-        description: description || undefined,
-        adminAccess,
-        cmsAccess,
-        mobileAccess,
+        displayName: data.displayName,
+        description: data.description || undefined,
+        adminAccess: data.adminAccess,
+        cmsAccess: data.cmsAccess,
+        mobileAccess: data.mobileAccess,
       };
       await rolesService.update(role.id, meta);
 
@@ -740,9 +752,11 @@ function RoleEditor({
       addToast({
         type: 'success',
         title: 'Role saved',
-        message: `"${displayName}" updated successfully.`,
+        message: `"${data.displayName}" updated successfully.`,
       });
-      setIsDirty(false);
+      // Reset RHF dirty tracking to the just-saved values
+      reset(data);
+      setPermsDirty(false);
       onSaved();
     } catch (err) {
       addToast({ type: 'error', title: 'Save failed', message: getErrorMessage(err) });
@@ -769,12 +783,17 @@ function RoleEditor({
     }
   };
 
-  const visibleCmsModules = cmsAccess ? CMS_MODULES : [];
-  const visibleMobileModules = mobileAccess ? MOBILE_MODULES : [];
+  const visibleCmsModules = watchCmsAccess ? CMS_MODULES : [];
+  const visibleMobileModules = watchMobileAccess ? MOBILE_MODULES : [];
 
   return (
     <>
-      <div className="flex h-full flex-col overflow-hidden">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit(onFormSubmit, onValidationError)}
+        className="flex h-full flex-col overflow-hidden"
+      >
         {/* ── Sticky header ── */}
         <div className="flex shrink-0 items-center justify-between border-b border-secondary-200 bg-ivory px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -818,6 +837,7 @@ function RoleEditor({
           <div className="flex items-center gap-2">
             {canDelete && !role.isSystem && (
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setShowDelete(true)}
@@ -827,7 +847,7 @@ function RoleEditor({
               </Button>
             )}
             <Button
-              onClick={handleSave}
+              type="submit"
               isLoading={isSaving}
               loadingText="Saving…"
               disabled={!isDirty && !isSaving}
@@ -842,23 +862,20 @@ function RoleEditor({
         <div className="flex-1 space-y-8 overflow-y-auto px-4 py-6 sm:px-6">
           {/* Identity */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field
+            <Input
               label="Display Name"
-              value={displayName}
-              onChange={(v) => {
-                setDisplayName(v);
-                markDirty();
-              }}
+              required
+              {...register('displayName')}
               placeholder="Human-readable label"
+              error={errors.displayName?.message}
             />
-            <Field
+            <Textarea
               label="Description"
-              value={description}
-              onChange={(v) => {
-                setDescription(v);
-                markDirty();
-              }}
+              {...register('description')}
               placeholder="Responsibilities and scope…"
+              rows={2}
+              textareaSize="sm"
+              error={errors.description?.message}
             />
           </div>
 
@@ -871,29 +888,20 @@ function RoleEditor({
               <PlatformToggle
                 label="Admin Panel"
                 description="System administration"
-                checked={adminAccess}
-                onChange={(v) => {
-                  setAdminAccess(v);
-                  markDirty();
-                }}
+                checked={watchAdminAccess}
+                onChange={(v) => setValue('adminAccess', v, { shouldDirty: true })}
               />
               <PlatformToggle
                 label="CMS Web Portal"
                 description="Case management portal"
-                checked={cmsAccess}
-                onChange={(v) => {
-                  setCmsAccess(v);
-                  markDirty();
-                }}
+                checked={watchCmsAccess}
+                onChange={(v) => setValue('cmsAccess', v, { shouldDirty: true })}
               />
               <PlatformToggle
                 label="Mobile App"
                 description="Client mobile application"
-                checked={mobileAccess}
-                onChange={(v) => {
-                  setMobileAccess(v);
-                  markDirty();
-                }}
+                checked={watchMobileAccess}
+                onChange={(v) => setValue('mobileAccess', v, { shouldDirty: true })}
               />
             </div>
           </div>
@@ -951,7 +959,7 @@ function RoleEditor({
                     disabled={role.isSystem && !isSuperAdmin}
                   />
                 )}
-                {!cmsAccess && !mobileAccess && (
+                {!watchCmsAccess && !watchMobileAccess && (
                   <div className="rounded-xl border border-secondary-200 bg-secondary-50 px-6 py-10 text-center">
                     <p className="text-sm text-secondary-400">
                       Please enable CMS or Mobile platform access above to configure module
@@ -963,7 +971,7 @@ function RoleEditor({
             )}
           </div>
         </div>
-      </div>
+      </form>
 
       {showDelete && (
         <DeleteConfirm
