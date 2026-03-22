@@ -142,6 +142,7 @@ export default function AccountContractsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [coverageError, setCoverageError] = useState(false);
 
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
@@ -337,6 +338,7 @@ export default function AccountContractsPage() {
       const noCoverageSelected =
         !planCoverage.employees && !planCoverage.dependents && !planCoverage.separatedEmployees;
       if (noCoverageSelected) {
+        setCoverageError(true);
         addToast({
           type: 'error',
           title: 'Plan Coverage Required',
@@ -346,6 +348,7 @@ export default function AccountContractsPage() {
         setIsSubmitting(false);
         return;
       }
+      setCoverageError(false);
 
       // RHF zodResolver already validated contractNumber, startDate, endDate, contractedHeadcount.
       // Build description: for tiered rate, append tier data as JSON so it isn't silently lost.
@@ -386,6 +389,7 @@ export default function AccountContractsPage() {
       });
       setContracts((prev) => [...prev, response.data.data]);
       setShowNewContract(false);
+      setCoverageError(false);
       resetContract();
       setMobFeeEnabled(false);
       setMobFeeAmount('');
@@ -1049,7 +1053,7 @@ export default function AccountContractsPage() {
                   <div
                     className={cn(
                       'rounded-xl border-2 p-4 transition-colors duration-200',
-                      false
+                      coverageError
                         ? 'border-danger-400 bg-danger-50/30'
                         : !planCoverage.employees &&
                             !planCoverage.dependents &&
@@ -1099,9 +1103,10 @@ export default function AccountContractsPage() {
                           <button
                             key={key}
                             type="button"
-                            onClick={() =>
-                              setPlanCoverage((prev) => ({ ...prev, [key]: !prev[key] }))
-                            }
+                            onClick={() => {
+                              setPlanCoverage((prev) => ({ ...prev, [key]: !prev[key] }));
+                              setCoverageError(false);
+                            }}
                             aria-pressed={checked}
                             className={cn(
                               'flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all duration-200',
@@ -1150,7 +1155,9 @@ export default function AccountContractsPage() {
                         );
                       })}
                     </div>
-                    <FieldError message={undefined} />
+                    <FieldError
+                      message={coverageError ? 'Select at least one coverage type' : undefined}
+                    />
 
                     {planCoverage.separatedEmployees && (
                       <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">
@@ -1362,7 +1369,7 @@ export default function AccountContractsPage() {
                   type="button"
                   onClick={() => {
                     setShowNewContract(false);
-
+                    setCoverageError(false);
                     setMobFeeEnabled(false);
                     setMobFeeAmount('');
                     setMobFeeNotes('');
