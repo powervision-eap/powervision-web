@@ -37,6 +37,7 @@ export default function AccountHeadcountPage() {
 
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
+  const [contracts, setContracts] = useState<Contract[]>([]);
   const [activeContract, setActiveContract] = useState<Contract | null>(null);
   const [headcountHistory, setHeadcountHistory] = useState<HeadcountHistory[]>([]);
   const [employeeCounts, setEmployeeCounts] = useState<EmployeeCountsByStatus | null>(null);
@@ -67,25 +68,21 @@ export default function AccountHeadcountPage() {
         if (cancelled) return;
 
         const acct = accountRes.data.data;
-        const contracts = contractsRes.data.data;
-        const active = contracts.find((c) => c.status === 'active') ?? null;
+        const allContracts = contractsRes.data.data;
+        const active = allContracts.find((c) => c.status === 'active') ?? null;
 
         setAccount(acct);
+        setContracts(allContracts);
         setActiveContract(active);
         setEmployeeCounts(countsRes.data.data);
 
-        // Fetch headcount history scoped to the active contract (or all if none)
-        if (active) {
-          const headcountRes = await accountsService.getContractHeadcount(accountId, active.id);
-          if (!cancelled) {
-            setHeadcountHistory(headcountRes.data.data);
-          }
-        } else {
-          // Fallback: show all account-level headcount history
-          const headcountRes = await accountsService.getHeadcount(accountId);
-          if (!cancelled) {
-            setHeadcountHistory(headcountRes.data.data);
-          }
+        // Always fetch account-level headcount history so entries from ALL
+        // contracts are visible (e.g. initial-headcount records seeded by
+        // contract creation). The stats at the top still reference the active
+        // contract for contracted-headcount and utilization calculations.
+        const headcountRes = await accountsService.getHeadcount(accountId);
+        if (!cancelled) {
+          setHeadcountHistory(headcountRes.data.data);
         }
       } catch (err) {
         if (!cancelled) {
@@ -102,6 +99,13 @@ export default function AccountHeadcountPage() {
       cancelled = true;
     };
   }, [accountId]);
+
+  /** Resolve a contractId to its contract number for display. */
+  const getContractLabel = (contractId: string | null): string | null => {
+    if (!contractId) return null;
+    const c = contracts.find((ct) => ct.id === contractId);
+    return c ? c.contractNumber : null;
+  };
 
   const accountName = account?.name ?? 'Account';
   const currentHeadcount = headcountHistory.length > 0 ? headcountHistory[0] : null;
@@ -427,6 +431,9 @@ export default function AccountHeadcountPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-secondary-500">
                   Change
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-secondary-500">
+                  Source
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
@@ -464,14 +471,30 @@ export default function AccountHeadcountPage() {
                           <Badge variant="secondary">Initial</Badge>
                         )}
                       </td>
+                      <td className="px-6 py-4 text-xs text-secondary-500">
+                        {record.source === 'contract_creation' ? (
+                          <span>
+                            Contract{' '}
+                            {getContractLabel(record.contractId) ?? (
+                              <span className="italic">unknown</span>
+                            )}
+                          </span>
+                        ) : (
+                          <span>
+                            Manual
+                            {record.contractId && getContractLabel(record.contractId)
+                              ? ` · ${getContractLabel(record.contractId)}`
+                              : ''}
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-secondary-500">
-                    No headcount history found
-                    {activeContract ? ' for this contract' : ''}.
+                  <td colSpan={5} className="px-6 py-8 text-center text-secondary-500">
+                    No headcount history found.
                   </td>
                 </tr>
               )}

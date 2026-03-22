@@ -105,7 +105,7 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
 
   // Settings group — user/role security
   '/dashboard/settings/roles': 'user_role_security',
-  '/dashboard/settings/email-templates': 'user_role_security',
+  '/dashboard/settings/email-templates': 'settings_management',
 
   // Settings group — audit logs
   '/dashboard/settings/audit-logs': 'account_audit',

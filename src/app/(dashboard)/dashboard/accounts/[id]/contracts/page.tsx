@@ -160,10 +160,12 @@ export default function AccountContractsPage() {
     let bestHeadcount = 0;
     let bestSource = '';
 
-    // Candidate 1: most recent contract's contractedHeadcount (by startDate)
+    // Candidate 1: most recent contract's contractedHeadcount (by startDate).
+    // Use >= so that when multiple contracts share the same startDate the
+    // last one in the array (i.e. the most recently created) wins.
     for (const c of contracts) {
       const d = new Date(c.startDate).getTime();
-      if (c.contractedHeadcount > 0 && d > bestDate) {
+      if (c.contractedHeadcount > 0 && d >= bestDate) {
         bestDate = d;
         bestHeadcount = c.contractedHeadcount;
         bestSource = 'contract';
@@ -179,7 +181,7 @@ export default function AccountContractsPage() {
     const latestHistory = sortedHistory[0];
     if (latestHistory !== undefined) {
       const d = new Date(latestHistory.effectiveDate).getTime();
-      if (latestHistory.headcount > 0 && d > bestDate) {
+      if (latestHistory.headcount > 0 && d >= bestDate) {
         bestDate = d;
         bestHeadcount = latestHistory.headcount;
         bestSource = SOURCE_LABELS[latestHistory.source] ?? latestHistory.source;
@@ -388,6 +390,17 @@ export default function AccountContractsPage() {
         isExtension: false,
       });
       setContracts((prev) => [...prev, response.data.data]);
+
+      // Refresh headcount history — createContract seeds a headcount_history
+      // record on the backend, so the latestHeadcount memo stays accurate for
+      // the next new-contract form.
+      try {
+        const headcountRes = await accountsService.getHeadcount(accountId);
+        setHeadcountHistory(headcountRes.data.data);
+      } catch {
+        // Non-fatal — latestHeadcount falls back to contract data.
+      }
+
       setShowNewContract(false);
       setCoverageError(false);
       resetContract();
@@ -459,6 +472,15 @@ export default function AccountContractsPage() {
         isExtension: true,
       });
       setContracts((prev) => [...prev, response.data.data]);
+
+      // Refresh headcount history — extension contract seeds a headcount_history record.
+      try {
+        const headcountRes = await accountsService.getHeadcount(accountId);
+        setHeadcountHistory(headcountRes.data.data);
+      } catch {
+        // Non-fatal — latestHeadcount falls back to contract data.
+      }
+
       setExtendContractTarget(null);
       resetExtend();
       addToast({ type: 'success', title: 'Extended', message: 'Extension contract created.' });
