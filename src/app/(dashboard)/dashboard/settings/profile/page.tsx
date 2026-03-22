@@ -20,9 +20,12 @@ import { usersService } from '@/lib/services';
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const { formRef } = useFormValidation();
+  const { formRef, onValidationError } = useFormValidation();
   const { addToast } = useToast();
   const { user, setUser, fetchUser } = useAuthStore();
+
+  const [firstNameError, setFirstNameError] = useState<string | null>(null);
+  const [lastNameError, setLastNameError] = useState<string | null>(null);
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -99,6 +102,28 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    let hasValidationError = false;
+
+    if (!firstName.trim()) {
+      setFirstNameError('First name is required.');
+      hasValidationError = true;
+    } else {
+      setFirstNameError(null);
+    }
+
+    if (!lastName.trim()) {
+      setLastNameError('Last name is required.');
+      hasValidationError = true;
+    } else {
+      setLastNameError(null);
+    }
+
+    if (hasValidationError) {
+      onValidationError();
+      return;
+    }
+
     if (!hasChanges) {
       addToast({
         type: 'info',
@@ -187,14 +212,22 @@ export default function ProfilePage() {
               <Input
                 label="First Name"
                 value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
+                onChange={(e) => {
+                  setFirstName(e.target.value);
+                  if (e.target.value.trim()) setFirstNameError(null);
+                }}
                 disabled={!isEditing}
+                error={firstNameError ?? undefined}
               />
               <Input
                 label="Last Name"
                 value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
+                onChange={(e) => {
+                  setLastName(e.target.value);
+                  if (e.target.value.trim()) setLastNameError(null);
+                }}
                 disabled={!isEditing}
+                error={lastNameError ?? undefined}
               />
             </div>
 
@@ -213,6 +246,8 @@ export default function ProfilePage() {
                     setIsEditing(false);
                     setFirstName(user?.firstName ?? '');
                     setLastName(user?.lastName ?? '');
+                    setFirstNameError(null);
+                    setLastNameError(null);
                   }}
                 >
                   Cancel

@@ -28,12 +28,13 @@ export default function CaseNotesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [noteType, setNoteType] = useState('general');
+  const [noteType, setNoteType] = useState('');
   const [isConfidential, setIsConfidential] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [noteTypeError, setNoteTypeError] = useState<string | null>(null);
   const { addToast } = useToast();
-  const { formRef, scrollToFirstError } = useFormValidation();
+  const { formRef, onValidationError } = useFormValidation();
 
   useEffect(() => {
     let cancelled = false;
@@ -66,17 +67,28 @@ export default function CaseNotesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    let hasValidationError = false;
+
+    if (!noteType) {
+      setNoteTypeError('Note type is required.');
+      hasValidationError = true;
+    } else {
+      setNoteTypeError(null);
+    }
+
     if (!newNote.trim()) {
       setNoteError('Please enter a note before submitting.');
-      addToast({
-        type: 'error',
-        title: 'Empty note',
-        message: 'Please enter a note before submitting.',
-      });
-      scrollToFirstError();
+      hasValidationError = true;
+    } else {
+      setNoteError(null);
+    }
+
+    if (hasValidationError) {
+      onValidationError();
       return;
     }
-    setNoteError(null);
+
     setIsSubmitting(true);
 
     try {
@@ -180,8 +192,13 @@ export default function CaseNotesPage() {
               <NativeSelectField
                 label="Note Type"
                 value={noteType}
-                onChange={(e) => setNoteType(e.target.value)}
+                onChange={(e) => {
+                  setNoteType(e.target.value);
+                  if (e.target.value) setNoteTypeError(null);
+                }}
+                error={noteTypeError ?? undefined}
               >
+                <option value="">— Select type —</option>
                 <option value="general">General Note</option>
                 <option value="clinical">Clinical Observation</option>
                 <option value="treatment">Treatment Plan Update</option>

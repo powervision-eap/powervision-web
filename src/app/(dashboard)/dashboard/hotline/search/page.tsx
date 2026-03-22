@@ -23,6 +23,10 @@ export default function HotlineSearchPage() {
   const [searchResults, setSearchResults] = useState<EmployeeLookupResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [account, setAccount] = useState('');
+  // accountError: scaffolding for a future flow where account selection is required;
+  // currently Account is optional so this state is never set by validation.
+  const [accountError, setAccountError] = useState<string | null>(null);
   // "Employee Search" is intentional — hotline searches for employees, not cases
   const { formRef, onValidationError } = useFormValidation();
 
@@ -82,7 +86,15 @@ export default function HotlineSearchPage() {
                   error={queryError ?? undefined}
                 />
               </div>
-              <NativeSelectField label="Account">
+              <NativeSelectField
+                label="Account"
+                value={account}
+                onChange={(e) => {
+                  setAccount(e.target.value);
+                  if (accountError) setAccountError(null);
+                }}
+                error={accountError ?? undefined}
+              >
                 <option value="">All Accounts</option>
               </NativeSelectField>
               <div className="flex items-end">

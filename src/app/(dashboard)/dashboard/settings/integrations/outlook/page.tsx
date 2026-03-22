@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,9 +18,6 @@ import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function OutlookIntegrationPage() {
   const { formRef, onValidationError } = useFormValidation();
-  // OAuth flow not yet implemented — button stays disabled until backend OAuth ships.
-  const [isConnecting] = useState(false);
-
   const {
     register,
     handleSubmit,
@@ -148,7 +144,6 @@ export default function OutlookIntegrationPage() {
         </Button>
         <Button
           disabled={true}
-          isLoading={isConnecting}
           loadingText="Connecting..."
           title="OAuth integration coming in a future release"
         >

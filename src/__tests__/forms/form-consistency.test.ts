@@ -61,6 +61,7 @@ describe('Form Consistency — all 44 forms', () => {
   it('should find exactly 44 form pages', () => {
     // Count bumped 42 → 43: settings/integrations/outlook/page.tsx refactored from
     // raw useState inputs to useForm + Zod + useFormValidation (GAP-S3-04).
+    // Count bumped 43 → 44: settings/roles/page.tsx converted to RHF + Zod (GAP-004).
     expect(formPages.length).toBe(44);
   });
 
