@@ -84,6 +84,9 @@ export default function NewProviderPage() {
       team: '',
       specializationNotes: '',
       bio: '',
+      maxCaseload: undefined,
+      startDate: '',
+      endDate: '',
       linkedUserId: '',
       userMode: 'link',
       licenses: [{ licenseNumber: '', licenseType: '', licenseExpiration: '' }],
@@ -244,6 +247,9 @@ export default function NewProviderPage() {
             : undefined,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
+        maxCaseload: data.maxCaseload ?? undefined,
+        startDate: data.startDate || undefined,
+        endDate: data.endDate || undefined,
         educations: (() => {
           const f = (data.educations ?? []).filter(
             (edu) => edu.degree || edu.institution || edu.fieldOfStudy || edu.yearGraduated,
@@ -813,6 +819,37 @@ export default function NewProviderPage() {
                   + Add Education
                 </Button>
               )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Capacity & Availability */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Capacity &amp; Availability</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="Max Caseload"
+                type="number"
+                placeholder="e.g., 25"
+                hint="Maximum number of active cases"
+                {...register('maxCaseload')}
+              />
+              <div />
+              <Input
+                label="Start Date"
+                type="date"
+                hint="Provider's engagement or employment start date"
+                {...register('startDate')}
+              />
+              <Input
+                label="End Date"
+                type="date"
+                hint="Leave blank if ongoing"
+                {...register('endDate')}
+              />
             </div>
           </CardContent>
         </Card>

@@ -49,6 +49,7 @@ export interface Provider {
   firstName: string;
   lastName: string;
   email: string;
+  title: string | null;
   phone: string | null;
   workPhone: string | null;
   personnelId: string | null;

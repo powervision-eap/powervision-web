@@ -219,6 +219,7 @@ export default function EditProviderPage() {
             email: p.email,
             phone: p.phone ?? '',
             workPhone: p.workPhone ?? '',
+            title: p.title ?? '',
             providerTypeValue: p.providerTypeValue ?? '',
             providerStatus: p.providerStatus ?? 'active',
             personnelId: p.personnelId ?? '',
@@ -319,6 +320,7 @@ export default function EditProviderPage() {
 
     try {
       await providersService.update(providerId, {
+        title: data.title || undefined,
         phone: data.phone || undefined,
         workPhone: data.workPhone || undefined,
         licenseNumber: showLicenseForm ? data.licenses?.[0]?.licenseNumber || undefined : null,
