@@ -186,18 +186,23 @@ describe('RBAC Frontend: Route-Module-Map Sprint 1-3', () => {
 
   // Sprint 3 routes
   describe('Sprint 3 routes', () => {
-    it('/dashboard/employees requires employee_bulk_upload', () => {
-      expect(getRequiredModules('/dashboard/employees')).toEqual(['employee_bulk_upload']);
+    it('/dashboard/employees requires employee_bulk_upload OR account_management', () => {
+      const mods = getRequiredModules('/dashboard/employees');
+      expect(mods).toContain('employee_bulk_upload');
+      expect(mods).toContain('account_management');
+      expect(mods).toHaveLength(2);
     });
 
     it('/dashboard/employees/bulk-upload inherits from /dashboard/employees', () => {
-      expect(getRequiredModules('/dashboard/employees/bulk-upload')).toEqual([
-        'employee_bulk_upload',
-      ]);
+      const mods = getRequiredModules('/dashboard/employees/bulk-upload');
+      expect(mods).toContain('employee_bulk_upload');
+      expect(mods).toContain('account_management');
     });
 
     it('/dashboard/employees/new inherits from /dashboard/employees', () => {
-      expect(getRequiredModules('/dashboard/employees/new')).toEqual(['employee_bulk_upload']);
+      const mods = getRequiredModules('/dashboard/employees/new');
+      expect(mods).toContain('employee_bulk_upload');
+      expect(mods).toContain('account_management');
     });
   });
 });

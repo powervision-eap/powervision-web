@@ -50,8 +50,8 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   // Accounts group
   '/dashboard/accounts': ['account_management', 'eap_contract'],
 
-  // Employees group
-  '/dashboard/employees': 'employee_bulk_upload',
+  // Employees group — accessible from account detail pages (account_management) or direct upload flow
+  '/dashboard/employees': ['employee_bulk_upload', 'account_management'],
 
   // Clinical group
   '/dashboard/providers': 'provider_portal',

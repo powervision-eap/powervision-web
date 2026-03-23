@@ -13,8 +13,11 @@ describe('ROUTE_MODULE_MAP', () => {
     expect(val).toContain('eap_contract');
   });
 
-  it('contains /dashboard/employees', () => {
-    expect(ROUTE_MODULE_MAP['/dashboard/employees']).toBe('employee_bulk_upload');
+  it('contains /dashboard/employees mapped to employee_bulk_upload and account_management', () => {
+    const val = ROUTE_MODULE_MAP['/dashboard/employees'];
+    expect(Array.isArray(val)).toBe(true);
+    expect(val).toContain('employee_bulk_upload');
+    expect(val).toContain('account_management');
   });
 
   it('contains /dashboard/providers', () => {
@@ -100,8 +103,11 @@ describe('ROUTE_MODULE_MAP', () => {
 
 describe('getRequiredModules', () => {
   describe('exact matches', () => {
-    it('returns single-element array for single-module routes', () => {
-      expect(getRequiredModules('/dashboard/employees')).toEqual(['employee_bulk_upload']);
+    it('returns multi-module array for /dashboard/employees', () => {
+      const result = getRequiredModules('/dashboard/employees');
+      expect(result).toContain('employee_bulk_upload');
+      expect(result).toContain('account_management');
+      expect(result).toHaveLength(2);
     });
 
     it('returns array for multi-module routes (/dashboard/accounts)', () => {

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -22,22 +22,34 @@ import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
-export default function NewEmployeePage() {
+function NewEmployeePageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedAccountId = searchParams.get('accountId');
+
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const [preselectedAccountName, setPreselectedAccountName] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const fetchAccounts = async () => {
       try {
         setIsLoadingAccounts(true);
-        const res = await accountsService.list({ limit: 100 });
-        if (!cancelled) setAccounts(res.data.data);
+        if (preselectedAccountId) {
+          const res = await accountsService.getById(preselectedAccountId);
+          if (!cancelled) {
+            setAccounts([res.data.data]);
+            setPreselectedAccountName(res.data.data.name);
+          }
+        } else {
+          const res = await accountsService.list({ limit: 100 });
+          if (!cancelled) setAccounts(res.data.data);
+        }
       } catch {
         // silently fail — dropdown stays empty with placeholder
       } finally {
@@ -48,16 +60,27 @@ export default function NewEmployeePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [preselectedAccountId]);
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<EmployeeInput>({
     resolver: zodResolver(employeeSchema),
     mode: 'onTouched',
+    defaultValues: {
+      accountId: preselectedAccountId || '',
+    },
   });
+
+  // Re-sync value after accounts load (RHF may initialize before async fetch completes)
+  useEffect(() => {
+    if (preselectedAccountId && !isLoadingAccounts) {
+      setValue('accountId', preselectedAccountId);
+    }
+  }, [preselectedAccountId, isLoadingAccounts, setValue]);
 
   const onSubmit = async (data: EmployeeInput) => {
     setIsSubmitting(true);
@@ -84,7 +107,11 @@ export default function NewEmployeePage() {
         message: 'The new employee has been added successfully.',
       });
 
-      router.push('/dashboard/employees');
+      router.push(
+        preselectedAccountId
+          ? `/dashboard/accounts/${preselectedAccountId}`
+          : '/dashboard/employees',
+      );
     } catch (err) {
       setApiError(getErrorMessage(err));
     } finally {
@@ -97,10 +124,18 @@ export default function NewEmployeePage() {
       <PageHeader
         title="Add Employee"
         description="Register a new employee in the system"
-        breadcrumbs={[
-          { label: 'Employees', href: '/dashboard/employees' },
-          { label: 'Add Employee' },
-        ]}
+        breadcrumbs={
+          preselectedAccountId
+            ? [
+                { label: 'Accounts', href: '/dashboard/accounts' },
+                {
+                  label: preselectedAccountName || 'Account',
+                  href: `/dashboard/accounts/${preselectedAccountId}`,
+                },
+                { label: 'Add Employee' },
+              ]
+            : [{ label: 'Employees', href: '/dashboard/employees' }, { label: 'Add Employee' }]
+        }
       />
 
       {apiError && (
@@ -179,7 +214,8 @@ export default function NewEmployeePage() {
                 required
                 error={errors.accountId?.message}
                 {...register('accountId')}
-                disabled={isLoadingAccounts}
+                disabled={isLoadingAccounts || !!preselectedAccountId}
+                hint={preselectedAccountId ? 'Pre-selected from account page' : undefined}
               >
                 <option value="">
                   {isLoadingAccounts ? 'Loading accounts...' : 'Select company account'}
@@ -281,7 +317,15 @@ export default function NewEmployeePage() {
         {/* Form Actions */}
         <div className="flex justify-end gap-3">
           <Button variant="outline" asChild>
-            <Link href="/dashboard/employees">Cancel</Link>
+            <Link
+              href={
+                preselectedAccountId
+                  ? `/dashboard/accounts/${preselectedAccountId}`
+                  : '/dashboard/employees'
+              }
+            >
+              Cancel
+            </Link>
           </Button>
           <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
             Add Employee
@@ -289,5 +333,16 @@ export default function NewEmployeePage() {
         </div>
       </form>
     </div>
+  );
+}
+
+// Wrapping in Suspense is required by Next.js 14 App Router when useSearchParams()
+// is called inside a client component — prevents the build warning and ensures the
+// route participates in the suspense tree correctly.
+export default function NewEmployeePage() {
+  return (
+    <Suspense>
+      <NewEmployeePageInner />
+    </Suspense>
   );
 }

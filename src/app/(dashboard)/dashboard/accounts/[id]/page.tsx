@@ -540,7 +540,7 @@ export default function AccountDetailPage() {
               </Button>
             )}
             <Button size="sm" asChild>
-              <Link href="/dashboard/employees/new">
+              <Link href={`/dashboard/employees/new?accountId=${accountId}`}>
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -1404,7 +1404,7 @@ export default function AccountDetailPage() {
                 Export
               </Button>
               <Button size="sm" asChild>
-                <Link href="/dashboard/employees/new">Add Employee</Link>
+                <Link href={`/dashboard/employees/new?accountId=${accountId}`}>Add Employee</Link>
               </Button>
             </div>
           </CardHeader>
