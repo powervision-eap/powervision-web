@@ -38,7 +38,7 @@ export const createProviderFormSchema = z
     phone: z.string().optional(),
     workPhone: z.string().optional(),
     title: z.string().optional(),
-    providerTypeValue: z.string().optional(),
+    providerTypeValue: z.string().min(1, 'Provider type is required'),
     providerStatus: z.string().optional().default('active'),
     personnelId: z.string().optional(),
     team: z.string().optional(),

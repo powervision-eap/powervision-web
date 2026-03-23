@@ -55,6 +55,7 @@ describe('createProviderFormSchema', () => {
     email: 'jane.doe@example.com',
     userMode: 'link' as const,
     providerStatus: 'active',
+    providerTypeValue: 'internal',
     linkedUserId: '123e4567-e89b-12d3-a456-426614174000',
   };
 
@@ -72,6 +73,12 @@ describe('createProviderFormSchema', () => {
 
   it('fails with invalid email', () => {
     expect(createProviderFormSchema.safeParse({ ...valid, email: 'not-an-email' }).success).toBe(
+      false,
+    );
+  });
+
+  it('fails when providerTypeValue is empty', () => {
+    expect(createProviderFormSchema.safeParse({ ...valid, providerTypeValue: '' }).success).toBe(
       false,
     );
   });
