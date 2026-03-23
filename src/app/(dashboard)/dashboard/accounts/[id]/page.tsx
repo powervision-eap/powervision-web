@@ -35,6 +35,7 @@ import {
   ReferenceItem,
 } from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
+import { employeesService, Employee } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { AccountCustomFieldsTab } from './_components/account-custom-fields-tab';
 
@@ -85,6 +86,8 @@ export default function AccountDetailPage() {
 
   // Documents tab state
   const [documents, setDocuments] = useState<AccountDocument[]>([]);
+  const [accountEmployees, setAccountEmployees] = useState<Employee[]>([]);
+  const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
   const [docsLoading, setDocsLoading] = useState(false);
   const [uploadLabel, setUploadLabel] = useState('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -225,6 +228,27 @@ export default function AccountDetailPage() {
       void fetchDocuments();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, accountId]);
+
+  // Fetch employees when tab becomes active
+  useEffect(() => {
+    if (activeTab !== 'employees' || !accountId) return;
+    let cancelled = false;
+    const fetchEmployees = async () => {
+      setIsLoadingEmployees(true);
+      try {
+        const res = await employeesService.getByAccount(accountId, { limit: 50 });
+        if (!cancelled) setAccountEmployees(res.data.data);
+      } catch {
+        // silent — employee list is supplementary
+      } finally {
+        if (!cancelled) setIsLoadingEmployees(false);
+      }
+    };
+    void fetchEmployees();
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, accountId]);
 
   const handleUpload = async () => {
@@ -1401,7 +1425,7 @@ export default function AccountDetailPage() {
       {activeTab === 'employees' && (
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-2">
-            <CardTitle className="text-base">Employees ({contractedHeadcount})</CardTitle>
+            <CardTitle className="text-base">Employees ({accountEmployees.length})</CardTitle>
             <div className="flex gap-3">
               <Button variant="outline" size="sm" onClick={handleExport}>
                 Export
@@ -1411,10 +1435,61 @@ export default function AccountDetailPage() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
-            <p className="py-8 text-center text-secondary-500">
-              Employee list would be displayed here with search and filtering capabilities.
-            </p>
+          <CardContent className="p-0">
+            {isLoadingEmployees ? (
+              <div className="space-y-3 p-6">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary-100" />
+                ))}
+              </div>
+            ) : accountEmployees.length === 0 ? (
+              <p className="px-6 py-8 text-center text-secondary-500">
+                No employees registered under this account yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-secondary-100">
+                {accountEmployees.map((emp) => (
+                  <div
+                    key={emp.id}
+                    className="flex items-center justify-between px-6 py-3 transition-colors hover:bg-secondary-50/50"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
+                        {emp.firstName?.[0]}
+                        {emp.lastName?.[0]}
+                      </div>
+                      <div>
+                        <TextLink
+                          href={`/dashboard/employees/${emp.id}`}
+                          className="text-sm font-medium"
+                        >
+                          {emp.firstName} {emp.lastName}
+                        </TextLink>
+                        <p className="text-xs text-secondary-500">
+                          {emp.employeeNumber} · {emp.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-secondary-400">
+                        {emp.position || emp.department || '—'}
+                      </span>
+                      <Badge
+                        variant={
+                          emp.status === 'active'
+                            ? 'success'
+                            : emp.status === 'separated'
+                              ? 'danger'
+                              : 'secondary'
+                        }
+                      >
+                        {emp.status}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
