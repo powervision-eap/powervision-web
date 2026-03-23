@@ -177,7 +177,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             placeholder="917 123 4567"
             maxLength={13} // "917 123 4567" = 12 chars + 1 buffer
             className={cn(
-              'h-12 w-full flex-1 rounded-r-xl border-2 bg-ivory px-4 text-sm transition-all duration-200',
+              'h-12 w-full flex-1 rounded-r-xl border-2 bg-white px-4 text-sm transition-all duration-200',
               'placeholder:text-secondary-400 focus-visible:outline-none',
               'disabled:cursor-not-allowed disabled:border-secondary-200 disabled:bg-secondary-50 disabled:text-secondary-500',
               hasError

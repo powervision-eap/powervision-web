@@ -266,7 +266,7 @@ export function ServiceTypeAllocationBuilder({
                     value={row.serviceCodeId}
                     onChange={(e) => updateField(row.rowId, 'serviceCodeId', e.target.value)}
                     className={cn(
-                      'h-10 w-full rounded-xl border-2 bg-ivory px-3 text-sm text-secondary-900 transition-all duration-200',
+                      'h-10 w-full rounded-xl border-2 bg-white px-3 text-sm text-secondary-900 transition-all duration-200',
                       'focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
                       !row.serviceCodeId
                         ? 'border-secondary-200 text-secondary-400'
@@ -348,7 +348,7 @@ export function ServiceTypeAllocationBuilder({
                               aria-label={`${displayLabel} price per session`}
                               aria-required={priceRequired && active}
                               className={cn(
-                                'h-full w-full bg-ivory px-2 text-sm transition-colors duration-200 focus:outline-none',
+                                'h-full w-full bg-white px-2 text-sm transition-colors duration-200 focus:outline-none',
                                 active
                                   ? 'text-secondary-900 placeholder:text-secondary-300'
                                   : 'cursor-not-allowed bg-secondary-50/50 text-secondary-300 placeholder:text-secondary-200',
@@ -417,7 +417,7 @@ export function ServiceTypeAllocationBuilder({
                                 placeholder="e.g. 6"
                                 aria-label={isPPU ? 'Session cap' : 'Included sessions'}
                                 className={cn(
-                                  'h-10 w-full rounded-xl border-2 bg-ivory px-3 text-sm text-secondary-900',
+                                  'h-10 w-full rounded-xl border-2 bg-white px-3 text-sm text-secondary-900',
                                   'transition-all duration-200 focus:outline-none focus:ring-4',
                                   row.sessionLimit === ''
                                     ? 'placeholder:text-danger-300 border-danger-400 focus:border-danger-500 focus:ring-danger-400/20'
