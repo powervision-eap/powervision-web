@@ -117,7 +117,7 @@ export default function EmployeeDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${employee.firstName} ${employee.lastName}`}
-        description={`${employee.designation || 'Employee'} - ${employee.department || 'N/A'}`}
+        description={`${employee.position || 'Employee'} - ${employee.department || 'N/A'}`}
         breadcrumbs={[
           { label: 'Employees', href: '/dashboard/employees' },
           { label: `${employee.firstName} ${employee.lastName}` },
@@ -155,7 +155,7 @@ export default function EmployeeDetailPage() {
       {/* Status Bar */}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={eligibility?.variant}>Status: {eligibility?.label}</Badge>
-        <span className="text-sm text-secondary-500">Code: {employee.employeeCode}</span>
+        <span className="text-sm text-secondary-500">Code: {employee.employeeNumber}</span>
         <span className="text-sm text-secondary-500">
           Created: {new Date(employee.createdAt).toLocaleDateString()}
         </span>
@@ -243,11 +243,11 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Designation</p>
-                  <p className="text-secondary-900">{employee.designation || 'N/A'}</p>
+                  <p className="text-secondary-900">{employee.position || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Employee Code</p>
-                  <p className="font-mono text-secondary-900">{employee.employeeCode}</p>
+                  <p className="font-mono text-secondary-900">{employee.employeeNumber}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Company Code</p>
@@ -255,7 +255,7 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Location</p>
-                  <p className="text-secondary-900">{employee.location || 'N/A'}</p>
+                  <p className="text-secondary-900">{employee.officeLocation || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Hire Date</p>

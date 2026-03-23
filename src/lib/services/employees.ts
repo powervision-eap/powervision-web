@@ -12,7 +12,7 @@ export interface EmployeeCountsByStatus {
 export interface Employee {
   id: string;
   accountId: string;
-  employeeCode: string;
+  employeeNumber: string;
   /** Auto-populated from the linked account on creation / account change. */
   companyCode: string | null;
   firstName: string;
@@ -20,13 +20,11 @@ export interface Employee {
   email: string;
   phone: string | null;
   department: string | null;
-  /** Backend entity field: position.  Frontend maps jobTitle → designation → position. */
-  designation: string | null;
+  position: string | null;
   gender: string | null;
   dateOfBirth: string | null;
   civilStatus: string | null;
-  /** Backend entity field: officeLocation.  Frontend maps workLocation → location → officeLocation. */
-  location: string | null;
+  officeLocation: string | null;
   hireDate: string | null;
   division: string | null;
   businessUnit: string | null;

@@ -160,7 +160,7 @@ export default function HotlineSearchPage() {
                         <p className="mt-1 text-sm text-secondary-500">{employee.email}</p>
                         <div className="mt-2 flex items-center gap-4 text-sm text-secondary-600">
                           <span>{employee.accountName}</span>
-                          <span className="font-mono">{employee.employeeCode}</span>
+                          <span className="font-mono">{employee.employeeNumber}</span>
                         </div>
                       </div>
                     </div>

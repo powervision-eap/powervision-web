@@ -434,7 +434,7 @@ export default function EmployeesPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-sm text-secondary-500">
-                  {employee.location || 'N/A'}
+                  {employee.officeLocation || 'N/A'}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">

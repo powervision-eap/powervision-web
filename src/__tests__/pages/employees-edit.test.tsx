@@ -46,13 +46,13 @@ const mockEmployee = {
   lastName: 'Doe',
   email: 'john.doe@example.com',
   phone: null,
-  employeeCode: 'EMP001',
+  employeeNumber: 'EMP001',
   accountId: 'acc-uuid',
   department: 'Engineering',
-  designation: 'Software Engineer',
+  position: 'Software Engineer',
   gender: null,
   dateOfBirth: null,
-  location: null,
+  officeLocation: null,
 };
 
 const mockAccounts = [

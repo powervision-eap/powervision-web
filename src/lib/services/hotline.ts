@@ -21,7 +21,7 @@ export interface HotlineLog {
 
 export interface EmployeeLookupResult {
   id: string;
-  employeeCode: string;
+  employeeNumber: string;
   firstName: string;
   lastName: string;
   email: string;
