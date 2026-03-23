@@ -12,6 +12,7 @@ import {
   CardContent,
   Button,
   Input,
+  Textarea,
   Badge,
   PageHeader,
   NativeSelectField,
@@ -66,6 +67,8 @@ export default function EditEmailTemplatePage() {
             subject: t.subject,
             bodyHtml: t.bodyHtml,
             bodyText: t.bodyText ?? '',
+            headerHtml: t.headerHtml ?? '',
+            footerHtml: t.footerHtml ?? '',
             variables: t.variables ?? [],
             isActive: t.isActive,
             accountId: t.accountId ?? '',
@@ -112,6 +115,8 @@ export default function EditEmailTemplatePage() {
         subject: data.subject,
         bodyHtml: data.bodyHtml,
         bodyText: data.bodyText || undefined,
+        headerHtml: data.headerHtml || undefined,
+        footerHtml: data.footerHtml || undefined,
         variables: data.variables?.filter(Boolean) ?? [],
         isActive: data.isActive ?? true,
         accountId: data.accountId || null,
@@ -252,6 +257,39 @@ export default function EditEmailTemplatePage() {
                   {...register('bodyText')}
                 />
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Header & Footer */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Header &amp; Footer</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-4 text-sm text-secondary-500">
+              Optional HTML overrides injected before and after the template body. Leave blank to
+              use the system default header/footer. Use{' '}
+              <code className="rounded bg-secondary-100 px-1 py-0.5 text-xs">
+                {'{{companyLogo}}'}
+              </code>{' '}
+              to auto-insert the account&apos;s logo URL.
+            </p>
+            <div className="space-y-4">
+              <Textarea
+                label="Custom Header HTML"
+                hint="Rendered above the body. Use {{companyLogo}} to embed account branding."
+                {...register('headerHtml')}
+                error={errors.headerHtml?.message}
+                textareaSize="sm"
+              />
+              <Textarea
+                label="Custom Footer HTML"
+                hint="Rendered below the body. Suitable for disclaimers and unsubscribe text."
+                {...register('footerHtml')}
+                error={errors.footerHtml?.message}
+                textareaSize="sm"
+              />
             </div>
           </CardContent>
         </Card>

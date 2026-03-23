@@ -23,8 +23,12 @@ export interface Employee {
   dateOfBirth: string | null;
   civilStatus: string | null;
   location: string | null;
+  hireDate: string | null;
+  division: string | null;
+  businessUnit: string | null;
+  entity: string | null;
+  separationDate: string | null;
   status: EmployeeStatus;
-  approvalStatus: 'pending' | 'approved' | 'rejected';
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -45,13 +49,12 @@ export interface ImportJob {
 }
 
 export const employeesService = {
-  list: (params?: PaginationParams, signal?: AbortSignal) =>
-    api.get<PaginatedResponse<Employee>>('/api/v1/employees', { params, signal }),
+  list: (
+    params?: PaginationParams & { accountId?: string; status?: string },
+    signal?: AbortSignal,
+  ) => api.get<PaginatedResponse<Employee>>('/api/v1/employees', { params, signal }),
 
   create: (data: Partial<Employee>) => api.post<{ data: Employee }>('/api/v1/employees', data),
-
-  getPending: (params?: PaginationParams, signal?: AbortSignal) =>
-    api.get<PaginatedResponse<Employee>>('/api/v1/employees/pending', { params, signal }),
 
   getByAccount: (accountId: string, params?: PaginationParams, signal?: AbortSignal) =>
     api.get<PaginatedResponse<Employee>>(`/api/v1/employees/account/${accountId}`, {
@@ -66,8 +69,6 @@ export const employeesService = {
     api.patch<{ data: Employee }>(`/api/v1/employees/${id}`, data),
 
   archive: (id: string) => api.delete(`/api/v1/employees/${id}`),
-
-  approve: (id: string) => api.patch<{ data: Employee }>(`/api/v1/employees/${id}/approve`),
 
   importEmployees: (file: File, accountId: string) => {
     const formData = new FormData();

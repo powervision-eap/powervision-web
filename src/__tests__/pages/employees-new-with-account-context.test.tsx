@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NewEmployeePage from '@/app/(dashboard)/dashboard/employees/new/page';
 import { employeesService, accountsService } from '@/lib/services';
@@ -56,6 +56,10 @@ jest.mock('@/stores/ui-store', () => ({
 
 jest.mock('@/hooks/use-form-validation', () => ({
   useFormValidation: () => ({ formRef: { current: null }, onValidationError: jest.fn() }),
+}));
+
+jest.mock('@/stores/auth-store', () => ({
+  useAuthStore: () => ({ user: { id: 'user-1', isHrPoc: false } }),
 }));
 
 // ── Typed mock references ──────────────────────────────────────────────────────
@@ -126,6 +130,7 @@ describe('NewEmployeePage — account context via ?accountId query param', () =>
     await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Doe');
     await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'john.doe@acme.com');
     await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-001');
+    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
 
     await user.click(screen.getByRole('button', { name: /add employee/i }));
 
@@ -212,6 +217,7 @@ describe('NewEmployeePage — account context via ?accountId query param', () =>
     await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Smith');
     await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'jane@acme.com');
     await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-002');
+    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
 
     await user.click(screen.getByRole('button', { name: /add employee/i }));
 
@@ -229,6 +235,7 @@ describe('NewEmployeePage — account context via ?accountId query param', () =>
     await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Jones');
     await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'bob@company.com');
     await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-003');
+    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
 
     // Need to select an account since the field is not preselected
     const accountSelect = screen.getByRole('combobox', { name: /account/i });

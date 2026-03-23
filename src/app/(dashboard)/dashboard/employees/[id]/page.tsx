@@ -25,6 +25,7 @@ const statusConfig: Record<
   active: { label: 'Active', variant: 'success' },
   pending: { label: 'Pending', variant: 'warning' },
   inactive: { label: 'Inactive', variant: 'secondary' },
+  separated: { label: 'Separated', variant: 'danger' },
 };
 
 const caseStatusConfig: Record<
@@ -154,17 +155,6 @@ export default function EmployeeDetailPage() {
       {/* Status Bar */}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={eligibility?.variant}>Status: {eligibility?.label}</Badge>
-        <Badge
-          variant={
-            employee.approvalStatus === 'approved'
-              ? 'success'
-              : employee.approvalStatus === 'pending'
-                ? 'warning'
-                : 'danger'
-          }
-        >
-          Approval: {employee.approvalStatus}
-        </Badge>
         <span className="text-sm text-secondary-500">Code: {employee.employeeCode}</span>
         <span className="text-sm text-secondary-500">
           Created: {new Date(employee.createdAt).toLocaleDateString()}
@@ -263,6 +253,34 @@ export default function EmployeeDetailPage() {
                   <p className="text-sm text-secondary-500">Location</p>
                   <p className="text-secondary-900">{employee.location || 'N/A'}</p>
                 </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Hire Date</p>
+                  <p className="text-secondary-900">
+                    {employee.hireDate ? new Date(employee.hireDate).toLocaleDateString() : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Division</p>
+                  <p className="text-secondary-900">{employee.division || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Business Unit</p>
+                  <p className="text-secondary-900">{employee.businessUnit || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Entity</p>
+                  <p className="text-secondary-900">{employee.entity || 'N/A'}</p>
+                </div>
+                {employee.status === 'separated' && (
+                  <div>
+                    <p className="text-sm text-secondary-500">Separation Date</p>
+                    <p className="text-secondary-900">
+                      {employee.separationDate
+                        ? new Date(employee.separationDate).toLocaleDateString()
+                        : 'N/A'}
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -277,20 +295,6 @@ export default function EmployeeDetailPage() {
                 <div>
                   <p className="text-sm text-secondary-500">Status</p>
                   <Badge variant={eligibility?.variant}>{eligibility?.label}</Badge>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Approval Status</p>
-                  <Badge
-                    variant={
-                      employee.approvalStatus === 'approved'
-                        ? 'success'
-                        : employee.approvalStatus === 'pending'
-                          ? 'warning'
-                          : 'danger'
-                    }
-                  >
-                    {employee.approvalStatus}
-                  </Badge>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Civil Status</p>

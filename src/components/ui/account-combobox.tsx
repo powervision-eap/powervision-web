@@ -194,7 +194,7 @@ export function AccountCombobox({
   }, [activeIndex, hasNavigated]);
 
   const triggerClasses = cn(
-    'flex h-12 w-full items-center justify-between rounded-xl border-2 bg-white px-4 py-3.5 text-sm transition-all duration-200',
+    'flex h-12 w-full items-center justify-between rounded-xl border-2 bg-ivory px-4 py-3.5 text-sm transition-all duration-200',
     'hover:border-secondary-300',
     error
       ? 'border-danger-400 focus-visible:border-danger-500 focus-visible:ring-4 focus-visible:ring-danger-500/10'
@@ -297,7 +297,7 @@ export function AccountCombobox({
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Search accounts…"
-                className="w-full rounded-lg border-2 border-secondary-200 bg-white px-3 py-2 text-sm outline-none transition-all placeholder:text-secondary-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10"
+                className="w-full rounded-lg border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm outline-none transition-all placeholder:text-secondary-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10"
               />
             </div>
 

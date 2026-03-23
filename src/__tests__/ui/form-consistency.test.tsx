@@ -6,19 +6,19 @@
  *
  * CHECKLIST (itemised):
  * ─────────────────────────────────────────────────────────────────────
- * [FC-01] Input fields use bg-white (not bg-ivory)
+ * [FC-01] Input fields use bg-ivory (not bg-white)
  * [FC-02] Input fields render required asterisk (*) when required=true
  * [FC-03] Input fields display error message when error prop is set
  * [FC-04] Input fields set aria-invalid="true" when error prop is set
  * [FC-05] Input fields use border-danger-400 (error variant) when error is set
- * [FC-06] Select triggers use bg-white (not bg-ivory)
- * [FC-07] Textarea uses bg-white (not bg-ivory)
- * [FC-08] NativeSelect uses bg-white (not bg-ivory)
- * [FC-09] PhoneInput uses bg-white (not bg-ivory)
+ * [FC-06] Select triggers use bg-ivory (not bg-white)
+ * [FC-07] Textarea uses bg-ivory (not bg-white)
+ * [FC-08] NativeSelect uses bg-ivory (not bg-white)
+ * [FC-09] PhoneInput uses bg-ivory (not bg-white)
  * [FC-10] scrollToFirstError finds aria-invalid elements
  * [FC-11] scrollToFirstError falls back to :invalid native elements
  * [FC-12] useFormValidation shows standardised error toast
- * [FC-13] Input default background is white in all states (default, error, success)
+ * [FC-13] Input default background is ivory in all states (default, error, success)
  * [FC-14] Textarea sets aria-invalid when error prop is set
  * [FC-15] NativeSelect sets aria-invalid when error prop is set
  * [FC-16] All form inputs use noValidate on the form element
@@ -89,25 +89,25 @@ function HookRenderer({
 describe('[FC-01–05, FC-13] Input component', () => {
   afterEach(() => jest.clearAllMocks());
 
-  it('[FC-01] renders with bg-white background by default', () => {
+  it('[FC-01] renders with bg-ivory background by default', () => {
     render(<Input name="test" placeholder="Test" />);
     const input = screen.getByPlaceholderText('Test');
-    expect(input.className).toContain('bg-white');
-    expect(input.className).not.toContain('bg-ivory');
+    expect(input.className).toContain('bg-ivory');
+    expect(input.className).not.toContain('bg-white');
   });
 
-  it('[FC-13] uses bg-white in error state (not bg-ivory)', () => {
+  it('[FC-13] uses bg-ivory in error state (not bg-white)', () => {
     render(<Input name="test" placeholder="Test" error="Required" />);
     const input = screen.getByPlaceholderText('Test');
-    expect(input.className).toContain('bg-white');
-    expect(input.className).not.toContain('bg-ivory');
+    expect(input.className).toContain('bg-ivory');
+    expect(input.className).not.toContain('bg-white');
   });
 
-  it('[FC-13] uses bg-white in success state (not bg-ivory)', () => {
+  it('[FC-13] uses bg-ivory in success state (not bg-white)', () => {
     render(<Input name="test" placeholder="Test" variant="success" />);
     const input = screen.getByPlaceholderText('Test');
-    expect(input.className).toContain('bg-white');
-    expect(input.className).not.toContain('bg-ivory');
+    expect(input.className).toContain('bg-ivory');
+    expect(input.className).not.toContain('bg-white');
   });
 
   it('[FC-02] renders required asterisk (*) when required=true and label is set', () => {
@@ -156,7 +156,7 @@ describe('[FC-01–05, FC-13] Input component', () => {
 // SECTION 2: Select Component — [FC-06]
 // =====================================================================
 describe('[FC-06] Select trigger', () => {
-  it('renders with bg-white background (not bg-ivory)', () => {
+  it('renders with bg-ivory background (not bg-white)', () => {
     render(
       <Select>
         <SelectTrigger data-testid="select-trigger">
@@ -168,8 +168,8 @@ describe('[FC-06] Select trigger', () => {
       </Select>,
     );
     const trigger = screen.getByTestId('select-trigger');
-    expect(trigger.className).toContain('bg-white');
-    expect(trigger.className).not.toContain('bg-ivory');
+    expect(trigger.className).toContain('bg-ivory');
+    expect(trigger.className).not.toContain('bg-white');
   });
 });
 
@@ -177,18 +177,18 @@ describe('[FC-06] Select trigger', () => {
 // SECTION 3: Textarea — [FC-07], [FC-14]
 // =====================================================================
 describe('[FC-07, FC-14] Textarea component', () => {
-  it('[FC-07] renders with bg-white background', () => {
+  it('[FC-07] renders with bg-ivory background', () => {
     render(<Textarea name="notes" placeholder="Notes" />);
     const textarea = screen.getByPlaceholderText('Notes');
-    expect(textarea.className).toContain('bg-white');
-    expect(textarea.className).not.toContain('bg-ivory');
+    expect(textarea.className).toContain('bg-ivory');
+    expect(textarea.className).not.toContain('bg-white');
   });
 
-  it('[FC-07] keeps bg-white in error state', () => {
+  it('[FC-07] keeps bg-ivory in error state', () => {
     render(<Textarea name="notes" placeholder="Notes" error="Required" />);
     const textarea = screen.getByPlaceholderText('Notes');
-    expect(textarea.className).toContain('bg-white');
-    expect(textarea.className).not.toContain('bg-ivory');
+    expect(textarea.className).toContain('bg-ivory');
+    expect(textarea.className).not.toContain('bg-white');
   });
 
   it('[FC-14] sets aria-invalid when error is set', () => {
@@ -208,7 +208,7 @@ describe('[FC-07, FC-14] Textarea component', () => {
 // SECTION 4: NativeSelect — [FC-08], [FC-15]
 // =====================================================================
 describe('[FC-08, FC-15] NativeSelect component', () => {
-  it('[FC-08] renders with bg-white background', () => {
+  it('[FC-08] renders with bg-ivory background', () => {
     const { container } = render(
       <NativeSelectField name="role" label="Role" required>
         <option value="">Select</option>
@@ -216,8 +216,8 @@ describe('[FC-08, FC-15] NativeSelect component', () => {
       </NativeSelectField>,
     );
     const select = container.querySelector('select');
-    expect(select?.className).toContain('bg-white');
-    expect(select?.className).not.toContain('bg-ivory');
+    expect(select?.className).toContain('bg-ivory');
+    expect(select?.className).not.toContain('bg-white');
   });
 
   it('[FC-15] sets aria-invalid when error is set', () => {
@@ -369,11 +369,10 @@ describe('[FC-12] useFormValidation', () => {
 // =====================================================================
 // SECTION 7: Source Code Scanning — [FC-01, FC-06–09, FC-17]
 //
-// These tests scan the actual source files to enforce that no form
-// input components use bg-ivory. This catches regressions at the
-// component definition level.
+// These tests scan the actual source files to enforce that form
+// input components use bg-ivory (not bg-white).
 // =====================================================================
-describe('Source code scanning — bg-ivory banned from form inputs', () => {
+describe('Source code scanning — bg-ivory required in form inputs', () => {
   const uiDir = path.resolve(__dirname, '../../components/ui');
 
   // Helper: read file and return lines matching a pattern
@@ -384,32 +383,40 @@ describe('Source code scanning — bg-ivory banned from form inputs', () => {
     return content.split('\n').filter((line) => pattern.test(line));
   };
 
-  it('[FC-01] input.tsx base class uses bg-white, not bg-ivory', () => {
+  it('[FC-01] input.tsx base class uses bg-ivory, not bg-white', () => {
+    const whiteLines = grepFile('input.tsx', /bg-white/);
+    expect(whiteLines).toHaveLength(0);
     const ivoryLines = grepFile('input.tsx', /bg-ivory/);
-    expect(ivoryLines).toHaveLength(0);
+    expect(ivoryLines.length).toBeGreaterThan(0);
   });
 
-  it('[FC-06] select.tsx trigger class uses bg-white, not bg-ivory', () => {
+  it('[FC-06] select.tsx trigger class uses bg-ivory, not bg-white', () => {
     const content = fs.readFileSync(path.join(uiDir, 'select.tsx'), 'utf-8');
-    // The selectTriggerVariants base class should have bg-white
+    // The selectTriggerVariants base class should have bg-ivory
     const triggerMatch = content.match(/selectTriggerVariants[\s\S]*?cva\(\s*['"]([^'"]+)['"]/);
-    expect(triggerMatch?.[1]).toContain('bg-white');
-    expect(triggerMatch?.[1]).not.toContain('bg-ivory');
+    expect(triggerMatch?.[1]).toContain('bg-ivory');
+    expect(triggerMatch?.[1]).not.toContain('bg-white');
   });
 
-  it('[FC-07] textarea.tsx base class uses bg-white, not bg-ivory', () => {
+  it('[FC-07] textarea.tsx base class uses bg-ivory, not bg-white', () => {
+    const whiteLines = grepFile('textarea.tsx', /bg-white/);
+    expect(whiteLines).toHaveLength(0);
     const ivoryLines = grepFile('textarea.tsx', /bg-ivory/);
-    expect(ivoryLines).toHaveLength(0);
+    expect(ivoryLines.length).toBeGreaterThan(0);
   });
 
-  it('[FC-08] native-select.tsx base class uses bg-white, not bg-ivory', () => {
+  it('[FC-08] native-select.tsx base class uses bg-ivory, not bg-white', () => {
+    const whiteLines = grepFile('native-select.tsx', /bg-white/);
+    expect(whiteLines).toHaveLength(0);
     const ivoryLines = grepFile('native-select.tsx', /bg-ivory/);
-    expect(ivoryLines).toHaveLength(0);
+    expect(ivoryLines.length).toBeGreaterThan(0);
   });
 
-  it('[FC-09] phone-input.tsx input element uses bg-white, not bg-ivory', () => {
+  it('[FC-09] phone-input.tsx input element uses bg-ivory, not bg-white', () => {
+    const whiteLines = grepFile('phone-input.tsx', /bg-white/);
+    expect(whiteLines).toHaveLength(0);
     const ivoryLines = grepFile('phone-input.tsx', /bg-ivory/);
-    expect(ivoryLines).toHaveLength(0);
+    expect(ivoryLines.length).toBeGreaterThan(0);
   });
 
   it('[FC-17] card.tsx correctly keeps bg-ivory for containers', () => {
@@ -420,47 +427,47 @@ describe('Source code scanning — bg-ivory banned from form inputs', () => {
 });
 
 // =====================================================================
-// SECTION 8: Sprint 1 & 2 Form Pages — no bg-ivory on inline inputs
+// SECTION 8: Sprint 1 & 2 Form Pages — no bg-white on input elements
 //
 // Scans every form page source file to verify that no inline input
-// elements use bg-ivory. Cards, radio buttons, tabs, toggles, and
+// elements use bg-white. Cards, radio buttons, tabs, toggles, and
 // container divs are excluded from the check.
 // =====================================================================
-describe('Sprint 1 & 2 form pages — no bg-ivory on input elements', () => {
+describe('Sprint 1 & 2 form pages — no bg-white on input elements', () => {
   const appDir = path.resolve(__dirname, '../../app');
 
   /**
-   * Returns lines from a file that have bg-ivory on what looks like
+   * Returns lines from a file that have bg-white on what looks like
    * an input element (has border-2 + px-N + text-sm, or is a textarea,
-   * input, select element with bg-ivory).
+   * input, select element with bg-white).
    * Excludes: Card, table, tab, badge, toggle thumb, radio card, shadow, divide
    */
-  const findIvoryInputLines = (filepath: string): string[] => {
+  const findWhiteInputLines = (filepath: string): string[] => {
     if (!fs.existsSync(filepath)) return [];
     const content = fs.readFileSync(filepath, 'utf-8');
     return content.split('\n').filter((line) => {
-      if (!line.includes('bg-ivory')) return false;
+      if (!line.includes('bg-white')) return false;
       // Skip known non-input patterns
       if (/Card|card\.tsx|divide|shadow|badge|toast|tabs|table|toggle/i.test(line)) return false;
-      if (/after:bg-ivory|bg-ivory\/|peer-checked:after:border-ivory/.test(line)) return false;
-      if (/rounded-full bg-ivory.*shadow/.test(line)) return false; // toggle thumb
+      if (/after:bg-white|bg-white\/|peer-checked:after:border-white/.test(line)) return false;
+      if (/rounded-full bg-white.*shadow/.test(line)) return false; // toggle thumb
       if (/hover:border-secondary-300',$/.test(line.trim())) return false; // radio border state
-      if (/'border-secondary-300 bg-ivory'/.test(line)) return false; // toggle track
-      if (/bg-ivory text-.*shadow-sm/.test(line)) return false; // tab active state
-      if (/h-1\.5 w-1\.5 rounded-full bg-ivory/.test(line)) return false; // dot
-      if (/h-1 w-1 rounded-full bg-ivory/.test(line)) return false; // dot
-      if (/justify-between.*rounded-2xl.*bg-ivory.*px-6.*py-4/.test(line)) return false; // pagination bar
-      if (/rounded-2xl.*border-2.*border-secondary-100.*bg-ivory.*px-[56]/.test(line)) return false; // container bar
+      if (/'border-secondary-300 bg-white'/.test(line)) return false; // toggle track
+      if (/bg-white text-.*shadow-sm/.test(line)) return false; // tab active state
+      if (/h-1\.5 w-1\.5 rounded-full bg-white/.test(line)) return false; // dot
+      if (/h-1 w-1 rounded-full bg-white/.test(line)) return false; // dot
+      if (/justify-between.*rounded-2xl.*bg-white.*px-6.*py-4/.test(line)) return false; // pagination bar
+      if (/rounded-2xl.*border-2.*border-secondary-100.*bg-white.*px-[56]/.test(line)) return false; // container bar
       // Check if it looks like an input element
       const isInputLike =
         /px-[2-4].*text-sm/.test(line) ||
-        /border-2.*bg-ivory.*px/.test(line) ||
-        /cursor-text.*bg-ivory/.test(line) ||
-        /overflow-hidden.*rounded.*border.*bg-ivory/.test(line) ||
-        /h-12.*items-center.*bg-ivory.*px/.test(line) ||
-        /<input.*bg-ivory/.test(line) ||
-        /<select.*bg-ivory/.test(line) ||
-        /<textarea.*bg-ivory/.test(line);
+        /border-2.*bg-white.*px/.test(line) ||
+        /cursor-text.*bg-white/.test(line) ||
+        /overflow-hidden.*rounded.*border.*bg-white/.test(line) ||
+        /h-12.*items-center.*bg-white.*px/.test(line) ||
+        /<input.*bg-white/.test(line) ||
+        /<select.*bg-white/.test(line) ||
+        /<textarea.*bg-white/.test(line);
       return isInputLike;
     });
   };
@@ -509,32 +516,32 @@ describe('Sprint 1 & 2 form pages — no bg-ivory on input elements', () => {
   ];
 
   describe('Sprint 1', () => {
-    it.each(sprint1Forms)('%s — no bg-ivory on input elements', (_label, relativePath) => {
+    it.each(sprint1Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findIvoryInputLines(filepath);
+      const violations = findWhiteInputLines(filepath);
       expect(violations).toHaveLength(0);
     });
   });
 
   describe('Sprint 2', () => {
-    it.each(sprint2Forms)('%s — no bg-ivory on input elements', (_label, relativePath) => {
+    it.each(sprint2Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findIvoryInputLines(filepath);
+      const violations = findWhiteInputLines(filepath);
       if (violations.length > 0) {
         // Print the violation lines for easy debugging
         const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
-        throw new Error(`Found ${violations.length} bg-ivory input line(s):\n  ${detail}`);
+        throw new Error(`Found ${violations.length} bg-white input line(s):\n  ${detail}`);
       }
     });
   });
 
   describe('Sprint 3', () => {
-    it.each(sprint3Forms)('%s — no bg-ivory on input elements', (_label, relativePath) => {
+    it.each(sprint3Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findIvoryInputLines(filepath);
+      const violations = findWhiteInputLines(filepath);
       if (violations.length > 0) {
         const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
-        throw new Error(`Found ${violations.length} bg-ivory input line(s):\n  ${detail}`);
+        throw new Error(`Found ${violations.length} bg-white input line(s):\n  ${detail}`);
       }
     });
   });

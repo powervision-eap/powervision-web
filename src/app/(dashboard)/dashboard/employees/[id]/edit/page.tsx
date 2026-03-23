@@ -20,6 +20,7 @@ import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useAuthStore } from '@/stores/auth-store';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
 export default function EditEmployeePage() {
@@ -28,6 +29,8 @@ export default function EditEmployeePage() {
   const id = params.id;
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { user } = useAuthStore();
+  const isHrRole = user?.isHrPoc === true;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -38,11 +41,14 @@ export default function EditEmployeePage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<EmployeeInput>({
     resolver: zodResolver(employeeSchema),
     mode: 'onTouched',
   });
+
+  const watchedStatus = watch('status');
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +72,13 @@ export default function EditEmployeePage() {
             gender: emp.gender ?? '',
             dateOfBirth: emp.dateOfBirth ?? '',
             jobTitle: emp.designation ?? '',
+            hireDate: emp.hireDate ?? '',
             workLocation: emp.location ?? '',
+            division: emp.division ?? '',
+            businessUnit: emp.businessUnit ?? '',
+            entity: emp.entity ?? '',
+            status: emp.status ?? undefined,
+            separationDate: emp.separationDate ?? '',
           });
           setIsLoading(false);
           setIsLoadingAccounts(false);
@@ -100,7 +112,13 @@ export default function EditEmployeePage() {
         designation: data.jobTitle || null,
         gender: data.gender || null,
         dateOfBirth: data.dateOfBirth || null,
+        hireDate: data.hireDate || null,
         location: data.workLocation || null,
+        division: data.division || null,
+        businessUnit: data.businessUnit || null,
+        entity: data.entity || null,
+        status: data.status || undefined,
+        separationDate: data.separationDate || null,
       });
 
       addToast({
@@ -219,21 +237,61 @@ export default function EditEmployeePage() {
                   </option>
                 ))}
               </NativeSelectField>
-              <Input
-                label="Department"
-                placeholder="e.g., Engineering"
-                {...register('department')}
-              />
+              {!isHrRole && (
+                <Input
+                  label="Department"
+                  placeholder="e.g., Engineering"
+                  {...register('department')}
+                />
+              )}
               <Input
                 label="Job Title"
                 placeholder="e.g., Software Engineer"
                 {...register('jobTitle')}
               />
               <Input
+                label="Hire Date"
+                type="date"
+                required
+                error={errors.hireDate?.message}
+                {...register('hireDate')}
+              />
+              <Input
                 label="Work Location"
                 placeholder="e.g., New York, Remote"
                 {...register('workLocation')}
               />
+              <Input
+                label="Division"
+                placeholder="e.g., Operations, Technology"
+                {...register('division')}
+              />
+              <Input
+                label="Business Unit"
+                placeholder="e.g., Retail Banking, Corporate"
+                {...register('businessUnit')}
+              />
+              <Input label="Entity" placeholder="e.g., HQ, Subsidiary" {...register('entity')} />
+              <NativeSelectField
+                label="Status"
+                error={errors.status?.message}
+                {...register('status')}
+              >
+                <option value="">Select status</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+                <option value="separated">Separated</option>
+              </NativeSelectField>
+              {watchedStatus === 'separated' && (
+                <Input
+                  label="Separation Date"
+                  type="date"
+                  required
+                  error={errors.separationDate?.message}
+                  {...register('separationDate')}
+                />
+              )}
             </div>
           </CardContent>
         </Card>

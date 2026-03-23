@@ -29,6 +29,10 @@ const ALL_FIELDS = [
   { key: 'dateOfBirth', label: 'Date of Birth' },
   { key: 'location', label: 'Work Location' },
   { key: 'hireDate', label: 'Hire Date' },
+  { key: 'division', label: 'Division' },
+  { key: 'businessUnit', label: 'Business Unit' },
+  { key: 'entity', label: 'Entity' },
+  { key: 'separationDate', label: 'Separation Date' },
 ];
 
 const DEFAULT_FIELDS = ['firstName', 'lastName', 'email', 'employeeCode', 'department', 'status'];

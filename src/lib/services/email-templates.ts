@@ -8,6 +8,8 @@ export interface EmailTemplate {
   subject: string;
   bodyHtml: string; // HTML email body (was wrongly 'body')
   bodyText?: string; // plain-text fallback
+  headerHtml?: string | null; // custom header override
+  footerHtml?: string | null; // custom footer override (disclaimer, unsubscribe text)
   variables: string[] | null;
   isActive: boolean;
   createdAt: string;

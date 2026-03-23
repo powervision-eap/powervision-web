@@ -1562,7 +1562,7 @@ export default function AccountDetailPage() {
                       setUploadFile(f);
                       if (f && !uploadLabel) setUploadLabel(f.name.replace(/\.[^.]+$/, ''));
                     }}
-                    className="block w-full rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm text-secondary-900 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100 focus:border-primary-400 focus:outline-none"
+                    className="block w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-secondary-900 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100 focus:border-primary-400 focus:outline-none"
                   />
                   <p className="mt-1 text-xs text-secondary-400">
                     PDF, Word, Excel, PowerPoint, images, CSV — max 25 MB
@@ -1580,7 +1580,7 @@ export default function AccountDetailPage() {
                     onChange={(e) => setUploadLabel(e.target.value)}
                     placeholder="e.g. MOA 2025, NDA – Tela"
                     maxLength={255}
-                    className="block w-full rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-400 focus:outline-none"
+                    className="block w-full rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-400 focus:outline-none"
                   />
                   <p className="mt-1 text-xs text-secondary-400">Leave blank to use the filename</p>
                 </div>
@@ -1715,7 +1715,7 @@ export default function AccountDetailPage() {
                               }}
                               maxLength={255}
                               autoFocus
-                              className="w-full rounded-lg border-2 border-primary-300 bg-white px-2 py-1 text-sm text-secondary-900 focus:outline-none"
+                              className="w-full rounded-lg border-2 border-primary-300 bg-ivory px-2 py-1 text-sm text-secondary-900 focus:outline-none"
                             />
                             <Button
                               size="xs"

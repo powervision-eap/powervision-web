@@ -190,28 +190,42 @@ export const pocSchema = z.object({
 // EMPLOYEE VALIDATORS
 // ===========================================
 
-export const employeeSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: emailField(),
-  phone: z.string().optional(),
-  employeeId: z.string().min(1, 'Employee ID is required'),
-  department: z.string().optional(),
-  accountId: z.string().min(1, 'Please select an account'),
-  gender: z.string().optional(),
-  dateOfBirth: z.string().optional(),
-  jobTitle: z.string().optional(),
-  hireDate: z.string().optional(),
-  workLocation: z.string().optional(),
-  eligibilityStatus: z.string().optional(),
-  coverageStart: z.string().optional(),
-  sessions: z.coerce.number().optional(),
-  planType: z.string().optional(),
-  emergencyName: z.string().optional(),
-  emergencyRelation: z.string().optional(),
-  emergencyPhone: z.string().optional(),
-  emergencyEmail: z.string().optional(),
-});
+export const employeeSchema = z
+  .object({
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    email: emailField(),
+    phone: z.string().optional(),
+    employeeId: z.string().min(1, 'Employee ID is required'),
+    department: z.string().optional(),
+    accountId: z.string().min(1, 'Please select an account'),
+    gender: z.string().optional(),
+    dateOfBirth: z.string().optional(),
+    jobTitle: z.string().optional(),
+    hireDate: z.string().min(1, 'Hire date is required'),
+    workLocation: z.string().optional(),
+    division: z.string().optional(),
+    businessUnit: z.string().optional(),
+    entity: z.string().optional(),
+    status: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['active', 'pending', 'inactive', 'separated']).optional(),
+    ),
+    separationDate: z.string().optional(),
+    emergencyName: z.string().optional(),
+    emergencyRelation: z.string().optional(),
+    emergencyPhone: z.string().optional(),
+    emergencyEmail: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === 'separated' && !data.separationDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Separation date is required when status is Separated',
+        path: ['separationDate'],
+      });
+    }
+  });
 
 export const bulkUploadSchema = z.object({
   file: z.instanceof(File).refine((file) => file.size > 0, 'Please select a file'),
@@ -463,6 +477,8 @@ export const emailTemplateEditSchema = z.object({
   bodyHtml: z.string().min(1, 'HTML body is required'),
   bodyText: z.string().optional(),
   variables: z.array(z.string()).optional(),
+  headerHtml: z.string().optional(),
+  footerHtml: z.string().optional(),
   isActive: z.boolean().optional().default(true),
   accountId: z.string().uuid().optional().or(z.literal('')),
 });

@@ -118,11 +118,26 @@ export default function BulkUploadPage() {
             <li>Download the CSV template below</li>
             <li>Fill in employee data following the required format</li>
             <li>Save the file as CSV (UTF-8)</li>
-            <li>Upload the completed file</li>
-            <li>Review and confirm the import</li>
+            <li>Upload the completed file — import runs automatically</li>
           </ol>
           <div className="mt-4">
-            <Button variant="outline" size="sm">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const headers =
+                  'employee_id,first_name,last_name,email,phone,department,job_title,hire_date,work_location,division,business_unit,entity,status,separation_date';
+                const blob = new Blob([headers + '\n'], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'employee-import-template.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+            >
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -154,6 +169,11 @@ export default function BulkUploadPage() {
               { field: 'job_title', required: false },
               { field: 'hire_date', required: false },
               { field: 'work_location', required: false },
+              { field: 'division', required: false },
+              { field: 'business_unit', required: false },
+              { field: 'entity', required: false },
+              { field: 'status', required: false },
+              { field: 'separation_date', required: false },
             ].map((item) => (
               <div
                 key={item.field}

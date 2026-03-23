@@ -318,10 +318,22 @@ describe('validators', () => {
       email: 'john@example.com',
       employeeId: 'EMP001',
       accountId: 'ACC001',
+      hireDate: '2024-01-15',
     };
 
     it('passes with valid input', () => {
       expect(employeeSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('passes with optional org fields', () => {
+      expect(
+        employeeSchema.safeParse({
+          ...valid,
+          division: 'Operations',
+          businessUnit: 'Retail',
+          entity: 'HQ',
+        }).success,
+      ).toBe(true);
     });
 
     it('fails without firstName', () => {
@@ -346,6 +358,15 @@ describe('validators', () => {
     it('fails without accountId', () => {
       const { accountId, ...rest } = valid;
       expect(employeeSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails without hireDate', () => {
+      const { hireDate, ...rest } = valid;
+      expect(employeeSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with empty hireDate', () => {
+      expect(employeeSchema.safeParse({ ...valid, hireDate: '' }).success).toBe(false);
     });
   });
 

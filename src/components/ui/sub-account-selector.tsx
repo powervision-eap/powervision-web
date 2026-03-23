@@ -35,7 +35,7 @@ export function SubAccountSelector({
         id="sub-account-selector"
         value={currentAccountId}
         onChange={(e) => router.push(`/dashboard/accounts/${e.target.value}`)}
-        className="rounded-xl border-2 border-secondary-200 bg-white px-3 py-2 text-sm font-medium text-secondary-900 transition-all hover:border-secondary-300 focus:border-primary-400 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+        className="rounded-xl border-2 border-secondary-200 bg-ivory px-3 py-2 text-sm font-medium text-secondary-900 transition-all hover:border-secondary-300 focus:border-primary-400 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
       >
         {/* Main account option */}
         <option value={mainAccountId}>

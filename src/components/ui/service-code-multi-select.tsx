@@ -131,7 +131,7 @@ export function ServiceCodeMultiSelect({
             if (e.key === 'Escape') setOpen(false);
           }}
           className={cn(
-            'w-full rounded-xl border-2 border-secondary-200 bg-white px-4 py-3 text-sm transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
+            'w-full rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 text-sm transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10',
             disabled && 'cursor-not-allowed bg-secondary-50 text-secondary-500',
           )}
         />

@@ -20,6 +20,7 @@ import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useAuthStore } from '@/stores/auth-store';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
 function NewEmployeePageInner() {
@@ -29,6 +30,8 @@ function NewEmployeePageInner() {
 
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { user } = useAuthStore();
+  const isHrRole = user?.isHrPoc === true;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -66,6 +69,7 @@ function NewEmployeePageInner() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<EmployeeInput>({
     resolver: zodResolver(employeeSchema),
@@ -74,6 +78,8 @@ function NewEmployeePageInner() {
       accountId: preselectedAccountId || '',
     },
   });
+
+  const watchedStatus = watch('status');
 
   // Re-sync value after accounts load (RHF may initialize before async fetch completes)
   useEffect(() => {
@@ -98,7 +104,13 @@ function NewEmployeePageInner() {
         designation: data.jobTitle || null,
         gender: data.gender || null,
         dateOfBirth: data.dateOfBirth || null,
+        hireDate: data.hireDate || null,
         location: data.workLocation || null,
+        division: data.division || null,
+        businessUnit: data.businessUnit || null,
+        entity: data.entity || null,
+        status: data.status || undefined,
+        separationDate: data.separationDate || null,
       });
 
       addToast({
@@ -226,61 +238,61 @@ function NewEmployeePageInner() {
                   </option>
                 ))}
               </NativeSelectField>
-              <Input
-                label="Department"
-                placeholder="e.g., Engineering, HR, Sales"
-                {...register('department')}
-              />
+              {!isHrRole && (
+                <Input
+                  label="Department"
+                  placeholder="e.g., Engineering, HR, Sales"
+                  {...register('department')}
+                />
+              )}
               <Input
                 label="Job Title"
                 placeholder="e.g., Software Engineer, Manager"
                 {...register('jobTitle')}
               />
-              <Input label="Hire Date" type="date" {...register('hireDate')} />
+              <Input
+                label="Hire Date"
+                type="date"
+                required
+                error={errors.hireDate?.message}
+                {...register('hireDate')}
+              />
               <Input
                 label="Work Location"
                 placeholder="e.g., New York, Remote"
                 {...register('workLocation')}
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* EAP Eligibility */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>EAP Eligibility</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField
-                label="Eligibility Status"
-                error={errors.eligibilityStatus?.message}
-                {...register('eligibilityStatus')}
-              >
-                <option value="">Select status</option>
-                <option value="eligible">Eligible</option>
-                <option value="pending">Pending Verification</option>
-                <option value="ineligible">Ineligible</option>
-              </NativeSelectField>
-              <Input label="Coverage Start Date" type="date" {...register('coverageStart')} />
               <Input
-                label="Sessions Available"
-                type="number"
-                placeholder="e.g., 6"
-                hint="Number of EAP sessions available"
-                {...register('sessions')}
+                label="Division"
+                placeholder="e.g., Operations, Technology"
+                {...register('division')}
               />
+              <Input
+                label="Business Unit"
+                placeholder="e.g., Retail Banking, Corporate"
+                {...register('businessUnit')}
+              />
+              <Input label="Entity" placeholder="e.g., HQ, Subsidiary" {...register('entity')} />
               <NativeSelectField
-                label="Plan Type"
-                error={errors.planType?.message}
-                {...register('planType')}
+                label="Status"
+                error={errors.status?.message}
+                {...register('status')}
               >
-                <option value="">Select plan type</option>
-                <option value="standard">Standard - 6 Sessions</option>
-                <option value="enhanced">Enhanced - 12 Sessions</option>
-                <option value="premium">Premium - Unlimited</option>
+                <option value="">Default (Pending)</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+                <option value="separated">Separated</option>
               </NativeSelectField>
+              {watchedStatus === 'separated' && (
+                <Input
+                  label="Separation Date"
+                  type="date"
+                  required
+                  error={errors.separationDate?.message}
+                  {...register('separationDate')}
+                />
+              )}
             </div>
           </CardContent>
         </Card>

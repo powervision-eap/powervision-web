@@ -19,10 +19,12 @@ import {
   CardLink,
   TextLink,
   Input,
+  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-import { employeesService, Employee } from '@/lib/services';
+import { employeesService, accountsService, Employee } from '@/lib/services';
+import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -64,6 +66,26 @@ export default function EmployeesPage() {
   const [sendingCredentials, setSendingCredentials] = useState<string | null>(null);
 
   const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountFilter, setAccountFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
+  useEffect(() => {
+    if (!isAdminUser) return;
+    let cancelled = false;
+    const fetchAccounts = async () => {
+      try {
+        const res = await accountsService.list({ limit: 200 });
+        if (!cancelled) setAccounts(res.data.data);
+      } catch {
+        // silently fail — filter stays hidden
+      }
+    };
+    void fetchAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdminUser]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +96,8 @@ export default function EmployeesPage() {
           page,
           limit: 10,
           search: search || undefined,
+          accountId: accountFilter || undefined,
+          status: statusFilter || undefined,
         });
         if (!cancelled) {
           setEmployees(response.data.data);
@@ -93,7 +117,7 @@ export default function EmployeesPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, search]);
+  }, [page, search, accountFilter, statusFilter]);
 
   const handleSendCredentials = async (id: string, name: string) => {
     setSendingCredentials(id);
@@ -117,9 +141,7 @@ export default function EmployeesPage() {
 
   const totalEmployees = meta?.total ?? 0;
   const activeEmployees = employees.filter((e) => e.status === 'active').length;
-  const pendingEmployees = employees.filter(
-    (e) => e.status === 'pending' || e.approvalStatus === 'pending',
-  ).length;
+  const separatedEmployees = employees.filter((e) => e.status === 'separated').length;
 
   const stats = [
     {
@@ -157,8 +179,8 @@ export default function EmployeesPage() {
       color: 'info',
     },
     {
-      label: 'Pending',
-      value: pendingEmployees,
+      label: 'Separated',
+      value: separatedEmployees,
       change: '',
       changeType: 'positive' as const,
       icon: (
@@ -167,7 +189,7 @@ export default function EmployeesPage() {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.5}
-            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"
           />
         </svg>
       ),
@@ -329,6 +351,43 @@ export default function EmployeesPage() {
                 }
               />
             </div>
+            {isAdminUser && accounts.length > 0 && (
+              <div className="min-w-[200px]">
+                <NativeSelectField
+                  label="Company"
+                  className="w-full"
+                  value={accountFilter}
+                  onChange={(e) => {
+                    setAccountFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All Companies</option>
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </NativeSelectField>
+              </div>
+            )}
+            <div className="min-w-[160px]">
+              <NativeSelectField
+                label="Status"
+                className="w-full"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+                <option value="separated">Separated</option>
+              </NativeSelectField>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -345,7 +404,6 @@ export default function EmployeesPage() {
               <TableHead>Employee</TableHead>
               <TableHead>Department</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Approval</TableHead>
               <TableHead>Location</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -373,20 +431,6 @@ export default function EmployeesPage() {
                 <TableCell>
                   <Badge variant={statusColors[employee.status] ?? 'secondary'} size="sm" dot>
                     {employee.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      employee.approvalStatus === 'approved'
-                        ? 'success'
-                        : employee.approvalStatus === 'pending'
-                          ? 'warning'
-                          : 'danger'
-                    }
-                    size="sm"
-                  >
-                    {employee.approvalStatus}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-sm text-secondary-500">

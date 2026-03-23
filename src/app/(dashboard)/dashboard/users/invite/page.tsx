@@ -194,7 +194,7 @@ const InviteUserPageContent = (): JSX.Element => {
               </div>
               <div className="md:col-span-2">
                 {isLoadingRoles ? (
-                  <div className="flex h-12 items-center rounded-xl border-2 border-secondary-200 bg-white px-4">
+                  <div className="flex h-12 items-center rounded-xl border-2 border-secondary-200 bg-ivory px-4">
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
                     <span className="ml-2 text-sm text-secondary-500">Loading roles…</span>
                   </div>

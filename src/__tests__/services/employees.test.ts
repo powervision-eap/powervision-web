@@ -42,18 +42,12 @@ describe('employeesService', () => {
     expect(mockApi.get).toHaveBeenCalledWith('/api/v1/employees/emp-123', { signal: undefined });
   });
 
-  it('getPending calls GET /api/v1/employees/pending', async () => {
+  it('list with accountId passes accountId param', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
-    await employeesService.getPending({ page: 1, limit: 10 });
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/employees/pending', {
-      params: { page: 1, limit: 10 },
+    await employeesService.list({ page: 1, limit: 10, accountId: 'acc-99' });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/employees', {
+      params: { page: 1, limit: 10, accountId: 'acc-99' },
     });
-  });
-
-  it('approve calls PATCH /api/v1/employees/:id/approve', async () => {
-    mockApi.patch.mockResolvedValue({ data: { data: {} } });
-    await employeesService.approve('emp-123');
-    expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/employees/emp-123/approve');
   });
 
   it('update calls PATCH /api/v1/employees/:id', async () => {
