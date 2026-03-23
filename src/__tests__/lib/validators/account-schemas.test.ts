@@ -3,6 +3,7 @@ import { createContractSchema, extendContractSchema } from '@/lib/validators/acc
 describe('createContractSchema', () => {
   const valid = {
     contractNumber: 'CNT-2026-001',
+    programType: 'standard',
     startDate: '2026-01-01',
     endDate: '2026-12-31',
     contractedHeadcount: 500,

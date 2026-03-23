@@ -10,7 +10,7 @@ export const createContractSchema = z
     startDate: z.string().min(1, 'Start date is required'),
     endDate: z.string().min(1, 'End date is required'),
     sessionLimit: z.coerce.number().int().min(0).default(0),
-    programType: z.string().optional(),
+    programType: z.string().min(1, 'Plan type is required'),
     dependentsIncluded: z.boolean().default(false),
     postEmploymentDays: z.coerce.number().int().min(0).default(0),
     description: z.string().optional(),
