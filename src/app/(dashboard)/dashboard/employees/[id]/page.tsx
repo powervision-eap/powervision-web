@@ -250,6 +250,10 @@ export default function EmployeeDetailPage() {
                   <p className="font-mono text-secondary-900">{employee.employeeCode}</p>
                 </div>
                 <div>
+                  <p className="text-sm text-secondary-500">Company Code</p>
+                  <p className="font-mono text-secondary-900">{employee.companyCode || 'N/A'}</p>
+                </div>
+                <div>
                   <p className="text-sm text-secondary-500">Location</p>
                   <p className="text-secondary-900">{employee.location || 'N/A'}</p>
                 </div>

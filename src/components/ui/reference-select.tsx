@@ -53,7 +53,7 @@ export function ReferenceSelect({
     setFetchError(null);
 
     referenceDataService
-      .getByCategory(category, controller.signal)
+      .getByCategory(category, undefined, controller.signal)
       .then((res) => {
         // The API endpoint already filters isActive: true server-side — no client filter needed.
         setItems(res.data.data);

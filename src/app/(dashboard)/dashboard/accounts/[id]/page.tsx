@@ -36,6 +36,7 @@ import {
 } from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { AccountCustomFieldsTab } from './_components/account-custom-fields-tab';
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
@@ -61,7 +62,8 @@ type TabType =
   | 'contacts'
   | 'billing'
   | 'reports'
-  | 'documents';
+  | 'documents'
+  | 'custom-fields';
 
 export default function AccountDetailPage() {
   const params = useParams();
@@ -477,6 +479,7 @@ export default function AccountDetailPage() {
     { id: 'billing', label: 'Billing' },
     { id: 'reports', label: 'Reports' },
     { id: 'documents', label: 'Documents' },
+    { id: 'custom-fields', label: 'Custom Fields' },
   ];
 
   return (
@@ -1984,6 +1987,9 @@ export default function AccountDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Custom Fields tab — account-scoped dropdown values for employee fields */}
+      {activeTab === 'custom-fields' && <AccountCustomFieldsTab accountId={accountId} />}
     </div>
   );
 }

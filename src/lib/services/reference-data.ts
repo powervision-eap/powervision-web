@@ -10,13 +10,23 @@ export interface ReferenceItem {
   isActive: boolean;
   isSystem: boolean;
   metadata: Record<string, unknown> | null;
+  /** null = global item; uuid = account-scoped item */
+  accountId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export const referenceDataService = {
-  getByCategory: (category: string, signal?: AbortSignal) =>
-    api.get<{ data: ReferenceItem[] }>(`/api/v1/reference-data/category/${category}`, { signal }),
+  /**
+   * Returns active reference items for a category.
+   * When accountId is supplied, returns account-scoped + global items merged.
+   * When omitted, returns all active items (admin UI / non-scoped dropdowns).
+   */
+  getByCategory: (category: string, accountId?: string, signal?: AbortSignal) =>
+    api.get<{ data: ReferenceItem[] }>(`/api/v1/reference-data/category/${category}`, {
+      params: accountId ? { accountId } : undefined,
+      signal,
+    }),
 
   list: (params?: PaginationParams, signal?: AbortSignal) =>
     api.get<PaginatedResponse<ReferenceItem>>('/api/v1/reference-data', { params, signal }),

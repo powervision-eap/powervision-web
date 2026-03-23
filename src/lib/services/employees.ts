@@ -13,15 +13,19 @@ export interface Employee {
   id: string;
   accountId: string;
   employeeCode: string;
+  /** Auto-populated from the linked account on creation / account change. */
+  companyCode: string | null;
   firstName: string;
   lastName: string;
   email: string;
   phone: string | null;
   department: string | null;
+  /** Backend entity field: position.  Frontend maps jobTitle → designation → position. */
   designation: string | null;
   gender: string | null;
   dateOfBirth: string | null;
   civilStatus: string | null;
+  /** Backend entity field: officeLocation.  Frontend maps workLocation → location → officeLocation. */
   location: string | null;
   hireDate: string | null;
   division: string | null;

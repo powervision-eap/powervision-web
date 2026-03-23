@@ -216,6 +216,8 @@ export const employeeSchema = z
     emergencyRelation: z.string().optional(),
     emergencyPhone: z.string().optional(),
     emergencyEmail: z.string().optional(),
+    /** Display-only — auto-populated from selected account, not submitted by the form. */
+    companyCode: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.status === 'separated' && !data.separationDate) {

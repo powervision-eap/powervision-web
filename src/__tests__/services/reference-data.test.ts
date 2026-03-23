@@ -21,9 +21,10 @@ describe('referenceDataService', () => {
       mockApi.get.mockResolvedValue({ data: { data: [] } });
       const signal = new AbortController().signal;
 
-      await referenceDataService.getByCategory('specialization', signal);
+      await referenceDataService.getByCategory('specialization', undefined, signal);
 
       expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reference-data/category/specialization', {
+        params: undefined,
         signal,
       });
     });

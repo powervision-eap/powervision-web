@@ -15,13 +15,24 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
-import { employeesService, accountsService } from '@/lib/services';
+import { employeesService, accountsService, referenceDataService } from '@/lib/services';
 import type { Account } from '@/lib/services/accounts';
+import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useAuthStore } from '@/stores/auth-store';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
+
+const EMPLOYEE_REF_CATEGORIES = [
+  'employee_department',
+  'employee_division',
+  'employee_work_location',
+  'employee_business_unit',
+  'employee_entity',
+] as const;
+
+type EmployeeRefCategory = (typeof EMPLOYEE_REF_CATEGORIES)[number];
 
 function NewEmployeePageInner() {
   const router = useRouter();
@@ -37,6 +48,10 @@ function NewEmployeePageInner() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [preselectedAccountName, setPreselectedAccountName] = useState<string | null>(null);
+  const [selectedAccountCompanyCode, setSelectedAccountCompanyCode] = useState<string | null>(null);
+  const [refDataByCategory, setRefDataByCategory] = useState<
+    Partial<Record<EmployeeRefCategory, ReferenceItem[]>>
+  >({});
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +63,7 @@ function NewEmployeePageInner() {
           if (!cancelled) {
             setAccounts([res.data.data]);
             setPreselectedAccountName(res.data.data.name);
+            setSelectedAccountCompanyCode(res.data.data.companyCode);
           }
         } else {
           const res = await accountsService.list({ limit: 100 });
@@ -80,6 +96,48 @@ function NewEmployeePageInner() {
   });
 
   const watchedStatus = watch('status');
+  const watchedAccountId = watch('accountId');
+
+  // Derive companyCode from the selected account
+  useEffect(() => {
+    if (!watchedAccountId) {
+      setSelectedAccountCompanyCode(null);
+      setRefDataByCategory({});
+      return;
+    }
+    const matched = accounts.find((a) => a.id === watchedAccountId);
+    setSelectedAccountCompanyCode(matched?.companyCode ?? null);
+  }, [watchedAccountId, accounts]);
+
+  // Fetch account-scoped reference data whenever the account selection changes
+  useEffect(() => {
+    if (!watchedAccountId) return;
+    let cancelled = false;
+    const fetchRefData = async () => {
+      try {
+        const results = await Promise.all(
+          EMPLOYEE_REF_CATEGORIES.map((cat) =>
+            referenceDataService
+              .getByCategory(cat, watchedAccountId)
+              .then((res) => ({ cat, items: res.data.data })),
+          ),
+        );
+        if (!cancelled) {
+          const map: Partial<Record<EmployeeRefCategory, ReferenceItem[]>> = {};
+          for (const { cat, items } of results) {
+            map[cat] = items;
+          }
+          setRefDataByCategory(map);
+        }
+      } catch {
+        // fallback: keep all fields as free-text
+      }
+    };
+    void fetchRefData();
+    return () => {
+      cancelled = true;
+    };
+  }, [watchedAccountId]);
 
   // Re-sync value after accounts load (RHF may initialize before async fetch completes)
   useEffect(() => {
@@ -111,6 +169,7 @@ function NewEmployeePageInner() {
         entity: data.entity || null,
         status: data.status || undefined,
         separationDate: data.separationDate || null,
+        // companyCode is intentionally omitted — backend auto-populates from account
       });
 
       addToast({
@@ -129,6 +188,40 @@ function NewEmployeePageInner() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  /** Render a dropdown if account-scoped ref items exist, otherwise free-text input */
+  const renderOrgField = (
+    category: EmployeeRefCategory,
+    label: string,
+    placeholder: string,
+    fieldName: keyof EmployeeInput,
+  ) => {
+    const items = refDataByCategory[category] ?? [];
+    if (items.length > 0) {
+      return (
+        <NativeSelectField
+          label={label}
+          error={errors[fieldName]?.message}
+          {...register(fieldName)}
+        >
+          <option value="">Select {label.toLowerCase()}</option>
+          {items.map((item) => (
+            <option key={item.id} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </NativeSelectField>
+      );
+    }
+    return (
+      <Input
+        label={label}
+        placeholder={placeholder}
+        error={errors[fieldName]?.message}
+        {...register(fieldName)}
+      />
+    );
   };
 
   return (
@@ -238,13 +331,23 @@ function NewEmployeePageInner() {
                   </option>
                 ))}
               </NativeSelectField>
-              {!isHrRole && (
-                <Input
-                  label="Department"
-                  placeholder="e.g., Engineering, HR, Sales"
-                  {...register('department')}
-                />
-              )}
+
+              {/* Company Code — read-only, auto-populated from selected account */}
+              <Input
+                label="Company Code"
+                value={selectedAccountCompanyCode || ''}
+                disabled
+                hint="Auto-populated from account"
+                readOnly
+              />
+
+              {!isHrRole &&
+                renderOrgField(
+                  'employee_department',
+                  'Department',
+                  'e.g., Engineering, HR, Sales',
+                  'department',
+                )}
               <Input
                 label="Job Title"
                 placeholder="e.g., Software Engineer, Manager"
@@ -257,22 +360,25 @@ function NewEmployeePageInner() {
                 error={errors.hireDate?.message}
                 {...register('hireDate')}
               />
-              <Input
-                label="Work Location"
-                placeholder="e.g., New York, Remote"
-                {...register('workLocation')}
-              />
-              <Input
-                label="Division"
-                placeholder="e.g., Operations, Technology"
-                {...register('division')}
-              />
-              <Input
-                label="Business Unit"
-                placeholder="e.g., Retail Banking, Corporate"
-                {...register('businessUnit')}
-              />
-              <Input label="Entity" placeholder="e.g., HQ, Subsidiary" {...register('entity')} />
+              {renderOrgField(
+                'employee_work_location',
+                'Work Location',
+                'e.g., New York, Remote',
+                'workLocation',
+              )}
+              {renderOrgField(
+                'employee_division',
+                'Division',
+                'e.g., Operations, Technology',
+                'division',
+              )}
+              {renderOrgField(
+                'employee_business_unit',
+                'Business Unit',
+                'e.g., Retail Banking, Corporate',
+                'businessUnit',
+              )}
+              {renderOrgField('employee_entity', 'Entity', 'e.g., HQ, Subsidiary', 'entity')}
               <NativeSelectField
                 label="Status"
                 error={errors.status?.message}
