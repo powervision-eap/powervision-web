@@ -428,47 +428,47 @@ describe('Source code scanning — bg-white required in form inputs', () => {
 });
 
 // =====================================================================
-// SECTION 8: Sprint 1 & 2 Form Pages — no bg-white on input elements
+// SECTION 8: Sprint 1–3 Form Pages — no bg-ivory on inline input elements
 //
 // Scans every form page source file to verify that no inline input
-// elements use bg-white. Cards, radio buttons, tabs, toggles, and
-// container divs are excluded from the check.
+// elements use bg-ivory (the violation). Form inputs MUST use bg-white
+// to contrast against ivory cards/containers.
+// Cards, radio buttons, tabs, toggles, dialogs, and display spans are excluded.
 // =====================================================================
-describe('Sprint 1 & 2 form pages — no bg-white on input elements', () => {
+describe('Sprint 1 & 2 form pages — no bg-ivory on inline input elements', () => {
   const appDir = path.resolve(__dirname, '../../app');
 
   /**
-   * Returns lines from a file that have bg-white on what looks like
+   * Returns lines from a file that have bg-ivory on what looks like
    * an input element (has border-2 + px-N + text-sm, or is a textarea,
-   * input, select element with bg-white).
-   * Excludes: Card, table, tab, badge, toggle thumb, radio card, shadow, divide
+   * input, select element with bg-ivory).
+   * Excludes: Card, dialog, table, tab, badge, toggle, switch, display spans, containers
    */
-  const findWhiteInputLines = (filepath: string): string[] => {
+  const findIvoryInputLines = (filepath: string): string[] => {
     if (!fs.existsSync(filepath)) return [];
     const content = fs.readFileSync(filepath, 'utf-8');
     return content.split('\n').filter((line) => {
-      if (!line.includes('bg-white')) return false;
+      if (!line.includes('bg-ivory')) return false;
       // Skip known non-input patterns
-      if (/Card|card\.tsx|divide|shadow|badge|toast|tabs|table|toggle/i.test(line)) return false;
-      if (/after:bg-white|bg-white\/|peer-checked:after:border-white/.test(line)) return false;
-      if (/rounded-full bg-white.*shadow/.test(line)) return false; // toggle thumb
-      if (/hover:border-secondary-300',$/.test(line.trim())) return false; // radio border state
-      if (/'border-secondary-300 bg-white'/.test(line)) return false; // toggle track
-      if (/bg-white text-.*shadow-sm/.test(line)) return false; // tab active state
-      if (/h-1\.5 w-1\.5 rounded-full bg-white/.test(line)) return false; // dot
-      if (/h-1 w-1 rounded-full bg-white/.test(line)) return false; // dot
-      if (/justify-between.*rounded-2xl.*bg-white.*px-6.*py-4/.test(line)) return false; // pagination bar
-      if (/rounded-2xl.*border-2.*border-secondary-100.*bg-white.*px-[56]/.test(line)) return false; // container bar
+      if (/Card|card\.tsx|CardContent|CardHeader/i.test(line)) return false;
+      if (/dialog|Dialog|shadow-2xl|backdrop/i.test(line)) return false;
+      if (/divide|badge|toast|tabs|table|toggle|switch|nav/i.test(line)) return false;
+      if (/after:bg-ivory|bg-ivory\/|data-\[state/.test(line)) return false;
+      if (/rounded-full bg-ivory.*shadow/.test(line)) return false; // toggle thumb
+      if (/<span.*bg-ivory/.test(line)) return false; // display spans
+      if (/rounded-2xl.*bg-ivory.*p-[456]/.test(line)) return false; // dialog/modal containers
+      if (/dropdown|popover|Popover|z-50.*overflow.*bg-ivory/i.test(line)) return false; // dropdown panels
+      if (/flex-1 overflow-hidden bg-ivory/.test(line)) return false; // layout overflow container
+      if (/hover:border-secondary-300'\)$/.test(line.trim())) return false; // display container
       // Check if it looks like an input element
       const isInputLike =
-        /px-[2-4].*text-sm/.test(line) ||
-        /border-2.*bg-white.*px/.test(line) ||
-        /cursor-text.*bg-white/.test(line) ||
-        /overflow-hidden.*rounded.*border.*bg-white/.test(line) ||
-        /h-12.*items-center.*bg-white.*px/.test(line) ||
-        /<input.*bg-white/.test(line) ||
-        /<select.*bg-white/.test(line) ||
-        /<textarea.*bg-white/.test(line);
+        /border-2.*bg-ivory.*px-[2-4].*text-sm/.test(line) ||
+        /cursor-text.*bg-ivory/.test(line) ||
+        /overflow-hidden.*rounded.*border.*bg-ivory.*transition/.test(line) ||
+        /<input.*bg-ivory/.test(line) ||
+        /<select.*bg-ivory/.test(line) ||
+        /<textarea.*bg-ivory/.test(line) ||
+        /font-mono.*bg-ivory.*focus:/.test(line);
       return isInputLike;
     });
   };
@@ -517,17 +517,17 @@ describe('Sprint 1 & 2 form pages — no bg-white on input elements', () => {
   ];
 
   describe('Sprint 1', () => {
-    it.each(sprint1Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
+    it.each(sprint1Forms)('%s — no bg-ivory on inline input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findWhiteInputLines(filepath);
+      const violations = findIvoryInputLines(filepath);
       expect(violations).toHaveLength(0);
     });
   });
 
   describe('Sprint 2', () => {
-    it.each(sprint2Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
+    it.each(sprint2Forms)('%s — no bg-ivory on inline input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findWhiteInputLines(filepath);
+      const violations = findIvoryInputLines(filepath);
       if (violations.length > 0) {
         // Print the violation lines for easy debugging
         const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
@@ -537,9 +537,9 @@ describe('Sprint 1 & 2 form pages — no bg-white on input elements', () => {
   });
 
   describe('Sprint 3', () => {
-    it.each(sprint3Forms)('%s — no bg-white on input elements', (_label, relativePath) => {
+    it.each(sprint3Forms)('%s — no bg-ivory on inline input elements', (_label, relativePath) => {
       const filepath = path.join(appDir, relativePath);
-      const violations = findWhiteInputLines(filepath);
+      const violations = findIvoryInputLines(filepath);
       if (violations.length > 0) {
         const detail = violations.map((l) => l.trim().slice(0, 120)).join('\n  ');
         throw new Error(`Found ${violations.length} bg-white input line(s):\n  ${detail}`);

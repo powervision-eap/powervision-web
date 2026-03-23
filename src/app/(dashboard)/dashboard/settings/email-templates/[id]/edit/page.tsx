@@ -231,7 +231,7 @@ export default function EditEmailTemplatePage() {
                   HTML Body <span className="text-danger-500">*</span>
                 </label>
                 <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
                   rows={14}
                   {...register('bodyHtml')}
                 />
@@ -252,7 +252,7 @@ export default function EditEmailTemplatePage() {
                   Plain Text Fallback (optional)
                 </label>
                 <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
                   rows={4}
                   {...register('bodyText')}
                 />

@@ -147,7 +147,7 @@ export default function NewEmailTemplatePage() {
                   HTML Body <span className="text-danger-500">*</span>
                 </label>
                 <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
                   rows={12}
                   placeholder="<p>Hello {{firstName}},</p>&#10;<p>Welcome to PowerVision EAP.</p>"
                   {...register('bodyHtml')}
@@ -165,7 +165,7 @@ export default function NewEmailTemplatePage() {
                   Plain Text Fallback (optional)
                 </label>
                 <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-ivory p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
                   rows={4}
                   placeholder="Plain text version of the email..."
                   {...register('bodyText')}
