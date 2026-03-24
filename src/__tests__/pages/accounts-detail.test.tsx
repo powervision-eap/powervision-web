@@ -124,4 +124,29 @@ describe('AccountDetailPage', () => {
       expect(screen.getByText('Try Again')).toBeInTheDocument();
     });
   });
+
+  it('does not render Delete button in header actions', async () => {
+    render(<AccountDetailPage />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it('does not render Add Employee button in header actions', async () => {
+    render(<AccountDetailPage />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    });
+    // "Add Employee" was a Link-as-Button in the page header
+    expect(screen.queryByRole('link', { name: /add employee/i })).not.toBeInTheDocument();
+  });
+
+  it('renders Edit Account button in header actions', async () => {
+    render(<AccountDetailPage />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    });
+    expect(screen.getByRole('link', { name: /edit account/i })).toBeInTheDocument();
+  });
 });
