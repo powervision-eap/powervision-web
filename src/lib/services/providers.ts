@@ -73,6 +73,15 @@ export interface Provider {
     | null;
 }
 
+export interface OutlookEvent {
+  subject: string;
+  start: { dateTime: string; timeZone: string };
+  end: { dateTime: string; timeZone: string };
+  isOnlineMeeting: boolean;
+  showAs: string;
+  categories: string[];
+}
+
 export interface ProviderSuggestion {
   id: string;
   firstName: string;
@@ -134,4 +143,14 @@ export const providersService = {
 
   deleteServiceAssignment: (id: string) =>
     api.delete(`/api/v1/providers/service-assignments/${id}`),
+
+  getCalendar: (
+    providerId: string,
+    params?: { start?: string; end?: string },
+    signal?: AbortSignal,
+  ) =>
+    api.get<{ data: OutlookEvent[] }>(`/api/v1/providers/${providerId}/calendar`, {
+      params,
+      signal,
+    }),
 };

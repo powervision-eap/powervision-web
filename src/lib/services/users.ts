@@ -1,4 +1,5 @@
 import api, { PaginatedResponse, UsersListParams, User } from '@/lib/api';
+import type { OutlookEvent } from './providers';
 
 // Arbitrary cap for the provider-linking dropdown.
 // Revisit if the number of provider-flagged users ever approaches this limit.
@@ -55,4 +56,10 @@ export const usersService = {
   },
 
   removeProfilePhoto: () => api.delete<{ data: { message: string } }>('/api/v1/auth/profile/photo'),
+
+  getCalendar: (userId: string, params?: { start?: string; end?: string }, signal?: AbortSignal) =>
+    api.get<{ data: OutlookEvent[] }>(`/api/v1/users/${userId}/calendar`, {
+      params,
+      signal,
+    }),
 };

@@ -25,6 +25,7 @@ export type {
   ProviderSuggestion,
   ProviderAvailability,
   ServiceAssignment,
+  OutlookEvent,
 } from './providers';
 
 export { hotlineService } from './hotline';

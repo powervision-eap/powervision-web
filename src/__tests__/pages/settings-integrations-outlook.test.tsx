@@ -11,37 +11,30 @@ describe('OutlookIntegrationPage', () => {
     expect(screen.getByText('Microsoft Outlook Integration')).toBeInTheDocument();
   });
 
-  it('renders the "Coming Soon" warning banner', () => {
+  it('renders "Active (App-Level)" status badge', () => {
     render(<OutlookIntegrationPage />);
-    expect(screen.getByText(/Coming Soon/)).toBeInTheDocument();
+    expect(screen.getByText('Active (App-Level)')).toBeInTheDocument();
   });
 
-  it('renders Application (Client) ID input field', () => {
+  it('renders app-level auth active message', () => {
     render(<OutlookIntegrationPage />);
-    expect(screen.getByText('Application (Client) ID')).toBeInTheDocument();
+    expect(screen.getByText(/App-level authentication is active/)).toBeInTheDocument();
   });
 
-  it('renders Directory (Tenant) ID input field', () => {
+  it('renders "Integration Status" section', () => {
     render(<OutlookIntegrationPage />);
-    expect(screen.getByText('Directory (Tenant) ID')).toBeInTheDocument();
+    expect(screen.getByText('Integration Status')).toBeInTheDocument();
   });
 
-  it('renders Redirect URI input field', () => {
+  it('renders "What This Integration Enables" section', () => {
     render(<OutlookIntegrationPage />);
-    expect(screen.getByText('Redirect URI')).toBeInTheDocument();
+    expect(screen.getByText('What This Integration Enables')).toBeInTheDocument();
   });
 
-  it('renders the "Connect to Microsoft Outlook" button', () => {
+  it('renders "Connected" button in disabled state', () => {
     render(<OutlookIntegrationPage />);
-    expect(
-      screen.getByRole('button', { name: /connect to microsoft outlook/i }),
-    ).toBeInTheDocument();
-  });
-
-  it('"Connect to Microsoft Outlook" button is disabled', () => {
-    render(<OutlookIntegrationPage />);
-    const connectBtn = screen.getByRole('button', { name: /connect to microsoft outlook/i });
-    expect(connectBtn).toBeDisabled();
+    const connectedBtn = screen.getByRole('button', { name: /connected/i });
+    expect(connectedBtn).toBeDisabled();
   });
 
   it('renders "Back to Integrations" link pointing to /dashboard/settings/integrations', () => {
@@ -49,5 +42,10 @@ describe('OutlookIntegrationPage', () => {
     const backLink = screen.getByRole('link', { name: /back to integrations/i });
     expect(backLink).toBeInTheDocument();
     expect(backLink).toHaveAttribute('href', '/dashboard/settings/integrations');
+  });
+
+  it('shows calendar conflict detection as active (checkmark)', () => {
+    render(<OutlookIntegrationPage />);
+    expect(screen.getByText(/Read calendar to detect conflicts.*active/i)).toBeInTheDocument();
   });
 });

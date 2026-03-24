@@ -1,38 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
   Button,
-  Input,
   Badge,
   PageHeader,
 } from '@/components/ui';
-import { outlookAuthSchema, OutlookAuthInput } from '@/lib/validators';
-import { useFormValidation } from '@/hooks/use-form-validation';
 
 export default function OutlookIntegrationPage() {
-  const { formRef, onValidationError } = useFormValidation();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<OutlookAuthInput>({
-    resolver: zodResolver(outlookAuthSchema),
-    mode: 'onTouched',
-  });
-
-  // OAuth flow not yet implemented — "Connect" button remains disabled.
-  // This handler is a no-op placeholder until the backend OAuth flow ships.
-  const onSubmit = async (_data: OutlookAuthInput) => {
-    /* OAuth flow not yet implemented — Sprint TBD */
-  };
-
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader
@@ -58,55 +37,35 @@ export default function OutlookIntegrationPage() {
               </div>
               <div>
                 <p className="font-medium text-secondary-900">Microsoft Outlook</p>
-                <p className="text-sm text-secondary-500">OAuth 2.0 via Microsoft Graph API</p>
+                <p className="text-sm text-secondary-500">Microsoft Graph API (App-Level Auth)</p>
               </div>
             </div>
-            <Badge variant="secondary">Not Connected</Badge>
+            <Badge variant="success">Active (App-Level)</Badge>
           </div>
         </CardContent>
       </Card>
 
-      {/* Configuration Form */}
+      {/* Status Detail */}
       <Card>
         <CardHeader>
-          <CardTitle>Azure AD App Configuration</CardTitle>
+          <CardTitle>Integration Status</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="mb-4 rounded-xl border-2 border-warning-200 bg-warning-50 p-3">
-            <p className="text-sm text-warning-700">
-              <strong>Coming Soon:</strong> Full Microsoft Graph OAuth integration is planned for a
-              future sprint. You can configure the app credentials below, but the
-              &ldquo;Connect&rdquo; button is disabled until the backend OAuth flow is implemented.
-            </p>
+        <CardContent className="space-y-3">
+          <div className="flex items-start gap-3 rounded-xl border-2 border-success-200 bg-success-50 p-4">
+            <span className="mt-0.5 text-success-600">✅</span>
+            <div>
+              <p className="text-success-800 font-medium">App-level authentication is active</p>
+              <p className="mt-1 text-sm text-success-700">
+                Sessions are automatically synced to provider Outlook calendars when created,
+                assigned, or rescheduled. Calendar events are read via Microsoft Graph API using
+                service-account credentials configured in Azure Key Vault.
+              </p>
+            </div>
           </div>
-          <form
-            ref={formRef}
-            onSubmit={handleSubmit(onSubmit, onValidationError)}
-            noValidate
-            className="space-y-4"
-          >
-            <Input
-              label="Application (Client) ID"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              hint="Found in Azure portal → App registrations → your app → Overview"
-              error={errors.clientId?.message}
-              {...register('clientId')}
-            />
-            <Input
-              label="Directory (Tenant) ID"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              hint="Found in Azure portal → App registrations → your app → Overview"
-              error={errors.tenantId?.message}
-              {...register('tenantId')}
-            />
-            <Input
-              label="Redirect URI"
-              placeholder="https://your-app.com/api/auth/outlook/callback"
-              hint="Must match the redirect URI registered in Azure AD"
-              error={errors.redirectUri?.message}
-              {...register('redirectUri')}
-            />
-          </form>
+          <p className="text-sm text-secondary-500">
+            To rotate credentials or update the Azure AD application, contact your system
+            administrator. Secrets are stored in Azure Key Vault and never exposed in the UI.
+          </p>
         </CardContent>
       </Card>
 
@@ -130,8 +89,8 @@ export default function OutlookIntegrationPage() {
               Schedule sessions and send calendar invites automatically
             </li>
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 text-secondary-300">○</span>
-              Read calendar to detect conflicts (requires additional permissions)
+              <span className="mt-0.5 text-success-500">✓</span>
+              Read calendar to detect conflicts (app-level permissions active)
             </li>
           </ul>
         </CardContent>
@@ -142,12 +101,8 @@ export default function OutlookIntegrationPage() {
         <Button variant="outline" asChild>
           <Link href="/dashboard/settings/integrations">Back to Integrations</Link>
         </Button>
-        <Button
-          disabled={true}
-          loadingText="Connecting..."
-          title="OAuth integration coming in a future release"
-        >
-          Connect to Microsoft Outlook
+        <Button disabled variant="outline" title="App-level auth is managed via Azure Key Vault">
+          Connected
         </Button>
       </div>
     </div>

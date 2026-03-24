@@ -584,7 +584,8 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
     ['Case Notes', '(dashboard)/dashboard/providers/cases/[id]/notes/page.tsx'],
     ['Critical Case Assess', '(dashboard)/dashboard/critical-cases/[id]/assess/page.tsx'],
     ['Hotline Search', '(dashboard)/dashboard/hotline/search/page.tsx'],
-    ['Outlook Integration', '(dashboard)/dashboard/settings/integrations/outlook/page.tsx'],
+    // Outlook Integration page is intentionally excluded — it is now a read-only status
+    // page with no user-facing form (app-level auth replaced the OAuth config form in S3).
   ];
 
   it.each(allForms)('%s — imports useFormValidation', (_label, relativePath) => {

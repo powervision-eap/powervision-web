@@ -1,10 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Badge,
+  PageHeader,
+} from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-import { sessionsService, Session } from '@/lib/services';
+import { useAuthStore } from '@/stores/auth-store';
+import { sessionsService, Session, providersService, OutlookEvent } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -14,6 +23,7 @@ const statusConfig = {
   confirmed: { color: 'bg-success-100 border-success-300 text-success-800' },
   pending: { color: 'bg-warning-100 border-warning-300 text-warning-800' },
   cancelled: { color: 'bg-danger-100 border-danger-300 text-danger-800' },
+  outlook: { color: 'bg-blue-100 border-blue-300 text-blue-800' },
 };
 
 export default function ProviderSchedulePage() {
@@ -24,9 +34,12 @@ export default function ProviderSchedulePage() {
     return new Date(now.setDate(diff));
   });
   const { addToast } = useToast();
+  const { user } = useAuthStore();
 
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [outlookEvents, setOutlookEvents] = useState<OutlookEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const formatWeekRange = (start: Date) => {
@@ -61,7 +74,16 @@ export default function ProviderSchedulePage() {
   }, [currentWeekStart]);
 
   // Build a schedule map from sessions
-  const scheduleMap: Record<string, { employee: string; type: string; status: string }> = {};
+  const scheduleMap: Record<
+    string,
+    {
+      employee: string;
+      type: string;
+      status: string;
+      sessionId: string;
+      outlookEventId: string | null;
+    }
+  > = {};
   sessions.forEach((session) => {
     if (session.scheduledDate && session.scheduledTime) {
       const date = new Date(session.scheduledDate);
@@ -80,6 +102,31 @@ export default function ProviderSchedulePage() {
               : session.status === 'cancelled'
                 ? 'cancelled'
                 : 'pending',
+          sessionId: session.id,
+          outlookEventId: session.outlookEventId ?? null,
+        };
+      }
+    }
+  });
+
+  // Overlay Outlook events on the schedule map
+  outlookEvents.forEach((event) => {
+    const startDate = new Date(event.start.dateTime);
+    const dayIndex = startDate.getDay();
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const day = dayNames[dayIndex] ?? '';
+    if (weekDays.includes(day)) {
+      const hour = startDate.getHours();
+      const timeKey = `${hour}:00`;
+      const key = `${day}-${timeKey}`;
+      // Only add if no session already occupies this slot
+      if (!scheduleMap[key]) {
+        scheduleMap[key] = {
+          employee: event.subject,
+          type: 'outlook',
+          status: 'outlook',
+          sessionId: '',
+          outlookEventId: null,
         };
       }
     }
@@ -96,12 +143,48 @@ export default function ProviderSchedulePage() {
     });
   };
 
-  const handleSyncCalendar = () => {
-    addToast({
-      type: 'success',
-      title: 'Calendar synced',
-      message: 'Your calendar has been synchronized.',
-    });
+  const handleSyncCalendar = async () => {
+    if (!user?.id) {
+      addToast({ type: 'error', title: 'Sync failed', message: 'No user session found.' });
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      // Resolve the provider record for the logged-in user
+      const providerRes = await providersService.getByUser(user.id);
+      const provider = providerRes.data.data;
+
+      if (!provider?.id) {
+        addToast({
+          type: 'warning',
+          title: 'Not a provider',
+          message: 'No provider profile found for your account.',
+        });
+        return;
+      }
+
+      // Week range: Monday 00:00 → Friday 23:59
+      const weekEnd = new Date(currentWeekStart);
+      weekEnd.setDate(weekEnd.getDate() + 4);
+      weekEnd.setHours(23, 59, 59, 999);
+
+      const calendarRes = await providersService.getCalendar(provider.id, {
+        start: currentWeekStart.toISOString(),
+        end: weekEnd.toISOString(),
+      });
+
+      setOutlookEvents(calendarRes.data.data ?? []);
+      addToast({
+        type: 'success',
+        title: 'Calendar synced',
+        message: `Loaded ${(calendarRes.data.data ?? []).length} Outlook event(s) for this week.`,
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Sync failed', message: getErrorMessage(err) });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handlePreviousWeek = () => {
@@ -180,7 +263,12 @@ export default function ProviderSchedulePage() {
               </svg>
               Block Time
             </Button>
-            <Button size="sm" onClick={handleSyncCalendar}>
+            <Button
+              size="sm"
+              onClick={() => void handleSyncCalendar()}
+              isLoading={isSyncing}
+              loadingText="Syncing…"
+            >
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -282,6 +370,11 @@ export default function ProviderSchedulePage() {
                           >
                             <p className="truncate font-medium">{slot.employee}</p>
                             <p className="text-xs opacity-75">{slot.type}</p>
+                            {slot.outlookEventId && (
+                              <Badge variant="success" size="sm" className="mt-1">
+                                📅 Synced
+                              </Badge>
+                            )}
                           </button>
                         ) : (
                           <button
@@ -302,7 +395,7 @@ export default function ProviderSchedulePage() {
       </Card>
 
       {/* Legend */}
-      <div className="flex items-center gap-6 text-sm">
+      <div className="flex flex-wrap items-center gap-6 text-sm">
         <div className="flex items-center gap-2">
           <div className="border-success-300 h-4 w-4 rounded border-2 bg-success-100" />
           <span className="text-secondary-600">Confirmed</span>
@@ -318,6 +411,10 @@ export default function ProviderSchedulePage() {
         <div className="flex items-center gap-2">
           <div className="h-4 w-4 rounded border-2 border-dashed border-secondary-200" />
           <span className="text-secondary-600">Available</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-4 rounded border-2 border-blue-300 bg-blue-100" />
+          <span className="text-secondary-600">Outlook Event</span>
         </div>
       </div>
     </div>

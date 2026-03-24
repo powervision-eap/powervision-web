@@ -1,7 +1,7 @@
 /**
  * Form Consistency Tests
  *
- * These tests verify that ALL 44 form pages in the codebase follow the
+ * These tests verify that ALL 43 form pages in the codebase follow the
  * standard form validation pattern: useFormValidation hook for toast + scroll.
  *
  * Instead of rendering each page (which requires complex mocks), we
@@ -52,17 +52,19 @@ function hasValidation(content: string): boolean {
   );
 }
 
-describe('Form Consistency — all 44 forms', () => {
+describe('Form Consistency — all 43 forms', () => {
   const allPages = findPages(APP_DIR);
   const formPages = allPages
     .map((p) => ({ path: p, content: fs.readFileSync(p, 'utf-8') }))
     .filter((p) => isFormPage(p.content));
 
-  it('should find exactly 44 form pages', () => {
+  it('should find exactly 43 form pages', () => {
     // Count bumped 42 → 43: settings/integrations/outlook/page.tsx refactored from
     // raw useState inputs to useForm + Zod + useFormValidation (GAP-S3-04).
     // Count bumped 43 → 44: settings/roles/page.tsx converted to RHF + Zod (GAP-004).
-    expect(formPages.length).toBe(44);
+    // Count bumped 44 → 43: settings/integrations/outlook/page.tsx converted to a
+    // read-only status page (app-level auth active — OAuth form removed, S3 calendar).
+    expect(formPages.length).toBe(43);
   });
 
   describe('useFormValidation hook wiring', () => {

@@ -30,6 +30,7 @@ export const SPRINT_1_ROUTES = new Set([
 export const SPRINT_2_ROUTES = new Set([
   '/dashboard/accounts',
   '/dashboard/accounts/new',
+  '/dashboard/calendar',
   '/dashboard/providers',
   '/dashboard/providers/new',
   '/dashboard/settings/branding',

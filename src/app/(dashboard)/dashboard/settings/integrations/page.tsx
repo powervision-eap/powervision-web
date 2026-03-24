@@ -9,7 +9,7 @@ const INTEGRATIONS = [
     name: 'Microsoft Outlook',
     description:
       'Connect your Microsoft 365 account to sync counselor calendars and send email notifications via Outlook.',
-    status: 'not_connected' as const,
+    status: 'connected' as const,
     href: '/dashboard/settings/integrations/outlook',
     icon: (
       <svg className="h-8 w-8 text-blue-500" viewBox="0 0 24 24" fill="currentColor">

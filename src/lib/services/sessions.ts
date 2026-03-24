@@ -17,6 +17,7 @@ export interface Session {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  outlookEventId: string | null;
 }
 
 export interface SessionLimit {

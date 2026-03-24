@@ -256,6 +256,12 @@ const settingsSections: SettingsSection[] = [
         sprint: 2,
       },
       {
+        name: 'Integrations',
+        href: '/dashboard/settings/integrations',
+        description: 'Microsoft Outlook and third-party service connections',
+        sprint: 2,
+      },
+      {
         name: 'HR Dashboard',
         href: '/dashboard/settings/hr-dashboard',
         description: 'Configure HR portal settings',

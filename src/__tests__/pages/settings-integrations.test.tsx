@@ -22,9 +22,9 @@ describe('IntegrationsPage', () => {
     expect(screen.getByText(/Connect your Microsoft 365 account/)).toBeInTheDocument();
   });
 
-  it('renders "Not Connected" status badge', () => {
+  it('renders "Connected" status badge', () => {
     render(<IntegrationsPage />);
-    expect(screen.getByText('Not Connected')).toBeInTheDocument();
+    expect(screen.getByText('Connected')).toBeInTheDocument();
   });
 
   it('renders a "Configure" link pointing to the Outlook integration page', () => {
