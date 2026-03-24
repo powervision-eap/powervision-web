@@ -6,7 +6,6 @@ export const serviceCodeSchema = z.object({
   description: z.string().max(500).optional().or(z.literal('')),
   category: z.string().min(1, 'Category is required'),
   requestProcessorEmail: z.string().email('Invalid email').optional().or(z.literal('')),
-  isBillable: z.boolean().default(true),
   isActive: z.boolean().default(true),
 });
 

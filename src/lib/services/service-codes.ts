@@ -7,7 +7,6 @@ export interface ServiceCode {
   description: string | null;
   category: string;
   requestProcessorEmail: string | null;
-  isBillable: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

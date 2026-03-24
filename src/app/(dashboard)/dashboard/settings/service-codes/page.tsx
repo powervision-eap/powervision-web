@@ -70,13 +70,11 @@ export default function ServiceCodesPage() {
       name: '',
       category: '',
       description: '',
-      isBillable: true,
       isActive: true,
     },
   });
 
   const watchedIsActive = watch('isActive');
-  const watchedIsBillable = watch('isBillable');
   const watchedName = watch('name');
 
   // Client-side duplicate check — merges with RHF errors
@@ -126,7 +124,6 @@ export default function ServiceCodesPage() {
       name: sc?.name ?? '',
       category: sc?.category ?? '',
       description: sc?.description ?? '',
-      isBillable: sc ? sc.isBillable : true,
       isActive: sc ? sc.isActive : true,
     });
     setShowAddDialog(true);
@@ -150,7 +147,6 @@ export default function ServiceCodesPage() {
         name: data.name,
         description: data.description || undefined,
         category: data.category,
-        isBillable: data.isBillable,
         isActive: data.isActive,
       };
       if (editingCode) {
@@ -276,7 +272,6 @@ export default function ServiceCodesPage() {
                 <tr className="border-b-2 border-secondary-100 bg-secondary-50">
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Name</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Category</th>
-                  <th className="px-4 py-3 text-left font-medium text-secondary-700">Billable</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Active</th>
                   <th className="px-4 py-3 text-right font-medium text-secondary-700">Actions</th>
                 </tr>
@@ -284,7 +279,7 @@ export default function ServiceCodesPage() {
               <tbody>
                 {pagedCodes.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-secondary-500">
+                    <td colSpan={4} className="px-4 py-8 text-center text-secondary-500">
                       No service types found.
                     </td>
                   </tr>
@@ -309,11 +304,6 @@ export default function ServiceCodesPage() {
                         ) : (
                           <span className="text-secondary-400">—</span>
                         )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={sc.isBillable ? 'success' : 'secondary'}>
-                          {sc.isBillable ? 'Yes' : 'No'}
-                        </Badge>
                       </td>
                       <td className="px-4 py-3">
                         <Checkbox
@@ -417,11 +407,6 @@ export default function ServiceCodesPage() {
               error={formErrors.description?.message}
             />
             <div className="flex items-center gap-4">
-              <Checkbox
-                label="Billable"
-                checked={watchedIsBillable}
-                onCheckedChange={(checked) => setValue('isBillable', checked === true)}
-              />
               <Checkbox
                 label="Active"
                 checked={watchedIsActive}

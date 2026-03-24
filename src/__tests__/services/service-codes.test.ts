@@ -43,7 +43,6 @@ describe('serviceCodesService', () => {
       code: 'SC001',
       name: 'Individual Counseling',
       category: 'counseling',
-      isBillable: true,
       isActive: true,
     };
     mockApi.post.mockResolvedValue({ data: { data: {} } });

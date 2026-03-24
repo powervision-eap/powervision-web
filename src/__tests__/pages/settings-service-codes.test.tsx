@@ -17,7 +17,6 @@ jest.mock('@/lib/services', () => ({
             name: 'Individual Counseling',
             description: 'One-on-one session',
             category: 'individual',
-            isBillable: true,
             isActive: true,
             requestProcessorEmail: null,
             createdAt: '2026-01-01T00:00:00Z',
@@ -29,7 +28,6 @@ jest.mock('@/lib/services', () => ({
             name: 'EAP Orientation',
             description: 'Intro to EAP services',
             category: 'organizational',
-            isBillable: false,
             isActive: false,
             requestProcessorEmail: null,
             createdAt: '2026-01-01T00:00:00Z',
@@ -177,7 +175,7 @@ describe('ServiceCodesPage', () => {
     });
   });
 
-  it('dialog contains Billable and Active checkboxes', async () => {
+  it('dialog contains Active checkbox', async () => {
     render(<ServiceCodesPage />);
     await waitFor(() => screen.getByText(/add service type/i));
 
@@ -185,7 +183,7 @@ describe('ServiceCodesPage', () => {
 
     // Scope to dialog to avoid matching the table row's aria-label checkboxes
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('checkbox', { name: /billable/i })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('checkbox', { name: /billable/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: /active/i })).toBeInTheDocument();
   });
 
