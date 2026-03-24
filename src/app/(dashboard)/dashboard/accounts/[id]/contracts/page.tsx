@@ -122,8 +122,15 @@ export default function AccountContractsPage() {
   const [mobFeeAmount, setMobFeeAmount] = useState('');
   const [mobFeeNotes, setMobFeeNotes] = useState('');
   const [rateType, setRateType] = useState<'pepm' | 'flat' | 'tiered'>('pepm');
+  const [rateAmount, setRateAmount] = useState('');
   const [tierBasis, setTierBasis] = useState<'utilization' | 'headcount'>('headcount');
   const [headcountRateMode, setHeadcountRateMode] = useState<'pepm' | 'fixed'>('pepm');
+  const [description, setDescription] = useState('');
+  const [billingFrequency, setBillingFrequency] = useState('');
+  const [billingTiming, setBillingTiming] = useState('');
+  const [premiumAccess, setPremiumAccess] = useState(false);
+  const [postEmploymentSessionsAllowed, setPostEmploymentSessionsAllowed] = useState('');
+  const [casesCompletionWindowMonths, setCasesCompletionWindowMonths] = useState('');
   const [planCoverage, setPlanCoverage] = useState({
     employees: false,
     dependents: false,
@@ -364,7 +371,7 @@ export default function AccountContractsPage() {
 
       // RHF zodResolver already validated contractNumber, startDate, endDate, contractedHeadcount.
       // Build description: for tiered rate, append tier data as JSON so it isn't silently lost.
-      let descriptionValue = data.description || '';
+      let descriptionValue = description;
       if (rateType === 'tiered') {
         const tiersPayload = { tierBasis, headcountRateMode, tiers };
         const tiersJson = JSON.stringify(tiersPayload);
@@ -372,6 +379,14 @@ export default function AccountContractsPage() {
           ? `${descriptionValue}\n\n---TIERED_RATES_JSON---\n${tiersJson}`
           : `---TIERED_RATES_JSON---\n${tiersJson}`;
       }
+
+      // Resolve the API rateType value from local state.
+      const resolvedRateType =
+        rateType === 'tiered'
+          ? `tiered_${tierBasis}`
+          : rateType === 'flat'
+            ? 'monthly_fee'
+            : 'pepm';
 
       const response = await accountsService.createContract(accountId, {
         contractNumber: data.contractNumber,
@@ -382,21 +397,25 @@ export default function AccountContractsPage() {
         description: descriptionValue || null,
         clientType: null,
         currency: data.currency || 'PHP',
-        rate: data.rate ?? null,
-        rateType: data.rateType ?? null,
+        rate: rateAmount ? Number(rateAmount) : null,
+        rateType: resolvedRateType,
         dependentsIncluded: planCoverage.dependents,
         postEmploymentDays: planCoverage.separatedEmployees ? 30 : 0,
         dataDestructionRequired: false,
         retentionPeriodMonths: null,
-        premiumAccess: data.premiumAccess ?? false,
+        premiumAccess,
         contractedHeadcount: data.contractedHeadcount ?? 0,
         mobilizationFee: mobFeeEnabled && mobFeeAmount ? Number(mobFeeAmount) : null,
         mobilizationFeeNotes: mobFeeEnabled && mobFeeNotes ? mobFeeNotes : null,
         serviceTypeAllocations: validAllocations.length > 0 ? validAllocations : null,
-        billingFrequency: data.billingFrequency ?? null,
-        billingTiming: data.billingTiming ?? null,
-        postEmploymentSessionsAllowed: data.postEmploymentSessionsAllowed ?? null,
-        casesCompletionWindowMonths: data.casesCompletionWindowMonths ?? null,
+        billingFrequency: billingFrequency || null,
+        billingTiming: billingTiming || null,
+        postEmploymentSessionsAllowed: postEmploymentSessionsAllowed
+          ? Number(postEmploymentSessionsAllowed)
+          : null,
+        casesCompletionWindowMonths: casesCompletionWindowMonths
+          ? Number(casesCompletionWindowMonths)
+          : null,
         isExtension: false,
       });
       setContracts((prev) => [...prev, response.data.data]);
@@ -417,6 +436,13 @@ export default function AccountContractsPage() {
       setMobFeeEnabled(false);
       setMobFeeAmount('');
       setMobFeeNotes('');
+      setRateAmount('');
+      setDescription('');
+      setBillingFrequency('');
+      setBillingTiming('');
+      setPremiumAccess(false);
+      setPostEmploymentSessionsAllowed('');
+      setCasesCompletionWindowMonths('');
       setAllocations([]);
       setRateType('pepm');
       setTierBasis('headcount');
@@ -835,13 +861,15 @@ export default function AccountContractsPage() {
                       <div className="flex items-start gap-4">
                         <div className="w-56 shrink-0">
                           <Input
+                            id="rate"
                             label={
                               rateType === 'pepm' ? 'Rate per Employee / Month' : 'Monthly Amount'
                             }
-                            name="rate"
                             type="number"
                             step="0.01"
                             min="0"
+                            value={rateAmount}
+                            onChange={(e) => setRateAmount(e.target.value)}
                             placeholder={rateType === 'pepm' ? '150.00' : '10000.00'}
                           />
                         </div>
@@ -1075,25 +1103,8 @@ export default function AccountContractsPage() {
                             </button>
                           </div>
                         </div>
-
-                        {/* Serialize tiers to hidden JSON input */}
-                        <input type="hidden" name="rateTiers" value={JSON.stringify(tiers)} />
-                        <input type="hidden" name="rate" value="" />
                       </div>
                     )}
-
-                    {/* Hidden input carries the resolved rateType value to the form */}
-                    <input
-                      type="hidden"
-                      name="rateType"
-                      value={
-                        rateType === 'tiered'
-                          ? `tiered_${tierBasis}`
-                          : rateType === 'flat'
-                            ? 'monthly_fee'
-                            : 'pepm'
-                      }
-                    />
                   </div>
                 </div>
                 {/* ── Plan Coverage ── */}
@@ -1210,34 +1221,27 @@ export default function AccountContractsPage() {
                     {planCoverage.separatedEmployees && (
                       <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-secondary-100 pt-4 sm:grid-cols-2">
                         <Input
+                          id="postEmploymentSessionsAllowed"
                           label="Post-Employment Sessions Allowed"
-                          name="postEmploymentSessionsAllowed"
                           type="number"
                           min="0"
+                          value={postEmploymentSessionsAllowed}
+                          onChange={(e) => setPostEmploymentSessionsAllowed(e.target.value)}
                           placeholder="e.g., 6"
                           hint="Max sessions available after employee separation"
                         />
                         <Input
+                          id="casesCompletionWindowMonths"
                           label="Cases Completion Window (months)"
-                          name="casesCompletionWindowMonths"
                           type="number"
                           min="1"
+                          value={casesCompletionWindowMonths}
+                          onChange={(e) => setCasesCompletionWindowMonths(e.target.value)}
                           placeholder="e.g., 3"
                           hint="Months after contract end to close open cases"
                         />
                       </div>
                     )}
-
-                    {/* Serialize to hidden input */}
-                    <input
-                      type="hidden"
-                      name="planCoverage"
-                      value={JSON.stringify(
-                        Object.entries(planCoverage)
-                          .filter(([, v]) => v)
-                          .map(([k]) => k),
-                      )}
-                    />
                   </div>
                 </div>
 
@@ -1362,9 +1366,11 @@ export default function AccountContractsPage() {
                 {/* ── Description ── */}
                 <div className="md:col-span-2">
                   <Textarea
+                    id="description"
                     label="Description"
-                    name="description"
                     rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                     placeholder="Contract description..."
                   />
                 </div>
@@ -1376,7 +1382,12 @@ export default function AccountContractsPage() {
                       Billing &amp; Scheduling
                     </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <NativeSelectField label="Billing Frequency" name="billingFrequency">
+                      <NativeSelectField
+                        id="billingFrequency"
+                        label="Billing Frequency"
+                        value={billingFrequency}
+                        onChange={(e) => setBillingFrequency(e.target.value)}
+                      >
                         <option value="">Select frequency</option>
                         <option value="monthly">Monthly</option>
                         <option value="quarterly">Quarterly</option>
@@ -1384,7 +1395,12 @@ export default function AccountContractsPage() {
                         <option value="annual">Annual</option>
                         <option value="one_time">One-Time</option>
                       </NativeSelectField>
-                      <NativeSelectField label="Billing Timing" name="billingTiming">
+                      <NativeSelectField
+                        id="billingTiming"
+                        label="Billing Timing"
+                        value={billingTiming}
+                        onChange={(e) => setBillingTiming(e.target.value)}
+                      >
                         <option value="">Select timing</option>
                         <option value="advance">Advance (Upfront)</option>
                         <option value="arrears">Arrears (After service)</option>
@@ -1402,7 +1418,9 @@ export default function AccountContractsPage() {
                     {/* Premium Access */}
                     <div className="rounded-xl border-2 border-secondary-200 bg-ivory px-4 py-3 transition-colors hover:border-secondary-300">
                       <Checkbox
-                        name="premiumAccess"
+                        id="createPremiumAccess"
+                        checked={premiumAccess}
+                        onCheckedChange={(v) => setPremiumAccess(v === true)}
                         label="Premium Access"
                         description="Enables Wellbeing Screening Reports for this account"
                         size="sm"
@@ -1421,6 +1439,13 @@ export default function AccountContractsPage() {
                     setMobFeeEnabled(false);
                     setMobFeeAmount('');
                     setMobFeeNotes('');
+                    setRateAmount('');
+                    setDescription('');
+                    setBillingFrequency('');
+                    setBillingTiming('');
+                    setPremiumAccess(false);
+                    setPostEmploymentSessionsAllowed('');
+                    setCasesCompletionWindowMonths('');
                     setAllocations([]);
                     setRateType('pepm');
                     setTierBasis('headcount');
