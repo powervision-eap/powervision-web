@@ -10,7 +10,6 @@ import {
   Badge,
   PageHeader,
   Input,
-  Textarea,
   NativeSelectField,
   Dialog,
   DialogContent,
@@ -90,7 +89,6 @@ export default function ProblemCategoriesPage() {
     defaultValues: {
       name: '',
       code: '',
-      description: '',
       categorySetId: '',
       parentCategoryId: '',
       isActive: true,
@@ -213,7 +211,6 @@ export default function ProblemCategoriesPage() {
       code: cat?.code ?? '',
       categorySetId: cat?.categorySetId ?? '',
       parentCategoryId: cat?.parentCategoryId ?? preselectedParent ?? '',
-      description: cat?.description ?? '',
       isActive: cat ? cat.isActive : true,
     });
     setShowAddDialog(true);
@@ -238,7 +235,6 @@ export default function ProblemCategoriesPage() {
         ...(editingCategory ? {} : { code: data.code }),
         isActive: data.isActive,
       };
-      if (data.description || editingCategory) payload.description = data.description || null;
       if (data.parentCategoryId || editingCategory)
         payload.parentCategoryId = data.parentCategoryId || null;
       if (data.categorySetId || editingCategory) payload.categorySetId = data.categorySetId || null;
@@ -564,13 +560,6 @@ export default function ProblemCategoriesPage() {
                 </option>
               ))}
             </NativeSelectField>
-            <Textarea
-              label="Description"
-              maxLength={500}
-              rows={3}
-              {...register('description')}
-              error={formErrors.description?.message}
-            />
             <Checkbox
               label="Active"
               checked={watchedIsActive}
