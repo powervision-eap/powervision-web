@@ -24,7 +24,7 @@ describe('referenceDataService', () => {
       await referenceDataService.getByCategory('specialization', undefined, signal);
 
       expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reference-data/category/specialization', {
-        params: undefined,
+        params: {},
         signal,
       });
     });
@@ -35,6 +35,7 @@ describe('referenceDataService', () => {
       await referenceDataService.getByCategory('employment_type');
 
       expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reference-data/category/employment_type', {
+        params: {},
         signal: undefined,
       });
     });
