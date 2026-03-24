@@ -142,6 +142,21 @@ input[type='password']::-webkit-credentials-auto-fill-button {
     @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 font-sans text-sm text-ranger transition-colors duration-150 placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500;
   }
 
+  /* Defensive: force red border on any form field marked aria-invalid by the
+     Input / NativeSelect / Textarea components. This guarantees the error
+     border is visible even if a Tailwind class-merge edge case drops the
+     CVA error variant's border-danger-400 class.  */
+  input[aria-invalid='true'],
+  select[aria-invalid='true'],
+  textarea[aria-invalid='true'] {
+    @apply border-danger-400;
+  }
+  input[aria-invalid='true']:focus,
+  select[aria-invalid='true']:focus,
+  textarea[aria-invalid='true']:focus {
+    @apply border-danger-500 ring-4 ring-danger-500/10;
+  }
+
   .label {
     @apply mb-1.5 block text-sm font-medium text-secondary-700;
   }

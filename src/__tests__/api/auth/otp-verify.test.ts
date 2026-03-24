@@ -54,6 +54,9 @@ describe('POST /api/auth/otp-verify', () => {
     expect(cookieString).toContain('auth-token');
     expect(cookieString).toContain('refresh-token');
     expect(cookieString).toContain('HttpOnly');
+
+    const pvSessionCookie = response.headers.getSetCookie().find((c) => c.startsWith('pv-session'));
+    expect(pvSessionCookie).toContain('Max-Age=604800');
   });
 
   it('passes through backend error status', async () => {

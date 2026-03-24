@@ -63,6 +63,9 @@ describe('POST /api/auth/refresh', () => {
     expect(cookieString).toContain('auth-token');
     expect(cookieString).toContain('refresh-token');
     expect(cookieString).toContain('HttpOnly');
+
+    const pvSessionCookie = setCookieHeaders.find((c) => c.startsWith('pv-session'));
+    expect(pvSessionCookie).toContain('Max-Age=604800');
   });
 
   it('clears all cookies when backend rejects refresh token', async () => {

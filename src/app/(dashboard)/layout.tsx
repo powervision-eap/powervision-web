@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores';
 import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 import { getRequiredModules } from '@/lib/route-module-map';
 import { WEB_VERSION, API_VERSION } from '@/generated/versions';
+import { useProactiveRefresh } from '@/hooks/use-proactive-refresh';
 
 interface NavItem {
   name: string;
@@ -379,6 +380,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     events.forEach((e) => window.addEventListener(e, handleActivity, { passive: true }));
     return () => events.forEach((e) => window.removeEventListener(e, handleActivity));
   }, [handleActivity]);
+
+  // Proactive token refresh — every 13 minutes (2-min buffer before the
+  // 15-minute access token expiry). This ensures active users always have
+  // a valid auth-token and never trigger a middleware redirect to /login.
+  // Note: This does NOT interfere with session timeout — non-admin users
+  // still get logged out after 30 min of inactivity (admin: 15 min),
+  // regardless of token freshness. Absolute limit: 8 hours.
+  useProactiveRefresh();
 
   // Check session timeout every 30 seconds
   useEffect(() => {

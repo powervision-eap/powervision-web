@@ -68,12 +68,13 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Extend session indicator
+    // Extend session indicator — maxAge matches refresh-token (7 days).
+    // This is a non-security session indicator for middleware route protection.
     res.cookies.set('pv-session', 'active', {
       httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 15,
+      maxAge: 60 * 60 * 24 * 7, // 7 days — matches refresh-token lifetime
       path: '/',
     });
 

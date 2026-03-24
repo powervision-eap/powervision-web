@@ -151,10 +151,16 @@ describe('Middleware', () => {
       expect(response.status).not.toBe(307);
     });
 
-    it('handles requests with pv-session cookie', async () => {
+    it('redirects authenticated user from public route to dashboard when pv-session cookie present', async () => {
       const request = createRequest('/login', { 'pv-session': 'session-token' });
       const response = await middleware(request);
       expect(response.status).toBe(307);
+    });
+
+    it('allows authenticated user with only refresh-token cookie to protected route', async () => {
+      const request = createRequest('/dashboard', { 'refresh-token': 'valid-refresh' });
+      const response = await middleware(request);
+      expect(response.status).not.toBe(307);
     });
 
     it('handles requests without cookies', async () => {

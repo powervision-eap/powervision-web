@@ -93,11 +93,12 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Session indicator — maxAge matches refresh-token (7 days).
     res.cookies.set('pv-session', 'active', {
       httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 15,
+      maxAge: 60 * 60 * 24 * 7, // 7 days — matches refresh-token lifetime
       path: '/',
     });
 

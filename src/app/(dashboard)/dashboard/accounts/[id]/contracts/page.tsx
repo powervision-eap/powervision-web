@@ -78,7 +78,7 @@ export default function AccountContractsPage() {
   const params = useParams();
   const accountId = params.id as string;
   const { addToast } = useToast();
-  const { formRef: contractFormRef, onValidationError: onContractValidationError } =
+  const { formRef: contractFormRef, onValidationError: onContractValidationErrorBase } =
     useFormValidation();
   const [showNewContract, setShowNewContract] = useState(false);
 
@@ -143,6 +143,16 @@ export default function AccountContractsPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [coverageError, setCoverageError] = useState(false);
+
+  // Wrap the base validation-error handler to also flag coverage errors
+  // so ALL errors are visible on the first "Create Contract" click — not just
+  // the RHF-tracked scalar fields.
+  const onContractValidationError = () => {
+    const noCoverage =
+      !planCoverage.employees && !planCoverage.dependents && !planCoverage.separatedEmployees;
+    if (noCoverage) setCoverageError(true);
+    onContractValidationErrorBase();
+  };
 
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 

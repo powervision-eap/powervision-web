@@ -113,12 +113,17 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Set session indicator cookie (readable by middleware)
+    // Set session indicator cookie (readable by middleware).
+    // maxAge matches refresh-token (7 days) — this is a non-security session indicator,
+    // not a credential. The actual auth enforcement uses the httpOnly auth-token.
+    // Previously set to 15 minutes (matching access token), which caused false logouts
+    // when users navigated after the access token expired but before a 401-triggered
+    // refresh could renew it.
     res.cookies.set('pv-session', 'active', {
       httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 15,
+      maxAge: 60 * 60 * 24 * 7, // 7 days — matches refresh-token lifetime
       path: '/',
     });
 

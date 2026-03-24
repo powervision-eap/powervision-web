@@ -67,7 +67,7 @@ export default function EditContractPage() {
   const contractId = params.contractId as string;
   const router = useRouter();
   const { addToast } = useToast();
-  const { formRef, onValidationError } = useFormValidation();
+  const { formRef, onValidationError: onValidationErrorBase } = useFormValidation();
 
   // RHF — required scalar fields
   const {
@@ -137,6 +137,15 @@ export default function EditContractPage() {
   const [mobFeeAmount, setMobFeeAmount] = useState('');
   const [mobFeeNotes, setMobFeeNotes] = useState('');
   const [coverageError, setCoverageError] = useState(false);
+
+  // Wrap the base handler to also flag coverage errors so ALL errors are
+  // visible on the first "Save Changes" click — not just RHF scalar fields.
+  const onValidationError = () => {
+    const noCoverage =
+      !planCoverage.employees && !planCoverage.dependents && !planCoverage.separatedEmployees;
+    if (noCoverage) setCoverageError(true);
+    onValidationErrorBase();
+  };
 
   // Service type allocations
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
@@ -662,6 +671,7 @@ export default function EditContractPage() {
                 placeholder="e.g., 500"
                 hint="Can be updated quarterly"
                 required
+                error={fieldErrors.contractedHeadcount}
               />
               {/* Currency */}
               <Input

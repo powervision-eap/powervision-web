@@ -142,9 +142,19 @@ export async function middleware(request: NextRequest) {
     (route) => pathname === route || pathname.startsWith(route + '/'),
   );
 
-  // Get auth token from cookie
+  // Get auth token from cookie.
+  // Check all three session indicators: auth-token (httpOnly, 15min),
+  // pv-session (non-httpOnly, 7d), and refresh-token (httpOnly, 7d).
+  // NOTE: The refresh-token fallback is DEFENSIVE-ONLY. Both pv-session and
+  // refresh-token share the same 7d maxAge, so in practice a live refresh-token
+  // without a pv-session cannot occur. If token lifetimes ever diverge, this
+  // guard prevents a premature /login redirect when the session can still be
+  // renewed on the next API call. Safe to remove once lifetimes are confirmed stable.
   const authToken = request.cookies.get('auth-token')?.value;
-  const hasSession = authToken || request.cookies.get('pv-session')?.value;
+  const hasSession =
+    authToken ||
+    request.cookies.get('pv-session')?.value ||
+    request.cookies.get('refresh-token')?.value;
 
   // Redirect authenticated users away from public routes.
   // Exception: /otp must remain accessible mid-login even with a stale session cookie —

@@ -62,6 +62,9 @@ describe('POST /api/auth/password/set-initial', () => {
     expect(setCookieHeader).toContain('auth-token');
     expect(setCookieHeader).toContain('refresh-token');
     expect(setCookieHeader).toContain('pv-session');
+
+    const pvSessionCookie = response.headers.getSetCookie().find((c) => c.startsWith('pv-session'));
+    expect(pvSessionCookie).toContain('Max-Age=604800');
   });
 
   it('passes through 400 for invalid/expired temp token', async () => {
