@@ -29,6 +29,7 @@ export interface Employee {
   division: string | null;
   businessUnit: string | null;
   entity: string | null;
+  customFields: Record<string, string>;
   separationDate: string | null;
   status: EmployeeStatus;
   isActive: boolean;

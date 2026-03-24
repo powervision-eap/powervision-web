@@ -22,9 +22,17 @@ export const referenceDataService = {
    * When accountId is supplied, returns account-scoped + global items merged.
    * When omitted, returns all active items (admin UI / non-scoped dropdowns).
    */
-  getByCategory: (category: string, accountId?: string, signal?: AbortSignal) =>
+  getByCategory: (
+    category: string,
+    accountId?: string,
+    signal?: AbortSignal,
+    options?: { includeInactive?: boolean },
+  ) =>
     api.get<{ data: ReferenceItem[] }>(`/api/v1/reference-data/category/${category}`, {
-      params: accountId ? { accountId } : undefined,
+      params: {
+        ...(accountId ? { accountId } : {}),
+        ...(options?.includeInactive ? { includeInactive: 'true' } : {}),
+      },
       signal,
     }),
 

@@ -84,6 +84,7 @@ export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';
 
 export { referenceDataService } from './reference-data';
+export { customFieldsService } from './custom-fields';
 export type { ReferenceItem } from './reference-data';
 
 export { signalRService } from './signalr';

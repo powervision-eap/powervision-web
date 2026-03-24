@@ -15,24 +15,29 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
-import { employeesService, accountsService, referenceDataService } from '@/lib/services';
+import {
+  employeesService,
+  accountsService,
+  referenceDataService,
+  customFieldsService,
+} from '@/lib/services';
 import type { Account } from '@/lib/services/accounts';
 import type { ReferenceItem } from '@/lib/services/reference-data';
+import type { CustomFieldDefinition } from '@/lib/services/custom-fields';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useAuthStore } from '@/stores/auth-store';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
-const EMPLOYEE_REF_CATEGORIES = [
-  'employee_department',
-  'employee_division',
-  'employee_work_location',
-  'employee_business_unit',
-  'employee_entity',
-] as const;
-
-type EmployeeRefCategory = (typeof EMPLOYEE_REF_CATEGORIES)[number];
+/** Maps custom field fieldKeys to native employee DTO properties */
+const MAPPED_FIELD_KEYS: Record<string, keyof EmployeeInput> = {
+  department: 'department',
+  division: 'division',
+  work_location: 'workLocation',
+  business_unit: 'businessUnit',
+  entity: 'entity',
+};
 
 export default function EditEmployeePage() {
   const router = useRouter();
@@ -48,9 +53,8 @@ export default function EditEmployeePage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [selectedAccountCompanyCode, setSelectedAccountCompanyCode] = useState<string | null>(null);
-  const [refDataByCategory, setRefDataByCategory] = useState<
-    Partial<Record<EmployeeRefCategory, ReferenceItem[]>>
-  >({});
+  const [customFieldDefs, setCustomFieldDefs] = useState<CustomFieldDefinition[]>([]);
+  const [refDataByFieldKey, setRefDataByFieldKey] = useState<Record<string, ReferenceItem[]>>({});
 
   const {
     register,
@@ -99,6 +103,7 @@ export default function EditEmployeePage() {
             division: emp.division ?? '',
             businessUnit: emp.businessUnit ?? '',
             entity: emp.entity ?? '',
+            customFields: emp.customFields ?? {},
             status: emp.status ?? undefined,
             separationDate: emp.separationDate ?? '',
           });
@@ -126,31 +131,43 @@ export default function EditEmployeePage() {
     if (matched) setSelectedAccountCompanyCode(matched.companyCode);
   }, [watchedAccountId, accounts]);
 
-  // Fetch account-scoped reference data whenever account selection changes
+  // Fetch custom field definitions + select options whenever account changes
   useEffect(() => {
-    if (!watchedAccountId) return;
+    if (!watchedAccountId) {
+      setCustomFieldDefs([]);
+      setRefDataByFieldKey({});
+      return;
+    }
     let cancelled = false;
-    const fetchRefData = async () => {
+    const fetchCustomFields = async () => {
       try {
-        const results = await Promise.all(
-          EMPLOYEE_REF_CATEGORIES.map((cat) =>
-            referenceDataService
-              .getByCategory(cat, watchedAccountId)
-              .then((res) => ({ cat, items: res.data.data })),
-          ),
-        );
-        if (!cancelled) {
-          const map: Partial<Record<EmployeeRefCategory, ReferenceItem[]>> = {};
-          for (const { cat, items } of results) {
-            map[cat] = items;
+        const defsRes = await customFieldsService.getByAccount(watchedAccountId, 'employee');
+        if (cancelled) return;
+        const defs = defsRes.data;
+        setCustomFieldDefs(defs);
+
+        const selectDefs = defs.filter((d) => d.fieldType === 'select');
+        if (selectDefs.length > 0) {
+          const results = await Promise.all(
+            selectDefs.map((d) =>
+              referenceDataService
+                .getByCategory(`employee_${d.fieldKey}`, watchedAccountId)
+                .then((res) => ({ fieldKey: d.fieldKey, items: res.data.data })),
+            ),
+          );
+          if (!cancelled) {
+            const map: Record<string, ReferenceItem[]> = {};
+            for (const { fieldKey, items } of results) {
+              map[fieldKey] = items;
+            }
+            setRefDataByFieldKey(map);
           }
-          setRefDataByCategory(map);
         }
       } catch {
-        // fallback: keep all fields as free-text
+        // fallback
       }
     };
-    void fetchRefData();
+    void fetchCustomFields();
     return () => {
       cancelled = true;
     };
@@ -179,6 +196,7 @@ export default function EditEmployeePage() {
         status: data.status || undefined,
         separationDate: data.separationDate || undefined,
         // companyCode is intentionally omitted — backend auto-refreshes when accountId changes
+        customFields: data.customFields || undefined,
       });
 
       addToast({
@@ -195,36 +213,43 @@ export default function EditEmployeePage() {
     }
   };
 
-  /** Render a dropdown if account-scoped ref items exist, otherwise free-text input */
-  const renderOrgField = (
-    category: EmployeeRefCategory,
-    label: string,
-    placeholder: string,
-    fieldName: keyof EmployeeInput,
-  ) => {
-    const items = refDataByCategory[category] ?? [];
-    if (items.length > 0) {
+  /** Render a custom field — mapped fields use native form keys, dynamic fields use customFields.{key} */
+  const renderCustomField = (def: CustomFieldDefinition) => {
+    const mappedKey = MAPPED_FIELD_KEYS[def.fieldKey];
+    const formKey = (mappedKey ?? `customFields.${def.fieldKey}`) as keyof EmployeeInput;
+    const errorMsg = mappedKey ? (errors[mappedKey]?.message as string | undefined) : undefined;
+
+    if (def.fieldType === 'select') {
+      const items = refDataByFieldKey[def.fieldKey] ?? [];
+      if (items.length > 0) {
+        return (
+          <NativeSelectField key={def.id} label={def.label} error={errorMsg} {...register(formKey)}>
+            <option value="">Select {def.label.toLowerCase()}</option>
+            {items.map((item) => (
+              <option key={item.id} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </NativeSelectField>
+        );
+      }
       return (
-        <NativeSelectField
-          label={label}
-          error={errors[fieldName]?.message}
-          {...register(fieldName)}
-        >
-          <option value="">Select {label.toLowerCase()}</option>
-          {items.map((item) => (
-            <option key={item.id} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </NativeSelectField>
+        <Input
+          key={def.id}
+          label={def.label}
+          placeholder={`Enter ${def.label.toLowerCase()}`}
+          error={errorMsg}
+          {...register(formKey)}
+        />
       );
     }
     return (
       <Input
-        label={label}
-        placeholder={placeholder}
-        error={errors[fieldName]?.message}
-        {...register(fieldName)}
+        key={def.id}
+        label={def.label}
+        placeholder={`Enter ${def.label.toLowerCase()}`}
+        error={errorMsg}
+        {...register(formKey)}
       />
     );
   };
@@ -341,13 +366,6 @@ export default function EditEmployeePage() {
                 readOnly
               />
 
-              {!isHrRole &&
-                renderOrgField(
-                  'employee_department',
-                  'Department',
-                  'e.g., Engineering',
-                  'department',
-                )}
               <Input
                 label="Job Title"
                 placeholder="e.g., Software Engineer"
@@ -360,25 +378,11 @@ export default function EditEmployeePage() {
                 error={errors.hireDate?.message}
                 {...register('hireDate')}
               />
-              {renderOrgField(
-                'employee_work_location',
-                'Work Location',
-                'e.g., New York, Remote',
-                'workLocation',
-              )}
-              {renderOrgField(
-                'employee_division',
-                'Division',
-                'e.g., Operations, Technology',
-                'division',
-              )}
-              {renderOrgField(
-                'employee_business_unit',
-                'Business Unit',
-                'e.g., Retail Banking, Corporate',
-                'businessUnit',
-              )}
-              {renderOrgField('employee_entity', 'Entity', 'e.g., HQ, Subsidiary', 'entity')}
+              {/* Dynamic custom fields from field definitions */}
+              {customFieldDefs.map((def) => {
+                if (isHrRole && def.fieldKey === 'department') return null;
+                return renderCustomField(def);
+              })}
               <NativeSelectField
                 label="Status"
                 error={errors.status?.message}

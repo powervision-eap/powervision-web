@@ -207,6 +207,8 @@ export const employeeSchema = z
     division: z.string().optional(),
     businessUnit: z.string().optional(),
     entity: z.string().optional(),
+    /** Dynamic custom field values keyed by fieldKey */
+    customFields: z.record(z.string(), z.string()).optional(),
     status: z.preprocess(
       (v) => (v === '' ? undefined : v),
       z.enum(['active', 'pending', 'inactive', 'separated']).optional(),
