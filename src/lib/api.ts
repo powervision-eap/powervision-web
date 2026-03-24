@@ -32,6 +32,12 @@ api.interceptors.request.use(
   },
 );
 
+// Refresh lock — prevents concurrent 401 responses from each firing their own
+// /auth/refresh request. The backend rotates refresh tokens on every call, so
+// the first request wins and all subsequent ones would fail with "Invalid refresh
+// token", causing an unwanted logout while the user is actively browsing.
+let refreshPromise: Promise<void> | null = null;
+
 // Response interceptor — handle 401 with token refresh
 api.interceptors.response.use(
   (response) => {
@@ -64,12 +70,22 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        // Use native fetch (no interceptor) to avoid recursive retry loops
-        const refreshRes = await fetch('/api/auth/refresh', {
-          method: 'POST',
-          credentials: 'include',
-        });
-        if (!refreshRes.ok) throw new Error('Refresh failed');
+        // If a refresh is already in-flight, wait for it instead of firing another.
+        // This prevents the race condition where concurrent 401s each rotate the
+        // refresh token — only the first succeeds, the rest invalidate the session.
+        if (!refreshPromise) {
+          refreshPromise = fetch('/api/auth/refresh', {
+            method: 'POST',
+            credentials: 'include',
+          })
+            .then((res) => {
+              if (!res.ok) throw new Error('Refresh failed');
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+        await refreshPromise;
         return api(originalRequest);
       } catch (refreshError) {
         /* istanbul ignore next -- @preserve SSR guard */
