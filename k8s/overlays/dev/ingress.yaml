@@ -16,8 +16,19 @@ spec:
   tls:
     - secretName: web-dev-tls
       hosts:
+        - dev.powervisioneap.com
         - powervision-dev-ing.southeastasia.cloudapp.azure.com
   rules:
+    - host: dev.powervisioneap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
     - host: powervision-dev-ing.southeastasia.cloudapp.azure.com
       http:
         paths:
