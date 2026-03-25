@@ -1,7 +1,7 @@
 /**
  * Form Consistency Tests
  *
- * These tests verify that ALL 42 form pages in the codebase follow the
+ * These tests verify that ALL 40 form pages in the codebase follow the
  * standard form validation pattern: useFormValidation hook for toast + scroll.
  *
  * Instead of rendering each page (which requires complex mocks), we
@@ -52,13 +52,13 @@ function hasValidation(content: string): boolean {
   );
 }
 
-describe('Form Consistency — all 42 forms', () => {
+describe('Form Consistency — all 40 forms', () => {
   const allPages = findPages(APP_DIR);
   const formPages = allPages
     .map((p) => ({ path: p, content: fs.readFileSync(p, 'utf-8') }))
     .filter((p) => isFormPage(p.content));
 
-  it('should find exactly 42 form pages', () => {
+  it('should find exactly 40 form pages', () => {
     // Count bumped 42 → 43: settings/integrations/outlook/page.tsx refactored from
     // raw useState inputs to useForm + Zod + useFormValidation (GAP-S3-04).
     // Count bumped 43 → 44: settings/roles/page.tsx converted to RHF + Zod (GAP-004).
@@ -69,7 +69,11 @@ describe('Form Consistency — all 42 forms', () => {
     // Count bumped 42 → 43: accounts/[id]/page.tsx now has Edit Billing Info dialog form.
     // Count bumped 43 → 42: providers/[id]/assignments/page.tsx refactored from
     // RHF form to checkbox quick-assign UX (no <form> element).
-    expect(formPages.length).toBe(42);
+    // Count bumped 42 → 40: providers/new/page.tsx and providers/[id]/edit/page.tsx
+    // both delegate all form logic to ProviderForm component — the thin page shells
+    // contain no RHF patterns, so they no longer match the isFormPage heuristic.
+    // ProviderForm.tsx is verified independently in field-error-integration.test.ts.
+    expect(formPages.length).toBe(40);
   });
 
   describe('useFormValidation hook wiring', () => {

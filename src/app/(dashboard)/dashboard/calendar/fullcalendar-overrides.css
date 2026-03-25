@@ -1,0 +1,94 @@
+/**
+ * FullCalendar brand overrides for PowerVision.
+ *
+ * Color tokens mirror constants.ts STATUS_CONFIG exactly — keep in sync:
+ *   confirmed → bg-success-100 / border-success-500  (Tailwind success palette)
+ *   pending   → bg-warning-100 / border-warning-500  (Tailwind warning palette)
+ *   cancelled → bg-danger-100  / border-danger-600   (Tailwind danger palette)
+ *   outlook   → bg-blue-100    / border-blue-300     (Tailwind blue palette)
+ *
+ * FullCalendar auto-injects its own styles via JS — these rules only override
+ * visual chrome (colors, fonts, borders, cursor).  No layout hacks.
+ */
+
+/* ── Typography ─────────────────────────────────────────────────────────────── */
+.fc {
+  font-family: 'Roboto', sans-serif;
+  color: #13290b; /* text-ranger */
+}
+
+/* ── Today highlight ─────────────────────────────────────────────────────────── */
+.fc .fc-day-today {
+  background-color: rgba(243, 248, 230, 0.6) !important; /* primary-50 #F3F8E6 */
+}
+
+/* ── Toolbar buttons ─────────────────────────────────────────────────────────── */
+.fc .fc-button {
+  border-radius: 0.75rem; /* rounded-xl */
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.fc .fc-button-primary {
+  background-color: #229944; /* primary-500 Forest */
+  border-color: #12722e; /* primary-600 Green */
+}
+
+.fc .fc-button-primary:hover:not(:disabled) {
+  background-color: #12722e; /* primary-600 */
+  border-color: #125c24; /* primary-700 */
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  background-color: #125c24; /* primary-700 */
+  border-color: #134a1b; /* primary-800 */
+}
+
+/* ── Time grid slots ─────────────────────────────────────────────────────────── */
+.fc .fc-timegrid-slot {
+  height: 3rem; /* 48 px — comfortable tap target */
+}
+
+/* ── Event click affordance ──────────────────────────────────────────────────── */
+.fc-event {
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+  border-radius: 0.5rem; /* rounded-lg */
+}
+
+.fc-event:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Status-based event colors ───────────────────────────────────────────────── */
+
+/* Confirmed / Scheduled — success green */
+.fc-event-confirmed {
+  background-color: #dcfce7 !important; /* bg-success-100 */
+  border-color: #22c55e !important; /* border-success-500 */
+  color: #15803d !important; /* text-success-700 */
+}
+
+/* Pending / No-show — warning yellow */
+.fc-event-pending {
+  background-color: #fef9c3 !important; /* bg-warning-100 */
+  border-color: #eab308 !important; /* border-warning-500 */
+  color: #a16207 !important; /* text-warning-600 */
+}
+
+/* Cancelled — danger red */
+.fc-event-cancelled {
+  background-color: #fee2e2 !important; /* bg-danger-100 */
+  border-color: #dc2626 !important; /* border-danger-600 */
+  color: #dc2626 !important; /* text-danger-600 */
+}
+
+/* Outlook — info blue */
+.fc-event-outlook {
+  background-color: #dbeafe !important; /* bg-blue-100 */
+  border-color: #93c5fd !important; /* border-blue-300 */
+  color: #1e40af !important; /* text-blue-800 */
+}
