@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/stores';
 import {
   Card,
   CardHeader,
@@ -53,7 +55,16 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 };
 
 export default function AccountsPage() {
+  const router = useRouter();
+  const { user } = useAuthStore();
   const { addToast } = useToast();
+
+  // Account-scoped users (POC/employee) → redirect to their account
+  useEffect(() => {
+    if (user?.accountId) {
+      router.replace(`/dashboard/accounts/${user.accountId}`);
+    }
+  }, [user?.accountId, router]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

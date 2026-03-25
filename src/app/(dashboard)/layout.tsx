@@ -348,6 +348,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // convention regardless of cmsAccess. Internal EAP staff roles never start with "Regular_User".
   const isClientRole = user?.roleEntity?.name?.startsWith('Regular_User') ?? false;
   const isInternalStaff = !isClientRole;
+  // Account-scoped users (POC/employee) can only see their own company
+  const userAccountId = user?.accountId ?? null;
 
   useEffect(() => {
     if (!user) {
@@ -692,16 +694,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               })
               .map((item) => {
                 const enabled = isRouteEnabled(item.href);
+                // Account-scoped users: "Accounts" → "My Account" pointing to their account
+                const resolvedHref =
+                  item.name === 'Accounts' && userAccountId
+                    ? `/dashboard/accounts/${userAccountId}`
+                    : item.href;
+                const resolvedName =
+                  item.name === 'Accounts' && userAccountId ? 'My Account' : item.name;
                 return (
                   <NavLink
                     key={item.name}
-                    href={item.href}
+                    href={resolvedHref}
                     onClick={handleNavClick}
                     icon={item.icon}
                     disabled={!enabled}
                     sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
                   >
-                    {item.name}
+                    {resolvedName}
                   </NavLink>
                 );
               })}
