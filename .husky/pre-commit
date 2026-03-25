@@ -1,3 +1,13 @@
+# Validate Dockerfile.dev has COPY for all postinstall scripts before npm install.
+echo "Validating Dockerfile.dev postinstall scripts..."
+node scripts/validate-dockerfile-postinstall.mjs
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "❌ Dockerfile.dev is missing a COPY for a script used in postinstall."
+  echo "   Add the missing COPY line before RUN npm install in Dockerfile.dev."
+  exit 1
+fi
+
 # Regenerate versions.ts so it always matches package.json at commit time.
 # npm run lint / jest / dev all trigger this as a side effect — without this step
 # the committed file can lag behind package.json by one version bump.
