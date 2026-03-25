@@ -32,10 +32,28 @@ describe('api module', () => {
 
   // ─── getErrorMessage ──────────────────────────────────
   describe('getErrorMessage', () => {
-    it('returns session-expired message for 401 responses (ignores raw API body)', () => {
+    it('returns API message for 401 when backend provides a specific reason', () => {
       const error = new AxiosError('Request failed');
       error.response = {
-        data: { message: 'Invalid credentials' },
+        data: {
+          message:
+            'Your account does not have access to the web portal. Please use the mobile app.',
+        },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      expect(getErrorMessage(error)).toBe(
+        'Your account does not have access to the web portal. Please use the mobile app.',
+      );
+    });
+
+    it('returns session-expired fallback for 401 when no API message is present', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: {},
         status: 401,
         statusText: 'Unauthorized',
         headers: {},

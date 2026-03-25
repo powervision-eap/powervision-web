@@ -150,7 +150,10 @@ export function getErrorMessage(error: unknown): string {
     }
 
     if (status === 401) {
-      return 'Your session has expired. Please sign in again.';
+      // Prefer the backend's specific message (e.g. CMS access denied for mobile-only
+      // roles) over the generic session-expired fallback. The fallback only applies
+      // when no meaningful message is provided (e.g. bare JWT expiry).
+      return apiError?.message || 'Your session has expired. Please sign in again.';
     }
 
     /* istanbul ignore next -- @preserve fallback chain: one of these always has a value */
