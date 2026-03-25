@@ -515,19 +515,6 @@ export const emailTemplateCreateSchema = z.object(emailTemplateBaseFields);
 export const emailTemplateEditSchema = z.object(emailTemplateBaseFields);
 
 // ===========================================
-// SERVICE ASSIGNMENT VALIDATORS
-// ===========================================
-
-export const serviceAssignmentSchema = z.object({
-  providerId: z.string().uuid('Please select a provider'),
-  accountId: z.string().uuid('Please select an account'),
-  serviceCodeId: z.string().uuid().optional().or(z.literal('')),
-  isPrimary: z.boolean().optional().default(false),
-  startDate: z.string().min(1, 'Start date is required'),
-  endDate: z.string().optional(),
-});
-
-// ===========================================
 // OUTLOOK INTEGRATION VALIDATORS
 // ===========================================
 
@@ -573,5 +560,4 @@ export type CounselorInput = z.infer<typeof counselorSchema>;
 export type WorkingHoursInput = z.infer<typeof workingHoursSchema>;
 export type EmailTemplateCreateInput = z.infer<typeof emailTemplateCreateSchema>;
 export type EmailTemplateEditInput = z.infer<typeof emailTemplateEditSchema>;
-export type ServiceAssignmentInput = z.infer<typeof serviceAssignmentSchema>;
 export type OutlookAuthInput = z.infer<typeof outlookAuthSchema>;

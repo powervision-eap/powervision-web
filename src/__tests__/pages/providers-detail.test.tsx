@@ -56,49 +56,9 @@ jest.mock('@/lib/services', () => ({
         ],
       },
     }),
-    getServiceAssignments: jest.fn().mockResolvedValue({
-      data: {
-        data: [
-          {
-            id: 'assign-1',
-            providerId: 'prov-uuid',
-            accountId: 'acct-1',
-            serviceCodeId: null,
-            isPrimary: false,
-            startDate: '2024-03-25',
-            endDate: null,
-            isActive: true,
-            createdAt: '2024-03-25T00:00:00Z',
-            updatedAt: '2024-03-25T00:00:00Z',
-          },
-          {
-            id: 'assign-2',
-            providerId: 'prov-uuid',
-            accountId: 'acct-2',
-            serviceCodeId: null,
-            isPrimary: true,
-            startDate: '2024-03-25',
-            endDate: null,
-            isActive: true,
-            createdAt: '2024-03-25T00:00:00Z',
-            updatedAt: '2024-03-25T00:00:00Z',
-          },
-        ],
-      },
-    }),
   },
   sessionsService: {
     getByProvider: jest.fn().mockResolvedValue({ data: { data: [] } }),
-  },
-  accountsService: {
-    list: jest.fn().mockResolvedValue({
-      data: {
-        data: [
-          { id: 'acct-1', name: 'Test Company' },
-          { id: 'acct-2', name: 'Acme Corp' },
-        ],
-      },
-    }),
   },
   serviceCodesService: {
     list: jest.fn().mockResolvedValue({ data: { data: [], meta: { total: 0 } } }),
@@ -384,70 +344,6 @@ describe('ProviderDetailPage — overview tab', () => {
     await waitFor(() => {
       const link = screen.getByRole('link', { name: /manage working hours/i });
       expect(link).toHaveAttribute('href', '/dashboard/providers/prov-uuid/availability');
-    });
-  });
-
-  // ── Assignments tab ───────────────────────────────────────────────────────────
-
-  it('shows assignment table with account names when Assignments tab is clicked', async () => {
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    // Click the Assignments tab
-    const assignmentsTab = screen.getByRole('button', { name: 'Assignments' });
-    assignmentsTab.click();
-
-    await waitFor(() => {
-      expect(screen.getByText('Service Assignments (2)')).toBeInTheDocument();
-      expect(screen.getByText('Test Company')).toBeInTheDocument();
-      expect(screen.getByText('Acme Corp')).toBeInTheDocument();
-    });
-  });
-
-  it('shows Manage Assignments link on Assignments tab', async () => {
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Assignments' }).click();
-
-    await waitFor(() => {
-      const manageLink = screen.getByRole('link', { name: /manage assignments/i });
-      expect(manageLink).toHaveAttribute('href', '/dashboard/providers/prov-uuid/assignments');
-    });
-  });
-
-  it('shows Primary badge for primary assignments', async () => {
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Assignments' }).click();
-
-    await waitFor(() => {
-      // "Primary" appears as table header AND as a badge — expect both
-      expect(screen.getAllByText('Primary').length).toBeGreaterThanOrEqual(2);
-    });
-  });
-
-  it('shows empty state when no assignments exist', async () => {
-    const mockGetAssignments = (providersService as unknown as { getServiceAssignments: jest.Mock })
-      .getServiceAssignments;
-    mockGetAssignments.mockResolvedValueOnce({ data: { data: [] } });
-
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Assignments' }).click();
-
-    await waitFor(() => {
-      expect(screen.getByText(/no service assignments yet/i)).toBeInTheDocument();
     });
   });
 

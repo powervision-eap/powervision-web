@@ -14,19 +14,6 @@ export interface ProviderAvailability {
   updatedAt: string;
 }
 
-export interface ServiceAssignment {
-  id: string;
-  providerId: string;
-  accountId: string;
-  serviceCodeId: string | null;
-  isPrimary: boolean;
-  startDate: string;
-  endDate: string | null;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface Provider {
   id: string;
   userId: string;
@@ -130,18 +117,6 @@ export const providersService = {
     api.patch<{ data: ProviderAvailability }>(`/api/v1/providers/availabilities/${id}`, data),
 
   deleteAvailability: (id: string) => api.delete(`/api/v1/providers/availabilities/${id}`),
-
-  // Service Assignments
-  getServiceAssignments: (providerId: string, signal?: AbortSignal) =>
-    api.get<{ data: ServiceAssignment[] }>(`/api/v1/providers/${providerId}/service-assignments`, {
-      signal,
-    }),
-
-  createServiceAssignment: (data: Partial<ServiceAssignment>) =>
-    api.post<{ data: ServiceAssignment }>('/api/v1/providers/service-assignments', data),
-
-  deleteServiceAssignment: (id: string) =>
-    api.delete(`/api/v1/providers/service-assignments/${id}`),
 
   getCalendar: (
     providerId: string,

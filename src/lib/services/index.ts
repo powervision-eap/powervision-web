@@ -20,13 +20,7 @@ export { sessionsService } from './sessions';
 export type { Session, SessionLimit, ProviderSchedule } from './sessions';
 
 export { providersService } from './providers';
-export type {
-  Provider,
-  ProviderSuggestion,
-  ProviderAvailability,
-  ServiceAssignment,
-  OutlookEvent,
-} from './providers';
+export type { Provider, ProviderSuggestion, ProviderAvailability, OutlookEvent } from './providers';
 
 export { hotlineService } from './hotline';
 export type { HotlineLog, EmployeeLookupResult } from './hotline';

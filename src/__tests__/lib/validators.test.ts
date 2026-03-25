@@ -24,7 +24,6 @@ import {
   quickRegisterSchema,
   emailField,
   workingHoursSchema,
-  serviceAssignmentSchema,
   emailTemplateCreateSchema,
   emailTemplateEditSchema,
   counselorSchema,
@@ -1024,92 +1023,6 @@ describe('validators', () => {
     it('reason is optional string', () => {
       expect(workingHoursSchema.safeParse({ ...valid, reason: 'Holiday' }).success).toBe(true);
       expect(workingHoursSchema.safeParse(valid).success).toBe(true);
-    });
-  });
-
-  // ─── serviceAssignmentSchema ──────────────────────────
-  describe('serviceAssignmentSchema', () => {
-    const valid = {
-      providerId: '550e8400-e29b-41d4-a716-446655440000',
-      accountId: '550e8400-e29b-41d4-a716-446655440001',
-      startDate: '2026-04-01',
-    };
-
-    it('passes with valid input (defaults: isPrimary=false)', () => {
-      const result = serviceAssignmentSchema.safeParse(valid);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.isPrimary).toBe(false);
-      }
-    });
-
-    it('providerId required — reject omitted', () => {
-      const { providerId, ...rest } = valid;
-      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
-    });
-
-    it('providerId required — reject non-UUID with correct error message', () => {
-      const result = serviceAssignmentSchema.safeParse({ ...valid, providerId: 'not-uuid' });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        const issue = result.error.issues.find((i) => i.path.includes('providerId'));
-        expect(issue?.message).toBe('Please select a provider');
-      }
-    });
-
-    it('accountId required — reject omitted', () => {
-      const { accountId, ...rest } = valid;
-      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
-    });
-
-    it('accountId required — reject non-UUID with correct error message', () => {
-      const result = serviceAssignmentSchema.safeParse({ ...valid, accountId: 'not-uuid' });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        const issue = result.error.issues.find((i) => i.path.includes('accountId'));
-        expect(issue?.message).toBe('Please select an account');
-      }
-    });
-
-    it('serviceCodeId optional — accept valid UUID', () => {
-      expect(
-        serviceAssignmentSchema.safeParse({
-          ...valid,
-          serviceCodeId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-        }).success,
-      ).toBe(true);
-    });
-
-    it('serviceCodeId optional — accept empty string', () => {
-      expect(serviceAssignmentSchema.safeParse({ ...valid, serviceCodeId: '' }).success).toBe(true);
-    });
-
-    it('serviceCodeId optional — accept omission', () => {
-      expect(serviceAssignmentSchema.safeParse(valid).success).toBe(true);
-    });
-
-    it('isPrimary optional, defaults to false', () => {
-      const result = serviceAssignmentSchema.safeParse(valid);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.isPrimary).toBe(false);
-      }
-    });
-
-    it('startDate required — reject omitted', () => {
-      const { startDate, ...rest } = valid;
-      expect(serviceAssignmentSchema.safeParse(rest).success).toBe(false);
-    });
-
-    it('startDate required — reject empty string', () => {
-      expect(serviceAssignmentSchema.safeParse({ ...valid, startDate: '' }).success).toBe(false);
-    });
-
-    it('endDate is optional', () => {
-      expect(serviceAssignmentSchema.safeParse({ ...valid, endDate: '2027-03-31' }).success).toBe(
-        true,
-      );
-      expect(serviceAssignmentSchema.safeParse(valid).success).toBe(true);
     });
   });
 

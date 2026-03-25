@@ -11,24 +11,11 @@ import {
   Button,
   Badge,
   PageHeader,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
 } from '@/components/ui';
 import { formatMobile, e164ToLocal } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import {
-  providersService,
-  Provider,
-  sessionsService,
-  Session,
-  accountsService,
-} from '@/lib/services';
-import type { ServiceAssignment, ProviderAvailability } from '@/lib/services';
-import type { Account } from '@/lib/services/accounts';
+import { providersService, Provider, sessionsService, Session } from '@/lib/services';
+import type { ProviderAvailability } from '@/lib/services';
 import { serviceCodesService } from '@/lib/services/service-codes';
 import { getErrorMessage } from '@/lib/api';
 import { useReferenceLabels } from '@/hooks';
@@ -84,17 +71,14 @@ const providerStatusLabel: Record<string, string> = {
   pending_renewal: 'Pending Renewal',
 };
 
-type TabType = 'overview' | 'schedule' | 'availability' | 'assignments' | 'cases' | 'performance';
+type TabType = 'overview' | 'schedule' | 'availability' | 'cases' | 'performance';
 
 export default function ProviderDetailPage() {
   const params = useParams();
   const providerId = params.id as string;
-
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [provider, setProvider] = useState<Provider | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [assignments, setAssignments] = useState<ServiceAssignment[]>([]);
-  const [accountMap, setAccountMap] = useState<Map<string, string>>(new Map());
   const [availabilities, setAvailabilities] = useState<ProviderAvailability[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,18 +93,13 @@ export default function ProviderDetailPage() {
           setProvider(response.data.data);
         }
 
-        // Also fetch provider sessions + assignments + availability in parallel
-        const [sessionsRes, assignmentsRes, accountsRes, availRes] = await Promise.allSettled([
+        // Also fetch provider sessions + availability in parallel
+        const [sessionsRes, availRes] = await Promise.allSettled([
           sessionsService.getByProvider(providerId, { limit: 10 }),
-          providersService.getServiceAssignments(providerId),
-          accountsService.list({ limit: 100 }),
           providersService.getAvailabilities(providerId),
         ]);
         if (!cancelled) {
           if (sessionsRes.status === 'fulfilled') setSessions(sessionsRes.value.data.data);
-          if (assignmentsRes.status === 'fulfilled') setAssignments(assignmentsRes.value.data.data);
-          if (accountsRes.status === 'fulfilled')
-            setAccountMap(new Map(accountsRes.value.data.data.map((a: Account) => [a.id, a.name])));
           if (availRes.status === 'fulfilled') setAvailabilities(availRes.value.data.data);
         }
       } catch (err) {
@@ -154,7 +133,6 @@ export default function ProviderDetailPage() {
     { id: 'overview', label: 'Overview' },
     { id: 'schedule', label: 'Schedule' },
     { id: 'availability', label: 'Working Hours' },
-    { id: 'assignments', label: 'Assignments' },
     { id: 'cases', label: 'Cases' },
     { id: 'performance', label: 'Performance' },
   ];
@@ -876,76 +854,6 @@ export default function ProviderDetailPage() {
             </div>
           );
         })()}
-
-      {activeTab === 'assignments' && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>
-                  Service Assignments{assignments.length > 0 ? ` (${assignments.length})` : ''}
-                </CardTitle>
-                <p className="mt-1 text-sm text-secondary-500">
-                  Assign {provider.firstName} to company accounts. One counselor can serve multiple
-                  companies.
-                </p>
-              </div>
-              <Button asChild>
-                <Link href={`/dashboard/providers/${providerId}/assignments`}>
-                  Manage Assignments
-                </Link>
-              </Button>
-            </CardHeader>
-            {assignments.length === 0 ? (
-              <CardContent>
-                <p className="text-sm text-secondary-400">
-                  No service assignments yet. Click &quot;Manage Assignments&quot; to assign this
-                  provider to company accounts.
-                </p>
-              </CardContent>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Account</TableHead>
-                    <TableHead>Start Date</TableHead>
-                    <TableHead>End Date</TableHead>
-                    <TableHead>Primary</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {assignments.map((a) => (
-                    <TableRow key={a.id}>
-                      <TableCell className="font-medium">
-                        {accountMap.get(a.accountId) ?? a.accountId.slice(0, 8) + '…'}
-                      </TableCell>
-                      <TableCell>
-                        {new Date(a.startDate + 'T00:00:00').toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        {a.endDate ? new Date(a.endDate + 'T00:00:00').toLocaleDateString() : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {a.isPrimary && (
-                          <Badge variant="success" size="sm">
-                            Primary
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={a.isActive ? 'success' : 'secondary'} size="sm">
-                          {a.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
-        </div>
-      )}
 
       {activeTab === 'performance' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
