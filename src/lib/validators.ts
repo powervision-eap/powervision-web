@@ -495,6 +495,17 @@ export const workingHoursSchema = z.object({
 // EMAIL TEMPLATE VALIDATORS
 // ===========================================
 
+/** Valid category values — must mirror EMAIL_TEMPLATE_CATEGORIES in the backend entity. */
+const EMAIL_TEMPLATE_CATEGORY_VALUES = [
+  'account',
+  'otp',
+  'password',
+  'session',
+  'contract',
+  'license',
+  'critical_case',
+] as const;
+
 /** Shared fields for email template forms (no code — auto-generated from name). */
 const emailTemplateBaseFields = {
   name: z.string().min(1, 'Template name is required'),
@@ -506,6 +517,13 @@ const emailTemplateBaseFields = {
   footerHtml: z.string().optional(),
   isActive: z.boolean().optional().default(true),
   accountId: z.string().uuid().optional().or(z.literal('')),
+  /** Feature category — used to group templates in the library list. */
+  category: z.enum(EMAIL_TEMPLATE_CATEGORY_VALUES).optional().default('account'),
+  /**
+   * TipTap/Maily editor JSON.  Non-null only for templates created via the
+   * visual editor.  NULL for legacy HTML templates.
+   */
+  designJson: z.record(z.unknown()).nullable().optional(),
 };
 
 /** Create form — code is auto-generated from name, not user-editable. */

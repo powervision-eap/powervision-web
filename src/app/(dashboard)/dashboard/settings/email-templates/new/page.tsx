@@ -15,6 +15,7 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
+import type { EmailTemplateCategory } from '@/lib/services/email-templates';
 import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
@@ -63,6 +64,8 @@ export default function NewEmailTemplatePage() {
         variables: data.variables?.filter(Boolean) ?? [],
         isActive: data.isActive ?? true,
         accountId: data.accountId || null,
+        // category has a .default('account') in the Zod schema — always present
+        category: (data.category ?? 'account') as EmailTemplateCategory,
       });
       addToast({
         type: 'success',
@@ -118,6 +121,19 @@ export default function NewEmailTemplatePage() {
                 error={errors.subject?.message}
                 {...register('subject')}
               />
+              <NativeSelectField
+                label="Category"
+                hint="Groups templates in the library list"
+                {...register('category')}
+              >
+                <option value="account">Account</option>
+                <option value="otp">OTP</option>
+                <option value="password">Password</option>
+                <option value="session">Session</option>
+                <option value="contract">Contract</option>
+                <option value="license">License</option>
+                <option value="critical_case">Critical Case</option>
+              </NativeSelectField>
               <NativeSelectField
                 label="Status"
                 {...register('isActive', { setValueAs: (v) => v === 'true' || v === true })}

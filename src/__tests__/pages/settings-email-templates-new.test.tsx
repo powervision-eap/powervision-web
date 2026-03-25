@@ -56,6 +56,42 @@ describe('NewEmailTemplatePage', () => {
     expect(screen.getByText(/HTML Body/)).toBeInTheDocument();
   });
 
+  it('renders the Category dropdown with all 7 options', () => {
+    render(<NewEmailTemplatePage />);
+
+    expect(screen.getByText('Category')).toBeInTheDocument();
+
+    const expectedOptions = [
+      'Account',
+      'OTP',
+      'Password',
+      'Session',
+      'Contract',
+      'License',
+      'Critical Case',
+    ];
+    expectedOptions.forEach((label) => {
+      expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
+    });
+  });
+
+  it('defaults Category to Account', () => {
+    render(<NewEmailTemplatePage />);
+
+    const categorySelect = document.querySelector('select[name="category"]') as HTMLSelectElement;
+    expect(categorySelect.value).toBe('account');
+  });
+
+  it('allows selecting a different category', () => {
+    render(<NewEmailTemplatePage />);
+
+    const categorySelect = document.querySelector('select[name="category"]') as HTMLSelectElement;
+
+    fireEvent.change(categorySelect, { target: { value: 'otp' } });
+
+    expect(categorySelect.value).toBe('otp');
+  });
+
   it('renders Status field with Active default', () => {
     render(<NewEmailTemplatePage />);
 

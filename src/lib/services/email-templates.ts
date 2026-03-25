@@ -1,8 +1,20 @@
 import api, { PaginatedResponse, PaginationParams } from '@/lib/api';
 
+/** Mirrors EMAIL_TEMPLATE_CATEGORIES constant on the backend entity. */
+export type EmailTemplateCategory =
+  | 'account'
+  | 'otp'
+  | 'password'
+  | 'session'
+  | 'contract'
+  | 'license'
+  | 'critical_case';
+
 export interface EmailTemplate {
   id: string;
   accountId: string | null;
+  /** Feature category this template belongs to (used for filtering). */
+  category: EmailTemplateCategory;
   code: string; // unique template identifier e.g. 'welcome_email', 'otp_code'
   name: string;
   subject: string;
@@ -12,6 +24,12 @@ export interface EmailTemplate {
   footerHtml?: string | null; // custom footer override (disclaimer, unsubscribe text)
   variables: string[] | null;
   isActive: boolean;
+  /**
+   * TipTap/Maily editor JSON (canonical design source when non-null).
+   * NULL for legacy templates created via the raw HTML editor.
+   * When present, @maily-to/render is used on the backend; bodyHtml is a fallback.
+   */
+  designJson: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
 }

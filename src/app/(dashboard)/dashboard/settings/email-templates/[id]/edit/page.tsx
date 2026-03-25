@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -17,6 +17,7 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
+import { MailyEditor } from '@/components/email-templates';
 import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
@@ -37,6 +38,12 @@ export default function EditEmailTemplatePage() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({});
   const [detectedVars, setDetectedVars] = useState<string[]>([]);
+  /**
+   * Holds the live TipTap JSON for Maily-based templates.
+   * Non-null only when the loaded template has a designJson column set.
+   * NULL for legacy templates — those use the bodyHtml textarea instead.
+   */
+  const [currentDesignJson, setCurrentDesignJson] = useState<Record<string, unknown> | null>(null);
 
   const {
     register,
@@ -53,6 +60,7 @@ export default function EditEmailTemplatePage() {
 
   const { fields, append, remove } = useFieldArray({ control, name: 'variables' as never });
   const bodyHtml = watch('bodyHtml');
+  const watchedVariables = watch('variables');
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +79,13 @@ export default function EditEmailTemplatePage() {
             variables: t.variables ?? [],
             isActive: t.isActive,
             accountId: t.accountId ?? '',
+            category: t.category,
+            designJson: t.designJson ?? undefined,
           });
+          // Populate Maily state for visual-editor templates
+          if (t.designJson !== null && t.designJson !== undefined) {
+            setCurrentDesignJson(t.designJson);
+          }
           setIsLoading(false);
         }
       } catch (err) {
@@ -104,6 +118,14 @@ export default function EditEmailTemplatePage() {
     });
   }, [bodyHtml]);
 
+  /**
+   * Called by MailyEditor whenever the visual design changes (debounced).
+   * Stores the new TipTap JSON in local state so it's available on submit.
+   */
+  const handleDesignChange = useCallback((json: Record<string, unknown>) => {
+    setCurrentDesignJson(json);
+  }, []);
+
   const onSubmit = async (data: EmailTemplateEditInput) => {
     setIsSubmitting(true);
     setApiError(null);
@@ -118,6 +140,8 @@ export default function EditEmailTemplatePage() {
         variables: data.variables?.filter(Boolean) ?? [],
         isActive: data.isActive ?? true,
         accountId: data.accountId || null,
+        // Send updated designJson for Maily templates; omit for legacy HTML templates
+        ...(currentDesignJson !== null && { designJson: currentDesignJson }),
       });
       addToast({
         type: 'success',
@@ -210,45 +234,61 @@ export default function EditEmailTemplatePage() {
           </CardContent>
         </Card>
 
-        {/* Template Body */}
+        {/* Template Body — branches based on whether this is a Maily visual template */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Template Body</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-secondary-700">
-                  HTML Body <span className="text-danger-500">*</span>
-                </label>
-                <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
-                  rows={14}
-                  {...register('bodyHtml')}
-                />
-                {errors.bodyHtml && (
-                  <p className="mt-1 text-xs text-danger-600">{errors.bodyHtml.message}</p>
-                )}
-                {detectedVars.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    <span className="text-xs text-secondary-400">Detected variables:</span>
-                    {detectedVars.map((v) => (
-                      <Badge key={v} variant="info" size="sm">{`{{${v}}}`}</Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-secondary-700">
-                  Plain Text Fallback (optional)
-                </label>
-                <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
-                  rows={4}
-                  {...register('bodyText')}
+            {currentDesignJson !== null ? (
+              /* ── Maily visual editor path ─────────────────────────────────────── */
+              <div className="space-y-4">
+                <p className="text-sm text-secondary-500">
+                  This template uses the visual editor. Edit the design below — the rendered HTML is
+                  generated server-side by <code className="font-mono">@maily-to/render</code>.
+                </p>
+                <MailyEditor
+                  defaultValue={currentDesignJson}
+                  variables={(watchedVariables ?? []).filter(Boolean)}
+                  onChange={handleDesignChange}
                 />
               </div>
-            </div>
+            ) : (
+              /* ── Legacy HTML editor path ──────────────────────────────────────── */
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-secondary-700">
+                    HTML Body <span className="text-danger-500">*</span>
+                  </label>
+                  <textarea
+                    className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                    rows={14}
+                    {...register('bodyHtml')}
+                  />
+                  {errors.bodyHtml && (
+                    <p className="mt-1 text-xs text-danger-600">{errors.bodyHtml.message}</p>
+                  )}
+                  {detectedVars.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <span className="text-xs text-secondary-400">Detected variables:</span>
+                      {detectedVars.map((v) => (
+                        <Badge key={v} variant="info" size="sm">{`{{${v}}}`}</Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-secondary-700">
+                    Plain Text Fallback (optional)
+                  </label>
+                  <textarea
+                    className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                    rows={4}
+                    {...register('bodyText')}
+                  />
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
