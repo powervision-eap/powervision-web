@@ -249,8 +249,7 @@ export default function NewAppointmentPage() {
               <option value="">Choose a provider</option>
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.licenseNumber} - {(p.specializations ?? []).join(', ') || 'General'} (
-                  {p.activeCaseload}/{p.maxCaseload} cases)
+                  {p.firstName} {p.lastName} — {(p.specializations ?? []).join(', ') || 'General'}
                 </option>
               ))}
             </NativeSelectField>

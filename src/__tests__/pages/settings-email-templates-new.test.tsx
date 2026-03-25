@@ -46,10 +46,11 @@ describe('NewEmailTemplatePage', () => {
     expect(screen.getByText('Create Email Template')).toBeInTheDocument();
   });
 
-  it('renders the form fields (code, name, subject, bodyHtml)', () => {
+  it('renders the form fields (name, subject, bodyHtml — code is auto-generated)', () => {
     render(<NewEmailTemplatePage />);
 
-    expect(screen.getByText('Template Code')).toBeInTheDocument();
+    // Code field was removed — it is auto-generated from the template name
+    expect(screen.queryByText('Template Code')).not.toBeInTheDocument();
     expect(screen.getByText('Template Name')).toBeInTheDocument();
     expect(screen.getByText('Email Subject')).toBeInTheDocument();
     expect(screen.getByText(/HTML Body/)).toBeInTheDocument();
@@ -97,10 +98,7 @@ describe('NewEmailTemplatePage', () => {
 
     render(<NewEmailTemplatePage />);
 
-    // Fill in all required fields (code, name, subject, bodyHtml)
-    const codeInput = screen.getByPlaceholderText('welcome_email');
-    fireEvent.change(codeInput, { target: { value: 'test_code' } });
-
+    // Fill in all required fields (name, subject, bodyHtml — code is auto-generated)
     const nameInput = screen.getByPlaceholderText('Welcome Email');
     fireEvent.change(nameInput, { target: { value: 'Test Template' } });
 

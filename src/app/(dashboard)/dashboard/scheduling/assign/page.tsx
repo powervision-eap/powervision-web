@@ -143,24 +143,8 @@ export default function SchedulingAssignPage() {
           <p className="text-2xl font-bold text-success-600">{providers.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Capacity</p>
-          <p className="text-2xl font-bold text-primary-600">
-            {providers.reduce((acc, p) => acc + (p.maxCaseload - (p.activeCaseload ?? 0)), 0)}
-          </p>
-        </Card>
-        <Card padding="md">
-          <p className="text-sm text-secondary-500">Avg Load</p>
-          <p className="text-2xl font-bold text-secondary-900">
-            {providers.length > 0
-              ? Math.round(
-                  providers.reduce(
-                    (acc, p) => acc + ((p.activeCaseload ?? 0) / p.maxCaseload) * 100,
-                    0,
-                  ) / providers.length,
-                )
-              : 0}
-            %
-          </p>
+          <p className="text-sm text-secondary-500">Unassigned Sessions</p>
+          <p className="text-2xl font-bold text-warning-600">{unscheduledSessions.length}</p>
         </Card>
       </div>
 
@@ -222,8 +206,6 @@ export default function SchedulingAssignPage() {
             ) : (
               <div className="divide-y divide-secondary-100">
                 {providers.map((provider) => {
-                  const loadPercentage =
-                    ((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100;
                   return (
                     <button
                       key={provider.id}
@@ -247,27 +229,6 @@ export default function SchedulingAssignPage() {
                       <p className="mt-1 text-xs text-secondary-400">
                         {provider.location ?? 'No location'}
                       </p>
-                      <div className="mt-2">
-                        <div className="mb-1 flex justify-between text-xs text-secondary-500">
-                          <span>Case Load</span>
-                          <span>
-                            {provider.activeCaseload ?? 0}/{provider.maxCaseload}
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary-100">
-                          <div
-                            className={cn(
-                              'h-full rounded-full',
-                              loadPercentage >= 90
-                                ? 'bg-danger-500'
-                                : loadPercentage >= 70
-                                  ? 'bg-warning-500'
-                                  : 'bg-success-500',
-                            )}
-                            style={{ width: `${loadPercentage}%` }}
-                          />
-                        </div>
-                      </div>
                     </button>
                   );
                 })}

@@ -70,7 +70,7 @@ const providerStatusLabel: Record<string, string> = {
   pending_renewal: 'Pending Renewal',
 };
 
-type TabType = 'overview' | 'schedule' | 'cases' | 'performance';
+type TabType = 'overview' | 'schedule' | 'availability' | 'assignments' | 'cases' | 'performance';
 
 export default function ProviderDetailPage() {
   const params = useParams();
@@ -127,6 +127,8 @@ export default function ProviderDetailPage() {
   const tabs: { id: TabType; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'schedule', label: 'Schedule' },
+    { id: 'availability', label: 'Working Hours' },
+    { id: 'assignments', label: 'Assignments' },
     { id: 'cases', label: 'Cases' },
     { id: 'performance', label: 'Performance' },
   ];
@@ -213,14 +215,12 @@ export default function ProviderDetailPage() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Active Caseload</p>
-          <p className="text-2xl font-bold text-secondary-900">{provider.activeCaseload ?? 0}</p>
-        </Card>
-        <Card padding="md">
-          <p className="text-sm text-secondary-500">Max Caseload</p>
-          <p className="text-2xl font-bold text-primary-600">{provider.maxCaseload}</p>
+          <p className="text-sm text-secondary-500">Active Cases</p>
+          <p className="text-2xl font-bold text-secondary-900">
+            {sessions.filter((s) => s.status === 'scheduled').length}
+          </p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Completed Sessions</p>
@@ -584,10 +584,6 @@ export default function ProviderDetailPage() {
                   <p className="text-secondary-900">{provider.location ?? '—'}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-500">Max Caseload</p>
-                  <p className="text-secondary-900">{provider.maxCaseload}</p>
-                </div>
-                <div>
                   <p className="text-sm text-secondary-500">Start Date</p>
                   <p className="text-secondary-900">
                     {/* Append T00:00:00 so date-only strings (YYYY-MM-DD) parse as local midnight
@@ -617,29 +613,6 @@ export default function ProviderDetailPage() {
                     ) : (
                       <p className="text-secondary-400">—</p>
                     )}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Caseload Capacity</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary-100">
-                      <div
-                        className={cn(
-                          'h-full rounded-full',
-                          (provider.activeCaseload ?? 0) / provider.maxCaseload >= 0.9
-                            ? 'bg-danger-500'
-                            : (provider.activeCaseload ?? 0) / provider.maxCaseload >= 0.7
-                              ? 'bg-warning-500'
-                              : 'bg-success-500',
-                        )}
-                        style={{
-                          width: `${Math.min(((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100, 100)}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-sm font-medium text-secondary-900">
-                      {provider.activeCaseload ?? 0} / {provider.maxCaseload}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -752,6 +725,47 @@ export default function ProviderDetailPage() {
         </Card>
       )}
 
+      {activeTab === 'availability' && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Weekly Working Hours</CardTitle>
+                <p className="mt-1 text-sm text-secondary-500">
+                  Configure recurring weekly schedule and blocked dates for {provider.firstName}.
+                </p>
+              </div>
+              <Button asChild>
+                <Link href={`/dashboard/providers/${providerId}/availability`}>
+                  Manage Working Hours
+                </Link>
+              </Button>
+            </CardHeader>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'assignments' && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Service Assignments</CardTitle>
+                <p className="mt-1 text-sm text-secondary-500">
+                  Assign {provider.firstName} to company accounts. One counselor can serve multiple
+                  companies.
+                </p>
+              </div>
+              <Button asChild>
+                <Link href={`/dashboard/providers/${providerId}/assignments`}>
+                  Manage Assignments
+                </Link>
+              </Button>
+            </CardHeader>
+          </Card>
+        </div>
+      )}
+
       {activeTab === 'performance' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
@@ -781,22 +795,6 @@ export default function ProviderDetailPage() {
                     />
                   </div>
                 </div>
-                <div>
-                  <div className="mb-1 flex justify-between">
-                    <span className="text-sm text-secondary-500">Caseload Utilization</span>
-                    <span className="text-sm font-medium text-secondary-900">
-                      {Math.round(((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100)}%
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-secondary-100">
-                    <div
-                      className="h-full rounded-full bg-success-500"
-                      style={{
-                        width: `${((provider.activeCaseload ?? 0) / provider.maxCaseload) * 100}%`,
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </CardContent>
           </Card>
@@ -813,7 +811,7 @@ export default function ProviderDetailPage() {
                 </div>
                 <div className="rounded-xl bg-secondary-50 p-4 text-center">
                   <p className="text-2xl font-bold text-secondary-900">
-                    {provider.activeCaseload ?? 0}
+                    {sessions.filter((s) => s.status === 'scheduled').length}
                   </p>
                   <p className="text-sm text-secondary-500">Active Cases</p>
                 </div>

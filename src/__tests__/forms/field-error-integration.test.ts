@@ -300,36 +300,22 @@ describe('Employees Edit — RHF + zodResolver pattern', () => {
   });
 });
 
-describe('Providers Availability — RHF + zodResolver pattern', () => {
+// Providers Availability was rewritten from RHF/Zod to a weekly calendar grid
+// using controlled state (useState). Inline validation is done imperatively
+// (start < end check in handleSaveWeeklySchedule). RHF assertions removed.
+describe('Providers Availability — controlled state pattern', () => {
   const src = readPage('(dashboard)/dashboard/providers/[id]/availability/page.tsx');
 
-  it('imports zodResolver', () => {
-    expect(src).toContain("from '@hookform/resolvers/zod'");
+  it('uses useState for weekSchedule', () => {
+    expect(src).toContain('setWeekSchedule');
   });
 
-  it('uses useForm<WorkingHoursInput> with zodResolver(workingHoursSchema)', () => {
-    expect(src).toMatch(/useForm<WorkingHoursInput>/);
-    expect(src).toContain('zodResolver(workingHoursSchema)');
+  it('has a Save Schedule button', () => {
+    expect(src).toContain('Save Schedule');
   });
 
-  it('calls onValidationError on failed submit', () => {
-    expect(src).toContain('onValidationError');
-  });
-
-  it('has formRef attached to <form>', () => {
-    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
-  });
-
-  it('uses handleSubmit with onValidationError', () => {
-    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
-  });
-
-  it('uses watch for isBlocked', () => {
-    expect(src).toContain("watch('isBlocked')");
-  });
-
-  it('uses watch for isRecurring', () => {
-    expect(src).toContain("watch('isRecurring')");
+  it('validates start time before end time', () => {
+    expect(src).toContain('startTime >= day.endTime');
   });
 });
 
@@ -365,9 +351,9 @@ describe('Email Templates New — RHF + zodResolver pattern', () => {
     expect(src).toContain("from '@hookform/resolvers/zod'");
   });
 
-  it('uses useForm<EmailTemplateEditInput> with zodResolver(emailTemplateEditSchema)', () => {
-    expect(src).toMatch(/useForm<EmailTemplateEditInput>/);
-    expect(src).toContain('zodResolver(emailTemplateEditSchema)');
+  it('uses useForm<EmailTemplateCreateInput> with zodResolver(emailTemplateCreateSchema)', () => {
+    expect(src).toMatch(/useForm<EmailTemplateCreateInput>/);
+    expect(src).toContain('zodResolver(emailTemplateCreateSchema)');
   });
 
   it('calls onValidationError on failed submit', () => {

@@ -5,19 +5,16 @@ import NewEmployeePage from '@/app/(dashboard)/dashboard/employees/new/page';
 import { employeesService, accountsService } from '@/lib/services';
 
 // ── Shared mock state ──────────────────────────────────────────────────────────
-// Variables prefixed with 'mock' are exempt from Jest's hoisting-scope restriction.
 const mockPush = jest.fn();
 const mockAddToast = jest.fn();
 
-// Use mock-prefixed names so they are safe inside jest.mock() factories
 const mockAccountId = 'acct-123';
 const mockAccountName = 'Acme Corp';
+const mockCompanyCode = 'ACME-001';
 
-// Kept as plain consts for readability in test assertions
 const ACCOUNT_ID = mockAccountId;
 const ACCOUNT_NAME = mockAccountName;
 
-// Mutable so individual tests can change what searchParams returns
 let mockSearchParamsGet: jest.Mock = jest.fn().mockReturnValue(null);
 
 // ── Module mocks ───────────────────────────────────────────────────────────────
@@ -38,14 +35,13 @@ jest.mock('@/lib/services', () => ({
     list: jest.fn().mockResolvedValue({
       data: {
         data: [
-          { id: 'acct-100', name: 'Company A' },
-          { id: 'acct-200', name: 'Company B' },
+          { id: 'acct-100', name: 'Company A', companyCode: 'COMP-A' },
+          { id: 'acct-200', name: 'Company B', companyCode: 'COMP-B' },
         ],
       },
     }),
-    // Inline literals — jest.mock factories are hoisted before any const declarations
     getById: jest.fn().mockResolvedValue({
-      data: { data: { id: 'acct-123', name: 'Acme Corp' } },
+      data: { data: { id: 'acct-123', name: 'Acme Corp', companyCode: 'ACME-001' } },
     }),
   },
 }));
@@ -67,182 +63,275 @@ const mockCreate = (employeesService as unknown as { create: jest.Mock }).create
 const mockGetById = (accountsService as unknown as { getById: jest.Mock }).getById;
 const mockList = (accountsService as unknown as { list: jest.Mock }).list;
 
+// ── Helper: fill the simplified form ───────────────────────────────────────────
+async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole('textbox', { name: /first name/i }), 'John');
+  await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Doe');
+  await user.type(screen.getByRole('textbox', { name: /email/i }), 'john.doe@acme.com');
+  fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
+}
+
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
-describe('NewEmployeePage — account context via ?accountId query param', () => {
+describe('NewEmployeePage — simplified quick-registration form', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSearchParamsGet = jest.fn().mockReturnValue(null);
   });
 
-  // (a) When ?accountId is present, the account field is disabled and pre-populated
-  it('disables and pre-populates the account field when accountId param is present', async () => {
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+  // ─── Form structure ────────────────────────────────────────────────────────
 
-    render(<NewEmployeePage />);
+  describe('simplified form fields', () => {
+    it('shows only required fields: first name, last name, email, hire date', async () => {
+      render(<NewEmployeePage />);
 
-    // getById should be called (not list)
-    await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
-    expect(mockList).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockList).toHaveBeenCalled());
 
-    // The select should be disabled
-    const accountSelect = await screen.findByRole('combobox', { name: /account/i });
-    expect(accountSelect).toBeDisabled();
+      // Required fields present
+      expect(screen.getByRole('textbox', { name: /first name/i })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /last name/i })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument();
+      expect(screen.getByLabelText(/hire date/i)).toBeInTheDocument();
 
-    // The account name option should be present (may appear in both option and breadcrumb)
-    expect(screen.getAllByText(ACCOUNT_NAME).length).toBeGreaterThan(0);
+      // Account present
+      expect(screen.getByRole('combobox', { name: /account/i })).toBeInTheDocument();
+      // Company Code shown as display field
+      expect(screen.getByText(/company code/i)).toBeInTheDocument();
 
-    // Hint text is shown
-    expect(screen.getByText('Pre-selected from account page')).toBeInTheDocument();
+      // Employee ID removed — employee fills it in after signing in
+      expect(screen.queryByRole('textbox', { name: /employee id/i })).not.toBeInTheDocument();
+
+      // Old fields NOT present (simplified form)
+      expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/date of birth/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/gender/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/job title/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/^status/i)).not.toBeInTheDocument();
+      // Emergency Contact card/section header should not exist (the helper text mentions it — that's OK)
+      expect(screen.queryByText(/^Emergency Contact/)).not.toBeInTheDocument();
+    });
+
+    it('does not render Employee ID field (employee fills it in after login)', async () => {
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockList).toHaveBeenCalled());
+
+      expect(screen.queryByRole('textbox', { name: /employee id/i })).not.toBeInTheDocument();
+    });
   });
 
-  // (b) When no accountId param, the account field is enabled and loads all accounts
-  it('enables the account field and loads all accounts when no accountId param', async () => {
-    // mockSearchParamsGet returns null by default (set in beforeEach)
-    render(<NewEmployeePage />);
+  // ─── Account context via ?accountId ────────────────────────────────────────
 
-    await waitFor(() => expect(mockList).toHaveBeenCalledWith({ limit: 100 }));
-    expect(mockGetById).not.toHaveBeenCalled();
+  describe('account context via ?accountId query param', () => {
+    it('disables and pre-populates the account field when accountId param is present', async () => {
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
 
-    const accountSelect = await screen.findByRole('combobox', { name: /account/i });
-    expect(accountSelect).not.toBeDisabled();
+      render(<NewEmployeePage />);
 
-    expect(screen.getByText('Company A')).toBeInTheDocument();
-    expect(screen.getByText('Company B')).toBeInTheDocument();
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+      expect(mockList).not.toHaveBeenCalled();
 
-    // No hint shown
-    expect(screen.queryByText('Pre-selected from account page')).not.toBeInTheDocument();
+      const accountSelect = await screen.findByRole('combobox', { name: /account/i });
+      expect(accountSelect).toBeDisabled();
+
+      expect(screen.getAllByText(ACCOUNT_NAME).length).toBeGreaterThan(0);
+      expect(screen.getByText('Pre-selected from account page')).toBeInTheDocument();
+    });
+
+    it('shows company code auto-populated from pre-selected account', async () => {
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+
+      // Company Code is a disabled display input — find by its value
+      await waitFor(() => expect(screen.getByDisplayValue(mockCompanyCode)).toBeInTheDocument());
+      expect(screen.getByDisplayValue(mockCompanyCode)).toBeDisabled();
+    });
+
+    it('enables the account field and loads all accounts when no accountId param', async () => {
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockList).toHaveBeenCalledWith({ limit: 100 }));
+      expect(mockGetById).not.toHaveBeenCalled();
+
+      const accountSelect = await screen.findByRole('combobox', { name: /account/i });
+      expect(accountSelect).not.toBeDisabled();
+
+      expect(screen.getByText('Company A')).toBeInTheDocument();
+      expect(screen.getByText('Company B')).toBeInTheDocument();
+
+      expect(screen.queryByText('Pre-selected from account page')).not.toBeInTheDocument();
+    });
   });
 
-  // (c) Form submits with the locked accountId value
-  it('submits with the preselected accountId even though the field is disabled', async () => {
-    const user = userEvent.setup();
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
-    mockCreate.mockResolvedValueOnce({ data: { data: { id: 'emp-new' } } });
+  // ─── Form submission ──────────────────────────────────────────────────────
 
-    render(<NewEmployeePage />);
+  describe('form submission', () => {
+    it('submits only the simplified fields (no employeeNumber — backend auto-generates)', async () => {
+      const user = userEvent.setup();
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+      mockCreate.mockResolvedValueOnce({ data: { data: { id: 'emp-new' } } });
 
-    // Wait for account to load (avoid findByText — ACCOUNT_NAME appears in both breadcrumb + option)
-    await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+      render(<NewEmployeePage />);
 
-    // Fill in required fields (use index 0 for Email — there is a second Email in Emergency Contact)
-    await user.type(screen.getByRole('textbox', { name: /first name/i }), 'John');
-    await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Doe');
-    await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'john.doe@acme.com');
-    await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-001');
-    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
 
-    await user.click(screen.getByRole('button', { name: /add employee/i }));
+      await fillRequiredFields(user);
 
-    await waitFor(() =>
-      expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ accountId: ACCOUNT_ID })),
-    );
+      await user.click(screen.getByRole('button', { name: /add employee/i }));
+
+      await waitFor(() =>
+        expect(mockCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            firstName: 'John',
+            lastName: 'Doe',
+            email: 'john.doe@acme.com',
+            hireDate: '2024-01-15',
+            accountId: ACCOUNT_ID,
+          }),
+        ),
+      );
+    });
+
+    it('shows "Welcome email auto-queued!" toast on success', async () => {
+      const user = userEvent.setup();
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole('button', { name: /add employee/i }));
+
+      await waitFor(() =>
+        expect(mockAddToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'success',
+            title: 'Welcome email auto-queued!',
+          }),
+        ),
+      );
+    });
+
+    it('redirects to account detail page after submit when accountId is present', async () => {
+      const user = userEvent.setup();
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole('button', { name: /add employee/i }));
+
+      await waitFor(() =>
+        expect(mockPush).toHaveBeenCalledWith(`/dashboard/accounts/${ACCOUNT_ID}`),
+      );
+    });
+
+    it('redirects to employees list after submit when no accountId param', async () => {
+      const user = userEvent.setup();
+
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockList).toHaveBeenCalled());
+
+      await fillRequiredFields(user);
+
+      const accountSelect = screen.getByRole('combobox', { name: /account/i });
+      await user.selectOptions(accountSelect, 'acct-100');
+
+      await user.click(screen.getByRole('button', { name: /add employee/i }));
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/employees'));
+    });
+
+    it('shows API error message on failure', async () => {
+      const user = userEvent.setup();
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+      // getErrorMessage falls through to Error.message for non-Axios errors
+      mockCreate.mockRejectedValueOnce(new Error('Email already registered'));
+
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole('button', { name: /add employee/i }));
+
+      await waitFor(() =>
+        expect(screen.getByText(/email already registered/i)).toBeInTheDocument(),
+      );
+    });
   });
 
-  // (d) Breadcrumbs show account-scoped path when accountId is present
-  it('shows account-scoped breadcrumbs when accountId param is present', async () => {
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+  // ─── Breadcrumbs ──────────────────────────────────────────────────────────
 
-    render(<NewEmployeePage />);
+  describe('breadcrumbs', () => {
+    it('shows account-scoped breadcrumbs when accountId param is present', async () => {
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
 
-    // Wait for getById to resolve, then check breadcrumbs
-    await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
+      render(<NewEmployeePage />);
 
-    // Accounts root breadcrumb
-    expect(screen.getByRole('link', { name: 'Accounts' })).toHaveAttribute(
-      'href',
-      '/dashboard/accounts',
-    );
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
 
-    // Account detail breadcrumb (uses account name once loaded)
-    const accountLink = screen.getByRole('link', { name: ACCOUNT_NAME });
-    expect(accountLink).toHaveAttribute('href', `/dashboard/accounts/${ACCOUNT_ID}`);
+      expect(screen.getByRole('link', { name: 'Accounts' })).toHaveAttribute(
+        'href',
+        '/dashboard/accounts',
+      );
+
+      const accountLink = screen.getByRole('link', { name: ACCOUNT_NAME });
+      expect(accountLink).toHaveAttribute('href', `/dashboard/accounts/${ACCOUNT_ID}`);
+    });
+
+    it('shows generic account breadcrumb while account name is loading', () => {
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+      mockGetById.mockReturnValueOnce(new Promise(() => {}));
+
+      render(<NewEmployeePage />);
+
+      expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
+        'href',
+        `/dashboard/accounts/${ACCOUNT_ID}`,
+      );
+    });
+
+    it('shows employees-list breadcrumb when no accountId param', async () => {
+      render(<NewEmployeePage />);
+
+      await waitFor(() => expect(mockList).toHaveBeenCalled());
+
+      expect(screen.getByRole('link', { name: 'Employees' })).toHaveAttribute(
+        'href',
+        '/dashboard/employees',
+      );
+    });
   });
 
-  it('shows generic account breadcrumb while account name is loading', () => {
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
-    // Delay the response so we catch the loading state
-    mockGetById.mockReturnValueOnce(new Promise(() => {}));
+  // ─── Cancel navigation ────────────────────────────────────────────────────
 
-    render(<NewEmployeePage />);
+  describe('cancel navigation', () => {
+    it('Cancel link points to account detail page when accountId is present', async () => {
+      mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
 
-    // While loading, shows fallback "Account" label
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
-      'href',
-      `/dashboard/accounts/${ACCOUNT_ID}`,
-    );
-  });
+      render(<NewEmployeePage />);
 
-  it('shows employees-list breadcrumb when no accountId param', async () => {
-    render(<NewEmployeePage />);
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
 
-    await waitFor(() => expect(mockList).toHaveBeenCalled());
+      const cancelLink = screen.getByRole('link', { name: /cancel/i });
+      expect(cancelLink).toHaveAttribute('href', `/dashboard/accounts/${ACCOUNT_ID}`);
+    });
 
-    expect(screen.getByRole('link', { name: 'Employees' })).toHaveAttribute(
-      'href',
-      '/dashboard/employees',
-    );
-  });
+    it('Cancel link points to employees list when no accountId param', async () => {
+      render(<NewEmployeePage />);
 
-  // (e) Cancel and post-submit redirect go to account detail page when accountId is present
-  it('Cancel link points to account detail page when accountId is present', async () => {
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
+      await waitFor(() => expect(mockList).toHaveBeenCalled());
 
-    render(<NewEmployeePage />);
-
-    await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
-
-    const cancelLink = screen.getByRole('link', { name: /cancel/i });
-    expect(cancelLink).toHaveAttribute('href', `/dashboard/accounts/${ACCOUNT_ID}`);
-  });
-
-  it('Cancel link points to employees list when no accountId param', async () => {
-    render(<NewEmployeePage />);
-
-    await waitFor(() => expect(mockList).toHaveBeenCalled());
-
-    const cancelLink = screen.getByRole('link', { name: /cancel/i });
-    expect(cancelLink).toHaveAttribute('href', '/dashboard/employees');
-  });
-
-  it('redirects to account detail page after successful submit when accountId is present', async () => {
-    const user = userEvent.setup();
-    mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
-
-    render(<NewEmployeePage />);
-
-    await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
-
-    await user.type(screen.getByRole('textbox', { name: /first name/i }), 'Jane');
-    await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Smith');
-    await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'jane@acme.com');
-    await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-002');
-    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
-
-    await user.click(screen.getByRole('button', { name: /add employee/i }));
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/dashboard/accounts/${ACCOUNT_ID}`));
-  });
-
-  it('redirects to employees list after successful submit when no accountId param', async () => {
-    const user = userEvent.setup();
-
-    render(<NewEmployeePage />);
-
-    await waitFor(() => expect(mockList).toHaveBeenCalled());
-
-    await user.type(screen.getByRole('textbox', { name: /first name/i }), 'Bob');
-    await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Jones');
-    await user.type(screen.getAllByRole('textbox', { name: /email/i })[0]!, 'bob@company.com');
-    await user.type(screen.getByRole('textbox', { name: /employee id/i }), 'EMP-003');
-    fireEvent.input(screen.getByLabelText(/hire date/i), { target: { value: '2024-01-15' } });
-
-    // Need to select an account since the field is not preselected
-    const accountSelect = screen.getByRole('combobox', { name: /account/i });
-    await user.selectOptions(accountSelect, 'acct-100');
-
-    await user.click(screen.getByRole('button', { name: /add employee/i }));
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/employees'));
+      const cancelLink = screen.getByRole('link', { name: /cancel/i });
+      expect(cancelLink).toHaveAttribute('href', '/dashboard/employees');
+    });
   });
 });

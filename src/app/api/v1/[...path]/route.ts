@@ -103,8 +103,6 @@ async function proxyRequest(
     }
 
     const text = await response.text();
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const data = JSON.parse(text);
 
     // Forward the permissions version header when present so the frontend
     // interceptor can detect RBAC changes and reload the user's permission map.
@@ -113,6 +111,15 @@ async function proxyRequest(
     if (pvVersionHeader) {
       responseHeaders['X-Permissions-Version'] = pvVersionHeader;
     }
+
+    // Handle empty responses (e.g., 204 No Content from DELETE endpoints).
+    // JSON.parse('') throws SyntaxError — return an empty response instead.
+    if (!text) {
+      return new NextResponse(null, { status: response.status, headers: responseHeaders });
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const data = JSON.parse(text);
 
     return NextResponse.json(data, { status: response.status, headers: responseHeaders });
   } catch (_error) {

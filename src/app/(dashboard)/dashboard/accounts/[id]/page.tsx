@@ -21,6 +21,11 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Input, NativeSelectField, Checkbox } from '@/components/ui';
+import { billingEditSchema, type BillingEditInput } from '@/lib/validators';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import {
@@ -88,6 +93,14 @@ export default function AccountDetailPage() {
   const [documents, setDocuments] = useState<AccountDocument[]>([]);
   const [accountEmployees, setAccountEmployees] = useState<Employee[]>([]);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
+  const [resendingEmployeeId, setResendingEmployeeId] = useState<string | null>(null);
+  // Cooldown tracker: employeeId → remaining seconds
+  const [resendCooldowns, setResendCooldowns] = useState<Record<string, number>>({});
+
+  // Billing edit dialog state
+  const [editBillingOpen, setEditBillingOpen] = useState(false);
+  const [savingBilling, setSavingBilling] = useState(false);
+
   const [docsLoading, setDocsLoading] = useState(false);
   const [uploadLabel, setUploadLabel] = useState('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -110,6 +123,23 @@ export default function AccountDetailPage() {
   };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Tick down resend cooldowns every second
+  useEffect(() => {
+    const hasActive = Object.values(resendCooldowns).some((v) => v > 0);
+    if (!hasActive) return;
+    const timer = setInterval(() => {
+      setResendCooldowns((prev) => {
+        const next: Record<string, number> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v > 1) next[k] = v - 1;
+          // drop entries that reach 0
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldowns]);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,6 +402,81 @@ export default function AccountDetailPage() {
     });
   };
 
+  // Billing edit form (RHF instance lives outside the dialog so state persists across open/close)
+  const { formRef: billingFormRef, onValidationError: onBillingValidationError } =
+    useFormValidation();
+  const billingForm = useForm<BillingEditInput>({
+    resolver: zodResolver(billingEditSchema),
+    mode: 'onTouched',
+  });
+  const billingWatchSameAsMailing = billingForm.watch('billingSameAsMailing', true);
+
+  const openBillingEdit = () => {
+    if (!account) return;
+    billingForm.reset({
+      tin: account.tin || '',
+      vatStatus: account.vatStatus || undefined,
+      birExemptionCertRef: account.birExemptionCertRef || '',
+      billingSameAsMailing: account.billingSameAsMailing ?? true,
+      billingAddress: account.billingAddress || '',
+      billingCity: account.billingCity || '',
+      billingState: account.billingState || '',
+      billingZipCode: account.billingZipCode || '',
+      billingCountry: account.billingCountry || '',
+    });
+    setEditBillingOpen(true);
+  };
+
+  const handleBillingSave = async (data: BillingEditInput) => {
+    if (!account) return;
+    setSavingBilling(true);
+    try {
+      const res = await accountsService.update(account.id, {
+        tin: data.tin || undefined,
+        vatStatus: data.vatStatus || undefined,
+        birExemptionCertRef: data.birExemptionCertRef || undefined,
+        billingSameAsMailing: data.billingSameAsMailing,
+        billingAddress: data.billingAddress || undefined,
+        billingCity: data.billingCity || undefined,
+        billingState: data.billingState || undefined,
+        billingZipCode: data.billingZipCode || undefined,
+        billingCountry: data.billingCountry || undefined,
+      });
+      setAccount(res.data.data);
+      setEditBillingOpen(false);
+      addToast({
+        type: 'success',
+        title: 'Billing updated',
+        message: 'Billing information has been saved.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Save failed', message: getErrorMessage(err) });
+    } finally {
+      setSavingBilling(false);
+    }
+  };
+
+  const handleResendInvite = async (employeeId: string) => {
+    // Prevent double-clicks — check UI cooldown before even calling API
+    if ((resendCooldowns[employeeId] ?? 0) > 0) return;
+
+    setResendingEmployeeId(employeeId);
+    try {
+      await employeesService.sendCredentials(employeeId);
+      // Start 60s cooldown immediately on success
+      setResendCooldowns((prev) => ({ ...prev, [employeeId]: 60 }));
+      addToast({
+        type: 'success',
+        title: 'Invite resent',
+        message: 'A new welcome email with temporary credentials has been sent.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Failed', message: getErrorMessage(err) });
+    } finally {
+      setResendingEmployeeId(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -441,7 +546,6 @@ export default function AccountDetailPage() {
     terminated: { label: 'Terminated', variant: 'danger' },
   };
   const contractedHeadcount = activeContract?.contractedHeadcount ?? 0;
-  const primaryPoc = pocs.length > 0 ? pocs[0] : null;
   const getPocTypeLabel = (value: string) =>
     pocTypes.find((t) => t.value === value)?.label ?? value;
 
@@ -618,75 +722,7 @@ export default function AccountDetailPage() {
                   <p className="text-sm text-secondary-500">Company Code</p>
                   <p className="font-mono text-secondary-900">{account.companyCode ?? '—'}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-secondary-500">Tax ID</p>
-                  <p className="text-secondary-900">{account.tin || 'N/A'}</p>
-                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Primary Contact */}
-          <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-2">
-              <CardTitle className="text-base leading-snug">Primary Contact (HR)</CardTitle>
-              {pocs.length > 0 && (
-                <TextLink
-                  href={`/dashboard/accounts/${accountId}/pocs`}
-                  variant="arrow"
-                  className="mt-0.5 shrink-0 text-xs"
-                >
-                  View All ({pocs.length})
-                </TextLink>
-              )}
-            </CardHeader>
-            <CardContent>
-              {primaryPoc ? (
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm text-secondary-500">Name</p>
-                    <p className="font-medium text-secondary-900">
-                      {primaryPoc.firstName} {primaryPoc.lastName}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">POC Type</p>
-                    <p className="text-secondary-900">
-                      {primaryPoc.designation ? getPocTypeLabel(primaryPoc.designation) : 'N/A'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Email</p>
-                    <p className="break-all text-secondary-900">{primaryPoc.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">Phone</p>
-                    <p className="text-secondary-900">{primaryPoc.phone || 'N/A'}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3 py-4">
-                  <p className="text-secondary-500">No POC assigned</p>
-                  <Button size="sm" variant="outline" asChild>
-                    <Link href={`/dashboard/accounts/${accountId}/pocs`}>
-                      <svg
-                        className="mr-2 h-4 w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
-                      Add POC
-                    </Link>
-                  </Button>
-                </div>
-              )}
             </CardContent>
           </Card>
 
@@ -708,10 +744,6 @@ export default function AccountDetailPage() {
                   <p className="text-secondary-900">
                     {new Date(account.updatedAt).toLocaleDateString()}
                   </p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-500">VAT Status</p>
-                  <p className="text-secondary-900">{account.vatStatus || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">Contracted Headcount</p>
@@ -756,47 +788,6 @@ export default function AccountDetailPage() {
                   <p className="text-sm text-secondary-500">Infomercials Format</p>
                   <p className="text-secondary-900">{account.infomercialsFormat || 'N/A'}</p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Billing Address */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Billing Address</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-secondary-500">Billing Same as Mailing</p>
-                  <Badge variant={account.billingSameAsMailing ? 'success' : 'secondary'}>
-                    {account.billingSameAsMailing ? 'Yes' : 'No'}
-                  </Badge>
-                </div>
-                {!account.billingSameAsMailing && (
-                  <>
-                    <div>
-                      <p className="text-sm text-secondary-500">Billing Address</p>
-                      <p className="text-secondary-900">{account.billingAddress || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-secondary-500">Billing City</p>
-                      <p className="text-secondary-900">{account.billingCity || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-secondary-500">Billing State</p>
-                      <p className="text-secondary-900">{account.billingState || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-secondary-500">Billing ZIP Code</p>
-                      <p className="text-secondary-900">{account.billingZipCode || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-secondary-500">Billing Country</p>
-                      <p className="text-secondary-900">{account.billingCountry || 'N/A'}</p>
-                    </div>
-                  </>
-                )}
               </div>
             </CardContent>
           </Card>
@@ -1403,6 +1394,22 @@ export default function AccountDetailPage() {
                       <span className="text-xs text-secondary-400">
                         {emp.position || emp.department || '—'}
                       </span>
+                      {emp.status === 'pending' && emp.email && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          disabled={
+                            resendingEmployeeId === emp.id || (resendCooldowns[emp.id] ?? 0) > 0
+                          }
+                          onClick={() => void handleResendInvite(emp.id)}
+                        >
+                          {resendingEmployeeId === emp.id
+                            ? 'Sending...'
+                            : (resendCooldowns[emp.id] ?? 0) > 0
+                              ? `Resend in ${resendCooldowns[emp.id]}s`
+                              : 'Resend Invite'}
+                        </Button>
+                      )}
                       <Badge
                         variant={
                           emp.status === 'active'
@@ -1499,23 +1506,54 @@ export default function AccountDetailPage() {
       {activeTab === 'billing' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Billing Information</CardTitle>
+              <Button size="sm" variant="outline" onClick={openBillingEdit}>
+                Edit Billing Info
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-secondary-500">Company</p>
-                  <p className="font-medium text-secondary-900">{account.name}</p>
-                </div>
                 <div>
                   <p className="text-sm text-secondary-500">TIN</p>
                   <p className="text-secondary-900">{account.tin || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">VAT Status</p>
-                  <p className="text-secondary-900">{account.vatStatus || 'N/A'}</p>
+                  <p className="text-secondary-900">
+                    {account.vatStatus
+                      ? account.vatStatus
+                          .replace(/_/g, ' ')
+                          .replace(/\b\w/g, (c) => c.toUpperCase())
+                      : 'N/A'}
+                  </p>
                 </div>
+                <div>
+                  <p className="text-sm text-secondary-500">BIR Exemption Certificate Ref</p>
+                  <p className="text-secondary-900">{account.birExemptionCertRef || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-secondary-500">Billing Same as Mailing</p>
+                  <p className="text-secondary-900">
+                    {account.billingSameAsMailing ? 'Yes' : 'No'}
+                  </p>
+                </div>
+                {!account.billingSameAsMailing && (
+                  <div>
+                    <p className="text-sm text-secondary-500">Billing Address</p>
+                    <p className="text-secondary-900">
+                      {[
+                        account.billingAddress,
+                        account.billingCity,
+                        account.billingState,
+                        account.billingZipCode,
+                        account.billingCountry,
+                      ]
+                        .filter(Boolean)
+                        .join(', ') || 'N/A'}
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -1529,6 +1567,91 @@ export default function AccountDetailPage() {
               </p>
             </CardContent>
           </Card>
+
+          {/* Edit Billing Info Dialog */}
+          <Dialog open={editBillingOpen} onOpenChange={setEditBillingOpen}>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Edit Billing Information</DialogTitle>
+                <DialogDescription>
+                  Update tax and billing address details for this account.
+                </DialogDescription>
+              </DialogHeader>
+              <form
+                ref={billingFormRef}
+                onSubmit={billingForm.handleSubmit(handleBillingSave, onBillingValidationError)}
+                noValidate
+              >
+                <div className="grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
+                  <Input
+                    label="Tax ID / TIN"
+                    placeholder="XXX-XXX-XXX-XXX"
+                    {...billingForm.register('tin')}
+                  />
+                  <NativeSelectField label="VAT Status" {...billingForm.register('vatStatus')}>
+                    <option value="">Select VAT status</option>
+                    <option value="vat_registered">VAT Registered</option>
+                    <option value="non_vat">Non-VAT</option>
+                    <option value="vat_exempt">VAT Exempt</option>
+                    <option value="zero_rated">Zero-Rated</option>
+                  </NativeSelectField>
+                  <div className="md:col-span-2">
+                    <Input
+                      label="BIR Exemption Certificate Ref"
+                      placeholder="BIR-2026-XXXX"
+                      {...billingForm.register('birExemptionCertRef')}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Checkbox
+                      checked={billingWatchSameAsMailing}
+                      onCheckedChange={(checked) =>
+                        billingForm.setValue('billingSameAsMailing', checked === true)
+                      }
+                      label="Billing address is same as company address"
+                    />
+                  </div>
+                  {!billingWatchSameAsMailing && (
+                    <>
+                      <div className="md:col-span-2">
+                        <Input
+                          label="Billing Address"
+                          placeholder="456 Ortigas Ave"
+                          {...billingForm.register('billingAddress')}
+                        />
+                      </div>
+                      <Input
+                        label="City"
+                        placeholder="Pasig"
+                        {...billingForm.register('billingCity')}
+                      />
+                      <Input
+                        label="Province / Region"
+                        placeholder="Metro Manila"
+                        {...billingForm.register('billingState')}
+                      />
+                      <Input
+                        label="ZIP Code"
+                        placeholder="1600"
+                        {...billingForm.register('billingZipCode')}
+                      />
+                      <Input label="Country" value="Philippines" disabled readOnly />
+                    </>
+                  )}
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline" type="button">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button type="submit" isLoading={savingBilling} loadingText="Saving...">
+                    Save Changes
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       )}
 

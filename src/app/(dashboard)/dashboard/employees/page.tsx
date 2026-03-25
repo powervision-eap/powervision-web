@@ -64,11 +64,28 @@ export default function EmployeesPage() {
   const [meta, setMeta] = useState<PaginatedResponse<Employee>['meta'] | null>(null);
   const [search, setSearch] = useState('');
   const [sendingCredentials, setSendingCredentials] = useState<string | null>(null);
+  const [credentialCooldowns, setCredentialCooldowns] = useState<Record<string, number>>({});
 
   const isAdminUser = user?.roleEntity?.adminAccess === true;
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountFilter, setAccountFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+
+  // Tick down credential cooldowns every second
+  useEffect(() => {
+    const hasActive = Object.values(credentialCooldowns).some((v) => v > 0);
+    if (!hasActive) return;
+    const timer = setInterval(() => {
+      setCredentialCooldowns((prev) => {
+        const next: Record<string, number> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v > 1) next[k] = v - 1;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [credentialCooldowns]);
 
   useEffect(() => {
     if (!isAdminUser) return;
@@ -120,9 +137,11 @@ export default function EmployeesPage() {
   }, [page, search, accountFilter, statusFilter]);
 
   const handleSendCredentials = async (id: string, name: string) => {
+    if ((credentialCooldowns[id] ?? 0) > 0) return;
     setSendingCredentials(id);
     try {
       await employeesService.sendCredentials(id);
+      setCredentialCooldowns((prev) => ({ ...prev, [id]: 60 }));
       addToast({
         type: 'success',
         title: 'Credentials sent',
@@ -450,7 +469,10 @@ export default function EmployeesPage() {
                       <Button
                         variant="ghost"
                         size="xs"
-                        disabled={sendingCredentials === employee.id}
+                        disabled={
+                          sendingCredentials === employee.id ||
+                          (credentialCooldowns[employee.id] ?? 0) > 0
+                        }
                         onClick={() =>
                           handleSendCredentials(
                             employee.id,
@@ -459,7 +481,11 @@ export default function EmployeesPage() {
                         }
                         title="Send welcome email"
                       >
-                        {sendingCredentials === employee.id ? 'Sending...' : 'Send Credentials'}
+                        {sendingCredentials === employee.id
+                          ? 'Sending...'
+                          : (credentialCooldowns[employee.id] ?? 0) > 0
+                            ? `Resend in ${credentialCooldowns[employee.id]}s`
+                            : 'Send Credentials'}
                       </Button>
                     )}
                   </div>

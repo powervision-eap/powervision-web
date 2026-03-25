@@ -62,7 +62,6 @@ export default function EditEmailTemplatePage() {
         if (!cancelled) {
           const t = res.data.data;
           reset({
-            code: t.code,
             name: t.name,
             subject: t.subject,
             bodyHtml: t.bodyHtml,
@@ -110,7 +109,6 @@ export default function EditEmailTemplatePage() {
     setApiError(null);
     try {
       await emailTemplatesService.update(id, {
-        code: data.code,
         name: data.name,
         subject: data.subject,
         bodyHtml: data.bodyHtml,
@@ -182,13 +180,6 @@ export default function EditEmailTemplatePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="Template Code"
-                required
-                hint="Unique identifier — lowercase, underscores"
-                error={errors.code?.message}
-                {...register('code')}
-              />
               <Input
                 label="Template Name"
                 required

@@ -35,3 +35,8 @@ scripts/full-audit-*.js
 
 # src/generated/versions.ts is tracked (stub committed, overwritten at dev/build time)
 # Do not re-add src/generated/ to this file — see scripts/generate-versions.mjs
+
+# Agent / AI tool config — never commit
+.pi/
+.claude/
+.cursor/

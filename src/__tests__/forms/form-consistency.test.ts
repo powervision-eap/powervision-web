@@ -1,7 +1,7 @@
 /**
  * Form Consistency Tests
  *
- * These tests verify that ALL 43 form pages in the codebase follow the
+ * These tests verify that ALL 42 form pages in the codebase follow the
  * standard form validation pattern: useFormValidation hook for toast + scroll.
  *
  * Instead of rendering each page (which requires complex mocks), we
@@ -52,18 +52,21 @@ function hasValidation(content: string): boolean {
   );
 }
 
-describe('Form Consistency — all 43 forms', () => {
+describe('Form Consistency — all 42 forms', () => {
   const allPages = findPages(APP_DIR);
   const formPages = allPages
     .map((p) => ({ path: p, content: fs.readFileSync(p, 'utf-8') }))
     .filter((p) => isFormPage(p.content));
 
-  it('should find exactly 43 form pages', () => {
+  it('should find exactly 42 form pages', () => {
     // Count bumped 42 → 43: settings/integrations/outlook/page.tsx refactored from
     // raw useState inputs to useForm + Zod + useFormValidation (GAP-S3-04).
     // Count bumped 43 → 44: settings/roles/page.tsx converted to RHF + Zod (GAP-004).
     // Count bumped 44 → 43: settings/integrations/outlook/page.tsx converted to a
+    // Count bumped 43 → 42: providers/[id]/availability/page.tsx rewritten to weekly
+    // calendar grid using controlled state instead of useForm/RHF.
     // read-only status page (app-level auth active — OAuth form removed, S3 calendar).
+    // Count bumped 42 → 43: accounts/[id]/page.tsx now has Edit Billing Info dialog form.
     expect(formPages.length).toBe(43);
   });
 

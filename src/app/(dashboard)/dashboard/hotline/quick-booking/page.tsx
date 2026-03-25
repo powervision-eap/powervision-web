@@ -182,7 +182,7 @@ export default function QuickBookingPage() {
                         {provider.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                       <span className="text-xs text-secondary-400">
-                        {provider.activeCaseload}/{provider.maxCaseload} cases
+                        {(provider.specializations ?? []).join(', ') || 'General'}
                       </span>
                     </div>
                   </button>

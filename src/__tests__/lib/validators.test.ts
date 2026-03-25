@@ -25,6 +25,7 @@ import {
   emailField,
   workingHoursSchema,
   serviceAssignmentSchema,
+  emailTemplateCreateSchema,
   emailTemplateEditSchema,
   counselorSchema,
   outlookAuthSchema,
@@ -185,10 +186,9 @@ describe('validators', () => {
       expect(accountSchema.safeParse(rest).success).toBe(true);
     });
 
-    it('fails with invalid industry enum value', () => {
-      expect(accountSchema.safeParse({ ...valid, industry: 'invalid_industry' }).success).toBe(
-        false,
-      );
+    it('accepts any non-empty industry string (dynamic reference data)', () => {
+      expect(accountSchema.safeParse({ ...valid, industry: 'bpo' }).success).toBe(true);
+      expect(accountSchema.safeParse({ ...valid, industry: 'real_estate' }).success).toBe(true);
     });
 
     it('passes with empty string for industry (treated as undefined by preprocess)', () => {
@@ -1113,10 +1113,96 @@ describe('validators', () => {
     });
   });
 
+  // ─── emailTemplateCreateSchema ─────────────────────────
+  // `code` is auto-generated from name via toTemplateCode() — not user-editable.
+  describe('emailTemplateCreateSchema', () => {
+    const valid = {
+      name: 'Welcome Email',
+      subject: 'Welcome to PowerVision EAP',
+      bodyHtml: '<p>Hello {{firstName}},</p>',
+    };
+
+    it('passes with valid required fields only', () => {
+      const result = emailTemplateCreateSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+    });
+
+    it('defaults isActive to true when omitted', () => {
+      const result = emailTemplateCreateSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('rejects empty name', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, name: '' }).success).toBe(false);
+    });
+
+    it('rejects empty subject', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, subject: '' }).success).toBe(false);
+    });
+
+    it('rejects empty bodyHtml', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, bodyHtml: '' }).success).toBe(false);
+    });
+
+    it('accepts optional bodyText', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, bodyText: 'Plain text version' }).success,
+      ).toBe(true);
+    });
+
+    it('accepts optional variables array', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, variables: ['firstName', 'accountName'] })
+          .success,
+      ).toBe(true);
+    });
+
+    it('accepts optional accountId as UUID', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({
+          ...valid,
+          accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('accepts optional accountId as empty string', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, accountId: '' }).success).toBe(true);
+    });
+
+    it('rejects accountId that is not a UUID or empty string', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, accountId: 'not-a-uuid' }).success,
+      ).toBe(false);
+    });
+
+    it('does not include code in the schema — unknown props are stripped', () => {
+      const result = emailTemplateCreateSchema.safeParse({ ...valid, code: 'welcome_email' });
+      expect(result.success).toBe(true);
+    });
+
+    it('passes with all optional fields', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        ...valid,
+        bodyText: 'Plain text',
+        variables: ['firstName'],
+        headerHtml: '<header>Logo</header>',
+        footerHtml: '<footer>Disclaimer</footer>',
+        isActive: false,
+        accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
   // ─── emailTemplateEditSchema ──────────────────────────
+  // `code` was removed from the schema — it is now auto-generated from the
+  // template name on create, and read-only (not editable) on edit.
   describe('emailTemplateEditSchema', () => {
     const valid = {
-      code: 'welcome_email',
       name: 'Welcome',
       subject: 'Hello',
       bodyHtml: '<p>Hi</p>',
@@ -1130,26 +1216,9 @@ describe('validators', () => {
       }
     });
 
-    it('code required — reject empty string', () => {
-      expect(emailTemplateEditSchema.safeParse({ ...valid, code: '' }).success).toBe(false);
-    });
-
-    it('code rejects strings with spaces', () => {
-      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'Has Spaces' }).success).toBe(
-        false,
-      );
-    });
-
-    it('code rejects uppercase letters', () => {
-      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'UPPERCASE' }).success).toBe(
-        false,
-      );
-    });
-
-    it('code accepts valid lowercase_code_123', () => {
-      expect(emailTemplateEditSchema.safeParse({ ...valid, code: 'valid_code_123' }).success).toBe(
-        true,
-      );
+    it('strips unknown properties like code (not in schema)', () => {
+      const result = emailTemplateEditSchema.safeParse({ ...valid, code: 'welcome_email' });
+      expect(result.success).toBe(true);
     });
 
     it('name required min 1', () => {
@@ -1249,30 +1318,6 @@ describe('validators', () => {
     it('licenseType is optional string', () => {
       expect(counselorSchema.safeParse({ ...valid, licenseType: 'LPC' }).success).toBe(true);
       expect(counselorSchema.safeParse(valid).success).toBe(true);
-    });
-
-    it('maxCaseload accepts 1 (minimum boundary)', () => {
-      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 1 }).success).toBe(true);
-    });
-
-    it('maxCaseload accepts 200 (maximum boundary)', () => {
-      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 200 }).success).toBe(true);
-    });
-
-    it('maxCaseload rejects 0 (below minimum)', () => {
-      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 0 }).success).toBe(false);
-    });
-
-    it('maxCaseload rejects 201 (above maximum)', () => {
-      expect(counselorSchema.safeParse({ ...valid, maxCaseload: 201 }).success).toBe(false);
-    });
-
-    it('maxCaseload coerces string "50" to number', () => {
-      const result = counselorSchema.safeParse({ ...valid, maxCaseload: '50' });
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.maxCaseload).toBe(50);
-      }
     });
 
     it('specializations is optional array', () => {

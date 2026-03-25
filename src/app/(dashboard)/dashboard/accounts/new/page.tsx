@@ -15,7 +15,6 @@ import {
   Input,
   PageHeader,
   NativeSelectField,
-  Checkbox,
   AccountCombobox,
 } from '@/components/ui';
 import { accountsService, referenceDataService, type ReferenceItem } from '@/lib/services';
@@ -23,6 +22,18 @@ import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { accountSchema, type AccountInput } from '@/lib/validators';
+
+/** Generate a company code from a company name (lowercase, hyphenated, max 30 chars). */
+function generateCompanyCode(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '') // strip special chars
+    .replace(/\s+/g, '-') // spaces → hyphens
+    .replace(/-+/g, '-') // collapse multiple hyphens
+    .replace(/^-|-$/g, '') // trim leading/trailing hyphens
+    .slice(0, 30);
+}
 
 function NewAccountForm() {
   const router = useRouter();
@@ -36,6 +47,11 @@ function NewAccountForm() {
   const [industryItems, setIndustryItems] = useState<ReferenceItem[]>([]);
   const [infomercialsItems, setInfomercialsItems] = useState<ReferenceItem[]>([]);
   const [accountTypeItems, setAccountTypeItems] = useState<ReferenceItem[]>([]);
+
+  // Company code uniqueness check
+  const [isCodeUnique, setIsCodeUnique] = useState<boolean | null>(null); // null = not checked
+  const [isCheckingCode, setIsCheckingCode] = useState(false);
+  const codeManuallyEdited = useRef(false);
 
   // Company Name Alias — multi-tag state
   const [companyNameAliases, setCompanyNameAliases] = useState<string[]>([]);
@@ -90,12 +106,52 @@ function NewAccountForm() {
     resolver: zodResolver(accountSchema),
     mode: 'onTouched',
     defaultValues: {
-      billingSameAsMailing: true,
       parentAccountId: preselectedParentId || '',
     },
   });
 
-  const billingSameAsMailing = watch('billingSameAsMailing', true);
+  const watchedName = watch('name');
+  const watchedCompanyCode = watch('companyCode');
+
+  // Auto-fill company code from company name (stops once user manually edits the field)
+  useEffect(() => {
+    if (codeManuallyEdited.current) return;
+    if (!watchedName) return;
+    const suggested = generateCompanyCode(watchedName);
+    if (suggested) {
+      setValue('companyCode', suggested, { shouldValidate: true });
+    }
+  }, [watchedName, setValue]);
+
+  // Debounced uniqueness check for company code
+  useEffect(() => {
+    if (!watchedCompanyCode || watchedCompanyCode.length < 2) {
+      setIsCodeUnique(null);
+      return;
+    }
+    setIsCheckingCode(true);
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await accountsService.list({ search: watchedCompanyCode, limit: 5 });
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const accounts = res.data.data.data ?? res.data.data;
+          const isDuplicate =
+            Array.isArray(accounts) &&
+            accounts.some(
+              (a: { companyCode?: string | null }) =>
+                a.companyCode?.toLowerCase() === watchedCompanyCode.toLowerCase(),
+            );
+          setIsCodeUnique(!isDuplicate);
+        } catch {
+          setIsCodeUnique(null); // can't verify — don't block
+        } finally {
+          setIsCheckingCode(false);
+        }
+      })();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [watchedCompanyCode]);
 
   const onSubmit = async (data: AccountInput) => {
     setIsSubmitting(true);
@@ -111,9 +167,6 @@ function NewAccountForm() {
         industry: data.industry || undefined,
         inceptionDate: data.inceptionDate || undefined,
         terminationDate: data.terminationDate || undefined,
-        tin: data.tin || undefined,
-        vatStatus: data.vatStatus || undefined,
-        birExemptionCertRef: data.birExemptionCertRef || undefined,
         logoUrl: null,
         brandColor: null,
         infomercialsFormat: data.infomercialsFormat || undefined,
@@ -121,14 +174,8 @@ function NewAccountForm() {
         city: data.city || undefined,
         state: data.state || undefined,
         zipCode: data.zipCode || undefined,
-        country: data.country || undefined,
+        country: data.country || 'ph',
         website: data.website || undefined,
-        billingSameAsMailing: data.billingSameAsMailing ?? true,
-        billingAddress: data.billingAddress || undefined,
-        billingCity: data.billingCity || undefined,
-        billingState: data.billingState || undefined,
-        billingZipCode: data.billingZipCode || undefined,
-        billingCountry: data.billingCountry || undefined,
         managerId: undefined,
         parentAccountId: data.parentAccountId || undefined,
       });
@@ -292,10 +339,24 @@ function NewAccountForm() {
 
               <Input
                 label="Company Code"
-                placeholder="JFC-001"
+                placeholder="jollibee-foods-corp"
                 required
-                error={errors.companyCode?.message}
-                {...register('companyCode')}
+                error={
+                  errors.companyCode?.message ||
+                  (isCodeUnique === false ? 'This company code is already in use' : undefined)
+                }
+                hint={
+                  isCheckingCode
+                    ? 'Checking availability...'
+                    : isCodeUnique === true
+                      ? '✓ Available'
+                      : 'Auto-generated from company name — you can edit it'
+                }
+                {...register('companyCode', {
+                  onChange: () => {
+                    codeManuallyEdited.current = true;
+                  },
+                })}
               />
               <NativeSelectField
                 label="Account Type"
@@ -395,88 +456,14 @@ function NewAccountForm() {
               <Input label="City" placeholder="Mandaluyong" {...register('city')} />
               <Input label="Province / Region" placeholder="Metro Manila" {...register('state')} />
               <Input label="ZIP Code" placeholder="1550" {...register('zipCode')} />
-              <NativeSelectField label="Country" {...register('country')}>
-                <option value="">Select country</option>
-                <option value="ph">Philippines</option>
-                <option value="us">United States</option>
-                <option value="sg">Singapore</option>
-                <option value="jp">Japan</option>
-              </NativeSelectField>
+              <Input label="Country" value="Philippines" disabled readOnly />
+              <input type="hidden" value="ph" {...register('country')} />
             </div>
           </CardContent>
         </Card>
 
-        {/* Billing Information */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Billing Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {/* billingContact, billingEmail, paymentTerms, invoiceFrequency removed —
-                no backend entity fields or DTO support. Re-add when Account entity
-                supports these columns (see backlog). */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="Tax ID / TIN"
-                placeholder="XXX-XXX-XXX-XXX"
-                error={errors.tin?.message}
-                {...register('tin')}
-              />
-              <NativeSelectField
-                label="VAT Status"
-                error={errors.vatStatus?.message}
-                {...register('vatStatus')}
-              >
-                <option value="">Select VAT status</option>
-                <option value="vat_registered">VAT Registered</option>
-                <option value="non_vat">Non-VAT</option>
-                <option value="vat_exempt">VAT Exempt</option>
-                <option value="zero_rated">Zero-Rated</option>
-              </NativeSelectField>
-              <Input
-                label="BIR Exemption Certificate Ref"
-                placeholder="BIR-2026-XXXX"
-                {...register('birExemptionCertRef')}
-              />
-              <div className="md:col-span-2">
-                <Checkbox
-                  checked={billingSameAsMailing}
-                  onCheckedChange={(checked) => setValue('billingSameAsMailing', checked === true)}
-                  label="Billing address is same as company address"
-                />
-              </div>
-              {!billingSameAsMailing && (
-                <>
-                  <div className="md:col-span-2">
-                    <Input
-                      label="Billing Address"
-                      placeholder="456 Ortigas Ave, Unit 200"
-                      {...register('billingAddress')}
-                    />
-                  </div>
-                  <Input label="Billing City" placeholder="Pasig" {...register('billingCity')} />
-                  <Input
-                    label="Billing Province / Region"
-                    placeholder="Metro Manila"
-                    {...register('billingState')}
-                  />
-                  <Input
-                    label="Billing ZIP Code"
-                    placeholder="1600"
-                    {...register('billingZipCode')}
-                  />
-                  <NativeSelectField label="Billing Country" {...register('billingCountry')}>
-                    <option value="">Select country</option>
-                    <option value="ph">Philippines</option>
-                    <option value="us">United States</option>
-                    <option value="sg">Singapore</option>
-                    <option value="jp">Japan</option>
-                  </NativeSelectField>
-                </>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Billing info (TIN, VAT, BIR, billing address) is managed via
+            the Billing tab on the account detail page after creation. */}
 
         {/* Form Actions */}
         <div className="flex justify-end gap-3">

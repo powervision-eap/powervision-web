@@ -126,7 +126,7 @@ export default function BulkUploadPage() {
               size="sm"
               onClick={() => {
                 const headers =
-                  'employee_id,first_name,last_name,email,phone,department,job_title,hire_date,work_location,division,business_unit,entity,status,separation_date';
+                  'first_name,last_name,email,hire_date,employee_id,phone,department,job_title,work_location,division,business_unit,entity,status,separation_date';
                 const blob = new Blob([headers + '\n'], { type: 'text/csv' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -160,14 +160,14 @@ export default function BulkUploadPage() {
         <CardContent>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {[
-              { field: 'employee_id', required: true },
               { field: 'first_name', required: true },
               { field: 'last_name', required: true },
               { field: 'email', required: true },
+              { field: 'hire_date', required: true },
+              { field: 'employee_id', required: false },
               { field: 'phone', required: false },
               { field: 'department', required: false },
               { field: 'job_title', required: false },
-              { field: 'hire_date', required: false },
               { field: 'work_location', required: false },
               { field: 'division', required: false },
               { field: 'business_unit', required: false },

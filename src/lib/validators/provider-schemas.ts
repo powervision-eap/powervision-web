@@ -50,7 +50,6 @@ export const createProviderFormSchema = z
     educations: z.array(educationEntrySchema).optional(),
     certifications: z.array(certificationEntrySchema).optional(),
     bio: z.string().optional(),
-    maxCaseload: z.coerce.number().int().min(1).optional(),
     linkedUserId: z.string().uuid().optional().or(z.literal('')),
     userMode: z.enum(['link', 'create']).default('link'),
     startDate: z.string().optional(),
@@ -91,7 +90,6 @@ export const editProviderFormSchema = z.object({
   educations: z.array(educationEntrySchema).optional(),
   certifications: z.array(certificationEntrySchema).optional(),
   bio: z.string().optional(),
-  maxCaseload: z.coerce.number().int().min(1).optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
 });

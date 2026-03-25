@@ -19,7 +19,16 @@ import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
-import { emailTemplateEditSchema, type EmailTemplateEditInput } from '@/lib/validators';
+import { emailTemplateCreateSchema, type EmailTemplateCreateInput } from '@/lib/validators';
+
+/** Convert a template name to UPPER_SNAKE_CASE code. */
+function toTemplateCode(name: string): string {
+  return name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
 
 export default function NewEmailTemplatePage() {
   const router = useRouter();
@@ -33,20 +42,20 @@ export default function NewEmailTemplatePage() {
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<EmailTemplateEditInput>({
-    resolver: zodResolver(emailTemplateEditSchema),
+  } = useForm<EmailTemplateCreateInput>({
+    resolver: zodResolver(emailTemplateCreateSchema),
     mode: 'onTouched',
     defaultValues: { isActive: true, variables: [] },
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'variables' as never });
 
-  const onSubmit = async (data: EmailTemplateEditInput) => {
+  const onSubmit = async (data: EmailTemplateCreateInput) => {
     setIsSubmitting(true);
     setApiError(null);
     try {
       const result = await emailTemplatesService.create({
-        code: data.code,
+        code: toTemplateCode(data.name),
         name: data.name,
         subject: data.subject,
         bodyHtml: data.bodyHtml,
@@ -94,14 +103,6 @@ export default function NewEmailTemplatePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="Template Code"
-                placeholder="welcome_email"
-                required
-                hint="Unique identifier: lowercase letters, numbers, underscores"
-                error={errors.code?.message}
-                {...register('code')}
-              />
               <Input
                 label="Template Name"
                 placeholder="Welcome Email"

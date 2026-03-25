@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { TextLink, Button, PasswordStrengthIndicator, Input } from '@/components/ui';
+import { Button, PasswordStrengthIndicator, Input } from '@/components/ui';
+import { BackToSignIn } from '../_components/back-to-sign-in';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -130,13 +131,9 @@ export default function ResetPasswordPage() {
         <p className="mb-8 text-secondary-600">
           This password reset link has expired or has already been used. Please request a new one.
         </p>
-        <TextLink
-          href="/forgot-password"
-          variant="arrow"
-          className="w-full justify-center rounded-xl bg-primary-600 px-6 py-4 font-semibold text-ivory hover:bg-primary-700 hover:no-underline hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]"
-        >
-          Request New Link
-        </TextLink>
+        <Button asChild size="lg" className="w-full">
+          <Link href="/forgot-password">Request New Link →</Link>
+        </Button>
       </div>
     );
   }
@@ -162,13 +159,9 @@ export default function ResetPasswordPage() {
           {countdown} seconds.
         </p>
 
-        <TextLink
-          href="/login"
-          variant="arrow"
-          className="w-full justify-center rounded-xl bg-primary-600 px-6 py-4 font-semibold text-ivory hover:bg-primary-700 hover:no-underline hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98]"
-        >
-          Sign In
-        </TextLink>
+        <Button asChild size="lg" className="w-full">
+          <Link href="/login">Sign In →</Link>
+        </Button>
       </div>
     );
   }
@@ -331,19 +324,7 @@ export default function ResetPasswordPage() {
           Reset Password
         </Button>
 
-        <Button variant="ghost" size="lg" fullWidth asChild>
-          <Link href="/login" className="inline-flex items-center justify-center">
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            Back to Sign In
-          </Link>
-        </Button>
+        <BackToSignIn />
       </form>
     </div>
   );

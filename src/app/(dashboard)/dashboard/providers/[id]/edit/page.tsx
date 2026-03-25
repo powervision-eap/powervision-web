@@ -88,7 +88,6 @@ export default function EditProviderPage() {
       team: '',
       specializationNotes: '',
       bio: '',
-      maxCaseload: undefined,
       startDate: '',
       endDate: '',
       licenses: [{ licenseNumber: '', licenseType: '', licenseExpiration: '' }],
@@ -226,7 +225,6 @@ export default function EditProviderPage() {
             team: p.team ?? '',
             specializationNotes: p.specializationNotes ?? '',
             bio: p.bio ?? '',
-            maxCaseload: p.maxCaseload ?? undefined,
             startDate: (p.startDate ?? '').slice(0, 10),
             endDate: (p.endDate ?? '').slice(0, 10),
             licenses,
@@ -337,7 +335,6 @@ export default function EditProviderPage() {
         specializations: selectedSpecialties,
         specializationNotes: data.specializationNotes || undefined,
         bio: data.bio || undefined,
-        maxCaseload: data.maxCaseload ?? undefined,
         providerStatus: data.providerStatus ?? 'active',
         personnelId: data.personnelId || undefined,
         team: data.team || undefined,
@@ -842,37 +839,6 @@ export default function EditProviderPage() {
                   + Add Education
                 </Button>
               )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Capacity & Availability */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Capacity &amp; Availability</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input
-                label="Max Caseload"
-                type="number"
-                placeholder="e.g., 25"
-                hint="Maximum number of active cases"
-                {...register('maxCaseload')}
-              />
-              <div />
-              <Input
-                label="Start Date"
-                type="date"
-                hint="Provider's engagement or employment start date"
-                {...register('startDate')}
-              />
-              <Input
-                label="End Date"
-                type="date"
-                hint="Leave blank if ongoing"
-                {...register('endDate')}
-              />
             </div>
           </CardContent>
         </Card>

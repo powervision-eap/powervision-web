@@ -101,7 +101,8 @@ describe('NewAccountPage', () => {
       expect(screen.getByText('Company Information')).toBeInTheDocument();
       expect(screen.getByText('Company Address')).toBeInTheDocument();
       expect(screen.queryByText('Primary Contact (HR POC)')).not.toBeInTheDocument();
-      expect(screen.getByText('Billing Information')).toBeInTheDocument();
+      // Billing section removed from create form — managed via Billing tab on detail page
+      expect(screen.queryByText('Billing Information')).not.toBeInTheDocument();
     });
   });
 
@@ -165,7 +166,7 @@ describe('NewAccountPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Account name must be at least 2 characters')).toBeInTheDocument();
       expect(screen.getByText('Company code is required')).toBeInTheDocument();
-      expect(screen.getByText('Inception date is required')).toBeInTheDocument();
+      expect(screen.getByText('Start date is required')).toBeInTheDocument();
       expect(screen.getByText('Street address is required')).toBeInTheDocument();
     });
   });
@@ -188,8 +189,10 @@ describe('NewAccountPage', () => {
     await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
 
     await userEvent.type(screen.getByLabelText(/company name/i), 'Acme Corp');
-    // company code is a plain text <input> — userEvent.type is intentional (no masking quirks).
-    await userEvent.type(screen.getByLabelText(/company code/i), 'ACME-001');
+    // Company code is auto-filled from name — clear it first, then type the desired value.
+    const codeInput = screen.getByLabelText(/company code/i);
+    await userEvent.clear(codeInput);
+    await userEvent.type(codeInput, 'ACME-001');
     // Date inputs in JSDOM require fireEvent.change — userEvent.type does not work reliably.
     fireEvent.change(screen.getByLabelText(/start date/i), {
       target: { value: '2024-01-01' },

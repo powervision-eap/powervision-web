@@ -68,28 +68,43 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
   const [addOptionLabel, setAddOptionLabel] = useState<Record<string, string>>({});
   const [addingOptionFieldId, setAddingOptionFieldId] = useState<string | null>(null);
 
+  // Inline dropdown options for the "Add new field" form
+  const [pendingOptions, setPendingOptions] = useState<string[]>([]);
+  const [pendingOptionInput, setPendingOptionInput] = useState('');
+
+  // Inline dropdown options for the "Edit field" form (when switching type to dropdown)
+  const [editPendingOptions, setEditPendingOptions] = useState<string[]>([]);
+  const [editPendingOptionInput, setEditPendingOptionInput] = useState('');
+
   // Edit option state
   const [editOption, setEditOption] = useState<EditOptionState | null>(null);
   const [savingOptionId, setSavingOptionId] = useState<string | null>(null);
   const [deletingOptionId, setDeletingOptionId] = useState<string | null>(null);
 
   // ── Fetch field definitions ──
-  const fetchFields = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [defsRes, usageRes] = await Promise.all([
-        customFieldsService.getByAccount(accountId, 'employee', { includeInactive: true }),
-        customFieldsService.getUsage(accountId),
-      ]);
-      setFields(defsRes.data);
-      setUsage(usageRes.data);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [accountId]);
+  const fetchFields = useCallback(
+    async (showSkeleton = false) => {
+      if (showSkeleton) setIsLoading(true);
+      setError(null);
+      try {
+        const [defsRes, usageRes] = await Promise.all([
+          customFieldsService.getByAccount(accountId, 'employee', { includeInactive: true }),
+          customFieldsService.getUsage(accountId),
+        ]);
+        // Backend TransformInterceptor wraps responses in { data: ... } but the
+        // service generic types it as T directly. Defensive unwrap handles both shapes.
+        const rawDefs = defsRes.data as CustomFieldDefinition[] | { data: CustomFieldDefinition[] };
+        setFields(Array.isArray(rawDefs) ? rawDefs : (rawDefs.data ?? []));
+        const rawUsage = usageRes.data as FieldUsageCounts | { data: FieldUsageCounts };
+        setUsage('fields' in rawUsage ? rawUsage : (rawUsage as { data: FieldUsageCounts }).data);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [accountId],
+  );
 
   // ── Fetch select options for all select-type fields ──
   const fetchOptions = useCallback(
@@ -104,10 +119,19 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
               .getByCategory(`employee_${f.fieldKey}`, accountId, undefined, {
                 includeInactive: true,
               })
-              .then((res) => ({
-                fieldId: f.id,
-                items: res.data.data.filter((item) => item.accountId === accountId),
-              })),
+              .then((res) => {
+                // Defensive unwrap: TransformInterceptor may double-wrap the response
+                const raw = res.data as
+                  | { data: ReferenceItem[] }
+                  | { data: { data: ReferenceItem[] } };
+                const items = Array.isArray(raw.data)
+                  ? raw.data
+                  : ((raw.data as { data: ReferenceItem[] }).data ?? []);
+                return {
+                  fieldId: f.id,
+                  items: items.filter((item: ReferenceItem) => item.accountId === accountId),
+                };
+              }),
           ),
         );
         const map: Record<string, ReferenceItem[]> = {};
@@ -123,7 +147,7 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
   );
 
   useEffect(() => {
-    void fetchFields();
+    void fetchFields(true); // Show skeleton on initial load only
   }, [fetchFields]);
 
   useEffect(() => {
@@ -134,21 +158,49 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
 
   const handleAddField = async () => {
     if (!newFieldLabel.trim()) return;
+    // Dropdown fields require at least one option
+    if (newFieldType === 'select' && pendingOptions.length === 0) return;
     setIsAddingField(true);
     try {
-      await customFieldsService.create({
+      const created = await customFieldsService.create({
         accountId,
         label: newFieldLabel.trim(),
         fieldType: newFieldType,
         formTarget: 'employee',
       });
+
+      // If dropdown, create all pending options for the new field
+      if (newFieldType === 'select' && pendingOptions.length > 0) {
+        // Backend TransformInterceptor wraps response in { data: ... }
+        const raw = created.data as CustomFieldDefinition | { data: CustomFieldDefinition };
+        const fieldDef = 'fieldKey' in raw ? raw : (raw as { data: CustomFieldDefinition }).data;
+
+        await Promise.all(
+          pendingOptions.map((label) => {
+            const autoValue = label
+              .toLowerCase()
+              .replace(/\s+/g, '_')
+              .replace(/[^\w_]/g, '');
+            return referenceDataService.create({
+              category: `employee_${fieldDef.fieldKey}`,
+              value: autoValue,
+              label,
+              accountId,
+              isActive: true,
+            });
+          }),
+        );
+      }
+
       addToast({
         type: 'success',
         title: 'Field added',
-        message: `"${newFieldLabel.trim()}" added.`,
+        message: `"${newFieldLabel.trim()}" added${newFieldType === 'select' ? ` with ${pendingOptions.length} option${pendingOptions.length === 1 ? '' : 's'}` : ''}.`,
       });
       setNewFieldLabel('');
       setNewFieldType('text');
+      setPendingOptions([]);
+      setPendingOptionInput('');
       await fetchFields();
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to add field', message: getErrorMessage(err) });
@@ -159,6 +211,19 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
 
   const handleSaveField = async () => {
     if (!editField) return;
+
+    // If switching to dropdown and no existing options, require at least one pending option
+    const existingOptions = optionsByField[editField.fieldId] ?? [];
+    const switchingToDropdown = editField.fieldType === 'select' && existingOptions.length === 0;
+    if (switchingToDropdown && editPendingOptions.length === 0) {
+      addToast({
+        type: 'error',
+        title: 'Options required',
+        message: 'Add at least one dropdown option before saving.',
+      });
+      return;
+    }
+
     setSavingFieldId(editField.fieldId);
     try {
       await customFieldsService.update(editField.fieldId, {
@@ -166,17 +231,43 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
         isActive: editField.isActive,
         fieldType: editField.fieldType,
       });
-      addToast({ type: 'success', title: 'Field updated', message: 'Changes saved.' });
-      const savedFieldType = editField.fieldType;
-      setEditField(null);
-      await fetchFields().then(() => {
-        // If type changed to select, re-fetch options for the updated fields
-        if (savedFieldType === 'select') {
-          void customFieldsService
-            .getByAccount(accountId, 'employee', { includeInactive: true })
-            .then((res) => fetchOptions(res.data));
+
+      // Create pending options if switching to dropdown
+      if (editField.fieldType === 'select' && editPendingOptions.length > 0) {
+        // Find the field to get fieldKey
+        const fieldDef = fields.find((f) => f.id === editField.fieldId);
+        if (fieldDef) {
+          await Promise.all(
+            editPendingOptions.map((label) => {
+              const autoValue = label
+                .toLowerCase()
+                .replace(/\s+/g, '_')
+                .replace(/[^\w_]/g, '');
+              return referenceDataService.create({
+                category: `employee_${fieldDef.fieldKey}`,
+                value: autoValue,
+                label,
+                accountId,
+                isActive: true,
+              });
+            }),
+          );
         }
+      }
+
+      const optionCount = editPendingOptions.length;
+      addToast({
+        type: 'success',
+        title: 'Field updated',
+        message:
+          optionCount > 0
+            ? `Changes saved with ${optionCount} new option${optionCount === 1 ? '' : 's'}.`
+            : 'Changes saved.',
       });
+      setEditField(null);
+      setEditPendingOptions([]);
+      setEditPendingOptionInput('');
+      await fetchFields();
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to update', message: getErrorMessage(err) });
     } finally {
@@ -219,7 +310,11 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
       });
       addToast({ type: 'success', title: 'Option added', message: `"${label}" added.` });
       setAddOptionLabel((prev) => ({ ...prev, [field.id]: '' }));
-      await fetchOptions(fields);
+      // Refetch options to sync with backend (optimistic add not needed — toast confirms)
+      await fetchOptions(fields).catch(() => {
+        // If refetch fails, force a full reload to sync
+        void fetchFields();
+      });
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to add option', message: getErrorMessage(err) });
     } finally {
@@ -242,12 +337,18 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
     }
   };
 
-  const handleDeleteOption = async (item: ReferenceItem) => {
+  const handleDeleteOption = async (item: ReferenceItem, fieldId: string) => {
     if (!confirm(`Remove "${item.label}"?`)) return;
     setDeletingOptionId(item.id);
     try {
       await referenceDataService.archive(item.id);
+      // Optimistically remove the item from local state immediately
+      setOptionsByField((prev) => ({
+        ...prev,
+        [fieldId]: (prev[fieldId] ?? []).filter((o) => o.id !== item.id),
+      }));
       addToast({ type: 'success', title: 'Option removed', message: `"${item.label}" removed.` });
+      // Also refetch to sync with backend
       await fetchOptions(fields);
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to remove', message: getErrorMessage(err) });
@@ -337,49 +438,155 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
           return (
             <Card key={field.id} className={!field.isActive && !isEditingField ? 'opacity-50' : ''}>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   {isEditingField ? (
-                    <div className="flex flex-1 items-center gap-3">
-                      <Input
-                        value={editField.label}
-                        onChange={(e) => setEditField({ ...editField, label: e.target.value })}
-                        className="flex-1"
-                        autoFocus
-                      />
-                      <NativeSelectField
-                        label=""
-                        value={editField.fieldType}
-                        onChange={(e) =>
-                          setEditField({
-                            ...editField,
-                            fieldType: e.target.value as 'text' | 'select',
-                          })
-                        }
-                        className="w-32 shrink-0"
-                      >
-                        <option value="text">Text</option>
-                        <option value="select">Dropdown</option>
-                      </NativeSelectField>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={editField.isActive}
-                        onClick={() =>
-                          setEditField({ ...editField, isActive: !editField.isActive })
-                        }
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                          editField.isActive ? 'bg-primary-600' : 'bg-secondary-300'
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition-transform ${
-                            editField.isActive ? 'translate-x-5' : 'translate-x-0'
-                          }`}
+                    <div className="flex flex-1 flex-col gap-3">
+                      {/* Row 1: Name + Type */}
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <Input
+                          value={editField.label}
+                          onChange={(e) => setEditField({ ...editField, label: e.target.value })}
+                          className="flex-1"
+                          autoFocus
                         />
-                      </button>
-                      <span className="shrink-0 text-xs text-secondary-500">
-                        {editField.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                        <NativeSelectField
+                          label=""
+                          value={editField.fieldType}
+                          onChange={(e) => {
+                            const val = e.target.value as 'text' | 'select';
+                            setEditField({ ...editField, fieldType: val });
+                            if (val !== 'select') {
+                              setEditPendingOptions([]);
+                              setEditPendingOptionInput('');
+                            }
+                          }}
+                          className="w-full sm:w-32 sm:shrink-0"
+                        >
+                          <option value="text">Text</option>
+                          <option value="select">Dropdown</option>
+                        </NativeSelectField>
+                      </div>
+                      {/* Row 2: Active toggle + Save/Cancel */}
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={editField.isActive}
+                          onClick={() =>
+                            setEditField({ ...editField, isActive: !editField.isActive })
+                          }
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                            editField.isActive ? 'bg-primary-600' : 'bg-secondary-300'
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition-transform ${
+                              editField.isActive ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                        <span className="shrink-0 text-xs text-secondary-500">
+                          {editField.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                        <div className="ml-auto flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            isLoading={savingFieldId === field.id}
+                            loadingText="Saving..."
+                            disabled={
+                              editField.fieldType === 'select' &&
+                              (optionsByField[field.id] ?? []).length === 0 &&
+                              editPendingOptions.length === 0
+                            }
+                            onClick={() => void handleSaveField()}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditField(null);
+                              setEditPendingOptions([]);
+                              setEditPendingOptionInput('');
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Inline options panel — when switching to Dropdown and no existing options */}
+                      {editField.fieldType === 'select' &&
+                        (optionsByField[field.id] ?? []).length === 0 && (
+                          <div className="rounded-xl border-2 border-secondary-100 p-4">
+                            <p className="mb-2 text-sm font-medium text-secondary-700">
+                              Dropdown Options{' '}
+                              <span className="font-normal text-secondary-400">
+                                (at least 1 required)
+                              </span>
+                            </p>
+
+                            {editPendingOptions.length > 0 && (
+                              <div className="mb-3 divide-y divide-secondary-100 rounded-lg border border-secondary-100">
+                                {editPendingOptions.map((opt, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center justify-between px-3 py-2"
+                                  >
+                                    <span className="text-sm text-secondary-900">{opt}</span>
+                                    <button
+                                      type="button"
+                                      className="text-xs text-danger-500 hover:text-danger-700"
+                                      onClick={() =>
+                                        setEditPendingOptions((prev) =>
+                                          prev.filter((_, i) => i !== idx),
+                                        )
+                                      }
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex items-end gap-2">
+                              <Input
+                                label=""
+                                placeholder="e.g., Engineering, Sales, HR"
+                                value={editPendingOptionInput}
+                                className="flex-1"
+                                onChange={(e) => setEditPendingOptionInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && editPendingOptionInput.trim()) {
+                                    e.preventDefault();
+                                    const trimmed = editPendingOptionInput.trim();
+                                    if (!editPendingOptions.includes(trimmed)) {
+                                      setEditPendingOptions((prev) => [...prev, trimmed]);
+                                    }
+                                    setEditPendingOptionInput('');
+                                  }
+                                }}
+                              />
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={!editPendingOptionInput.trim()}
+                                onClick={() => {
+                                  const trimmed = editPendingOptionInput.trim();
+                                  if (trimmed && !editPendingOptions.includes(trimmed)) {
+                                    setEditPendingOptions((prev) => [...prev, trimmed]);
+                                  }
+                                  setEditPendingOptionInput('');
+                                }}
+                              >
+                                Add
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
@@ -410,52 +617,38 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
                       )}
                     </div>
                   )}
-                  <div className="flex shrink-0 gap-2">
-                    {isEditingField ? (
-                      <>
+                  {/* Action buttons — only shown when NOT editing (Save/Cancel are inline above) */}
+                  {!isEditingField && (
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEditField({
+                            fieldId: field.id,
+                            label: field.label,
+                            isActive: field.isActive,
+                            fieldType: field.fieldType,
+                          });
+                          setEditPendingOptions([]);
+                          setEditPendingOptionInput('');
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      {!field.isSystem && fieldUsageCount === 0 && (
                         <Button
                           size="sm"
-                          variant="primary"
-                          isLoading={savingFieldId === field.id}
-                          loadingText="Saving..."
-                          onClick={() => void handleSaveField()}
+                          variant="danger"
+                          isLoading={deletingFieldId === field.id}
+                          loadingText="..."
+                          onClick={() => void handleDeleteField(field)}
                         >
-                          Save
+                          Remove
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => setEditField(null)}>
-                          Cancel
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setEditField({
-                              fieldId: field.id,
-                              label: field.label,
-                              isActive: field.isActive,
-                              fieldType: field.fieldType,
-                            })
-                          }
-                        >
-                          Edit
-                        </Button>
-                        {!field.isSystem && fieldUsageCount === 0 && (
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            isLoading={deletingFieldId === field.id}
-                            loadingText="..."
-                            onClick={() => void handleDeleteField(field)}
-                          >
-                            Remove
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardHeader>
 
@@ -539,7 +732,7 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
                                       variant="danger"
                                       isLoading={deletingOptionId === item.id}
                                       loadingText="..."
-                                      onClick={() => void handleDeleteOption(item)}
+                                      onClick={() => void handleDeleteOption(item, field.id)}
                                     >
                                       Remove
                                     </Button>
@@ -602,7 +795,7 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
         <Card className="border-dashed">
           <CardContent className="py-4">
             <p className="mb-3 text-sm font-medium text-secondary-700">Add Custom Field</p>
-            <div className="flex items-end gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <Input
                 label="Field Name"
                 placeholder="e.g., Cost Center, Team"
@@ -613,7 +806,16 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
               <NativeSelectField
                 label="Type"
                 value={newFieldType}
-                onChange={(e) => setNewFieldType(e.target.value as 'text' | 'select')}
+                onChange={(e) => {
+                  const val = e.target.value as 'text' | 'select';
+                  setNewFieldType(val);
+                  // Reset pending options when switching away from dropdown
+                  if (val !== 'select') {
+                    setPendingOptions([]);
+                    setPendingOptionInput('');
+                  }
+                }}
+                className="w-full sm:w-40"
               >
                 <option value="text">Text</option>
                 <option value="select">Dropdown</option>
@@ -623,12 +825,81 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
                 variant="primary"
                 isLoading={isAddingField}
                 loadingText="Adding..."
-                disabled={!newFieldLabel.trim()}
+                disabled={
+                  !newFieldLabel.trim() ||
+                  (newFieldType === 'select' && pendingOptions.length === 0)
+                }
+                className="w-full sm:w-auto"
                 onClick={() => void handleAddField()}
               >
                 Add Field
               </Button>
             </div>
+
+            {/* Inline dropdown options — shown when "Dropdown" type is selected */}
+            {newFieldType === 'select' && (
+              <div className="mt-4 rounded-xl border-2 border-secondary-100 p-4">
+                <p className="mb-2 text-sm font-medium text-secondary-700">
+                  Dropdown Options{' '}
+                  <span className="font-normal text-secondary-400">(at least 1 required)</span>
+                </p>
+
+                {/* List of added options */}
+                {pendingOptions.length > 0 && (
+                  <div className="mb-3 divide-y divide-secondary-100 rounded-lg border border-secondary-100">
+                    {pendingOptions.map((opt, idx) => (
+                      <div key={idx} className="flex items-center justify-between px-3 py-2">
+                        <span className="text-sm text-secondary-900">{opt}</span>
+                        <button
+                          type="button"
+                          className="text-xs text-danger-500 hover:text-danger-700"
+                          onClick={() =>
+                            setPendingOptions((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Input to add a new option */}
+                <div className="flex items-end gap-2">
+                  <Input
+                    label=""
+                    placeholder="e.g., Engineering, Sales, HR"
+                    value={pendingOptionInput}
+                    className="flex-1"
+                    onChange={(e) => setPendingOptionInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && pendingOptionInput.trim()) {
+                        e.preventDefault();
+                        const trimmed = pendingOptionInput.trim();
+                        if (!pendingOptions.includes(trimmed)) {
+                          setPendingOptions((prev) => [...prev, trimmed]);
+                        }
+                        setPendingOptionInput('');
+                      }
+                    }}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!pendingOptionInput.trim()}
+                    onClick={() => {
+                      const trimmed = pendingOptionInput.trim();
+                      if (trimmed && !pendingOptions.includes(trimmed)) {
+                        setPendingOptions((prev) => [...prev, trimmed]);
+                      }
+                      setPendingOptionInput('');
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

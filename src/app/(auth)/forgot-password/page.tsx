@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { Button, Input } from '@/components/ui';
+import { BackToSignIn } from '../_components/back-to-sign-in';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -85,19 +85,7 @@ export default function ForgotPasswordPage() {
           >
             Try Again
           </Button>
-          <Button variant="ghost" size="lg" fullWidth asChild>
-            <Link href="/login" className="inline-flex items-center justify-center">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                />
-              </svg>
-              Back to Sign In
-            </Link>
-          </Button>
+          <BackToSignIn />
         </div>
       </div>
     );
@@ -188,19 +176,7 @@ export default function ForgotPasswordPage() {
           Send Reset Link
         </Button>
 
-        <Button variant="ghost" size="lg" fullWidth asChild>
-          <Link href="/login" className="inline-flex items-center justify-center">
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            Back to Sign In
-          </Link>
-        </Button>
+        <BackToSignIn />
       </form>
 
       {/* Help text */}

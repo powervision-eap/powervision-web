@@ -594,14 +594,6 @@ export default function ProvidersPage() {
                     {isActive ? 'Active' : 'Inactive'}
                   </Badge>
 
-                  <div className="mt-4 flex items-center gap-1">
-                    <span className="text-sm text-secondary-500">Caseload:</span>
-                    <span className="font-semibold text-secondary-900">
-                      {provider.activeCaseload ?? 0}
-                    </span>
-                    <span className="text-sm text-secondary-400">/ {provider.maxCaseload}</span>
-                  </div>
-
                   <p
                     className="mt-2 w-full truncate text-xs text-secondary-500"
                     title={provider.email}

@@ -86,8 +86,8 @@ describe('EditEmailTemplatePage', () => {
 
     await waitFor(() => expect(screen.getByText('Edit Email Template')).toBeInTheDocument());
 
-    // Template code should be populated
-    expect(screen.getByDisplayValue('welcome_email')).toBeInTheDocument();
+    // Code field is no longer editable (auto-generated) — not rendered as an input
+    expect(screen.queryByDisplayValue('welcome_email')).not.toBeInTheDocument();
 
     // Template name should be populated
     expect(screen.getByDisplayValue('Welcome Email')).toBeInTheDocument();

@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Button } from '@/components/ui';
+import { BackToSignIn } from '../_components/back-to-sign-in';
 import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
@@ -327,21 +327,7 @@ export default function OtpPage() {
       </div>
 
       {/* Back to login */}
-      <div className="mt-4">
-        <Button variant="ghost" size="lg" fullWidth asChild>
-          <Link href="/login" className="inline-flex items-center justify-center">
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            Back to Sign In
-          </Link>
-        </Button>
-      </div>
+      <BackToSignIn />
 
       {/* Footer */}
       <div className="mt-8 rounded-xl bg-secondary-50 p-4 text-center">

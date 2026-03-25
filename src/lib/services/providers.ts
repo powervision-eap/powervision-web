@@ -41,8 +41,7 @@ export interface Provider {
   sessionModes?: string[];
   location?: string | null;
   bio: string | null;
-  maxCaseload: number;
-  activeCaseload?: number;
+
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

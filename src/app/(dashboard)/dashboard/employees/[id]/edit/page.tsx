@@ -143,7 +143,10 @@ export default function EditEmployeePage() {
       try {
         const defsRes = await customFieldsService.getByAccount(watchedAccountId, 'employee');
         if (cancelled) return;
-        const defs = defsRes.data;
+        // Backend TransformInterceptor wraps responses in { data: ... } but the
+        // service generic types it as T directly. Defensive unwrap handles both shapes.
+        const raw = defsRes.data as CustomFieldDefinition[] | { data: CustomFieldDefinition[] };
+        const defs: CustomFieldDefinition[] = Array.isArray(raw) ? raw : (raw.data ?? []);
         setCustomFieldDefs(defs);
 
         const selectDefs = defs.filter((d) => d.fieldType === 'select');

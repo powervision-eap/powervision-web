@@ -1,61 +1,45 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
-import React from 'react';
+/* eslint-disable @typescript-eslint/no-unsafe-return */
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import ProviderAvailabilityPage from '@/app/(dashboard)/dashboard/providers/[id]/availability/page';
-import { providersService } from '@/lib/services';
-import { getErrorMessage } from '@/lib/api';
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
-
+// Mock next/navigation
 jest.mock('next/navigation', () => ({
-  useParams: () => ({ id: 'prov-uuid' }),
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  usePathname: () => '/dashboard/providers/prov-uuid/availability',
-  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ id: 'provider-uuid' }),
+  useRouter: () => ({ push: jest.fn() }),
+  usePathname: () => '/dashboard/providers/provider-uuid/availability',
 }));
+
+// Mock services
+const mockGetById = jest.fn();
+const mockGetAvailabilities = jest.fn();
+const mockCreateAvailability = jest.fn();
+const mockDeleteAvailability = jest.fn();
 
 jest.mock('@/lib/services', () => ({
   providersService: {
-    getById: jest.fn(),
-    getAvailabilities: jest.fn(),
-    createAvailability: jest.fn(),
-    deleteAvailability: jest.fn(),
+    getById: (...args: unknown[]) => mockGetById(...args),
+    getAvailabilities: (...args: unknown[]) => mockGetAvailabilities(...args),
+    createAvailability: (...args: unknown[]) => mockCreateAvailability(...args),
+    deleteAvailability: (...args: unknown[]) => mockDeleteAvailability(...args),
   },
 }));
 
-jest.mock('@/lib/api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-  getErrorMessage: jest.fn((err: unknown) => (err instanceof Error ? err.message : 'An error')),
-}));
-
 jest.mock('@/stores/ui-store', () => ({
-  useToast: () => ({ addToast: jest.fn(), error: jest.fn(), success: jest.fn() }),
+  useToast: () => ({ addToast: jest.fn() }),
 }));
 
-const mockGetById = (providersService as unknown as { getById: jest.Mock }).getById;
-const mockGetAvailabilities = (providersService as unknown as { getAvailabilities: jest.Mock })
-  .getAvailabilities;
-const mockCreateAvailability = (providersService as unknown as { createAvailability: jest.Mock })
-  .createAvailability;
-const mockDeleteAvailability = (providersService as unknown as { deleteAvailability: jest.Mock })
-  .deleteAvailability;
-
-// ── Fixtures ──────────────────────────────────────────────────────────────────
+import ProviderAvailabilityPage from '@/app/(dashboard)/dashboard/providers/[id]/availability/page';
 
 const mockProvider = {
-  id: 'prov-uuid',
-  firstName: 'Dr. Jane',
-  lastName: 'Smith',
-  email: 'jane.smith@example.com',
-  isActive: true,
+  id: 'provider-uuid',
+  firstName: 'Jane',
+  lastName: 'Doe',
 };
 
 const mockAvailabilities = [
   {
-    id: 'av-1',
-    providerId: 'prov-uuid',
-    dayOfWeek: 1, // Monday
+    id: 'slot-1',
+    providerId: 'provider-uuid',
+    dayOfWeek: 1,
     startTime: '09:00',
     endTime: '17:00',
     isRecurring: true,
@@ -64,97 +48,79 @@ const mockAvailabilities = [
     reason: null,
   },
   {
-    id: 'av-2',
-    providerId: 'prov-uuid',
-    dayOfWeek: 3, // Wednesday
-    startTime: '10:00',
-    endTime: '15:00',
-    isRecurring: true,
-    isBlocked: false,
-    specificDate: null,
-    reason: null,
+    id: 'blocked-1',
+    providerId: 'provider-uuid',
+    dayOfWeek: null,
+    startTime: '00:00',
+    endTime: '23:59',
+    isRecurring: false,
+    isBlocked: true,
+    specificDate: '2026-04-15',
+    reason: 'Training Day',
   },
 ];
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('ProviderAvailabilityPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockCreateAvailability.mockResolvedValue({ data: { data: {} } });
-    mockDeleteAvailability.mockResolvedValue({ data: { data: {} } });
+    mockGetById.mockResolvedValue({ data: { data: mockProvider } });
+    mockGetAvailabilities.mockResolvedValue({ data: { data: mockAvailabilities } });
   });
 
   it('renders loading skeleton while data fetches', () => {
     mockGetById.mockReturnValue(new Promise(() => {}));
     mockGetAvailabilities.mockReturnValue(new Promise(() => {}));
-
     render(<ProviderAvailabilityPage />);
-    const skeletons = document.querySelectorAll('.animate-pulse');
-    expect(skeletons.length).toBeGreaterThan(0);
+    expect(document.querySelector('.animate-pulse')).toBeTruthy();
   });
 
-  it('renders provider name after fetch', async () => {
-    mockGetById.mockResolvedValue({ data: { data: mockProvider } });
-    mockGetAvailabilities.mockResolvedValue({ data: { data: [] } });
-
+  it('renders weekly schedule heading and Save button after fetch', async () => {
     render(<ProviderAvailabilityPage />);
-
-    await waitFor(() => expect(screen.getByText('Working Hours')).toBeInTheDocument());
-    expect(screen.getAllByText(/Dr\. Jane Smith/).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.getByText('Weekly Schedule')).toBeInTheDocument();
+      expect(screen.getByText('Save Schedule')).toBeInTheDocument();
+    });
   });
 
-  it('renders existing availability slots with day names', async () => {
-    mockGetById.mockResolvedValue({ data: { data: mockProvider } });
-    mockGetAvailabilities.mockResolvedValue({ data: { data: mockAvailabilities } });
-
+  it('renders day checkboxes for the weekly schedule', async () => {
     render(<ProviderAvailabilityPage />);
-
-    await waitFor(() => expect(screen.getByText('Monday')).toBeInTheDocument());
-    expect(screen.getByText('Wednesday')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Mon')).toBeInTheDocument();
+      expect(screen.getByText('Tue')).toBeInTheDocument();
+      expect(screen.getByText('Fri')).toBeInTheDocument();
+      expect(screen.getByText('Sun')).toBeInTheDocument();
+    });
   });
 
-  it('clicking "Add Slot" button shows the add form', async () => {
-    mockGetById.mockResolvedValue({ data: { data: mockProvider } });
-    mockGetAvailabilities.mockResolvedValue({ data: { data: [] } });
-
+  it('shows blocked dates section with existing blocked date', async () => {
     render(<ProviderAvailabilityPage />);
-
-    await waitFor(() => expect(screen.getByText('Working Hours')).toBeInTheDocument());
-
-    // Form should not be visible initially
-    expect(screen.queryByText('New Availability Slot')).not.toBeInTheDocument();
-
-    const addBtn = screen.getByRole('button', { name: /\+ add slot/i });
-    fireEvent.click(addBtn);
-
-    expect(screen.getByText('New Availability Slot')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Training Day/)).toBeInTheDocument();
+    });
   });
 
-  it('delete button calls deleteAvailability', async () => {
-    mockGetById.mockResolvedValue({ data: { data: mockProvider } });
-    mockGetAvailabilities.mockResolvedValue({ data: { data: mockAvailabilities } });
-
+  it('clicking "Block Date" shows the blocked date form', async () => {
     render(<ProviderAvailabilityPage />);
-
-    await waitFor(() => expect(screen.getByText('Monday')).toBeInTheDocument());
-
-    const removeButtons = screen.getAllByRole('button', { name: /remove/i });
-    expect(removeButtons.length).toBeGreaterThan(0);
-    fireEvent.click(removeButtons[0]!);
-
-    await waitFor(() => expect(mockDeleteAvailability).toHaveBeenCalledTimes(1));
-    expect(mockDeleteAvailability).toHaveBeenCalledWith('av-1');
+    await waitFor(() => {
+      expect(screen.getByText('Working Hours')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('+ Block Date'));
+    expect(screen.getByPlaceholderText(/Holiday, training/)).toBeInTheDocument();
   });
 
   it('renders error state with Try Again button when fetch fails', async () => {
     mockGetById.mockRejectedValue(new Error('Network error'));
-    mockGetAvailabilities.mockRejectedValue(new Error('Network error'));
-    (getErrorMessage as jest.Mock).mockReturnValue('Network error');
-
     render(<ProviderAvailabilityPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Network error/)).toBeInTheDocument();
+      expect(screen.getByText('Try Again')).toBeInTheDocument();
+    });
+  });
 
-    await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  it('has a Save Schedule button', async () => {
+    render(<ProviderAvailabilityPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Save Schedule')).toBeInTheDocument();
+    });
   });
 });
