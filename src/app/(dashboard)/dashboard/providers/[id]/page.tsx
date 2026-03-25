@@ -102,7 +102,11 @@ export default function ProviderDetailPage() {
           // Sessions may not be available yet, that's okay
         }
       } catch (err) {
-        if (!cancelled) {
+        if (
+          !cancelled &&
+          (err as Error)?.name !== 'AbortError' &&
+          (err as Error)?.name !== 'CanceledError'
+        ) {
           setError(getErrorMessage(err));
         }
       } finally {

@@ -1,20 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
   Button,
-  Input,
   Badge,
   PageHeader,
-  NativeSelectField,
   Table,
   TableHeader,
   TableBody,
@@ -27,34 +23,22 @@ import type { ServiceAssignment, Provider } from '@/lib/services';
 import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useFormValidation } from '@/hooks/use-form-validation';
-import { serviceAssignmentSchema, type ServiceAssignmentInput } from '@/lib/validators';
 
 export default function ProviderAssignmentsPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { addToast } = useToast();
-  const { formRef, onValidationError } = useFormValidation();
 
   const [provider, setProvider] = useState<Provider | null>(null);
   const [assignments, setAssignments] = useState<ServiceAssignment[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    reset: resetForm,
-    formState: { errors },
-  } = useForm<ServiceAssignmentInput>({
-    resolver: zodResolver(serviceAssignmentSchema),
-    mode: 'onTouched',
-    defaultValues: { providerId: id, isPrimary: false },
-  });
+  // Checkbox state: account IDs currently selected for quick-assign
+  const [selectedAccountIds, setSelectedAccountIds] = useState<Set<string>>(new Set());
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchData = async (signal?: AbortSignal) => {
     try {
@@ -68,6 +52,7 @@ export default function ProviderAssignmentsPage() {
       setAssignments(assignRes.data.data);
       setAccounts(accRes.data.data);
     } catch (err) {
+      if ((err as Error)?.name === 'AbortError' || (err as Error)?.name === 'CanceledError') return;
       setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
@@ -80,30 +65,80 @@ export default function ProviderAssignmentsPage() {
     return () => controller.abort();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onSubmit = async (data: ServiceAssignmentInput) => {
-    setIsSubmitting(true);
-    try {
-      await providersService.createServiceAssignment({
-        providerId: id,
-        accountId: data.accountId,
-        serviceCodeId: data.serviceCodeId || null,
-        isPrimary: data.isPrimary ?? false,
-        startDate: data.startDate,
-        endDate: data.endDate || null,
-      });
+  // Accounts already assigned
+  const assignedAccountIds = useMemo(
+    () => new Set(assignments.map((a) => a.accountId)),
+    [assignments],
+  );
+
+  // Unassigned accounts available for quick-assign
+  const unassignedAccounts = useMemo(
+    () => accounts.filter((a) => !assignedAccountIds.has(a.id)),
+    [accounts, assignedAccountIds],
+  );
+
+  const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
+
+  const allSelected =
+    unassignedAccounts.length > 0 && selectedAccountIds.size === unassignedAccounts.length;
+
+  const toggleAccount = (accountId: string) => {
+    setSelectedAccountIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(accountId)) {
+        next.delete(accountId);
+      } else {
+        next.add(accountId);
+      }
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelectedAccountIds(new Set());
+    } else {
+      setSelectedAccountIds(new Set(unassignedAccounts.map((a) => a.id)));
+    }
+  };
+
+  const handleQuickAssign = async () => {
+    if (selectedAccountIds.size === 0) return;
+    setIsSaving(true);
+    const today = new Date().toISOString().split('T')[0];
+    let successCount = 0;
+
+    for (const accountId of selectedAccountIds) {
+      try {
+        await providersService.createServiceAssignment({
+          providerId: id,
+          accountId,
+          serviceCodeId: null,
+          isPrimary: false,
+          startDate: today,
+          endDate: null,
+        });
+        successCount++;
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Failed',
+          message: `Could not assign ${accountMap.get(accountId) ?? accountId}: ${getErrorMessage(err)}`,
+        });
+      }
+    }
+
+    if (successCount > 0) {
       addToast({
         type: 'success',
-        title: 'Assignment added',
-        message: 'Service assignment created.',
+        title: `${successCount} account${successCount > 1 ? 's' : ''} assigned`,
+        message: 'Service assignments created successfully.',
       });
-      setShowAddForm(false);
-      resetForm({ providerId: id, isPrimary: false });
-      void fetchData();
-    } catch (err) {
-      addToast({ type: 'error', title: 'Failed', message: getErrorMessage(err) });
-    } finally {
-      setIsSubmitting(false);
     }
+
+    setSelectedAccountIds(new Set());
+    void fetchData();
+    setIsSaving(false);
   };
 
   const handleDelete = async (assignId: string) => {
@@ -118,8 +153,6 @@ export default function ProviderAssignmentsPage() {
       setDeletingId(null);
     }
   };
-
-  const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
 
   if (isLoading) {
     return (
@@ -153,81 +186,78 @@ export default function ProviderAssignmentsPage() {
           { label: providerName, href: `/dashboard/providers/${id}` },
           { label: 'Assignments' },
         ]}
-        actions={
-          <Button onClick={() => setShowAddForm((v) => !v)}>
-            {showAddForm ? 'Cancel' : '+ Add Assignment'}
-          </Button>
-        }
       />
 
-      {/* Add form */}
-      {showAddForm && (
+      {/* Quick-Assign Checkbox List */}
+      {unassignedAccounts.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>New Assignment</CardTitle>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Assign Accounts</CardTitle>
+                <p className="mt-1 text-sm text-secondary-500">
+                  Select accounts to assign to this provider. Start date defaults to today.
+                </p>
+              </div>
+              {selectedAccountIds.size > 0 && (
+                <Button onClick={handleQuickAssign} isLoading={isSaving} loadingText="Assigning...">
+                  Assign {selectedAccountIds.size} Account
+                  {selectedAccountIds.size > 1 ? 's' : ''}
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
-            <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
-              <input type="hidden" {...register('providerId')} value={id} />
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <NativeSelectField
-                  label="Account"
-                  required
-                  error={errors.accountId?.message}
-                  {...register('accountId')}
-                >
-                  <option value="">Select account</option>
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </NativeSelectField>
-                <Input
-                  label="Start Date"
-                  type="date"
-                  required
-                  error={errors.startDate?.message}
-                  {...register('startDate')}
+            <div className="space-y-1">
+              {/* Select All */}
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-secondary-100 px-4 py-3 transition-colors hover:bg-primary-50">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  className="h-4 w-4 accent-primary-600"
                 />
-                <Input label="End Date" type="date" {...register('endDate')} />
-                <label className="flex items-center gap-2 text-sm text-secondary-700">
+                <span className="text-sm font-semibold text-ranger">
+                  Select All ({unassignedAccounts.length})
+                </span>
+              </label>
+
+              {/* Account checkboxes */}
+              {unassignedAccounts.map((account) => (
+                <label
+                  key={account.id}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${
+                    selectedAccountIds.has(account.id)
+                      ? 'border-primary-300 bg-primary-50'
+                      : 'border-transparent hover:bg-secondary-50'
+                  }`}
+                >
                   <input
                     type="checkbox"
-                    {...register('isPrimary')}
-                    className="accent-primary-600"
+                    checked={selectedAccountIds.has(account.id)}
+                    onChange={() => toggleAccount(account.id)}
+                    className="h-4 w-4 accent-primary-600"
                   />
-                  Primary counselor for this account
+                  <span className="text-sm text-ranger">{account.name}</span>
                 </label>
-              </div>
-              <div className="mt-4 flex justify-end gap-3">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => {
-                    setShowAddForm(false);
-                    resetForm({ providerId: id, isPrimary: false });
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
-                  Add Assignment
-                </Button>
-              </div>
-            </form>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Assignments Table */}
+      {/* Current Assignments Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Assignments ({assignments.length})</CardTitle>
+          <CardTitle>Current Assignments ({assignments.length})</CardTitle>
         </CardHeader>
         {assignments.length === 0 ? (
           <CardContent>
-            <p className="text-sm text-secondary-400">No service assignments yet.</p>
+            <p className="text-sm text-secondary-400">
+              {unassignedAccounts.length > 0
+                ? 'No assignments yet — select accounts above to get started.'
+                : 'No service assignments yet.'}
+            </p>
           </CardContent>
         ) : (
           <Table>
@@ -279,6 +309,15 @@ export default function ProviderAssignmentsPage() {
           </Table>
         )}
       </Card>
+
+      {/* All accounts assigned — success state */}
+      {unassignedAccounts.length === 0 && assignments.length > 0 && (
+        <div className="rounded-2xl border-2 border-primary-200 bg-primary-50 p-4 text-center">
+          <p className="text-sm font-medium text-primary-700">
+            ✅ This provider is assigned to all available accounts.
+          </p>
+        </div>
+      )}
 
       <div className="flex justify-start">
         <Button variant="outline" asChild>

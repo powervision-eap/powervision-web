@@ -298,7 +298,7 @@ describe('POC Form — UI Validation & Email Sending', () => {
     // Click Cancel
     const cancelButtons = screen.getAllByRole('button', { name: /cancel/i });
     await act(async () => {
-      fireEvent.click(cancelButtons[0]);
+      fireEvent.click(cancelButtons[0]!);
     });
 
     await waitFor(() => {

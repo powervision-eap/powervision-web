@@ -134,8 +134,7 @@ function NewAccountForm() {
       void (async () => {
         try {
           const res = await accountsService.list({ search: watchedCompanyCode, limit: 5 });
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          const accounts = res.data.data.data ?? res.data.data;
+          const accounts = res.data.data;
           const isDuplicate =
             Array.isArray(accounts) &&
             accounts.some(

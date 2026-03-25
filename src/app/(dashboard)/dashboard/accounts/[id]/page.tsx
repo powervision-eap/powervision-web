@@ -415,7 +415,13 @@ export default function AccountDetailPage() {
     if (!account) return;
     billingForm.reset({
       tin: account.tin || '',
-      vatStatus: account.vatStatus || undefined,
+      vatStatus:
+        (account.vatStatus as
+          | 'vat_registered'
+          | 'non_vat'
+          | 'vat_exempt'
+          | 'zero_rated'
+          | undefined) || undefined,
       birExemptionCertRef: account.birExemptionCertRef || '',
       billingSameAsMailing: account.billingSameAsMailing ?? true,
       billingAddress: account.billingAddress || '',
@@ -1645,7 +1651,12 @@ export default function AccountDetailPage() {
                       Cancel
                     </Button>
                   </DialogClose>
-                  <Button type="submit" isLoading={savingBilling} loadingText="Saving...">
+                  <Button
+                    type="submit"
+                    isLoading={savingBilling}
+                    loadingText="Saving..."
+                    disabled={!billingForm.formState.isDirty}
+                  >
                     Save Changes
                   </Button>
                 </DialogFooter>

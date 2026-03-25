@@ -319,30 +319,9 @@ describe('Providers Availability — controlled state pattern', () => {
   });
 });
 
-describe('Providers Assignments — RHF + zodResolver pattern', () => {
-  const src = readPage('(dashboard)/dashboard/providers/[id]/assignments/page.tsx');
-
-  it('imports zodResolver', () => {
-    expect(src).toContain("from '@hookform/resolvers/zod'");
-  });
-
-  it('uses useForm<ServiceAssignmentInput> with zodResolver(serviceAssignmentSchema)', () => {
-    expect(src).toMatch(/useForm<ServiceAssignmentInput>/);
-    expect(src).toContain('zodResolver(serviceAssignmentSchema)');
-  });
-
-  it('calls onValidationError on failed submit', () => {
-    expect(src).toContain('onValidationError');
-  });
-
-  it('has formRef attached to <form>', () => {
-    expect(src).toMatch(/ref=\{.*[Ff]orm[Rr]ef/);
-  });
-
-  it('uses handleSubmit with onValidationError', () => {
-    expect(src).toMatch(/handleSubmit[^(]*\([^)]*[Vv]alidationError/);
-  });
-});
+// Providers Assignments — no longer a RHF form.
+// Refactored to checkbox quick-assign UX (no useForm/zodResolver/handleSubmit).
+// Tests moved to providers-assignments.test.tsx.
 
 describe('Email Templates New — RHF + zodResolver pattern', () => {
   const src = readPage('(dashboard)/dashboard/settings/email-templates/new/page.tsx');

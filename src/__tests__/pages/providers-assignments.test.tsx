@@ -130,7 +130,7 @@ describe('ProviderAssignmentsPage', () => {
     expect(screen.getByText('Globex Inc')).toBeInTheDocument();
   });
 
-  it('clicking "Add Assignment" button shows the form', async () => {
+  it('shows checkbox quick-assign list for unassigned accounts', async () => {
     mockGetById.mockResolvedValue({ data: { data: mockProvider } });
     mockGetServiceAssignments.mockResolvedValue({ data: { data: [] } });
     mockAccountsList.mockResolvedValue({ data: { data: mockAccounts } });
@@ -139,29 +139,37 @@ describe('ProviderAssignmentsPage', () => {
 
     await waitFor(() => expect(screen.getByText('Service Assignments')).toBeInTheDocument());
 
-    expect(screen.queryByText('New Assignment')).not.toBeInTheDocument();
-
-    const addBtn = screen.getByRole('button', { name: /\+ add assignment/i });
-    fireEvent.click(addBtn);
-
-    expect(screen.getByText('New Assignment')).toBeInTheDocument();
+    // Both unassigned accounts appear as checkbox labels
+    expect(screen.getByText('Acme Corp')).toBeInTheDocument();
+    expect(screen.getByText('Globex Inc')).toBeInTheDocument();
+    expect(screen.getByText(/Select All/i)).toBeInTheDocument();
   });
 
-  it('account dropdown is populated in the add form', async () => {
+  it('selecting accounts enables the Assign button and calls createServiceAssignment', async () => {
     mockGetById.mockResolvedValue({ data: { data: mockProvider } });
     mockGetServiceAssignments.mockResolvedValue({ data: { data: [] } });
     mockAccountsList.mockResolvedValue({ data: { data: mockAccounts } });
 
     render(<ProviderAssignmentsPage />);
 
-    await waitFor(() => expect(screen.getByText('Service Assignments')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Assign Accounts')).toBeInTheDocument());
 
-    const addBtn = screen.getByRole('button', { name: /\+ add assignment/i });
-    fireEvent.click(addBtn);
+    // No assign button initially (no selection)
+    expect(screen.queryByRole('button', { name: /assign \d/i })).not.toBeInTheDocument();
 
-    // Account options should appear in the form select
-    expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Globex Inc').length).toBeGreaterThan(0);
+    // Click checkbox for Acme Corp
+    const checkboxes = screen.getAllByRole('checkbox');
+    // First checkbox is Select All, next are accounts
+    fireEvent.click(checkboxes[1]!);
+
+    // Assign button should appear
+    const assignBtn = await screen.findByRole('button', { name: /assign 1 account/i });
+    fireEvent.click(assignBtn);
+
+    await waitFor(() => expect(mockCreateServiceAssignment).toHaveBeenCalledTimes(1));
+    expect(mockCreateServiceAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({ providerId: 'prov-uuid', accountId: 'acc-1' }),
+    );
   });
 
   it('delete button calls deleteServiceAssignment', async () => {

@@ -67,7 +67,9 @@ describe('Form Consistency — all 42 forms', () => {
     // calendar grid using controlled state instead of useForm/RHF.
     // read-only status page (app-level auth active — OAuth form removed, S3 calendar).
     // Count bumped 42 → 43: accounts/[id]/page.tsx now has Edit Billing Info dialog form.
-    expect(formPages.length).toBe(43);
+    // Count bumped 43 → 42: providers/[id]/assignments/page.tsx refactored from
+    // RHF form to checkbox quick-assign UX (no <form> element).
+    expect(formPages.length).toBe(42);
   });
 
   describe('useFormValidation hook wiring', () => {

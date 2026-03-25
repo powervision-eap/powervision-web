@@ -96,6 +96,8 @@ export default function ProviderAvailabilityPage() {
         }
         setWeekSchedule(newWeek);
       } catch (err) {
+        if ((err as Error)?.name === 'AbortError' || (err as Error)?.name === 'CanceledError')
+          return;
         setError(getErrorMessage(err));
       } finally {
         setIsLoading(false);
