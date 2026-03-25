@@ -597,7 +597,7 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
       '..',
       'components',
       'providers',
-      'ProviderForm.tsx',
+      'ProviderProfile.tsx',
     ),
     '(dashboard)/dashboard/providers/[id]/edit/page.tsx': path.join(
       appDir,
@@ -605,7 +605,7 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
       '..',
       'components',
       'providers',
-      'ProviderForm.tsx',
+      'ProviderProfile.tsx',
     ),
   };
 

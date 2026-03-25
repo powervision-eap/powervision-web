@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { PageHeader, Button } from '@/components/ui';
-import { ProviderForm } from '@/components/providers';
+import { ProviderProfile } from '@/components/providers';
 import { providersService } from '@/lib/services';
 import type { Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -18,7 +18,7 @@ export default function EditProviderPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const fetchProvider = async () => {
+    void (async () => {
       try {
         const res = await providersService.getById(providerId);
         if (!cancelled) setProvider(res.data.data);
@@ -27,8 +27,7 @@ export default function EditProviderPage() {
       } finally {
         if (!cancelled) setIsLoading(false);
       }
-    };
-    void fetchProvider();
+    })();
     return () => {
       cancelled = true;
     };
@@ -56,8 +55,6 @@ export default function EditProviderPage() {
     );
   }
 
-  const displayName = `${provider.firstName} ${provider.lastName}`;
-
   return (
     <div className="max-w-3xl">
       <PageHeader
@@ -65,11 +62,14 @@ export default function EditProviderPage() {
         description="Update provider details"
         breadcrumbs={[
           { label: 'Providers', href: '/dashboard/providers' },
-          { label: displayName, href: `/dashboard/providers/${providerId}` },
+          {
+            label: `${provider.firstName} ${provider.lastName}`,
+            href: `/dashboard/providers/${providerId}`,
+          },
           { label: 'Edit' },
         ]}
       />
-      <ProviderForm mode="edit" provider={provider} providerId={providerId} />
+      <ProviderProfile mode="edit" provider={provider} providerId={providerId} />
     </div>
   );
 }

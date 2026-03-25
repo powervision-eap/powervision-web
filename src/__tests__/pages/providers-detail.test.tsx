@@ -189,11 +189,12 @@ describe('ProviderDetailPage — overview tab', () => {
     });
   });
 
-  // ── Professional Information ─────────────────────────────────────────────────
+  // ── Employment Details ────────────────────────────────────────────────────────
 
-  it('displays Professional Information fields', async () => {
+  it('displays Employment Details fields', async () => {
     render(<ProviderDetailPage />);
     await waitFor(() => {
+      expect(screen.getByText('Employment Details')).toBeInTheDocument();
       expect(screen.getByText('Provider Type')).toBeInTheDocument();
       expect(screen.getByText('Provider Status')).toBeInTheDocument();
       expect(screen.getByText('Personnel ID')).toBeInTheDocument();
@@ -256,23 +257,58 @@ describe('ProviderDetailPage — overview tab', () => {
 
   // ── All overview sections present ────────────────────────────────────────────
 
-  it('renders all overview card sections', async () => {
+  it('renders all overview card sections (full-time — no Service Types)', async () => {
     render(<ProviderDetailPage />);
     await waitFor(() => {
       const sections = [
         'Personal Information',
-        'Professional Information',
+        'Employment Details',
         'Licenses',
-        'Certifications',
         'Educational Background',
-        'Specialties',
-        'Service Types',
-        'Bio',
+        'Certifications',
+        'Specializations & Languages',
       ];
       for (const section of sections) {
         expect(screen.getByText(section)).toBeInTheDocument();
       }
+      // Service Types hidden for full-time providers
+      expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
     });
+  });
+
+  it('shows Service Types section for part-time providers', async () => {
+    mockGetById.mockResolvedValue({
+      data: {
+        data: { ...TEST_PROVIDER, providerTypeValue: 'part_time', serviceTypes: ['sc-001'] },
+      },
+    });
+    render(<ProviderDetailPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Service Types')).toBeInTheDocument();
+    });
+  });
+
+  it('shows Service Types section for consultant providers', async () => {
+    mockGetById.mockResolvedValue({
+      data: {
+        data: { ...TEST_PROVIDER, providerTypeValue: 'consultant', serviceTypes: ['sc-002'] },
+      },
+    });
+    render(<ProviderDetailPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Service Types')).toBeInTheDocument();
+    });
+  });
+
+  it('hides Service Types section for intern providers', async () => {
+    mockGetById.mockResolvedValue({
+      data: { data: { ...TEST_PROVIDER, providerTypeValue: 'intern' } },
+    });
+    render(<ProviderDetailPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Personal Information')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
   });
 
   // ── Edit button links correctly ──────────────────────────────────────────────

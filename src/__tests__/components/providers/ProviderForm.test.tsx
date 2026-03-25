@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ProviderForm } from '@/components/providers/ProviderForm';
+import { ProviderProfile as ProviderForm } from '@/components/providers/ProviderProfile';
 import { providersService, usersService } from '@/lib/services';
 import type { Provider } from '@/lib/services';
 
@@ -83,6 +83,10 @@ jest.mock('@/hooks/use-form-validation', () => ({
       'Please fill in all required fields marked with an asterisk.',
     ),
   }),
+}));
+
+jest.mock('@/hooks', () => ({
+  useReferenceLabels: () => ({ resolve: (v: string) => v }),
 }));
 
 // ── Typed mock references ──────────────────────────────────────────────────────
@@ -167,13 +171,11 @@ describe('ProviderForm', () => {
       render(<ProviderForm mode="create" />);
       await waitFor(() => {
         expect(screen.getByText('Personal Information')).toBeInTheDocument();
-        expect(screen.getByText('Professional Information')).toBeInTheDocument();
-        expect(screen.getByText('Certifications')).toBeInTheDocument();
+        expect(screen.getByText('Employment Details')).toBeInTheDocument();
+        expect(screen.getByText('Licenses')).toBeInTheDocument();
         expect(screen.getByText('Educational Background')).toBeInTheDocument();
-        expect(screen.getByText('Specialties')).toBeInTheDocument();
-        expect(screen.getByText('Languages & Dialects')).toBeInTheDocument();
-        expect(screen.getAllByText('Service Types').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText('Bio')).toBeInTheDocument();
+        expect(screen.getByText('Certifications')).toBeInTheDocument();
+        expect(screen.getByText('Specializations & Languages')).toBeInTheDocument();
       });
     });
 
@@ -326,13 +328,11 @@ describe('ProviderForm', () => {
       render(<ProviderForm mode="edit" provider={TEST_PROVIDER} providerId="prov-uuid" />);
       await waitFor(() => {
         expect(screen.getByText('Personal Information')).toBeInTheDocument();
-        expect(screen.getByText('Professional Information')).toBeInTheDocument();
-        expect(screen.getByText('Certifications')).toBeInTheDocument();
+        expect(screen.getByText('Employment Details')).toBeInTheDocument();
+        expect(screen.getByText('Licenses')).toBeInTheDocument();
         expect(screen.getByText('Educational Background')).toBeInTheDocument();
-        expect(screen.getByText('Specialties')).toBeInTheDocument();
-        expect(screen.getByText('Languages & Dialects')).toBeInTheDocument();
-        expect(screen.getAllByText('Service Types').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText('Bio')).toBeInTheDocument();
+        expect(screen.getByText('Certifications')).toBeInTheDocument();
+        expect(screen.getByText('Specializations & Languages')).toBeInTheDocument();
       });
     });
 
@@ -496,13 +496,11 @@ describe('ProviderForm', () => {
 
     const SHARED_SECTIONS = [
       'Personal Information',
-      'Professional Information',
-      'Certifications',
+      'Employment Details',
+      'Licenses',
       'Educational Background',
-      'Specialties',
-      'Languages & Dialects',
-      'Service Types',
-      'Bio',
+      'Certifications',
+      'Specializations & Languages',
     ];
 
     it.each(SHARED_SECTIONS)('both modes render the "%s" section', async (section) => {

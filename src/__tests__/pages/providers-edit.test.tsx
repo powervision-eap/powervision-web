@@ -38,6 +38,10 @@ jest.mock('@/hooks/use-form-validation', () => ({
   useFormValidation: () => ({ formRef: { current: null }, onValidationError: jest.fn() }),
 }));
 
+jest.mock('@/hooks', () => ({
+  useReferenceLabels: () => ({ resolve: (v: string) => v }),
+}));
+
 // ── Typed mocks ────────────────────────────────────────────────────────────────
 
 const mockGetById = (providersService as unknown as { getById: jest.Mock }).getById;

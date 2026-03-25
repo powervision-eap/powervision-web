@@ -1,7 +1,7 @@
 'use client';
 
 import { PageHeader } from '@/components/ui';
-import { ProviderForm } from '@/components/providers';
+import { ProviderProfile } from '@/components/providers';
 
 export default function NewProviderPage() {
   return (
@@ -14,7 +14,7 @@ export default function NewProviderPage() {
           { label: 'Add Provider' },
         ]}
       />
-      <ProviderForm mode="create" />
+      <ProviderProfile mode="create" />
     </div>
   );
 }

@@ -12,23 +12,32 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const APP_DIR = path.resolve(__dirname, '../../app');
+const COMPONENTS_DIR = path.resolve(__dirname, '../../components');
 
 function readPage(rel: string): string {
   return fs.readFileSync(path.join(APP_DIR, rel), 'utf-8');
 }
 
+function readComponent(rel: string): string {
+  return fs.readFileSync(path.join(COMPONENTS_DIR, rel), 'utf-8');
+}
+
 // ── Full-page forms ────────────────────────────────────────────────────────────
 
 describe('Providers Edit — RHF + zodResolver pattern', () => {
-  const src = readPage('(dashboard)/dashboard/providers/[id]/edit/page.tsx');
+  // Both providers/new and providers/[id]/edit delegate all form logic to
+  // ProviderProfile component. Tests verify the component, not the thin page shell.
+  const src = readComponent('providers/ProviderProfile.tsx');
 
   it('imports zodResolver', () => {
     expect(src).toContain("from '@hookform/resolvers/zod'");
   });
 
   it('uses useForm with zodResolver', () => {
-    expect(src).toMatch(/useForm<EditProviderFormData>/);
-    expect(src).toContain('zodResolver(editProviderFormSchema)');
+    // ProviderForm uses CreateProviderFormData as the superset type for both
+    // create and edit modes; editProviderFormSchema is passed via ternary in edit mode.
+    expect(src).toMatch(/useForm<CreateProviderFormData>/);
+    expect(src).toMatch(/zodResolver\([^)]*editProviderFormSchema/);
   });
 
   it('calls onValidationError on failed submit', () => {
