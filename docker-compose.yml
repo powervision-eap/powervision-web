@@ -19,7 +19,8 @@ services:
       # Override: host.docker.internal reaches the backend docker-compose stack on the host.
       # Overrides BACKEND_API_URL=http://localhost:3000 from .env (localhost doesn't work inside a container).
       BACKEND_API_URL: "http://host.docker.internal:3000"
-      # Override: always enforce auth in Docker regardless of NEXT_PUBLIC_DEV_MODE in .env.
-      NEXT_PUBLIC_DEV_MODE: "false"
+      # Override: bypass auth in local Docker dev so restarts don't require re-login.
+      # Auth is enforced in staging/prod via AKS env vars — never set this true there.
+      NEXT_PUBLIC_DEV_MODE: "true"
       # Enable polling for hot reload on macOS Docker (fs events don't propagate)
       WATCHPACK_POLLING: "true"
