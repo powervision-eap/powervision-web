@@ -32,7 +32,7 @@ function generateCompanyCode(name: string): string {
     .replace(/\s+/g, '-') // spaces → hyphens
     .replace(/-+/g, '-') // collapse multiple hyphens
     .replace(/^-|-$/g, '') // trim leading/trailing hyphens
-    .slice(0, 30);
+    .slice(0, 20);
 }
 
 function NewAccountForm() {
@@ -363,6 +363,7 @@ function NewAccountForm() {
                   label="Company Code"
                   placeholder="jollibee-foods-corp"
                   required
+                  maxLength={20}
                   error={errors.companyCode?.message}
                   hint={
                     isCheckingCode

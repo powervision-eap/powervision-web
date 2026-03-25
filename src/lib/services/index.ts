@@ -11,7 +11,7 @@ export type {
 } from './accounts';
 
 export { employeesService } from './employees';
-export type { Employee, ImportJob, EmployeeCountsByStatus } from './employees';
+export type { Employee, ImportJob, ImportJobError, EmployeeCountsByStatus } from './employees';
 
 export { casesService } from './cases';
 export type { Case, CaseNote } from './cases';

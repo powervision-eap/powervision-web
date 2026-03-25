@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -20,8 +20,31 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { bulkUploadSchema } from '@/lib/validators';
 
+const REQUIRED_FIELDS = [
+  { field: 'first_name', required: true },
+  { field: 'last_name', required: true },
+  { field: 'email', required: true },
+  { field: 'hire_date', required: true },
+];
+
+const OPTIONAL_FIELDS = [
+  { field: 'employee_id', required: false },
+  { field: 'phone', required: false },
+  { field: 'department', required: false },
+  { field: 'job_title', required: false },
+  { field: 'work_location', required: false },
+  { field: 'division', required: false },
+  { field: 'business_unit', required: false },
+  { field: 'entity', required: false },
+  { field: 'status', required: false },
+  { field: 'separation_date', required: false },
+];
+
+const ALL_FIELDS = [...REQUIRED_FIELDS, ...OPTIONAL_FIELDS];
+
 export default function BulkUploadPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addToast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -29,6 +52,9 @@ export default function BulkUploadPage() {
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+
+  // Pre-select account if navigated from an account page
+  const preselectedAccountId = searchParams.get('accountId') ?? '';
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +64,10 @@ export default function BulkUploadPage() {
         const response = await accountsService.list({ limit: 100 });
         if (!cancelled) {
           setAccounts(response.data.data);
+          // Auto-select if preselected
+          if (preselectedAccountId) {
+            setSelectedAccountId(preselectedAccountId);
+          }
         }
       } catch {
         // Silently fail — accounts dropdown will be empty
@@ -51,7 +81,9 @@ export default function BulkUploadPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [preselectedAccountId]);
+
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -116,8 +148,12 @@ export default function BulkUploadPage() {
         <CardContent>
           <ol className="list-inside list-decimal space-y-2 text-secondary-700">
             <li>Download the CSV template below</li>
-            <li>Fill in employee data following the required format</li>
+            <li>
+              Fill in employee data — only <strong>first name</strong>, <strong>last name</strong>,{' '}
+              <strong>email</strong>, and <strong>hire date</strong> are required
+            </li>
             <li>Save the file as CSV (UTF-8)</li>
+            <li>Select the target account — company code is auto-assigned from the account</li>
             <li>Upload the completed file — import runs automatically</li>
           </ol>
           <div className="mt-4">
@@ -125,8 +161,7 @@ export default function BulkUploadPage() {
               variant="outline"
               size="sm"
               onClick={() => {
-                const headers =
-                  'first_name,last_name,email,hire_date,employee_id,phone,department,job_title,work_location,division,business_unit,entity,status,separation_date';
+                const headers = ALL_FIELDS.map((f) => f.field).join(',');
                 const blob = new Blob([headers + '\n'], { type: 'text/csv' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -155,26 +190,11 @@ export default function BulkUploadPage() {
       {/* Required Fields */}
       <Card>
         <CardHeader>
-          <CardTitle>Required Fields</CardTitle>
+          <CardTitle>CSV Columns</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {[
-              { field: 'first_name', required: true },
-              { field: 'last_name', required: true },
-              { field: 'email', required: true },
-              { field: 'hire_date', required: true },
-              { field: 'employee_id', required: false },
-              { field: 'phone', required: false },
-              { field: 'department', required: false },
-              { field: 'job_title', required: false },
-              { field: 'work_location', required: false },
-              { field: 'division', required: false },
-              { field: 'business_unit', required: false },
-              { field: 'entity', required: false },
-              { field: 'status', required: false },
-              { field: 'separation_date', required: false },
-            ].map((item) => (
+            {ALL_FIELDS.map((item) => (
               <div
                 key={item.field}
                 className="flex items-center gap-2 rounded-xl bg-secondary-50 p-2"
@@ -271,6 +291,7 @@ export default function BulkUploadPage() {
           {/* Account Selection */}
           <div className="mt-6">
             <NativeSelectField
+              name="accountId"
               label="Target Account"
               required
               value={selectedAccountId}
@@ -283,10 +304,23 @@ export default function BulkUploadPage() {
                 accounts.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.name}
+                    {account.companyCode ? ` (${account.companyCode})` : ''}
                   </option>
                 ))
               )}
             </NativeSelectField>
+            {selectedAccount && (
+              <p className="mt-2 text-sm text-secondary-500">
+                {selectedAccount.companyCode ? (
+                  <>
+                    Company code <strong>{selectedAccount.companyCode}</strong> will be
+                    auto-assigned to all imported employees.
+                  </>
+                ) : (
+                  <>This account has no company code — employees will be imported without one.</>
+                )}
+              </p>
+            )}
           </div>
 
           {/* Actions */}
@@ -295,7 +329,7 @@ export default function BulkUploadPage() {
               <Link href="/dashboard/employees">Cancel</Link>
             </Button>
             <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
-              {isUploading ? 'Uploading...' : 'Upload & Validate'}
+              {isUploading ? 'Uploading...' : 'Upload & Import'}
             </Button>
           </div>
         </CardContent>

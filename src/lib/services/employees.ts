@@ -37,6 +37,11 @@ export interface Employee {
   updatedAt: string;
 }
 
+export interface ImportJobError {
+  row?: number;
+  error: string;
+}
+
 export interface ImportJob {
   id: string;
   accountId: string;
@@ -44,9 +49,9 @@ export interface ImportJob {
   status: 'pending' | 'processing' | 'completed' | 'failed';
   totalRows: number;
   processedRows: number;
-  successRows: number;
-  errorRows: number;
-  errors: Record<string, string>[] | null;
+  successCount: number;
+  errorCount: number;
+  errors: ImportJobError[] | null;
   createdAt: string;
   completedAt: string | null;
 }

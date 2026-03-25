@@ -396,6 +396,7 @@ export default function EditAccountPage() {
               <Input
                 label="Company Code"
                 placeholder="JFC-001"
+                maxLength={20}
                 error={errors.companyCode?.message}
                 {...register('companyCode')}
               />

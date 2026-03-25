@@ -100,8 +100,6 @@ export default function UploadResultsPage() {
     );
   }
 
-  const successfulRows = job.successRows;
-  const failedRows = job.errorRows;
   const errors = job.errors ?? [];
 
   const statusBadge = (() => {
@@ -139,11 +137,11 @@ export default function UploadResultsPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Successful</p>
-          <p className="text-2xl font-bold text-success-600">{successfulRows}</p>
+          <p className="text-2xl font-bold text-success-600">{job.successCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Failed</p>
-          <p className="text-2xl font-bold text-danger-600">{failedRows}</p>
+          <p className="text-2xl font-bold text-danger-600">{job.errorCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Processed</p>
@@ -227,9 +225,6 @@ export default function UploadResultsPage() {
                     Row
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
-                    Field
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
                     Error
                   </th>
                 </tr>
@@ -238,12 +233,7 @@ export default function UploadResultsPage() {
                 {errors.map((errorItem, index) => (
                   <tr key={index} className="hover:bg-danger-50">
                     <td className="px-6 py-3 font-mono text-sm">{errorItem.row ?? index + 1}</td>
-                    <td className="px-6 py-3">
-                      <Badge variant="secondary">{errorItem.field ?? 'unknown'}</Badge>
-                    </td>
-                    <td className="px-6 py-3 text-danger-600">
-                      {errorItem.message ?? errorItem.error ?? JSON.stringify(errorItem)}
-                    </td>
+                    <td className="px-6 py-3 text-danger-600">{errorItem.error}</td>
                   </tr>
                 ))}
               </tbody>
@@ -261,11 +251,11 @@ export default function UploadResultsPage() {
                 {job.status === 'completed' ? (
                   <>
                     <p className="font-medium text-secondary-900">
-                      Import completed: {successfulRows} employees added.
+                      Import completed: {job.successCount} employees added.
                     </p>
                     <p className="text-sm text-secondary-500">
-                      {failedRows > 0
-                        ? `${failedRows} rows were skipped due to errors.`
+                      {job.errorCount > 0
+                        ? `${job.errorCount} rows were skipped due to errors.`
                         : 'All rows were processed successfully.'}
                     </p>
                   </>
