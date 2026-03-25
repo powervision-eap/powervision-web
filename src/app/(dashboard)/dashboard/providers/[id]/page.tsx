@@ -11,10 +11,24 @@ import {
   Button,
   Badge,
   PageHeader,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@/components/ui';
 import { formatMobile, e164ToLocal } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { providersService, Provider, sessionsService, Session } from '@/lib/services';
+import {
+  providersService,
+  Provider,
+  sessionsService,
+  Session,
+  accountsService,
+} from '@/lib/services';
+import type { ServiceAssignment, ProviderAvailability } from '@/lib/services';
+import type { Account } from '@/lib/services/accounts';
 import { serviceCodesService } from '@/lib/services/service-codes';
 import { getErrorMessage } from '@/lib/api';
 import { useReferenceLabels } from '@/hooks';
@@ -79,6 +93,9 @@ export default function ProviderDetailPage() {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [provider, setProvider] = useState<Provider | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [assignments, setAssignments] = useState<ServiceAssignment[]>([]);
+  const [accountMap, setAccountMap] = useState<Map<string, string>>(new Map());
+  const [availabilities, setAvailabilities] = useState<ProviderAvailability[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,14 +109,19 @@ export default function ProviderDetailPage() {
           setProvider(response.data.data);
         }
 
-        // Also fetch provider sessions
-        try {
-          const sessionsResponse = await sessionsService.getByProvider(providerId, { limit: 10 });
-          if (!cancelled) {
-            setSessions(sessionsResponse.data.data);
-          }
-        } catch {
-          // Sessions may not be available yet, that's okay
+        // Also fetch provider sessions + assignments + availability in parallel
+        const [sessionsRes, assignmentsRes, accountsRes, availRes] = await Promise.allSettled([
+          sessionsService.getByProvider(providerId, { limit: 10 }),
+          providersService.getServiceAssignments(providerId),
+          accountsService.list({ limit: 100 }),
+          providersService.getAvailabilities(providerId),
+        ]);
+        if (!cancelled) {
+          if (sessionsRes.status === 'fulfilled') setSessions(sessionsRes.value.data.data);
+          if (assignmentsRes.status === 'fulfilled') setAssignments(assignmentsRes.value.data.data);
+          if (accountsRes.status === 'fulfilled')
+            setAccountMap(new Map(accountsRes.value.data.data.map((a: Account) => [a.id, a.name])));
+          if (availRes.status === 'fulfilled') setAvailabilities(availRes.value.data.data);
         }
       } catch (err) {
         if (
@@ -739,32 +761,130 @@ export default function ProviderDetailPage() {
         </Card>
       )}
 
-      {activeTab === 'availability' && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Weekly Working Hours</CardTitle>
-                <p className="mt-1 text-sm text-secondary-500">
-                  Configure recurring weekly schedule and blocked dates for {provider.firstName}.
-                </p>
-              </div>
-              <Button asChild>
-                <Link href={`/dashboard/providers/${providerId}/availability`}>
-                  Manage Working Hours
-                </Link>
-              </Button>
-            </CardHeader>
-          </Card>
-        </div>
-      )}
+      {activeTab === 'availability' &&
+        (() => {
+          const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const recurringSlots = availabilities.filter((s) => s.isRecurring && !s.isBlocked);
+          const blockedSlots = availabilities.filter((s) => s.isBlocked);
+          const daysWithSlots = new Map(
+            recurringSlots.filter((s) => s.dayOfWeek !== null).map((s) => [s.dayOfWeek!, s]),
+          );
+          const enabledCount = daysWithSlots.size;
+
+          return (
+            <div className="space-y-4">
+              {/* Weekly Schedule */}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Weekly Schedule</CardTitle>
+                    <p className="mt-1 text-sm text-secondary-500">
+                      {enabledCount > 0
+                        ? `${enabledCount} working day${enabledCount !== 1 ? 's' : ''} configured`
+                        : 'No weekly schedule configured yet.'}
+                    </p>
+                  </div>
+                  <Button asChild>
+                    <Link href={`/dashboard/providers/${providerId}/availability`}>
+                      Manage Working Hours
+                    </Link>
+                  </Button>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-secondary-100">
+                    {DAY_SHORT.map((dayName, index) => {
+                      const slot = daysWithSlots.get(index);
+                      const isEnabled = !!slot;
+                      return (
+                        <div
+                          key={index}
+                          className={`flex items-center gap-4 px-6 py-3 ${
+                            isEnabled ? 'bg-white' : 'bg-secondary-50'
+                          }`}
+                        >
+                          <span
+                            className={`w-12 text-sm font-medium ${
+                              isEnabled ? 'text-secondary-900' : 'text-secondary-400'
+                            }`}
+                          >
+                            {dayName}
+                          </span>
+                          {isEnabled ? (
+                            <span className="text-sm text-secondary-700">
+                              {slot.startTime.slice(0, 5)} — {slot.endTime.slice(0, 5)}
+                              <span className="ml-2 text-xs text-secondary-400">
+                                {(() => {
+                                  const [sh, sm] = slot.startTime.split(':').map(Number);
+                                  const [eh, em] = slot.endTime.split(':').map(Number);
+                                  const mins =
+                                    (eh ?? 0) * 60 + (em ?? 0) - ((sh ?? 0) * 60 + (sm ?? 0));
+                                  if (mins <= 0) return '';
+                                  const h = Math.floor(mins / 60);
+                                  const m = mins % 60;
+                                  return m > 0 ? `(${h}h ${m}m)` : `(${h}h)`;
+                                })()}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-sm text-secondary-400">Day off</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Blocked Dates */}
+              {blockedSlots.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Blocked Dates ({blockedSlots.length})</CardTitle>
+                    <p className="mt-1 text-sm text-secondary-500">
+                      Holidays, training days, and other unavailable dates
+                    </p>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="divide-y divide-secondary-100">
+                      {blockedSlots.map((slot) => (
+                        <div key={slot.id} className="flex items-center gap-3 px-6 py-3">
+                          <Badge variant="warning" size="sm">
+                            Blocked
+                          </Badge>
+                          <span className="text-sm text-secondary-700">
+                            {slot.specificDate
+                              ? new Date(slot.specificDate + 'T00:00:00').toLocaleDateString(
+                                  'en-US',
+                                  {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                  },
+                                )
+                              : '—'}
+                          </span>
+                          {slot.reason && (
+                            <span className="text-sm text-secondary-400">— {slot.reason}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          );
+        })()}
 
       {activeTab === 'assignments' && (
         <div className="space-y-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>Service Assignments</CardTitle>
+                <CardTitle>
+                  Service Assignments{assignments.length > 0 ? ` (${assignments.length})` : ''}
+                </CardTitle>
                 <p className="mt-1 text-sm text-secondary-500">
                   Assign {provider.firstName} to company accounts. One counselor can serve multiple
                   companies.
@@ -776,6 +896,53 @@ export default function ProviderDetailPage() {
                 </Link>
               </Button>
             </CardHeader>
+            {assignments.length === 0 ? (
+              <CardContent>
+                <p className="text-sm text-secondary-400">
+                  No service assignments yet. Click &quot;Manage Assignments&quot; to assign this
+                  provider to company accounts.
+                </p>
+              </CardContent>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Account</TableHead>
+                    <TableHead>Start Date</TableHead>
+                    <TableHead>End Date</TableHead>
+                    <TableHead>Primary</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {assignments.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell className="font-medium">
+                        {accountMap.get(a.accountId) ?? a.accountId.slice(0, 8) + '…'}
+                      </TableCell>
+                      <TableCell>
+                        {new Date(a.startDate + 'T00:00:00').toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        {a.endDate ? new Date(a.endDate + 'T00:00:00').toLocaleDateString() : '—'}
+                      </TableCell>
+                      <TableCell>
+                        {a.isPrimary && (
+                          <Badge variant="success" size="sm">
+                            Primary
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={a.isActive ? 'success' : 'secondary'} size="sm">
+                          {a.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </Card>
         </div>
       )}

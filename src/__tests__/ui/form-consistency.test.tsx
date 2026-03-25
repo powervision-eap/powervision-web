@@ -588,8 +588,30 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
     // page with no user-facing form (app-level auth replaced the OAuth config form in S3).
   ];
 
+  // Pages that delegate their form to a shared component file.
+  // The test checks the component file instead of the page file.
+  const sharedFormComponents: Record<string, string> = {
+    '(dashboard)/dashboard/providers/new/page.tsx': path.join(
+      appDir,
+      '..',
+      '..',
+      'components',
+      'providers',
+      'ProviderForm.tsx',
+    ),
+    '(dashboard)/dashboard/providers/[id]/edit/page.tsx': path.join(
+      appDir,
+      '..',
+      '..',
+      'components',
+      'providers',
+      'ProviderForm.tsx',
+    ),
+  };
+
   it.each(allForms)('%s — imports useFormValidation', (_label, relativePath) => {
-    const filepath = path.join(appDir, relativePath);
+    const overridePath = sharedFormComponents[relativePath];
+    const filepath = overridePath ?? path.join(appDir, relativePath);
     if (!fs.existsSync(filepath)) return; // skip if file doesn't exist
     const content = fs.readFileSync(filepath, 'utf-8');
     // Must import and use useFormValidation
@@ -597,7 +619,8 @@ describe('Sprint 1 & 2 form pages — useFormValidation wiring', () => {
   });
 
   it.each(allForms)('%s — uses noValidate on form element', (_label, relativePath) => {
-    const filepath = path.join(appDir, relativePath);
+    const overridePath = sharedFormComponents[relativePath];
+    const filepath = overridePath ?? path.join(appDir, relativePath);
     if (!fs.existsSync(filepath)) return;
     const content = fs.readFileSync(filepath, 'utf-8');
     if (content.includes('<form')) {
