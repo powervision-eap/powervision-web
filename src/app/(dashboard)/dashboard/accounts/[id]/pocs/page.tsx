@@ -15,6 +15,7 @@ import {
   Input,
   Textarea,
   PhoneInput,
+  NativeSelectField,
   ReferenceSelect,
   Checkbox,
   CheckboxGroup,
@@ -104,6 +105,7 @@ export default function AccountPOCsPage() {
         address: editingPoc.address ?? '',
         isPrimary: editingPoc.isPrimary ?? false,
         authorizations: editingPoc.authorizations ?? [],
+        status: editingPoc.status ?? 'pending',
       });
     } else {
       resetEdit();
@@ -245,6 +247,7 @@ export default function AccountPOCsPage() {
         authorizations:
           data.authorizations && data.authorizations.length > 0 ? data.authorizations : null,
         isPrimary: data.isPrimary ?? false,
+        status: data.status,
       });
       const updatedPoc = res.data.data;
       if (updatedPoc.isPrimary) {
@@ -571,6 +574,11 @@ export default function AccountPOCsPage() {
                   placeholder="Human Resources"
                   {...registerEdit('department')}
                 />
+                <NativeSelectField label="Status" {...registerEdit('status')}>
+                  <option value="pending">Pending</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </NativeSelectField>
                 <div className="md:col-span-2">
                   <Textarea
                     label="Description"

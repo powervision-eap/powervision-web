@@ -10,6 +10,9 @@ const e164Phone = z
   .regex(/^\+[1-9]\d{7,14}$/, 'Please enter a valid phone number in international format');
 
 // SYNC: matches backend CreateAccountPocDto
+export const ACCOUNT_POC_STATUS = ['pending', 'active', 'inactive'] as const;
+export type AccountPocStatus = (typeof ACCOUNT_POC_STATUS)[number];
+
 export const pocFormSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().min(1, 'Last name is required').max(100),
@@ -20,6 +23,7 @@ export const pocFormSchema = z.object({
   address: z.string().optional(), // used as "description" in the POC form
   isPrimary: z.boolean().optional().default(false),
   authorizations: z.array(z.string()).optional(),
+  status: z.enum(ACCOUNT_POC_STATUS).optional(),
 });
 
 export type PocFormData = z.infer<typeof pocFormSchema>;
