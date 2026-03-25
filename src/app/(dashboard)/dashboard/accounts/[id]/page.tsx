@@ -94,8 +94,9 @@ export default function AccountDetailPage() {
   const [accountEmployees, setAccountEmployees] = useState<Employee[]>([]);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
   const [resendingEmployeeId, setResendingEmployeeId] = useState<string | null>(null);
-  // Cooldown tracker: employeeId → remaining seconds
+  // Cooldown tracker: employeeId/pocId → remaining seconds
   const [resendCooldowns, setResendCooldowns] = useState<Record<string, number>>({});
+  const [resendingPocId, setResendingPocId] = useState<string | null>(null);
 
   // Billing edit dialog state
   const [editBillingOpen, setEditBillingOpen] = useState(false);
@@ -480,6 +481,24 @@ export default function AccountDetailPage() {
       addToast({ type: 'error', title: 'Failed', message: getErrorMessage(err) });
     } finally {
       setResendingEmployeeId(null);
+    }
+  };
+
+  const handleResendPocInvite = async (pocId: string) => {
+    if ((resendCooldowns[pocId] ?? 0) > 0) return;
+    setResendingPocId(pocId);
+    try {
+      await accountsService.sendPocCredentials(accountId, pocId);
+      setResendCooldowns((prev) => ({ ...prev, [pocId]: 60 }));
+      addToast({
+        type: 'success',
+        title: 'Invite resent',
+        message: 'A new welcome email with temporary credentials has been sent.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Failed', message: getErrorMessage(err) });
+    } finally {
+      setResendingPocId(null);
     }
   };
 
@@ -1491,9 +1510,33 @@ export default function AccountDetailPage() {
                       <p className="text-sm text-secondary-900">{poc.email}</p>
                       <p className="text-sm text-secondary-500">{poc.phone || 'No phone'}</p>
                     </div>
-                    <Badge variant={poc.isActive ? 'success' : 'secondary'}>
-                      {poc.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
+                    <div className="flex items-center gap-3">
+                      {poc.status === 'pending' && poc.email && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          disabled={resendingPocId === poc.id || (resendCooldowns[poc.id] ?? 0) > 0}
+                          onClick={() => void handleResendPocInvite(poc.id)}
+                        >
+                          {resendingPocId === poc.id
+                            ? 'Sending...'
+                            : (resendCooldowns[poc.id] ?? 0) > 0
+                              ? `Resend in ${resendCooldowns[poc.id]}s`
+                              : 'Resend Invite'}
+                        </Button>
+                      )}
+                      <Badge
+                        variant={
+                          poc.status === 'active'
+                            ? 'success'
+                            : poc.status === 'pending'
+                              ? 'warning'
+                              : 'secondary'
+                        }
+                      >
+                        {poc.status || (poc.isActive ? 'active' : 'inactive')}
+                      </Badge>
+                    </div>
                   </div>
                 ))
               ) : (

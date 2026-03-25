@@ -107,6 +107,7 @@ export interface AccountPoc {
   contactLevel: string | null;
   address: string | null;
   department: string | null;
+  status: 'pending' | 'active' | 'inactive';
   createdAt: string;
   updatedAt: string;
   userId?: string | null; // linked user account ID (set when POC has CMS login access)
@@ -221,6 +222,11 @@ export const accountsService = {
 
   deletePoc: (accountId: string, pocId: string) =>
     api.delete(`/api/v1/accounts/${accountId}/pocs/${pocId}`),
+
+  sendPocCredentials: (accountId: string, pocId: string) =>
+    api.post<{ data: { queued: boolean } }>(
+      `/api/v1/accounts/${accountId}/pocs/${pocId}/send-credentials`,
+    ),
 
   submitHeadcount: (
     accountId: string,

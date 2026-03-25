@@ -53,6 +53,8 @@ export default function AccountPOCsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resendingPocId, setResendingPocId] = useState<string | null>(null);
+  const [resendCooldowns, setResendCooldowns] = useState<Record<string, number>>({});
 
   // Add POC form — RHF
   const {
@@ -135,6 +137,40 @@ export default function AccountPOCsPage() {
       cancelled = true;
     };
   }, [accountId]);
+
+  // Tick down resend cooldowns every second
+  useEffect(() => {
+    const hasActive = Object.values(resendCooldowns).some((v) => v > 0);
+    if (!hasActive) return;
+    const timer = setInterval(() => {
+      setResendCooldowns((prev) => {
+        const next: Record<string, number> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v > 1) next[k] = v - 1;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldowns]);
+
+  const handleResendPocInvite = async (pocId: string) => {
+    if ((resendCooldowns[pocId] ?? 0) > 0) return;
+    setResendingPocId(pocId);
+    try {
+      await accountsService.sendPocCredentials(accountId, pocId);
+      setResendCooldowns((prev) => ({ ...prev, [pocId]: 60 }));
+      addToast({
+        type: 'success',
+        title: 'Invite resent',
+        message: 'A new welcome email with temporary credentials has been sent.',
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Failed', message: getErrorMessage(err) });
+    } finally {
+      setResendingPocId(null);
+    }
+  };
 
   const getPocTypeLabel = useCallback(
     (value: string) => pocTypes.find((t) => t.value === value)?.label ?? value,
@@ -628,8 +664,16 @@ export default function AccountPOCsPage() {
                           <h3 className="font-medium text-secondary-900">
                             {poc.firstName} {poc.lastName}
                           </h3>
-                          <Badge variant={poc.isActive ? 'success' : 'secondary'}>
-                            {poc.isActive ? 'Active' : 'Inactive'}
+                          <Badge
+                            variant={
+                              poc.status === 'active'
+                                ? 'success'
+                                : poc.status === 'pending'
+                                  ? 'warning'
+                                  : 'secondary'
+                            }
+                          >
+                            {poc.status || (poc.isActive ? 'active' : 'inactive')}
                           </Badge>
                           {poc.isPrimary && <Badge variant="info">Primary</Badge>}
                         </div>
@@ -683,7 +727,21 @@ export default function AccountPOCsPage() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
+                      {poc.status === 'pending' && poc.email && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          disabled={resendingPocId === poc.id || (resendCooldowns[poc.id] ?? 0) > 0}
+                          onClick={() => void handleResendPocInvite(poc.id)}
+                        >
+                          {resendingPocId === poc.id
+                            ? 'Sending...'
+                            : (resendCooldowns[poc.id] ?? 0) > 0
+                              ? `Resend in ${resendCooldowns[poc.id]}s`
+                              : 'Resend Invite'}
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="icon-sm"
