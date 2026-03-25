@@ -163,6 +163,12 @@ export const accountsService = {
       { signal },
     ),
 
+  checkCompanyCode: (code: string, excludeId?: string, signal?: AbortSignal) =>
+    api.get<{ available: boolean; existingAccountName?: string }>(
+      '/api/v1/accounts/check-company-code',
+      { params: { code, ...(excludeId ? { excludeId } : {}) }, signal },
+    ),
+
   create: (data: Partial<Account>) => api.post<{ data: Account }>('/api/v1/accounts', data),
 
   update: (id: string, data: Partial<Account>) =>

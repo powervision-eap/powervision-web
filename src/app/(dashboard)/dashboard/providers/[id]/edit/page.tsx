@@ -446,6 +446,14 @@ export default function EditProviderPage() {
               Name and email are managed via the linked user account and cannot be edited here.
             </p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <NativeSelectField label="Title" {...register('title')}>
+                <option value="">Select title</option>
+                <option value="dr">Dr.</option>
+                <option value="mr">Mr.</option>
+                <option value="ms">Ms.</option>
+                <option value="mrs">Mrs.</option>
+              </NativeSelectField>
+              <div />
               <Input
                 label="First Name"
                 {...register('firstName')}
@@ -662,6 +670,8 @@ export default function EditProviderPage() {
                 </NativeSelectField>
                 <Input label="Personnel ID" placeholder="EMP-001" {...register('personnelId')} />
                 <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
+                <Input label="Start Date" type="date" {...register('startDate')} />
+                <Input label="End Date" type="date" {...register('endDate')} />
               </div>
             </div>
           </CardContent>

@@ -267,6 +267,16 @@ export default function ProviderDetailPage() {
             <CardContent>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
+                  <p className="text-sm text-secondary-500">Title</p>
+                  <p className="font-medium text-secondary-900">
+                    {provider.title
+                      ? ({ dr: 'Dr.', mr: 'Mr.', ms: 'Ms.', mrs: 'Mrs.' }[provider.title] ??
+                        provider.title)
+                      : '—'}
+                  </p>
+                </div>
+                <div />
+                <div>
                   <p className="text-sm text-secondary-500">First Name</p>
                   <p className="font-medium text-secondary-900">{provider.firstName}</p>
                 </div>

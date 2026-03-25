@@ -113,6 +113,34 @@ describe('accountsService', () => {
     );
   });
 
+  it('checkCompanyCode calls GET /api/v1/accounts/check-company-code with code param', async () => {
+    mockApi.get.mockResolvedValue({ data: { available: true } });
+    await accountsService.checkCompanyCode('ACME-001');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/check-company-code', {
+      params: { code: 'ACME-001' },
+      signal: undefined,
+    });
+  });
+
+  it('checkCompanyCode passes excludeId when provided', async () => {
+    mockApi.get.mockResolvedValue({ data: { available: true } });
+    await accountsService.checkCompanyCode('ACME-001', 'exclude-id');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/check-company-code', {
+      params: { code: 'ACME-001', excludeId: 'exclude-id' },
+      signal: undefined,
+    });
+  });
+
+  it('checkCompanyCode passes abort signal', async () => {
+    mockApi.get.mockResolvedValue({ data: { available: false, existingAccountName: 'Corp' } });
+    const controller = new AbortController();
+    await accountsService.checkCompanyCode('ACME-001', undefined, controller.signal);
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/accounts/check-company-code', {
+      params: { code: 'ACME-001' },
+      signal: controller.signal,
+    });
+  });
+
   it('rejects on API error', async () => {
     mockApi.get.mockRejectedValue(new Error('Network error'));
     await expect(accountsService.getById('bad-id')).rejects.toThrow('Network error');

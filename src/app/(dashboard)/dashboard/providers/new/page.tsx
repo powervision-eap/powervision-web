@@ -221,6 +221,7 @@ export default function NewProviderPage() {
 
       const createRes = await providersService.create({
         userId: data.linkedUserId || undefined,
+        title: data.title || undefined,
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
@@ -274,11 +275,7 @@ export default function NewProviderPage() {
         title: 'Provider added',
         message: 'Now assign this provider to one or more accounts.',
       });
-      router.push(
-        newProviderId
-          ? `/dashboard/providers/${newProviderId}/assignments`
-          : '/dashboard/providers',
-      );
+      router.push(newProviderId ? `/dashboard/providers/${newProviderId}` : '/dashboard/providers');
     } catch (err) {
       setApiError(getErrorMessage(err));
     } finally {
@@ -352,17 +349,17 @@ export default function NewProviderPage() {
                   error={formErrors.linkedUserId?.message}
                   onChange={(e) => {
                     const uid = e.target.value;
-                    setValue('linkedUserId', uid);
+                    setValue('linkedUserId', uid, { shouldValidate: true });
                     const user = providerUsers.find((u) => u.id === uid);
                     if (user) {
-                      setValue('firstName', user.firstName);
-                      setValue('lastName', user.lastName);
-                      setValue('email', user.email);
+                      setValue('firstName', user.firstName, { shouldValidate: true });
+                      setValue('lastName', user.lastName, { shouldValidate: true });
+                      setValue('email', user.email, { shouldValidate: true });
                       setIsEapCounselor(user.roleEntity?.name === 'EAPCounseling_Counselor');
                     } else {
-                      setValue('firstName', '');
-                      setValue('lastName', '');
-                      setValue('email', '');
+                      setValue('firstName', '', { shouldValidate: true });
+                      setValue('lastName', '', { shouldValidate: true });
+                      setValue('email', '', { shouldValidate: true });
                       setIsEapCounselor(false);
                     }
                   }}
@@ -643,9 +640,9 @@ export default function NewProviderPage() {
                   <option value="pending_renewal">Pending Renewal</option>
                 </NativeSelectField>
                 <Input label="Personnel ID" placeholder="EMP-001" {...register('personnelId')} />
-                <div className="md:col-span-2">
-                  <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
-                </div>
+                <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
+                <Input label="Start Date" type="date" {...register('startDate')} />
+                <Input label="End Date" type="date" {...register('endDate')} />
               </div>
             </div>
           </CardContent>

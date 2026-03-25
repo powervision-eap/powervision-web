@@ -50,8 +50,10 @@ function NewAccountForm() {
 
   // Company code uniqueness check
   const [isCodeUnique, setIsCodeUnique] = useState<boolean | null>(null); // null = not checked
+  const [duplicateAccountName, setDuplicateAccountName] = useState<string | null>(null);
   const [isCheckingCode, setIsCheckingCode] = useState(false);
   const codeManuallyEdited = useRef(false);
+  const codeCheckAbortRef = useRef<AbortController | null>(null);
 
   // Company Name Alias — multi-tag state
   const [companyNameAliases, setCompanyNameAliases] = useState<string[]>([]);
@@ -123,33 +125,53 @@ function NewAccountForm() {
     }
   }, [watchedName, setValue]);
 
-  // Debounced uniqueness check for company code
+  // Debounced uniqueness check for company code (dedicated endpoint + AbortController)
   useEffect(() => {
+    // Cancel any in-flight request
+    codeCheckAbortRef.current?.abort();
+
     if (!watchedCompanyCode || watchedCompanyCode.length < 2) {
       setIsCodeUnique(null);
+      setDuplicateAccountName(null);
+      setIsCheckingCode(false);
       return;
     }
+
     setIsCheckingCode(true);
+    const abortController = new AbortController();
+    codeCheckAbortRef.current = abortController;
+
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const res = await accountsService.list({ search: watchedCompanyCode, limit: 5 });
-          const accounts = res.data.data;
-          const isDuplicate =
-            Array.isArray(accounts) &&
-            accounts.some(
-              (a: { companyCode?: string | null }) =>
-                a.companyCode?.toLowerCase() === watchedCompanyCode.toLowerCase(),
-            );
-          setIsCodeUnique(!isDuplicate);
-        } catch {
-          setIsCodeUnique(null); // can't verify — don't block
+          const res = await accountsService.checkCompanyCode(
+            watchedCompanyCode,
+            undefined,
+            abortController.signal,
+          );
+          // Only update state if this request wasn't aborted
+          if (!abortController.signal.aborted) {
+            setIsCodeUnique(res.data.available);
+            setDuplicateAccountName(res.data.existingAccountName ?? null);
+          }
+        } catch (err) {
+          // Ignore aborted requests; for other errors, don't block the user
+          if (!abortController.signal.aborted) {
+            setIsCodeUnique(null);
+            setDuplicateAccountName(null);
+          }
         } finally {
-          setIsCheckingCode(false);
+          if (!abortController.signal.aborted) {
+            setIsCheckingCode(false);
+          }
         }
       })();
-    }, 500);
-    return () => clearTimeout(timer);
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      abortController.abort();
+    };
   }, [watchedCompanyCode]);
 
   const onSubmit = async (data: AccountInput) => {
@@ -336,27 +358,49 @@ function NewAccountForm() {
                 </p>
               </div>
 
-              <Input
-                label="Company Code"
-                placeholder="jollibee-foods-corp"
-                required
-                error={
-                  errors.companyCode?.message ||
-                  (isCodeUnique === false ? 'This company code is already in use' : undefined)
-                }
-                hint={
-                  isCheckingCode
-                    ? 'Checking availability...'
-                    : isCodeUnique === true
-                      ? '✓ Available'
-                      : 'Auto-generated from company name — you can edit it'
-                }
-                {...register('companyCode', {
-                  onChange: () => {
-                    codeManuallyEdited.current = true;
-                  },
-                })}
-              />
+              <div>
+                <Input
+                  label="Company Code"
+                  placeholder="jollibee-foods-corp"
+                  required
+                  error={errors.companyCode?.message}
+                  hint={
+                    isCheckingCode
+                      ? 'Checking availability...'
+                      : isCodeUnique === true
+                        ? '✓ Available'
+                        : !errors.companyCode?.message
+                          ? 'Auto-generated from company name — you can edit it'
+                          : undefined
+                  }
+                  {...register('companyCode', {
+                    onChange: () => {
+                      codeManuallyEdited.current = true;
+                    },
+                  })}
+                />
+                {isCodeUnique === false && !errors.companyCode?.message && (
+                  <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-600">
+                    <svg
+                      className="mt-0.5 h-4 w-4 flex-shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                      />
+                    </svg>
+                    <span>
+                      This company code is already used by <strong>{duplicateAccountName}</strong>.
+                      You can still submit, but consider using a unique code to avoid confusion.
+                    </span>
+                  </p>
+                )}
+              </div>
               <NativeSelectField
                 label="Account Type"
                 required

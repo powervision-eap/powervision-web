@@ -26,15 +26,26 @@ jest.mock('@/lib/services', () => ({
   accountsService: {
     create: jest.fn().mockResolvedValue({ data: { data: { id: 'new-1' } } }),
     list: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    checkCompanyCode: jest.fn().mockResolvedValue({ data: { available: true } }),
     // getById is called when preselectedParentId is set; mock it to prevent warnings.
     getById: jest
       .fn()
       .mockResolvedValue({ data: { data: { id: 'parent-1', name: 'Parent Corp' } } }),
   },
   referenceDataService: {
-    getByCategory: jest
-      .fn()
-      .mockRejectedValue(new Error('reference data not needed in unit tests')),
+    getByCategory: jest.fn().mockImplementation((category: string) => {
+      if (category === 'account_type') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { id: '1', value: 'private_company', label: 'Private Company', isActive: true },
+              { id: '2', value: 'government_agency', label: 'Government Agency', isActive: true },
+            ],
+          },
+        });
+      }
+      return Promise.reject(new Error('reference data not needed in unit tests'));
+    }),
   },
 }));
 
@@ -52,6 +63,8 @@ jest.mock('@/stores/ui-store', () => ({
 // clearAllMocks() clears call history only — mockResolvedValue implementations persist.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
 const mockCreate = (accountsService as unknown as { create: jest.Mock }).create;
+const mockCheckCompanyCode = (accountsService as unknown as { checkCompanyCode: jest.Mock })
+  .checkCompanyCode;
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -59,6 +72,8 @@ describe('NewAccountPage', () => {
   beforeEach(() => {
     // Clear call history between tests; mockResolvedValue implementations are preserved.
     jest.clearAllMocks();
+    // Restore default: code is available (overridden in the "duplicate" test).
+    mockCheckCompanyCode.mockResolvedValue({ data: { available: true } });
   });
 
   // ── Smoke tests ──────────────────────────────────────────────────────────────
@@ -166,6 +181,7 @@ describe('NewAccountPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Account name must be at least 2 characters')).toBeInTheDocument();
       expect(screen.getByText('Company code is required')).toBeInTheDocument();
+      expect(screen.getByText('Account type is required')).toBeInTheDocument();
       expect(screen.getByText('Start date is required')).toBeInTheDocument();
       expect(screen.getByText('Street address is required')).toBeInTheDocument();
     });
@@ -184,6 +200,49 @@ describe('NewAccountPage', () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  // ── Company code uniqueness check ──────────────────────────────────────────
+
+  it('shows "Available" hint when company code is unique', async () => {
+    (
+      accountsService as unknown as { checkCompanyCode: jest.Mock }
+    ).checkCompanyCode.mockResolvedValue({
+      data: { available: true },
+    });
+
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company code/i)).toBeInTheDocument());
+
+    const codeInput = screen.getByLabelText(/company code/i);
+    await userEvent.clear(codeInput);
+    await userEvent.type(codeInput, 'UNIQUE-CODE');
+
+    await waitFor(() => {
+      expect(screen.getByText('✓ Available')).toBeInTheDocument();
+    });
+  });
+
+  it('shows duplicate warning with account name when code is taken', async () => {
+    (
+      accountsService as unknown as { checkCompanyCode: jest.Mock }
+    ).checkCompanyCode.mockResolvedValue({
+      data: { available: false, existingAccountName: 'Existing Corp' },
+    });
+
+    render(<NewAccountPage />);
+    await waitFor(() => expect(screen.getByLabelText(/company code/i)).toBeInTheDocument());
+
+    const codeInput = screen.getByLabelText(/company code/i);
+    await userEvent.clear(codeInput);
+    await userEvent.type(codeInput, 'TAKEN-CODE');
+
+    await waitFor(() => {
+      expect(screen.getByText(/already used by/i)).toBeInTheDocument();
+      expect(screen.getByText('Existing Corp')).toBeInTheDocument();
+    });
+  });
+
+  // ── Valid form submission ─────────────────────────────────────────────────
+
   it('submitting valid form calls API with correct payload and navigates', async () => {
     render(<NewAccountPage />);
     await waitFor(() => expect(screen.getByLabelText(/company name/i)).toBeInTheDocument());
@@ -193,6 +252,9 @@ describe('NewAccountPage', () => {
     const codeInput = screen.getByLabelText(/company code/i);
     await userEvent.clear(codeInput);
     await userEvent.type(codeInput, 'ACME-001');
+    // Wait for account type options to load, then select one.
+    await waitFor(() => expect(screen.getByText('Private Company')).toBeInTheDocument());
+    await userEvent.selectOptions(screen.getByLabelText(/account type/i), 'private_company');
     // Date inputs in JSDOM require fireEvent.change — userEvent.type does not work reliably.
     fireEvent.change(screen.getByLabelText(/start date/i), {
       target: { value: '2024-01-01' },

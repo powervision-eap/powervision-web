@@ -117,7 +117,10 @@ export const accountSchema = z.object({
   industry: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   // Extended optional fields
   companyCode: z.string().min(1, 'Company code is required'),
-  accountType: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  accountType: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string({ required_error: 'Account type is required' }).min(1, 'Account type is required'),
+  ),
   inceptionDate: z.string().min(1, 'Start date is required'),
   terminationDate: z.string().optional(),
   tin: z.string().optional(),
@@ -145,8 +148,10 @@ export const accountSchema = z.object({
 
 // accountEditSchema extends accountSchema with isActive for the edit form.
 // accountSchema (create form) remains unchanged — new accounts are always active.
+// accountType is relaxed back to optional for edit since existing accounts may have null.
 export const accountEditSchema = accountSchema.extend({
   isActive: z.boolean().optional(),
+  accountType: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 });
 
 /** Billing-only fields for the Edit Billing Info dialog on the account detail page. */
