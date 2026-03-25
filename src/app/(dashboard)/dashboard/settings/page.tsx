@@ -271,9 +271,13 @@ const settingsSections: SettingsSection[] = [
   },
 ];
 
+/** Sections visible to account-scoped users (POC/employee) — profile basics only */
+const SCOPED_USER_SECTIONS = new Set(['Profile Settings']);
+
 export default function SettingsPage() {
   const { user, can } = useAuthStore();
   const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const isAccountScoped = !!user?.accountId;
 
   return (
     <div className="space-y-8">
@@ -314,7 +318,11 @@ export default function SettingsPage() {
       {/* Settings Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {settingsSections
-          .filter((section) => !section.module || isAdminUser || can(section.module, 'navigate'))
+          .filter((section) => {
+            // Account-scoped users only see profile-related sections
+            if (isAccountScoped) return SCOPED_USER_SECTIONS.has(section.title);
+            return !section.module || isAdminUser || can(section.module, 'navigate');
+          })
           .map((section) => (
             <Card key={section.title}>
               <CardHeader>

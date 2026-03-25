@@ -59,12 +59,15 @@ export default function AccountsPage() {
   const { user } = useAuthStore();
   const { addToast } = useToast();
 
-  // Account-scoped users (POC/employee) → redirect to their account
+  // Account-scoped users (POC/employee) → redirect to their account.
+  // Block ALL rendering and data fetching until redirect completes.
+  const isAccountScoped = !!user?.accountId;
   useEffect(() => {
-    if (user?.accountId) {
+    if (isAccountScoped) {
       router.replace(`/dashboard/accounts/${user.accountId}`);
     }
-  }, [user?.accountId, router]);
+  }, [isAccountScoped, router, user]);
+
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +83,8 @@ export default function AccountsPage() {
   }, [search]);
 
   useEffect(() => {
+    // Don't fetch accounts if user is scoped — redirect is in progress
+    if (isAccountScoped) return;
     let cancelled = false;
     const fetchData = async () => {
       try {
@@ -109,7 +114,7 @@ export default function AccountsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedSearch, showSubAccounts]);
+  }, [page, debouncedSearch, showSubAccounts, isAccountScoped]);
 
   const handleExport = () => {
     addToast({

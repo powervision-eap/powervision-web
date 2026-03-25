@@ -667,6 +667,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navigation
               .filter((item) => {
+                // Account-scoped users (POC/employee): only Dashboard + Accounts (My Account)
+                if (userAccountId) {
+                  return item.name === 'Dashboard' || item.name === 'Accounts';
+                }
                 // Staff-only gate (client-role users cannot see staff items)
                 if (item.staffOnly && !isInternalStaff) return false;
                 // Admin users always see every nav item
@@ -716,24 +720,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               })}
           </nav>
 
-          {/* Bottom navigation */}
+          {/* Bottom navigation — scoped users only see Settings */}
           <div className="border-t-2 border-secondary-100 px-3 py-4">
-            {bottomNavigation.map((item) => {
-              const enabled = isRouteEnabled(item.href);
-              return (
-                <NavLink
-                  key={item.name}
-                  href={item.href}
-                  onClick={handleNavClick}
-                  icon={item.icon}
-                  activeOnExact
-                  disabled={!enabled}
-                  sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
-                >
-                  {item.name}
-                </NavLink>
-              );
-            })}
+            {bottomNavigation
+              .filter((item) => !userAccountId || item.name === 'Settings')
+              .map((item) => {
+                const enabled = isRouteEnabled(item.href);
+                return (
+                  <NavLink
+                    key={item.name}
+                    href={item.href}
+                    onClick={handleNavClick}
+                    icon={item.icon}
+                    activeOnExact
+                    disabled={!enabled}
+                    sprintLabel={!enabled ? getSprintLabel(item.sprint) : undefined}
+                  >
+                    {item.name}
+                  </NavLink>
+                );
+              })}
           </div>
 
           {/* User menu */}

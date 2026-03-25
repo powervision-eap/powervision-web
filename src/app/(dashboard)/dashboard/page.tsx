@@ -890,7 +890,7 @@ export default function DashboardPage() {
     account: 'Account Management Dashboard',
     training: 'Training Services Dashboard',
     accounting: 'Accounting Dashboard',
-    client: 'Employee Portal',
+    client: user?.isHrPoc ? 'HR Portal' : 'Employee Portal',
   };
 
   return (
