@@ -20,8 +20,15 @@ export function useProactiveRefresh(): void {
           credentials: 'include',
         });
         if (!res.ok) {
-          // Refresh failed — token may be revoked or expired. Don't force
-          // logout here; let the next API call or session timeout handle it.
+          if (res.status === 401) {
+            // Refresh token is genuinely invalid — revoked by a concurrent login
+            // or truly expired. The BFF already cleared auth cookies on this
+            // response. Redirect immediately; no recovery is possible.
+            window.location.href = '/login?session=expired';
+            return;
+          }
+          // Non-401 failures (503, network hiccup) are transient — silently
+          // ignore and retry next interval rather than forcing a false-positive logout.
           console.warn('[proactive-refresh] Token refresh failed:', res.status);
         }
       } catch {
