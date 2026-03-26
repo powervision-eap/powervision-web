@@ -22,6 +22,13 @@ export interface MailyEditorProps {
   /** Initial TipTap JSON document (stored as designJson on the template entity). */
   defaultValue?: Record<string, unknown> | null;
   /**
+   * Raw HTML to pre-populate the editor when no designJson exists yet.
+   * Maily will parse what it can — complex email HTML (tables, inline styles)
+   * is simplified to editable blocks. Used when switching legacy templates to
+   * visual mode so the user isn't starting from a completely blank canvas.
+   */
+  contentHtml?: string;
+  /**
    * Variable names declared on this template (e.g. ['firstName', 'accountName']).
    * Rendered as a reference pill strip above the editor canvas.
    */
@@ -182,7 +189,12 @@ function toBase64DataUrl(file: Blob): Promise<string> {
  * - Unmount cleanup — pending debounce timer is cancelled
  * - Variable reference strip above the canvas
  */
-export function MailyEditor({ defaultValue, variables = [], onChange }: MailyEditorProps) {
+export function MailyEditor({
+  defaultValue,
+  contentHtml,
+  variables = [],
+  onChange,
+}: MailyEditorProps) {
   useMailyEditorStyles();
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -240,6 +252,9 @@ export function MailyEditor({ defaultValue, variables = [], onChange }: MailyEdi
       <div className="overflow-hidden rounded-xl border-2 border-secondary-200 bg-white">
         <MailyCoreEditor
           contentJson={defaultValue ?? undefined}
+          contentHtml={
+            defaultValue === null || defaultValue === undefined ? contentHtml : undefined
+          }
           onUpdate={handleUpdate as EditorProps['onUpdate']}
           onImageUpload={toBase64DataUrl}
         />

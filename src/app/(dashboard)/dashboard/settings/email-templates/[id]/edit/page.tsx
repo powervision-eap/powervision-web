@@ -50,7 +50,6 @@ export default function EditEmailTemplatePage() {
    * false = raw HTML textarea is active (default for legacy templates)
    */
   const [isVisualMode, setIsVisualMode] = useState(false);
-  const [showSwitchWarning, setShowSwitchWarning] = useState(false);
 
   const {
     register,
@@ -136,12 +135,11 @@ export default function EditEmailTemplatePage() {
 
   /** Switch from HTML textarea → Maily visual editor. */
   const handleActivateVisualEditor = useCallback(() => {
-    // Initialize with an empty Maily document so the editor is ready to use.
-    // Existing HTML content is NOT automatically converted — Maily uses TipTap
-    // JSON, not raw HTML. The user composes from scratch in the visual editor.
-    setCurrentDesignJson({ type: 'doc', content: [{ type: 'paragraph' }] });
+    // Leave currentDesignJson null — the editor will receive contentHtml instead,
+    // so Maily imports the existing HTML (best-effort parse).
+    // Once the user makes any edit, onChange fires and we capture the JSON.
+    setCurrentDesignJson(null);
     setIsVisualMode(true);
-    setShowSwitchWarning(false);
   }, []);
 
   /** Switch back to HTML textarea from Maily visual editor. */
@@ -278,7 +276,7 @@ export default function EditEmailTemplatePage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowSwitchWarning(true)}
+                  onClick={handleActivateVisualEditor}
                 >
                   Use Visual Editor
                 </Button>
@@ -286,37 +284,11 @@ export default function EditEmailTemplatePage() {
             </div>
           </CardHeader>
           <CardContent>
-            {/* Confirmation banner before switching to visual editor */}
-            {showSwitchWarning && !isVisualMode && (
-              <div className="mb-4 rounded-xl border-2 border-warning-200 bg-warning-50 p-4">
-                <p className="text-warning-800 mb-3 text-sm font-medium">
-                  Switch to Visual Editor?
-                </p>
-                <p className="mb-3 text-sm text-warning-700">
-                  The visual editor uses a drag-and-drop canvas — your existing HTML won&apos;t be
-                  imported automatically. You&apos;ll start from a blank canvas. The current HTML is
-                  preserved and will be used as fallback if you switch back.
-                </p>
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" onClick={handleActivateVisualEditor}>
-                    Yes, use Visual Editor
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowSwitchWarning(false)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            )}
-
             {isVisualMode ? (
               /* ── Maily visual editor path ─────────────────────────────────────── */
               <MailyEditor
                 defaultValue={currentDesignJson}
+                contentHtml={currentDesignJson === null ? (bodyHtml ?? undefined) : undefined}
                 variables={(watchedVariables ?? []).filter(Boolean)}
                 onChange={handleDesignChange}
               />
