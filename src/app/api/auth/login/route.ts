@@ -55,7 +55,10 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(responseText) as BackendLoginResponse;
 
     if (!response.ok) {
-      const message = 'message' in data ? data.message : 'Authentication failed';
+      const message =
+        'message' in data
+          ? data.message
+          : "Sorry, we couldn't sign you in. Please check if you entered a correct email and password, or reset your password.";
       return NextResponse.json({ message }, { status: response.status });
     }
 

@@ -186,7 +186,9 @@ describe('POST /api/auth/login', () => {
     const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(500);
-    expect(data.message).toBe('Authentication failed');
+    expect(data.message).toBe(
+      "Sorry, we couldn't sign you in. Please check if you entered a correct email and password, or reset your password.",
+    );
   });
 
   it('returns requiresPasswordChange and tempToken when backend requires first-login password change', async () => {

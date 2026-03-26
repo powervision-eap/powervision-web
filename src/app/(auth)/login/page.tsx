@@ -191,8 +191,7 @@ export default function LoginPage() {
             </svg>
           </div>
           <div>
-            <p className="text-danger-800 text-sm font-medium">Authentication failed</p>
-            <p className="mt-0.5 text-sm text-danger-700">{error}</p>
+            <p className="text-danger-800 text-sm">{error}</p>
           </div>
         </div>
       )}
