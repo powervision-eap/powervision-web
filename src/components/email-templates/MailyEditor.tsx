@@ -145,12 +145,13 @@ const MailyCoreEditor = dynamic<InnerEditorProps>(
           blocks={BLOCK_GROUPS}
           extensions={extensions}
           config={{
-            hasMenuBar: true,
+            // hasMenuBar disabled — Maily already renders a floating bubble
+            // toolbar when content is selected (shows block type picker + full
+            // formatting options). Two toolbars at once is confusing.
+            hasMenuBar: false,
             immediatelyRender: false,
-            // Scoped class used by the Maily stylesheet — keeps it isolated.
             wrapClassName: 'mly-editor-wrap',
             contentClassName: 'mly-editor-content min-h-[460px]',
-            toolbarClassName: 'mly-editor-toolbar',
           }}
         />
       );
@@ -241,11 +242,11 @@ export function MailyEditor({
       {/* Hint */}
       <p className="text-xs text-secondary-400">
         Type{' '}
-        <kbd className="rounded border border-secondary-200 bg-secondary-50 px-1 py-0.5 text-xs">
+        <kbd className="rounded border border-secondary-200 bg-secondary-50 px-1 py-0.5 font-mono text-xs">
           /
         </kbd>{' '}
-        to insert blocks — text, images, buttons, columns and more. Drag images directly onto the
-        canvas.
+        to insert a block — buttons, images, columns, dividers and more. Click any content to see
+        formatting options. Drag &amp; drop images directly onto the canvas.
       </p>
 
       {/* Editor canvas */}
