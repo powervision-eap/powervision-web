@@ -11,7 +11,6 @@ import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 import { getRequiredModules } from '@/lib/route-module-map';
 import { WEB_VERSION, API_VERSION } from '@/generated/versions';
 import { useProactiveRefresh } from '@/hooks/use-proactive-refresh';
-import { useSessionHeartbeat } from '@/hooks/use-session-heartbeat';
 
 interface NavItem {
   name: string;
@@ -406,7 +405,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // still get logged out after 30 min of inactivity (admin: 15 min),
   // regardless of token freshness. Absolute limit: 8 hours.
   useProactiveRefresh();
-  useSessionHeartbeat();
 
   // Check session timeout every 30 seconds
   useEffect(() => {
