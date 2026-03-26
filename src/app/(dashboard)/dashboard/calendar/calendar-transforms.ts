@@ -68,13 +68,33 @@ export function sessionToCalendarEvent(session: Session): EventInput | null {
 }
 
 /**
+ * Parses a Microsoft Graph API dateTime string into a JavaScript Date.
+ *
+ * Graph API returns dateTime values WITHOUT a timezone indicator suffix
+ * (e.g. "2026-03-23T08:30:00.0000000" — no Z, no +HH:MM).
+ * When timeZone is "UTC", JavaScript's `new Date(str)` treats the ambiguous
+ * string as LOCAL time, shifting the event 8 hours too early in UTC+8.
+ * Appending "Z" forces UTC parsing, which the browser then converts correctly
+ * to the local timezone for display.
+ *
+ * When timeZone is a named zone (e.g. "Asia/Manila"), Graph returns local-time
+ * strings — JavaScript already treats them as local, so no suffix is needed.
+ */
+function parseOutlookDateTime(dateTime: string, timeZone: string): Date {
+  if (timeZone === 'UTC' && !dateTime.endsWith('Z') && !dateTime.includes('+')) {
+    return new Date(dateTime + 'Z');
+  }
+  return new Date(dateTime);
+}
+
+/**
  * Converts an OutlookEvent to a FullCalendar EventInput.
  */
 export function outlookToCalendarEvent(event: OutlookEvent): EventInput {
   return {
     title: event.subject || 'Outlook Event',
-    start: new Date(event.start.dateTime),
-    end: new Date(event.end.dateTime),
+    start: parseOutlookDateTime(event.start.dateTime, event.start.timeZone),
+    end: parseOutlookDateTime(event.end.dateTime, event.end.timeZone),
     classNames: ['fc-event-outlook'],
     extendedProps: {
       type: CALENDAR_EVENT_TYPE.OUTLOOK,

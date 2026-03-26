@@ -169,13 +169,49 @@ describe('sessionToCalendarEvent', () => {
 // ── outlookToCalendarEvent ─────────────────────────────────────────────────────
 
 describe('outlookToCalendarEvent', () => {
-  it('maps subject, start, and end correctly', () => {
+  it('maps subject, start, and end correctly for a named-timezone event', () => {
+    // timeZone: 'Asia/Manila' — Graph returns local-time strings, no Z needed.
+    // Use toEqual with the same ambiguous string so the assertion is timezone-agnostic.
     const outlookEvent = makeOutlookEvent();
     const event = outlookToCalendarEvent(outlookEvent);
 
     expect(event.title).toBe('Team Meeting');
     expect(event.start).toEqual(new Date('2024-03-25T14:00:00'));
     expect(event.end).toEqual(new Date('2024-03-25T15:00:00'));
+  });
+
+  it('parses UTC dateTime strings as UTC, not local time (timezone bug regression)', () => {
+    // Regression guard: Graph API returns UTC times WITHOUT a Z suffix.
+    // e.g. "2026-03-23T08:30:00.0000000" + timeZone:"UTC" = 8:30 AM UTC = 4:30 PM Manila.
+    // Without the fix, new Date("...T08:30:00.0000000") treats it as LOCAL → shows 8:30 AM.
+    // With the fix (append Z), new Date("...T08:30:00.0000000Z") = correct absolute time.
+    const utcEvent = makeOutlookEvent({
+      start: { dateTime: '2026-03-23T08:30:00.0000000', timeZone: 'UTC' },
+      end: { dateTime: '2026-03-23T09:00:00.0000000', timeZone: 'UTC' },
+    });
+    const event = outlookToCalendarEvent(utcEvent);
+
+    // new Date('...Z') is an absolute UTC timestamp — timezone-agnostic assertion.
+    expect(event.start).toEqual(new Date('2026-03-23T08:30:00.0000000Z'));
+    expect(event.end).toEqual(new Date('2026-03-23T09:00:00.0000000Z'));
+  });
+
+  it('does not double-append Z when dateTime already ends with Z', () => {
+    const utcEvent = makeOutlookEvent({
+      start: { dateTime: '2026-03-23T08:30:00Z', timeZone: 'UTC' },
+      end: { dateTime: '2026-03-23T09:00:00Z', timeZone: 'UTC' },
+    });
+    const event = outlookToCalendarEvent(utcEvent);
+    expect(event.start).toEqual(new Date('2026-03-23T08:30:00Z'));
+  });
+
+  it('does not modify dateTime when an offset is already present', () => {
+    const offsetEvent = makeOutlookEvent({
+      start: { dateTime: '2026-03-23T16:30:00+08:00', timeZone: 'Asia/Manila' },
+      end: { dateTime: '2026-03-23T17:00:00+08:00', timeZone: 'Asia/Manila' },
+    });
+    const event = outlookToCalendarEvent(offsetEvent);
+    expect(event.start).toEqual(new Date('2026-03-23T16:30:00+08:00'));
   });
 
   it('falls back to "Outlook Event" when subject is empty', () => {
