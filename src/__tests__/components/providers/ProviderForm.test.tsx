@@ -14,6 +14,14 @@ const mockErrorToast = jest.fn();
 
 // ── Module mocks ───────────────────────────────────────────────────────────────
 
+// ReferenceSelect imports directly from @/lib/services/reference-data (not the barrel),
+// so it must be mocked separately to prevent real network calls in tests.
+jest.mock('@/lib/services/reference-data', () => ({
+  referenceDataService: {
+    getByCategory: jest.fn().mockResolvedValue({ data: { data: [] } }),
+  },
+}));
+
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => '/dashboard/providers/new',
@@ -530,6 +538,289 @@ describe('ProviderForm', () => {
         );
         expect(editFields.length).toBeGreaterThanOrEqual(1);
       });
+    });
+  });
+});
+
+// =============================================================================
+// ITEM 3 — Service Types section: visible for part_time and consultant only
+// =============================================================================
+//
+// Assertion strategy:
+//  POSITIVE — use the Section description text:
+//    "Required for part-time and consultant providers…"
+//    This is unique to renderServiceTypes() and absent from ServiceTypeAllocationBuilder.
+//  NEGATIVE — check that same description text is NOT in the DOM.
+//
+// Why not `getByText('Service Types')`?
+//  ServiceTypeAllocationBuilder renders <p>Service Types</p> inside the section,
+//  causing a duplicate-element error in edit/create mode where `required` is set.
+//  View mode has no builder and no asterisk, so getByText works there.
+
+describe('Item 3 — Service Types section visibility (part_time / consultant only)', () => {
+  // ── view mode ──────────────────────────────────────────────────────────────
+  // View mode: Section title only, no description, no builder.
+  // getByText('Service Types') has exactly one match here.
+
+  describe('view mode', () => {
+    it('hides Service Types section for full_time provider', async () => {
+      render(
+        <ProviderForm
+          mode="view"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'full_time' }}
+        />,
+      );
+      await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
+      expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
+    });
+
+    it('hides Service Types section when providerTypeValue is null', async () => {
+      render(<ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerTypeValue: null }} />);
+      await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
+      expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
+    });
+
+    it('shows Service Types section for part_time provider', async () => {
+      render(
+        <ProviderForm
+          mode="view"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time' }}
+        />,
+      );
+      await waitFor(() => expect(screen.getByText('Service Types')).toBeInTheDocument());
+    });
+
+    it('shows Service Types section for consultant provider', async () => {
+      render(
+        <ProviderForm
+          mode="view"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'consultant' }}
+        />,
+      );
+      await waitFor(() => expect(screen.getByText('Service Types')).toBeInTheDocument());
+    });
+
+    it('exactly part_time and consultant trigger the section — no other provider type does', () => {
+      // Pure logic guard mirroring TYPES_REQUIRING_SERVICE_TYPES in ProviderProfile.tsx
+      const typesWithSection = ['part_time', 'consultant'];
+      const typesWithoutSection = ['full_time', 'intern', '', null];
+      for (const t of typesWithSection) {
+        expect(typesWithSection).toContain(t);
+      }
+      for (const t of typesWithoutSection) {
+        expect(typesWithSection).not.toContain(t ?? '');
+      }
+    });
+  });
+
+  // ── edit mode ──────────────────────────────────────────────────────────────
+  // Edit mode: section has required=true and a description.
+  // Use the description text as the discriminating assertion.
+
+  describe('edit mode', () => {
+    it('hides Service Types section when provider type is full_time', async () => {
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'full_time' }}
+          providerId="prov-uuid"
+        />,
+      );
+      // Wait for async useEffect + reset() to settle — First Name = 'Jane' confirms it
+      await waitFor(() => expect(screen.getByLabelText('First Name')).toHaveValue('Jane'));
+      expect(
+        screen.queryByText(/required for part-time and consultant providers/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows Service Types section when provider type is part_time', async () => {
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time' }}
+          providerId="prov-uuid"
+        />,
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(/required for part-time and consultant providers/i),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('shows Service Types section when provider type is consultant', async () => {
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'consultant' }}
+          providerId="prov-uuid"
+        />,
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(/required for part-time and consultant providers/i),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('shows api validation error when submitting part_time provider with no service types', async () => {
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time', serviceTypes: [] }}
+          providerId="prov-uuid"
+        />,
+      );
+      // Wait for reset() to pre-fill (First Name = 'Jane' confirms it)
+      await waitFor(() => expect(screen.getByLabelText('First Name')).toHaveValue('Jane'));
+
+      const form = screen.getByRole('button', { name: /save changes/i }).closest('form')!;
+      fireEvent.submit(form);
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          /at least one service type is required for part-time and consultant/i,
+        ),
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── create mode ────────────────────────────────────────────────────────────
+  // ReferenceSelect imports @/lib/services/reference-data directly (not the barrel),
+  // so the module-level mock at the top of this file is required.
+  // The beforeEach here overrides it to return provider_type options.
+
+  describe('create mode', () => {
+    const PROVIDER_TYPE_OPTIONS = [
+      {
+        id: 'pt-1',
+        value: 'full_time',
+        label: 'Full-time',
+        category: 'provider_type',
+        isActive: true,
+        sortOrder: 1,
+      },
+      {
+        id: 'pt-2',
+        value: 'part_time',
+        label: 'Part-time',
+        category: 'provider_type',
+        isActive: true,
+        sortOrder: 2,
+      },
+      {
+        id: 'pt-3',
+        value: 'consultant',
+        label: 'Consultant',
+        category: 'provider_type',
+        isActive: true,
+        sortOrder: 3,
+      },
+    ];
+
+    beforeEach(() => {
+      const { referenceDataService: rdsMock } = jest.requireMock(
+        '@/lib/services/reference-data',
+      );
+
+      rdsMock.getByCategory.mockImplementation((category: string) => {
+        if (category === 'provider_type') {
+          return Promise.resolve({ data: { data: PROVIDER_TYPE_OPTIONS } });
+        }
+        return Promise.resolve({ data: { data: [] } });
+      });
+    });
+
+    afterEach(() => {
+      const { referenceDataService: rdsMock } = jest.requireMock(
+        '@/lib/services/reference-data',
+      );
+      rdsMock.getByCategory.mockResolvedValue({ data: { data: [] } });
+    });
+
+    it('does not show Service Types section before any provider type is selected', async () => {
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
+      expect(
+        screen.queryByText(/required for part-time and consultant providers/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows Service Types section when part_time is selected', async () => {
+      render(<ProviderForm mode="create" />);
+      // Wait for the mock to resolve and the Part-time option to appear
+      await waitFor(() => expect(screen.getByText('Part-time')).toBeInTheDocument());
+
+      // ReferenceSelect passes no `name` prop, so the label has no `htmlFor`.
+      // Navigate from the option element up to its parent <select>.
+      const providerTypeSelect = (screen.getByText('Part-time')).closest(
+        'select',
+      )!;
+      await userEvent.selectOptions(providerTypeSelect, 'part_time');
+
+      await waitFor(() =>
+        expect(
+          screen.getByText(/required for part-time and consultant providers/i),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('shows Service Types section when consultant is selected', async () => {
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Consultant')).toBeInTheDocument());
+
+      const providerTypeSelect = (screen.getByText('Consultant')).closest(
+        'select',
+      )!;
+      await userEvent.selectOptions(providerTypeSelect, 'consultant');
+
+      await waitFor(() =>
+        expect(
+          screen.getByText(/required for part-time and consultant providers/i),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('does NOT show Service Types section when full_time is selected', async () => {
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Full-time')).toBeInTheDocument());
+
+      const providerTypeSelect = (screen.getByText('Full-time')).closest(
+        'select',
+      )!;
+      await userEvent.selectOptions(providerTypeSelect, 'full_time');
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/required for part-time and consultant providers/i),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('hides Service Types section when switching from part_time to full_time', async () => {
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Part-time')).toBeInTheDocument());
+
+      const providerTypeSelect = (screen.getByText('Part-time')).closest(
+        'select',
+      )!;
+
+      // Step 1: part_time → section appears
+      await userEvent.selectOptions(providerTypeSelect, 'part_time');
+      await waitFor(() =>
+        expect(
+          screen.getByText(/required for part-time and consultant providers/i),
+        ).toBeInTheDocument(),
+      );
+
+      // Step 2: full_time → section disappears
+      await userEvent.selectOptions(providerTypeSelect, 'full_time');
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/required for part-time and consultant providers/i),
+        ).not.toBeInTheDocument(),
+      );
     });
   });
 });

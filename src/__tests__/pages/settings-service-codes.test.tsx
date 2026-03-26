@@ -217,4 +217,109 @@ describe('ServiceCodesPage', () => {
       expect(activeCheckbox).not.toBeChecked();
     });
   });
+
+  // ===========================================================================
+  // ITEM 24 — 'Billable' option is fully removed from Service Types
+  // ===========================================================================
+
+  describe('Item 24 — No Billable option', () => {
+    it('table has no Billable column header', async () => {
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getByText('Individual Counseling'));
+
+      expect(screen.queryByRole('columnheader', { name: /billable/i })).not.toBeInTheDocument();
+      // Confirm real columns rendered so we know the table is present
+      expect(screen.getByRole('columnheader', { name: /^name$/i })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: /^category$/i })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: /^active$/i })).toBeInTheDocument();
+    });
+
+    it('Add dialog has no Billable checkbox', async () => {
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getByText(/add service type/i));
+
+      fireEvent.click(screen.getByText(/add service type/i));
+
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByRole('checkbox', { name: /billable/i })).not.toBeInTheDocument();
+    });
+
+    it('Add dialog has exactly one checkbox (Active) — no Billable', async () => {
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getByText(/add service type/i));
+
+      fireEvent.click(screen.getByText(/add service type/i));
+
+      const dialog = screen.getByRole('dialog');
+      const allCheckboxes = within(dialog).getAllByRole('checkbox');
+      expect(allCheckboxes).toHaveLength(1);
+      expect(within(dialog).getByRole('checkbox', { name: /active/i })).toBeInTheDocument();
+    });
+
+    it('Edit dialog has no Billable checkbox', async () => {
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getAllByText(/^Edit$/));
+
+      const [firstEdit] = screen.getAllByText(/^Edit$/);
+      fireEvent.click(firstEdit!);
+
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByRole('checkbox', { name: /billable/i })).not.toBeInTheDocument();
+    });
+
+    it('Edit dialog has exactly one checkbox (Active) — no Billable', async () => {
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getAllByText(/^Edit$/));
+
+      const [firstEdit] = screen.getAllByText(/^Edit$/);
+      fireEvent.click(firstEdit!);
+
+      const dialog = screen.getByRole('dialog');
+      const allCheckboxes = within(dialog).getAllByRole('checkbox');
+      expect(allCheckboxes).toHaveLength(1);
+      expect(within(dialog).getByRole('checkbox', { name: /active/i })).toBeInTheDocument();
+    });
+
+    it('create API call does not include isBillable in the payload', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment
+      const user = userEvent.setup();
+      const { serviceCodesService: scsMock } = jest.requireMock('@/lib/services') as unknown as {
+        serviceCodesService: { create: jest.Mock };
+      };
+      scsMock.create.mockResolvedValueOnce({
+        data: {
+          data: {
+            id: 'new-sc',
+            code: 'new_code',
+            name: 'New Code',
+            category: 'individual',
+            isActive: true,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: '2026-01-01T00:00:00Z',
+          },
+        },
+      });
+
+      render(<ServiceCodesPage />);
+      await waitFor(() => screen.getByText(/add service type/i));
+      fireEvent.click(screen.getByText(/add service type/i));
+
+      const dialog = screen.getByRole('dialog');
+      const nameInput = within(dialog).getAllByRole('textbox')[0]!;
+      await user.type(nameInput, 'New Code');
+
+      const categorySelect = within(dialog).getByRole('combobox');
+      await user.selectOptions(categorySelect, 'individual');
+
+      await user.click(within(dialog).getByRole('button', { name: /create/i }));
+
+      await waitFor(() => expect(scsMock.create).toHaveBeenCalled());
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
+      const payload: Record<string, unknown> = scsMock.create.mock.calls[0][0];
+      expect(payload).not.toHaveProperty('isBillable');
+      expect(payload).not.toHaveProperty('is_billable');
+      expect(payload).not.toHaveProperty('billable');
+    });
+  });
 });
