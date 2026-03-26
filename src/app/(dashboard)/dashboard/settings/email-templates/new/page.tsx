@@ -198,13 +198,7 @@ export default function NewEmailTemplatePage() {
           </CardHeader>
           <CardContent>
             {isVisualMode ? (
-              <div className="space-y-4">
-                <p className="text-sm text-secondary-500">
-                  Rendered HTML is generated server-side by{' '}
-                  <code className="font-mono">@maily-to/render</code> from the visual design below.
-                </p>
-                <MailyEditor defaultValue={designJson} onChange={handleDesignChange} />
-              </div>
+              <MailyEditor defaultValue={designJson} onChange={handleDesignChange} />
             ) : (
               <div className="space-y-4">
                 <div>

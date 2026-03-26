@@ -79,7 +79,7 @@ describe('MailyEditor', () => {
       render(<MailyEditor onChange={noop} variables={[]} />);
     });
 
-    expect(screen.queryByText('Available variables:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Variables:')).not.toBeInTheDocument();
   });
 
   it('renders variable pills for each declared variable', () => {
@@ -89,7 +89,7 @@ describe('MailyEditor', () => {
       );
     });
 
-    expect(screen.getByText('Available variables:')).toBeInTheDocument();
+    expect(screen.getByText('Variables:')).toBeInTheDocument();
     expect(screen.getByText('{{firstName}}')).toBeInTheDocument();
     expect(screen.getByText('{{lockDuration}}')).toBeInTheDocument();
     expect(screen.getByText('{{supportEmail}}')).toBeInTheDocument();
@@ -107,12 +107,12 @@ describe('MailyEditor', () => {
     });
   });
 
-  it('does not render the "Available variables:" label when no variables provided', () => {
+  it('does not render the "Variables:" label when no variables provided', () => {
     act(() => {
       render(<MailyEditor onChange={noop} />);
     });
 
-    expect(screen.queryByText('Available variables:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Variables:')).not.toBeInTheDocument();
   });
 
   // ── onChange debounce ──────────────────────────────────────────────────────

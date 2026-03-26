@@ -315,17 +315,11 @@ export default function EditEmailTemplatePage() {
 
             {isVisualMode ? (
               /* ── Maily visual editor path ─────────────────────────────────────── */
-              <div className="space-y-4">
-                <p className="text-sm text-secondary-500">
-                  Rendered HTML is generated server-side by{' '}
-                  <code className="font-mono">@maily-to/render</code> from the visual design below.
-                </p>
-                <MailyEditor
-                  defaultValue={currentDesignJson}
-                  variables={(watchedVariables ?? []).filter(Boolean)}
-                  onChange={handleDesignChange}
-                />
-              </div>
+              <MailyEditor
+                defaultValue={currentDesignJson}
+                variables={(watchedVariables ?? []).filter(Boolean)}
+                onChange={handleDesignChange}
+              />
             ) : (
               /* ── HTML editor path ─────────────────────────────────────────────── */
               <div className="space-y-4">

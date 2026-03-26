@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useRef, useEffect, useCallback, type ComponentType } from 'react';
+import React, { useRef, useEffect, useCallback, type ComponentType } from 'react';
 import type { EditorProps } from '@maily-to/core';
+import type { BlockGroupItem } from '@maily-to/core/blocks';
 
 /** Milliseconds to wait after the last keystroke before firing onChange. */
 const DEBOUNCE_DELAY_MS = 300;
@@ -12,13 +13,17 @@ interface TipTapEditorInstance {
   getJSON: () => Record<string, unknown>;
 }
 
+/** Props for the inner dynamic component — adds onImageUpload to EditorProps. */
+type InnerEditorProps = EditorProps & {
+  onImageUpload: (file: Blob) => Promise<string>;
+};
+
 export interface MailyEditorProps {
   /** Initial TipTap JSON document (stored as designJson on the template entity). */
   defaultValue?: Record<string, unknown> | null;
   /**
    * Variable names declared on this template (e.g. ['firstName', 'accountName']).
-   * Rendered as a reference pill strip above the editor canvas so authors can
-   * see which placeholders are available without leaving the editing surface.
+   * Rendered as a reference pill strip above the editor canvas.
    */
   variables?: string[];
   /** Called with the updated TipTap JSON document after each edit (debounced 300 ms). */
@@ -30,7 +35,7 @@ function MailyEditorSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading visual editor"
-      className="min-h-96 animate-pulse rounded-xl border-2 border-secondary-200 bg-secondary-50"
+      className="min-h-[560px] animate-pulse rounded-xl border-2 border-secondary-200 bg-secondary-50"
     />
   );
 }
@@ -49,57 +54,144 @@ function MailyEditorSkeleton() {
 function useMailyEditorStyles() {
   useEffect(() => {
     const LINK_ID = 'maily-editor-styles';
-    if (document.getElementById(LINK_ID)) return; // already injected
+    if (document.getElementById(LINK_ID)) return;
 
     const link = document.createElement('link');
     link.id = LINK_ID;
     link.rel = 'stylesheet';
     link.href = '/maily-editor.css';
     document.head.appendChild(link);
-
-    // No cleanup — the stylesheet is shared across all MailyEditor instances on
-    // the page; removing it on unmount would break other mounted editors.
   }, []);
 }
 
 /**
- * Lazily loads the Maily editor bundle (≈1.3 MB) on the client only.
- * TipTap relies on `document`/`window`, which are unavailable during SSR.
+ * Lazily loads the Maily editor, all block types, and ImageUploadExtension
+ * together in a single dynamic chunk (ssr: false — TipTap requires DOM APIs).
+ *
+ * All blocks are grouped and exposed via the slash command `/`:
+ *   Content  — text, headings, lists, blockquote, divider
+ *   Layout   — columns, section, spacer
+ *   Media    — image (drag & drop), logo, inline image
+ *   Actions  — button, link card
+ *   Advanced — HTML block, repeat, footer
+ *
+ * ImageUploadExtension handles both drag-and-drop AND paste of images,
+ * converting them to base64 data URLs (no upload server required).
  */
-const MailyCoreEditor = dynamic<EditorProps>(
+const MailyCoreEditor = dynamic<InnerEditorProps>(
   async () => {
-    const { Editor } = await import('@maily-to/core');
-    // Editor satisfies EditorProps — cast required because dynamic() needs ComponentType.
-    return Editor as ComponentType<EditorProps>;
+    const [{ Editor }, allBlocks, { ImageUploadExtension }] = await Promise.all([
+      import('@maily-to/core'),
+      import('@maily-to/core/blocks'),
+      import('@maily-to/core/extensions'),
+    ]);
+
+    const BLOCK_GROUPS: BlockGroupItem[] = [
+      {
+        title: 'Content',
+        commands: [
+          allBlocks.text,
+          allBlocks.heading1,
+          allBlocks.heading2,
+          allBlocks.heading3,
+          allBlocks.bulletList,
+          allBlocks.orderedList,
+          allBlocks.blockquote,
+          allBlocks.divider,
+          allBlocks.hardBreak,
+          allBlocks.clearLine,
+        ],
+      },
+      {
+        title: 'Layout',
+        commands: [allBlocks.columns, allBlocks.section, allBlocks.spacer],
+      },
+      {
+        title: 'Media',
+        commands: [allBlocks.image, allBlocks.logo, allBlocks.inlineImage],
+      },
+      {
+        title: 'Actions',
+        commands: [allBlocks.button, allBlocks.linkCard],
+      },
+      {
+        title: 'Advanced',
+        commands: [allBlocks.htmlCodeBlock, allBlocks.repeat, allBlocks.footer],
+      },
+    ];
+
+    /**
+     * Inner component — created inside the dynamic loader so it has access
+     * to the lazily-imported Editor, BLOCK_GROUPS, and ImageUploadExtension.
+     */
+    function MailyWithAllFeatures({ onImageUpload, ...props }: InnerEditorProps) {
+      // Extensions are stable unless onImageUpload identity changes.
+      const extensions = React.useMemo(
+        () => [ImageUploadExtension.configure({ onImageUpload })],
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [],
+      );
+
+      return (
+        <Editor
+          {...props}
+          blocks={BLOCK_GROUPS}
+          extensions={extensions}
+          config={{
+            hasMenuBar: true,
+            immediatelyRender: false,
+            // Scoped class used by the Maily stylesheet — keeps it isolated.
+            wrapClassName: 'mly-editor-wrap',
+            contentClassName: 'mly-editor-content min-h-[460px]',
+            toolbarClassName: 'mly-editor-toolbar',
+          }}
+        />
+      );
+    }
+
+    return MailyWithAllFeatures as ComponentType<InnerEditorProps>;
   },
   { ssr: false, loading: () => <MailyEditorSkeleton /> },
 );
 
 /**
+ * Converts a dropped or pasted image Blob to a base64 data URL.
+ * This avoids the need for a file-upload API endpoint — images are embedded
+ * directly in the template HTML when rendered by @maily-to/render.
+ *
+ * NOTE: Large images will bloat the stored JSON/HTML. A future improvement
+ * would upload to Azure Blob Storage and store the URL instead.
+ */
+function toBase64DataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Thin React wrapper around the Maily visual email editor.
  *
  * Features:
+ * - All block types via slash command `/` (content, layout, media, actions, advanced)
+ * - Image drag & drop and paste → base64 embedded (no upload server needed)
  * - SSR-safe via next/dynamic (ssr: false)
- * - Debounced onChange — prevents hammering the form state on every keystroke
- * - Unmount cleanup — pending debounce timer is cleared to prevent post-unmount
- *   state updates that would trigger "can't perform a state update on unmounted
- *   component" React warnings
- * - Variable reference strip — shows available {{variable}} placeholders above
- *   the canvas so authors don't have to remember them
+ * - Debounced onChange — 300 ms after last keystroke
+ * - Unmount cleanup — pending debounce timer is cancelled
+ * - Variable reference strip above the canvas
  */
 export function MailyEditor({ defaultValue, variables = [], onChange }: MailyEditorProps) {
   useMailyEditorStyles();
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Store onChange in a ref so the debounced callback always calls the latest
-  // version without needing to re-create the handleUpdate callback.
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
   });
 
-  // Clear pending debounce on unmount — prevents post-unmount state updates.
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current !== null) {
@@ -118,25 +210,38 @@ export function MailyEditor({ defaultValue, variables = [], onChange }: MailyEdi
   }, []);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* Variable reference strip */}
       {variables.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-secondary-500">Available variables:</span>
+          <span className="text-xs font-medium text-secondary-500">Variables:</span>
           {variables.map((v) => (
             <code
               key={v}
-              className="rounded-xl border-2 border-secondary-200 bg-secondary-50 px-1.5 py-0.5 text-xs text-ranger"
+              className="rounded-lg border border-secondary-200 bg-secondary-50 px-1.5 py-0.5 font-mono text-xs text-ranger"
             >
               {`{{${v}}}`}
             </code>
           ))}
         </div>
       )}
+
+      {/* Hint */}
+      <p className="text-xs text-secondary-400">
+        Type{' '}
+        <kbd className="rounded border border-secondary-200 bg-secondary-50 px-1 py-0.5 text-xs">
+          /
+        </kbd>{' '}
+        to insert blocks — text, images, buttons, columns and more. Drag images directly onto the
+        canvas.
+      </p>
+
+      {/* Editor canvas */}
       <div className="overflow-hidden rounded-xl border-2 border-secondary-200 bg-white">
         <MailyCoreEditor
           contentJson={defaultValue ?? undefined}
           onUpdate={handleUpdate as EditorProps['onUpdate']}
-          config={{ hasMenuBar: true, immediatelyRender: false }}
+          onImageUpload={toBase64DataUrl}
         />
       </div>
     </div>
