@@ -11,15 +11,26 @@ const THIRTEEN_MINUTES_MS = 13 * 60 * 1000;
 
 describe('useProactiveRefresh', () => {
   const originalFetch = global.fetch;
+  const originalLocation = window.location;
 
   beforeEach(() => {
     jest.useFakeTimers();
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+    // jsdom does not support navigation — mock window.location so redirect
+    // assertions work without triggering "not implemented" errors.
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { href: '' },
+    });
   });
 
   afterEach(() => {
     jest.useRealTimers();
     global.fetch = originalFetch;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
     jest.restoreAllMocks();
   });
 
@@ -52,16 +63,29 @@ describe('useProactiveRefresh', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('handles refresh failure gracefully without throwing', async () => {
+  it('redirects to /login?session=expired on 401 refresh failure', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 401 });
+
+    renderHook(() => useProactiveRefresh());
+    jest.advanceTimersByTime(THIRTEEN_MINUTES_MS);
+    await Promise.resolve();
+
+    // 401 means the refresh token is genuinely invalid (revoked / concurrent login).
+    // Hook must redirect — not just warn — so the user is not left in a limbo state.
+    expect(window.location.href).toBe('/login?session=expired');
+  });
+
+  it('logs warning on non-401 refresh failure (transient error)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     renderHook(() => useProactiveRefresh());
     jest.advanceTimersByTime(THIRTEEN_MINUTES_MS);
     await Promise.resolve();
 
-    expect(warnSpy).toHaveBeenCalledWith('[proactive-refresh] Token refresh failed:', 401);
-    // No unhandled errors — hook did not throw
+    // 503 is a transient backend hiccup — warn and retry next interval, do NOT redirect.
+    expect(warnSpy).toHaveBeenCalledWith('[proactive-refresh] Token refresh failed:', 503);
+    expect(window.location.href).toBe('');
   });
 
   it('handles network error gracefully without throwing', async () => {
