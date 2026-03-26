@@ -69,6 +69,12 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
+      // Capture the original 401 reason before the refresh attempt — the refresh
+      // call overwrites the error context if it also fails. Used to show a specific
+      // "signed in from another device" banner instead of a generic session-expired one.
+      const originalReason = (error.response.data as ApiError | undefined)?.message ?? '';
+      const isConcurrentLogin = originalReason === 'Session revoked by concurrent login';
+
       try {
         // If a refresh is already in-flight, wait for it instead of firing another.
         // This prevents the race condition where concurrent 401s each rotate the
@@ -100,7 +106,8 @@ api.interceptors.response.use(
             // ignore — still redirect even if logout call fails
           }
           document.cookie = 'pv-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          window.location.href = '/login?session=expired';
+          const sessionParam = isConcurrentLogin ? 'concurrent' : 'expired';
+          window.location.href = `/login?session=${sessionParam}`;
         }
         return Promise.reject(refreshError);
       }
