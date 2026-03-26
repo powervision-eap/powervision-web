@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -15,6 +15,7 @@ import {
   PageHeader,
   NativeSelectField,
 } from '@/components/ui';
+import { MailyEditor } from '@/components/email-templates';
 import type { EmailTemplateCategory } from '@/lib/services/email-templates';
 import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
@@ -37,6 +38,22 @@ export default function NewEmailTemplatePage() {
   const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [isVisualMode, setIsVisualMode] = useState(false);
+  const [designJson, setDesignJson] = useState<Record<string, unknown> | null>(null);
+
+  const handleDesignChange = useCallback((json: Record<string, unknown>) => {
+    setDesignJson(json);
+  }, []);
+
+  const handleActivateVisualEditor = useCallback(() => {
+    setDesignJson({ type: 'doc', content: [{ type: 'paragraph' }] });
+    setIsVisualMode(true);
+  }, []);
+
+  const handleDeactivateVisualEditor = useCallback(() => {
+    setDesignJson(null);
+    setIsVisualMode(false);
+  }, []);
 
   const {
     register,
@@ -66,6 +83,7 @@ export default function NewEmailTemplatePage() {
         accountId: data.accountId || null,
         // category has a .default('account') in the Zod schema — always present
         category: (data.category ?? 'account') as EmailTemplateCategory,
+        ...(designJson !== null && { designJson }),
       });
       addToast({
         type: 'success',
@@ -155,40 +173,71 @@ export default function NewEmailTemplatePage() {
         {/* Template Body */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Template Body</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle>Template Body</CardTitle>
+              {isVisualMode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDeactivateVisualEditor}
+                >
+                  Switch to HTML Editor
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleActivateVisualEditor}
+                >
+                  Use Visual Editor
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-secondary-700">
-                  HTML Body <span className="text-danger-500">*</span>
-                </label>
-                <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
-                  rows={12}
-                  placeholder="<p>Hello {{firstName}},</p>&#10;<p>Welcome to PowerVision EAP.</p>"
-                  {...register('bodyHtml')}
-                />
-                {errors.bodyHtml && (
-                  <p className="mt-1 text-xs text-danger-600">{errors.bodyHtml.message}</p>
-                )}
-                <p className="mt-1 text-xs text-secondary-400">
-                  Use {'{{variableName}}'} for dynamic values. Scripts and event handlers are
-                  stripped.
+            {isVisualMode ? (
+              <div className="space-y-4">
+                <p className="text-sm text-secondary-500">
+                  Rendered HTML is generated server-side by{' '}
+                  <code className="font-mono">@maily-to/render</code> from the visual design below.
                 </p>
+                <MailyEditor defaultValue={designJson} onChange={handleDesignChange} />
               </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-secondary-700">
-                  Plain Text Fallback (optional)
-                </label>
-                <textarea
-                  className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
-                  rows={4}
-                  placeholder="Plain text version of the email..."
-                  {...register('bodyText')}
-                />
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-secondary-700">
+                    HTML Body <span className="text-danger-500">*</span>
+                  </label>
+                  <textarea
+                    className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 font-mono text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                    rows={12}
+                    placeholder="<p>Hello {{firstName}},</p>&#10;<p>Welcome to PowerVision EAP.</p>"
+                    {...register('bodyHtml')}
+                  />
+                  {errors.bodyHtml && (
+                    <p className="mt-1 text-xs text-danger-600">{errors.bodyHtml.message}</p>
+                  )}
+                  <p className="mt-1 text-xs text-secondary-400">
+                    Use {'{{variableName}}'} for dynamic values. Scripts and event handlers are
+                    stripped.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-secondary-700">
+                    Plain Text Fallback (optional)
+                  </label>
+                  <textarea
+                    className="w-full rounded-xl border-2 border-secondary-200 bg-white p-3 text-sm text-ranger focus:border-primary-400 focus:outline-none"
+                    rows={4}
+                    placeholder="Plain text version of the email..."
+                    {...register('bodyText')}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
