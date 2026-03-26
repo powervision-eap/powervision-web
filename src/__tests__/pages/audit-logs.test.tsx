@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import AuditLogsPage from '@/app/(dashboard)/dashboard/settings/audit-logs/page';
-import { auditLogsService } from '@/lib/services';
+import { auditLogsService, type AuditLog } from '@/lib/services';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
 import { getErrorMessage } from '@/lib/api';
@@ -56,7 +56,11 @@ function makeLog(id: string, action = 'LOGIN') {
   };
 }
 
-function makePageResponse(logs = [makeLog('1'), makeLog('2')], hasNext = false, hasPrev = false) {
+function makePageResponse(
+  logs: AuditLog[] = [makeLog('1'), makeLog('2')],
+  hasNext = false,
+  hasPrev = false,
+) {
   return {
     data: {
       data: logs,
@@ -275,5 +279,84 @@ describe('AuditLogsPage', () => {
 
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it('click on row opens detail modal', async () => {
+    setupAuthStore('Super_Admin');
+    setupToast();
+    const logWithDetails: AuditLog = {
+      ...makeLog('1', 'UPDATE'),
+      details: { oldValue: { key: 'old' }, newValue: { key: 'new' } },
+    };
+    mockList.mockResolvedValue(makePageResponse([logWithDetails]));
+
+    render(<AuditLogsPage />);
+    await waitForPageLoaded();
+
+    const rows = document.querySelectorAll('tbody tr');
+    expect(rows.length).toBeGreaterThan(0);
+    fireEvent.click(rows[0]!);
+
+    await waitFor(() => expect(screen.getByText('Audit Log Details')).toBeInTheDocument());
+    expect(screen.getByText(/Full details for this audit log entry/i)).toBeInTheDocument();
+    // Verify JSON content from oldValue/newValue is rendered in the modal
+    expect(screen.getAllByText(/"key"/).length).toBeGreaterThan(0);
+  });
+
+  it('detail modal shows full JSON details without truncation', async () => {
+    setupAuthStore('Super_Admin');
+    setupToast();
+    const longUserAgent =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    const logWithLongDetails: AuditLog = {
+      ...makeLog('1', 'UPDATE'),
+      userAgent: longUserAgent,
+      details: {
+        oldValue: { email: 'old@example.com', firstName: 'OldFirst', lastName: 'OldLast' },
+        newValue: { email: 'new@example.com', firstName: 'NewFirst', lastName: 'NewLast' },
+      },
+    };
+    mockList.mockResolvedValue(makePageResponse([logWithLongDetails]));
+
+    render(<AuditLogsPage />);
+    await waitForPageLoaded();
+
+    const rows = document.querySelectorAll('tbody tr');
+    fireEvent.click(rows[0]!);
+
+    await waitFor(() => expect(screen.getByText('Audit Log Details')).toBeInTheDocument());
+
+    // Full JSON values must be present (not truncated). Use getAllByText because
+    // the table cell also contains the same JSON string via formatAuditDetails.
+    expect(screen.getAllByText(/"old@example\.com"/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/"new@example\.com"/).length).toBeGreaterThan(0);
+
+    // userAgent is hidden in the table but visible in the modal
+    expect(screen.getByText(longUserAgent)).toBeInTheDocument();
+  });
+
+  it('closing detail modal clears selection', async () => {
+    setupAuthStore('Super_Admin');
+    setupToast();
+    const logEntry: AuditLog = {
+      ...makeLog('1', 'UPDATE'),
+      details: { oldValue: { key: 'old' }, newValue: { key: 'new' } },
+    };
+    mockList.mockResolvedValue(makePageResponse([logEntry]));
+
+    render(<AuditLogsPage />);
+    await waitForPageLoaded();
+
+    // Open modal
+    const rows = document.querySelectorAll('tbody tr');
+    fireEvent.click(rows[0]!);
+    await waitFor(() => expect(screen.getByText('Audit Log Details')).toBeInTheDocument());
+
+    // Close via the dialog close button (accessible as button with sr-only "Close" text)
+    const closeBtn = screen.getByRole('button', { name: /close/i });
+    fireEvent.click(closeBtn);
+
+    await waitFor(() => expect(screen.queryByText('Audit Log Details')).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

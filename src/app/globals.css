@@ -111,6 +111,29 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
+/* ─── Custom scrollbar ────────────────────────────────────────────────────────
+   Thin, brand-tinted scrollbar for all overflow containers (modals, code blocks,
+   sidebars). Uses the standard `scrollbar-*` properties with a Webkit fallback.
+   ─────────────────────────────────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme('colors.secondary.300') transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: theme('colors.secondary.300');
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: theme('colors.secondary.400');
+}
+
 @layer components {
   /* Button utilities */
   .btn {

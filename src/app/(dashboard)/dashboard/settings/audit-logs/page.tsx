@@ -17,6 +17,8 @@ import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { auditLogsService, AuditLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { AuditLogDetailModal } from './audit-log-detail-modal';
+import { ACTION_CONFIG } from './audit-log-constants';
 
 function formatAuditDetails(details: AuditLog['details']): string {
   if (!details) return '';
@@ -33,30 +35,6 @@ function formatAuditDetails(details: AuditLog['details']): string {
   if (old !== '') return `Removed: ${old}`;
   return '';
 }
-
-// All 19 audit action types from backend entity
-const actionConfig = {
-  CREATE: { label: 'Create', variant: 'success' as const },
-  UPDATE: { label: 'Update', variant: 'info' as const },
-  DELETE: { label: 'Delete', variant: 'danger' as const },
-  VIEW: { label: 'View', variant: 'secondary' as const },
-  LOGIN: { label: 'Login', variant: 'default' as const },
-  LOGOUT: { label: 'Logout', variant: 'secondary' as const },
-  LOGIN_MFA_REQUIRED: { label: 'MFA Required', variant: 'warning' as const },
-  LOGIN_MFA_VERIFIED: { label: 'MFA Verified', variant: 'success' as const },
-  LOGIN_ENTRA_ID: { label: 'Entra ID Login', variant: 'info' as const },
-  PASSWORD_CHANGED: { label: 'Password Changed', variant: 'info' as const },
-  INITIAL_PASSWORD_SET: { label: 'Password Set', variant: 'success' as const },
-  PASSWORD_RESET_REQUESTED: { label: 'Reset Requested', variant: 'warning' as const },
-  PASSWORD_RESET_COMPLETED: { label: 'Reset Completed', variant: 'success' as const },
-  MOBILE_REGISTER: { label: 'Mobile Register', variant: 'info' as const },
-  MOBILE_LOGIN: { label: 'Mobile Login', variant: 'default' as const },
-  MOBILE_LOGIN_MFA_REQUIRED: { label: 'Mobile MFA', variant: 'warning' as const },
-  USER_UNLOCKED: { label: 'User Unlocked', variant: 'success' as const },
-  ACCOUNT_LOCKED: { label: 'Account Locked', variant: 'danger' as const },
-  LOGIN_FAILED: { label: 'Login Failed', variant: 'danger' as const },
-  USER_REGISTERED: { label: 'Registered', variant: 'success' as const },
-};
 
 export default function AuditLogsPage() {
   const router = useRouter();
@@ -81,6 +59,7 @@ export default function AuditLogsPage() {
   const [hasNext, setHasNext] = useState(false);
   const [hasPrev, setHasPrev] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -400,11 +379,16 @@ export default function AuditLogsPage() {
             </thead>
             <tbody className="divide-y divide-secondary-100">
               {filteredLogs.map((log) => {
-                const action = actionConfig[
-                  log.action.toUpperCase() as keyof typeof actionConfig
-                ] ?? { label: log.action, variant: 'secondary' as const };
+                const action = ACTION_CONFIG[log.action.toUpperCase()] ?? {
+                  label: log.action,
+                  variant: 'secondary' as const,
+                };
                 return (
-                  <tr key={log.id} className="hover:bg-secondary-50/50">
+                  <tr
+                    key={log.id}
+                    className="cursor-pointer transition-colors hover:bg-secondary-50/50"
+                    onClick={() => setSelectedLog(log)}
+                  >
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-secondary-600">
                       <div>{new Date(log.createdAt).toLocaleString()}</div>
                       <div className="text-xs text-secondary-400">
@@ -459,6 +443,12 @@ export default function AuditLogsPage() {
           <Link href="/dashboard/settings">Back to Settings</Link>
         </Button>
       </div>
+
+      <AuditLogDetailModal
+        isOpen={selectedLog !== null}
+        onClose={() => setSelectedLog(null)}
+        auditLog={selectedLog}
+      />
     </div>
   );
 }
