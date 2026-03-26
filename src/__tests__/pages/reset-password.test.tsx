@@ -245,12 +245,267 @@ describe('ResetPasswordPage', () => {
   // ── Error display ─────────────────────────────────────────────────────────────
 
   describe('error display', () => {
-    it('shows error text from store', async () => {
+    it('shows error text from store in the form banner', async () => {
       buildStore({ error: 'This reset link has expired.' });
       render(<ResetPasswordPage />);
       await waitFor(() =>
         expect(screen.getByText('This reset link has expired.')).toBeInTheDocument(),
       );
+    });
+
+    it('keeps the form visible even when the store has a pre-populated error', async () => {
+      // Guard: a pre-populated store error containing "expired" must not flip
+      // to Link Expired UI before the user submits (hasAttemptedSubmit guard).
+      buildStore({ error: 'This reset link has expired.' });
+      render(<ResetPasswordPage />);
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+      );
+      expect(
+        screen.queryByRole('heading', { name: /link expired or invalid/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  // ── TC-3.7 — Bug replication + fix verification ────────────────────────────────
+  //
+  // Bug: when validateResetToken fails (network error / rate-limit) the .catch()
+  // block intentionally lets the form render.  If the user then submits, the
+  // backend throws 400 "Invalid or expired reset token" and — before the fix —
+  // that raw message appeared in the form's error banner instead of showing the
+  // proper "Link Expired or Invalid" full-screen state.
+  //
+  // Fix: a useEffect watches `error` post-submit (guarded by hasAttemptedSubmit
+  // ref) and switches to the "Link Expired or Invalid" UI when the message
+  // contains "invalid" or "expired".
+  //
+  // [RED→GREEN] — FAILS on unfixed code, PASSES after fix
+  // [STABLE]    — PASSES on BOTH unfixed and fixed code (boundary definition)
+
+  describe('TC-3.7 — token-invalid error shown on page, not after submit', () => {
+    function buildStoreWithTokenError() {
+      const clearError = jest.fn();
+      const resetPassword = jest.fn();
+      mockedUseAuthStore.mockReturnValue({
+        isLoading: false,
+        error: null,
+        resetPassword,
+        clearError,
+      });
+      resetPassword.mockImplementation(() => {
+        mockedUseAuthStore.mockReturnValue({
+          isLoading: false,
+          error: 'Invalid or expired reset token',
+          resetPassword,
+          clearError,
+        });
+        return false;
+      });
+      return { resetPassword, clearError };
+    }
+
+    describe('on-load pre-flight check', () => {
+      it('shows a spinner while the token check is in-flight', async () => {
+        let resolveToken!: (v: { data: { valid: boolean } }) => void;
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockReturnValueOnce(
+          new Promise<{ data: { valid: boolean } }>((res) => {
+            resolveToken = res;
+          }),
+        );
+        buildStore();
+        render(<ResetPasswordPage />);
+        expect(
+          screen.queryByRole('heading', { name: /set new password/i }),
+        ).not.toBeInTheDocument();
+        resolveToken({ data: { valid: true } });
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+      });
+
+      it('calls validateResetToken with the token from the URL', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        buildStore();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        expect(authApi.validateResetToken).toHaveBeenCalledWith('abc123token');
+        expect(authApi.validateResetToken).toHaveBeenCalledTimes(1);
+      });
+
+      it('renders the form once the token check passes', async () => {
+        buildStore();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByRole('heading', { name: /link expired or invalid/i }),
+        ).not.toBeInTheDocument();
+      });
+
+      it('shows "Link Expired or Invalid" heading when validateResetToken returns { valid: false }', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockResolvedValueOnce({ data: { valid: false } });
+        buildStore();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { name: /link expired or invalid/i }),
+          ).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByRole('heading', { name: /set new password/i }),
+        ).not.toBeInTheDocument();
+      });
+
+      it('shows descriptive message and "Request New Link →" button on expired token', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockResolvedValueOnce({ data: { valid: false } });
+        buildStore();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(
+            screen.getByText(/this password reset link has expired or has already been used/i),
+          ).toBeInTheDocument(),
+        );
+        expect(screen.getByRole('link', { name: /request new link/i })).toHaveAttribute(
+          'href',
+          '/forgot-password',
+        );
+      });
+
+      it('[STABLE] renders form when validateResetToken throws a network error', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockRejectedValueOnce(new Error('Network error'));
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        buildStore();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByRole('heading', { name: /link expired or invalid/i }),
+        ).not.toBeInTheDocument();
+        consoleSpy.mockRestore();
+      });
+    });
+
+    describe('submit-time token detection', () => {
+      it('[RED→GREEN] shows "Link Expired or Invalid" UI — not a form error banner — when submit returns a token error', async () => {
+        buildStoreWithTokenError();
+        render(<ResetPasswordPage />);
+        await fillForm();
+        fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { name: /link expired or invalid/i }),
+          ).toBeInTheDocument(),
+        );
+        expect(screen.queryByText(/invalid or expired reset token/i)).not.toBeInTheDocument();
+      });
+
+      it('[RED→GREEN] switches to "Link Expired or Invalid" UI when pre-flight threw and submit also returns a token error', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockRejectedValueOnce(new Error('Network error'));
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        buildStoreWithTokenError();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        await fillForm();
+        fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { name: /link expired or invalid/i }),
+          ).toBeInTheDocument(),
+        );
+        expect(screen.queryByText(/invalid or expired reset token/i)).not.toBeInTheDocument();
+        consoleSpy.mockRestore();
+      });
+
+      it('calls clearError() when transitioning to the Link Expired or Invalid UI', async () => {
+        const { clearError } = buildStoreWithTokenError();
+        render(<ResetPasswordPage />);
+        await fillForm();
+        fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { name: /link expired or invalid/i }),
+          ).toBeInTheDocument(),
+        );
+        expect(clearError).toHaveBeenCalledTimes(1);
+      });
+
+      it('valid user can still reset successfully when pre-flight validation threw', async () => {
+        const { authApi } = jest.requireMock('@/lib/api');
+        authApi.validateResetToken.mockRejectedValueOnce(new Error('Network error'));
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        const { resetPassword } = buildStore();
+        resetPassword.mockResolvedValue(true);
+        jest.useFakeTimers();
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        await fillForm();
+        fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /password reset/i })).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByRole('heading', { name: /link expired or invalid/i }),
+        ).not.toBeInTheDocument();
+        jest.useRealTimers();
+        consoleSpy.mockRestore();
+      });
+
+      it('[STABLE] shows error banner — not Link Expired UI — for non-token submit errors', async () => {
+        const clearError = jest.fn();
+        const resetPassword = jest.fn();
+        mockedUseAuthStore.mockReturnValue({
+          isLoading: false,
+          error: null,
+          resetPassword,
+          clearError,
+        });
+        resetPassword.mockImplementation(() => {
+          mockedUseAuthStore.mockReturnValue({
+            isLoading: false,
+            error: 'Your new password cannot match any of your last 5 passwords',
+            resetPassword,
+            clearError,
+          });
+          return false;
+        });
+        render(<ResetPasswordPage />);
+        await fillForm();
+        fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+        await waitFor(() =>
+          expect(
+            screen.getByText(/cannot match any of your last 5 passwords/i),
+          ).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByRole('heading', { name: /link expired or invalid/i }),
+        ).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument();
+      });
+
+      it('[STABLE] pre-populated store error containing "expired" does not trigger Link Expired UI before a submit attempt', async () => {
+        buildStore({ error: 'Session expired. Please sign in again.' });
+        render(<ResetPasswordPage />);
+        await waitFor(() =>
+          expect(screen.getByRole('heading', { name: /set new password/i })).toBeInTheDocument(),
+        );
+        expect(screen.getByText(/session expired/i)).toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: /link expired or invalid/i }),
+        ).not.toBeInTheDocument();
+      });
     });
   });
 });

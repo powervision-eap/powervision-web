@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button, PasswordStrengthIndicator, Input } from '@/components/ui';
@@ -28,6 +28,10 @@ export default function ResetPasswordPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [countdown, setCountdown] = useState(5);
+  // Tracks whether the user has clicked "Reset Password" at least once.
+  // Guards the post-submit error filter from treating a pre-populated store
+  // error as a token error before the user has interacted with the form.
+  const hasAttemptedSubmit = useRef(false);
 
   const {
     register,
@@ -45,6 +49,20 @@ export default function ResetPasswordPage() {
     return () => clearError();
   }, [clearError]);
 
+  // After a submit attempt, if the store error indicates an invalid/expired
+  // token (e.g. pre-flight validation was skipped due to a network failure but
+  // the actual reset call caught it), switch to the "Link Expired or Invalid"
+  // UI instead of showing the raw error banner in the form.
+  useEffect(() => {
+    if (!error || !hasAttemptedSubmit.current) return;
+    const isTokenError =
+      error.toLowerCase().includes('invalid') || error.toLowerCase().includes('expired');
+    if (isTokenError) {
+      clearError();
+      setTokenInvalid(true);
+    }
+  }, [error, clearError]);
+
   useEffect(() => {
     if (!token) {
       router.replace('/forgot-password');
@@ -56,19 +74,34 @@ export default function ResetPasswordPage() {
       setTokenChecking(false);
       return;
     }
+
+    // Cancelled flag guards against React Strict Mode's double-invocation in
+    // development: when the effect is cleaned up before the async call settles
+    // (unmount or re-mount), state updates are suppressed so the second call's
+    // result is the only one that takes effect.
+    let cancelled = false;
+
     authApi
       .validateResetToken(token)
       .then((res) => {
+        if (cancelled) return;
         if (!res.data.valid) setTokenInvalid(true);
       })
       .catch((err) => {
+        if (cancelled) return;
         // .catch() fires only on network / server errors (non-200 without a
         // valid JSON body). A genuinely invalid token comes through .then() as
         // { valid: false } — not here. Don't block the user: let the form
         // render and surface a real error only if they attempt to submit.
         console.error('Token validation request failed, allowing form to render', err);
       })
-      .finally(() => setTokenChecking(false));
+      .finally(() => {
+        if (!cancelled) setTokenChecking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   useEffect(() => {
@@ -90,7 +123,7 @@ export default function ResetPasswordPage() {
 
   async function onSubmit(data: ResetPasswordForm) {
     if (!token) return;
-
+    hasAttemptedSubmit.current = true;
     const success = await resetPassword(token, data.password);
     if (success) {
       setIsSuccess(true);
