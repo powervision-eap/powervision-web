@@ -205,7 +205,7 @@ describe('BulkUploadPage', () => {
     render(<BulkUploadPage />);
 
     await waitFor(() => {
-      const select = screen.getByLabelText(/target account/i);
+      const select = screen.getByLabelText(/target account/i) as HTMLSelectElement;
       expect(select.value).toBe('acc-1');
     });
   });
