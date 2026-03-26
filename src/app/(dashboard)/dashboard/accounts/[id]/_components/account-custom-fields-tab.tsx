@@ -403,7 +403,7 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
         inactive fields are hidden but preserved for existing records.
       </p>
 
-      {/* ── Section: Employee Form ── */}
+      {/* ── Section: Employee Demographics ── */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-100">
@@ -422,7 +422,7 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
             </svg>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-secondary-900">Employee Form</h3>
+            <h3 className="text-sm font-semibold text-secondary-900">Employee Demographics</h3>
             <p className="text-xs text-secondary-500">
               Fields shown when adding or editing employees
             </p>
