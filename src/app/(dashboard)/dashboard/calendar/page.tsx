@@ -140,6 +140,7 @@ export default function CalendarPage() {
     scheduledCount,
     outlookCount,
     availableSlots,
+    dateRange,
     setDateRange,
     handleSyncCalendar,
   } = useCalendarData();
@@ -152,6 +153,12 @@ export default function CalendarPage() {
   };
 
   const handleDatesSet = (dateInfo: DatesSetArg) => {
+    if (
+      dateRange.start.getTime() === dateInfo.start.getTime() &&
+      dateRange.end.getTime() === dateInfo.end.getTime()
+    ) {
+      return;
+    }
     setDateRange({ start: dateInfo.start, end: dateInfo.end });
   };
 

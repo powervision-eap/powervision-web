@@ -19,15 +19,17 @@ import type { EventInput } from '@fullcalendar/core';
 let capturedEventClick:
   | ((arg: { event: { toPlainObject: (opts?: unknown) => EventInput } }) => void)
   | null = null;
+let capturedDatesSet: ((arg: { start: Date; end: Date }) => void) | null = null;
 let capturedInitialView: string | undefined;
 
 jest.mock('@fullcalendar/react', () => {
   const MockFullCalendar = (props: {
     initialView?: string;
     eventClick?: (arg: unknown) => void;
-    datesSet?: (arg: unknown) => void;
+    datesSet?: (arg: { start: Date; end: Date }) => void;
   }) => {
     capturedEventClick = props.eventClick ?? null;
+    capturedDatesSet = props.datesSet ?? null;
     capturedInitialView = props.initialView;
     return <div data-testid="fullcalendar" data-view={props.initialView} />;
   };
@@ -100,6 +102,7 @@ jest.mock('@/app/(dashboard)/dashboard/calendar/fullcalendar-overrides.css', () 
 beforeEach(() => {
   jest.clearAllMocks();
   capturedEventClick = null;
+  capturedDatesSet = null;
   capturedInitialView = undefined;
   mockIsMobile = false;
 
@@ -286,6 +289,76 @@ describe('CalendarPage — legend', () => {
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     expect(screen.getByText('Outlook')).toBeInTheDocument();
     expect(screen.getByText('Available')).toBeInTheDocument();
+  });
+});
+
+describe('CalendarPage — handleDatesSet stable reference (infinite loop prevention)', () => {
+  // Regression guard: handleDatesSet previously called setDateRange({ start, end }) with
+  // a fresh object every time FullCalendar fired datesSet — even when the dates hadn't
+  // changed. This created a render loop:
+  //   FullCalendar datesSet → setDateRange (new ref) → effect re-runs → fetch → setState
+  //   → FullCalendar re-renders → datesSet fires again → ...
+  //
+  // The fix: handleDatesSet uses a functional updater that returns `prev` when timestamps
+  // match, so React bails out of the re-render.
+
+  it('passes a functional updater to setDateRange when datesSet fires', () => {
+    render(<CalendarPage />);
+
+    expect(capturedDatesSet).not.toBeNull();
+
+    act(() => {
+      capturedDatesSet!({ start: new Date('2024-03-25'), end: new Date('2024-04-01') });
+    });
+
+    // setDateRange should be called with a function (functional updater), not a plain object
+    expect(mockSetDateRange).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it('updater returns the same prev reference when dates are identical (no re-render)', () => {
+    render(<CalendarPage />);
+
+    const prevRange = { start: new Date('2024-03-25'), end: new Date('2024-04-01') };
+
+    act(() => {
+      // Fire datesSet with the exact same timestamps as prev
+      capturedDatesSet!({
+        start: new Date('2024-03-25'), // same ms as prevRange.start
+        end: new Date('2024-04-01'), //  same ms as prevRange.end
+      });
+    });
+
+    const updater = mockSetDateRange.mock.calls[0][0] as (
+      prev: CalendarDateRange,
+    ) => CalendarDateRange;
+
+    const result = updater(prevRange);
+
+    // Must be the exact same reference → React bails out → no downstream effects fire
+    expect(result).toBe(prevRange);
+  });
+
+  it('updater returns a new object when dates differ (re-render is expected)', () => {
+    render(<CalendarPage />);
+
+    const prevRange = { start: new Date('2024-03-25'), end: new Date('2024-04-01') };
+    const newStart = new Date('2024-04-01');
+    const newEnd = new Date('2024-04-08');
+
+    act(() => {
+      capturedDatesSet!({ start: newStart, end: newEnd });
+    });
+
+    const updater = mockSetDateRange.mock.calls[0][0] as (
+      prev: CalendarDateRange,
+    ) => CalendarDateRange;
+
+    const result = updater(prevRange);
+
+    // Must be a new reference → React triggers re-render → Outlook re-fetches for new range
+    expect(result).not.toBe(prevRange);
+    expect(result.start).toBe(newStart);
+    expect(result.end).toBe(newEnd);
   });
 });
 

@@ -40,10 +40,17 @@ export default function EditEmailTemplatePage() {
   const [detectedVars, setDetectedVars] = useState<string[]>([]);
   /**
    * Holds the live TipTap JSON for Maily-based templates.
-   * Non-null only when the loaded template has a designJson column set.
-   * NULL for legacy templates — those use the bodyHtml textarea instead.
+   * Non-null only when the template has a designJson stored, OR the user has
+   * opted into the visual editor via the mode toggle.
+   * NULL = legacy HTML textarea mode.
    */
   const [currentDesignJson, setCurrentDesignJson] = useState<Record<string, unknown> | null>(null);
+  /**
+   * true  = visual editor (Maily) is active
+   * false = raw HTML textarea is active (default for legacy templates)
+   */
+  const [isVisualMode, setIsVisualMode] = useState(false);
+  const [showSwitchWarning, setShowSwitchWarning] = useState(false);
 
   const {
     register,
@@ -85,6 +92,7 @@ export default function EditEmailTemplatePage() {
           // Populate Maily state for visual-editor templates
           if (t.designJson !== null && t.designJson !== undefined) {
             setCurrentDesignJson(t.designJson);
+            setIsVisualMode(true);
           }
           setIsLoading(false);
         }
@@ -124,6 +132,23 @@ export default function EditEmailTemplatePage() {
    */
   const handleDesignChange = useCallback((json: Record<string, unknown>) => {
     setCurrentDesignJson(json);
+  }, []);
+
+  /** Switch from HTML textarea → Maily visual editor. */
+  const handleActivateVisualEditor = useCallback(() => {
+    // Initialize with an empty Maily document so the editor is ready to use.
+    // Existing HTML content is NOT automatically converted — Maily uses TipTap
+    // JSON, not raw HTML. The user composes from scratch in the visual editor.
+    setCurrentDesignJson({ type: 'doc', content: [{ type: 'paragraph' }] });
+    setIsVisualMode(true);
+    setShowSwitchWarning(false);
+  }, []);
+
+  /** Switch back to HTML textarea from Maily visual editor. */
+  const handleDeactivateVisualEditor = useCallback(() => {
+    // Clear designJson so the backend falls back to bodyHtml on the next save.
+    setCurrentDesignJson(null);
+    setIsVisualMode(false);
   }, []);
 
   const onSubmit = async (data: EmailTemplateEditInput) => {
@@ -234,18 +259,66 @@ export default function EditEmailTemplatePage() {
           </CardContent>
         </Card>
 
-        {/* Template Body — branches based on whether this is a Maily visual template */}
+        {/* Template Body — toggles between Maily visual editor and raw HTML */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Template Body</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle>Template Body</CardTitle>
+              {isVisualMode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDeactivateVisualEditor}
+                >
+                  Switch to HTML Editor
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSwitchWarning(true)}
+                >
+                  Use Visual Editor
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
-            {currentDesignJson !== null ? (
+            {/* Confirmation banner before switching to visual editor */}
+            {showSwitchWarning && !isVisualMode && (
+              <div className="mb-4 rounded-xl border-2 border-warning-200 bg-warning-50 p-4">
+                <p className="text-warning-800 mb-3 text-sm font-medium">
+                  Switch to Visual Editor?
+                </p>
+                <p className="mb-3 text-sm text-warning-700">
+                  The visual editor uses a drag-and-drop canvas — your existing HTML won&apos;t be
+                  imported automatically. You&apos;ll start from a blank canvas. The current HTML is
+                  preserved and will be used as fallback if you switch back.
+                </p>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" onClick={handleActivateVisualEditor}>
+                    Yes, use Visual Editor
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowSwitchWarning(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {isVisualMode ? (
               /* ── Maily visual editor path ─────────────────────────────────────── */
               <div className="space-y-4">
                 <p className="text-sm text-secondary-500">
-                  This template uses the visual editor. Edit the design below — the rendered HTML is
-                  generated server-side by <code className="font-mono">@maily-to/render</code>.
+                  Rendered HTML is generated server-side by{' '}
+                  <code className="font-mono">@maily-to/render</code> from the visual design below.
                 </p>
                 <MailyEditor
                   defaultValue={currentDesignJson}
@@ -254,7 +327,7 @@ export default function EditEmailTemplatePage() {
                 />
               </div>
             ) : (
-              /* ── Legacy HTML editor path ──────────────────────────────────────── */
+              /* ── HTML editor path ─────────────────────────────────────────────── */
               <div className="space-y-4">
                 <div>
                   <label className="mb-1 block text-sm font-medium text-secondary-700">

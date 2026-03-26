@@ -104,7 +104,8 @@ export function useCalendarData(): CalendarData {
     setIsResolved(true);
   }, [user?.id]);
 
-  // Re-fetch sessions whenever the visible date range changes (FullCalendar fires datesSet)
+  // Fetch sessions once on mount — the sessions API has no date filter,
+  // so there is no need to re-fetch on every calendar navigation change.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -123,7 +124,8 @@ export function useCalendarData(): CalendarData {
 
     void fetchSessions();
     return () => controller.abort();
-  }, [dateRange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-sync Outlook events for the full visible range (org email only).
   // Uses dateRange.end from FullCalendar so month view fetches the whole month,

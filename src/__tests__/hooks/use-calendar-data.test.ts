@@ -324,13 +324,25 @@ describe('useCalendarData', () => {
     });
   });
 
-  describe('setDateRange', () => {
-    it('re-fetches sessions when dateRange changes', async () => {
+  describe('setDateRange — infinite loop prevention', () => {
+    it('fetches sessions exactly once on mount', async () => {
       const { mockSessionsList } = getMocks();
       const { result } = renderHook(() => useCalendarData());
+
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      const initialCallCount = mockSessionsList.mock.calls.length;
+      expect(mockSessionsList).toHaveBeenCalledTimes(1);
+    });
+
+    it('does NOT re-fetch sessions when dateRange changes', async () => {
+      // Regression guard: sessions had [dateRange] in its useEffect deps, causing an
+      // infinite loop (FullCalendar fires datesSet → setDateRange → sessions re-fetch
+      // → calendarEvents change → FullCalendar re-renders → datesSet fires again).
+      const { mockSessionsList } = getMocks();
+      const { result } = renderHook(() => useCalendarData());
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      const callCountAfterMount = mockSessionsList.mock.calls.length;
 
       act(() => {
         result.current.setDateRange({
@@ -339,9 +351,48 @@ describe('useCalendarData', () => {
         });
       });
 
+      // Flush any microtasks/timers that a re-fetch would require
+      await act(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      });
+
+      // Sessions must not have been re-fetched — the effect has no dateRange dep
+      expect(mockSessionsList.mock.calls.length).toBe(callCountAfterMount);
+    });
+
+    it('re-fetches Outlook events when dateRange changes', async () => {
+      // Outlook events ARE date-range-dependent and must still re-fetch on navigation.
+      const { mockGetCalendar } = getMocks();
+      const { result } = renderHook(() => useCalendarData());
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(mockGetCalendar).toHaveBeenCalled());
+
+      const callCountAfterMount = mockGetCalendar.mock.calls.length;
+
+      const newStart = new Date('2024-04-01');
+      const newEnd = new Date('2024-04-07T23:59:59.999');
+
+      act(() => {
+        result.current.setDateRange({ start: newStart, end: newEnd });
+      });
+
       await waitFor(() =>
-        expect(mockSessionsList.mock.calls.length).toBeGreaterThan(initialCallCount),
+        expect(mockGetCalendar.mock.calls.length).toBeGreaterThan(callCountAfterMount),
       );
+
+      // Verify the new date range was passed to the Outlook API call.
+      // Use the same Date objects to derive expected ISO strings so the assertion is
+      // timezone-agnostic (the hook calls .toISOString() on whatever Date it receives).
+      const lastCall = mockGetCalendar.mock.calls[mockGetCalendar.mock.calls.length - 1] as [
+        string,
+        { start: string; end: string },
+        AbortSignal,
+      ];
+      expect(lastCall[1]).toMatchObject({
+        start: newStart.toISOString(),
+        end: newEnd.toISOString(),
+      });
     });
   });
 });
