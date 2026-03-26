@@ -1,6 +1,6 @@
 {
   "name": "powervision-web",
-  "version": "0.2.92",
+  "version": "0.2.93",
   "private": true,
   "scripts": {
     "gen:versions": "node scripts/generate-versions.mjs",
