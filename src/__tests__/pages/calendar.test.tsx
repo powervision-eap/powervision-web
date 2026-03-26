@@ -299,49 +299,33 @@ describe('CalendarPage — handleDatesSet stable reference (infinite loop preven
   //   FullCalendar datesSet → setDateRange (new ref) → effect re-runs → fetch → setState
   //   → FullCalendar re-renders → datesSet fires again → ...
   //
-  // The fix: handleDatesSet uses a functional updater that returns `prev` when timestamps
-  // match, so React bails out of the re-render.
+  // The fix: handleDatesSet reads dateRange from hook scope and compares timestamps
+  // before calling setDateRange — skips the call entirely when dates are unchanged.
 
-  it('passes a functional updater to setDateRange when datesSet fires', () => {
+  it('does NOT call setDateRange when datesSet fires with the same timestamps', () => {
     render(<CalendarPage />);
 
     expect(capturedDatesSet).not.toBeNull();
+    mockSetDateRange.mockClear();
 
     act(() => {
-      capturedDatesSet!({ start: new Date('2024-03-25'), end: new Date('2024-04-01') });
-    });
-
-    // setDateRange should be called with a function (functional updater), not a plain object
-    expect(mockSetDateRange).toHaveBeenCalledWith(expect.any(Function));
-  });
-
-  it('updater returns the same prev reference when dates are identical (no re-render)', () => {
-    render(<CalendarPage />);
-
-    const prevRange = { start: new Date('2024-03-25'), end: new Date('2024-04-01') };
-
-    act(() => {
-      // Fire datesSet with the exact same timestamps as prev
+      // Fire with the same dates as the default mock dateRange
       capturedDatesSet!({
-        start: new Date('2024-03-25'), // same ms as prevRange.start
-        end: new Date('2024-04-01'), //  same ms as prevRange.end
+        start: new Date(defaultDateRange.start),
+        end: new Date(defaultDateRange.end),
       });
     });
 
-    const updater = mockSetDateRange.mock.calls[0][0] as (
-      prev: CalendarDateRange,
-    ) => CalendarDateRange;
-
-    const result = updater(prevRange);
-
-    // Must be the exact same reference → React bails out → no downstream effects fire
-    expect(result).toBe(prevRange);
+    // Same timestamps → setDateRange must NOT be called (bail-out, no re-render)
+    expect(mockSetDateRange).not.toHaveBeenCalled();
   });
 
-  it('updater returns a new object when dates differ (re-render is expected)', () => {
+  it('calls setDateRange with a plain object when dates differ', () => {
     render(<CalendarPage />);
 
-    const prevRange = { start: new Date('2024-03-25'), end: new Date('2024-04-01') };
+    expect(capturedDatesSet).not.toBeNull();
+    mockSetDateRange.mockClear();
+
     const newStart = new Date('2024-04-01');
     const newEnd = new Date('2024-04-08');
 
@@ -349,16 +333,35 @@ describe('CalendarPage — handleDatesSet stable reference (infinite loop preven
       capturedDatesSet!({ start: newStart, end: newEnd });
     });
 
-    const updater = mockSetDateRange.mock.calls[0][0] as (
-      prev: CalendarDateRange,
-    ) => CalendarDateRange;
+    // Different timestamps → setDateRange called with the new range object
+    expect(mockSetDateRange).toHaveBeenCalledWith({ start: newStart, end: newEnd });
+  });
 
-    const result = updater(prevRange);
+  it('does NOT call setDateRange again when datesSet fires with already-current dates', () => {
+    render(<CalendarPage />);
 
-    // Must be a new reference → React triggers re-render → Outlook re-fetches for new range
-    expect(result).not.toBe(prevRange);
-    expect(result.start).toBe(newStart);
-    expect(result.end).toBe(newEnd);
+    mockSetDateRange.mockClear();
+    const newStart = new Date('2024-04-01');
+    const newEnd = new Date('2024-04-08');
+
+    act(() => {
+      // First call — different dates, should update
+      capturedDatesSet!({ start: newStart, end: newEnd });
+    });
+
+    expect(mockSetDateRange).toHaveBeenCalledTimes(1);
+    mockSetDateRange.mockClear();
+
+    act(() => {
+      // Second call with same dates as default mock — should bail out
+      capturedDatesSet!({
+        start: new Date(defaultDateRange.start),
+        end: new Date(defaultDateRange.end),
+      });
+    });
+
+    // Mock hook still returns defaultDateRange, so this is a no-op
+    expect(mockSetDateRange).not.toHaveBeenCalled();
   });
 });
 
