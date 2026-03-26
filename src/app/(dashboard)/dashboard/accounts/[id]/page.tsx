@@ -1416,9 +1416,11 @@ export default function AccountDetailPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-secondary-400">
-                        {emp.position || emp.department || '—'}
-                      </span>
+                      {(emp.position || emp.department) && (
+                        <span className="text-xs text-secondary-400">
+                          {emp.position || emp.department}
+                        </span>
+                      )}
                       {emp.status === 'pending' && emp.email && (
                         <Button
                           variant="outline"
@@ -1435,17 +1437,6 @@ export default function AccountDetailPage() {
                               : 'Resend Invite'}
                         </Button>
                       )}
-                      <Badge
-                        variant={
-                          emp.status === 'active'
-                            ? 'success'
-                            : emp.status === 'separated'
-                              ? 'danger'
-                              : 'secondary'
-                        }
-                      >
-                        {emp.status}
-                      </Badge>
                     </div>
                   </div>
                 ))}
