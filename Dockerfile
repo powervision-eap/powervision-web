@@ -6,8 +6,10 @@ FROM node:24.11.1-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Copy package files
+# Copy package files and postinstall script
+# copy-maily-css.mjs must be available before npm ci runs postinstall
 COPY package*.json ./
+COPY scripts/copy-maily-css.mjs ./scripts/
 
 # Install dependencies (production + dev for build)
 RUN npm ci
