@@ -15,6 +15,7 @@ import type { CustomFieldDefinition, FieldUsageCounts } from '@/lib/services/cus
 import type { ReferenceItem } from '@/lib/services/reference-data';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import axios from 'axios';
 
 // ────────────────────────────────────────────────────────────
 // Types
@@ -283,7 +284,15 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
       addToast({ type: 'success', title: 'Field removed', message: `"${field.label}" removed.` });
       await fetchFields();
     } catch (err) {
-      addToast({ type: 'error', title: 'Failed to remove', message: getErrorMessage(err) });
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        addToast({
+          type: 'error',
+          title: 'Field In Use',
+          message: 'This field has employee data and cannot be deleted. Deactivate it instead.',
+        });
+      } else {
+        addToast({ type: 'error', title: 'Failed to remove', message: getErrorMessage(err) });
+      }
     } finally {
       setDeletingFieldId(null);
     }
@@ -351,7 +360,15 @@ export function AccountCustomFieldsTab({ accountId }: AccountCustomFieldsTabProp
       // Also refetch to sync with backend
       await fetchOptions(fields);
     } catch (err) {
-      addToast({ type: 'error', title: 'Failed to remove', message: getErrorMessage(err) });
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        addToast({
+          type: 'error',
+          title: 'Option In Use',
+          message: 'This option is used by employees and cannot be deleted. Deactivate it instead.',
+        });
+      } else {
+        addToast({ type: 'error', title: 'Failed to remove', message: getErrorMessage(err) });
+      }
     } finally {
       setDeletingOptionId(null);
     }

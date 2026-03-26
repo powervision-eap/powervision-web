@@ -1,5 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment -- REASON: jest.Mock types don't carry through factory overrides; explicit casts would add no type safety here */
 import React from 'react';
+import axios from 'axios';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AccountCustomFieldsTab } from '@/app/(dashboard)/dashboard/accounts/[id]/_components/account-custom-fields-tab';
@@ -14,6 +15,27 @@ const ACCOUNT_ID = 'acct-001';
 jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({ addToast: mockAddToast }),
 }));
+
+jest.mock('axios', () => {
+  const mockAxiosInstance = {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    patch: jest.fn(),
+    delete: jest.fn(),
+    interceptors: {
+      request: { use: jest.fn() },
+      response: { use: jest.fn() },
+    },
+  };
+  return {
+    __esModule: true,
+    default: {
+      isAxiosError: jest.fn(),
+      create: jest.fn().mockReturnValue(mockAxiosInstance),
+    },
+  };
+});
 
 jest.mock('@/lib/services', () => ({
   customFieldsService: {
@@ -38,6 +60,9 @@ const mockGetUsage = customFieldsService.getUsage as jest.Mock;
 const mockCreateField = customFieldsService.create as jest.Mock;
 const mockGetByCategory = referenceDataService.getByCategory as jest.Mock;
 const mockCreateOption = referenceDataService.create as jest.Mock;
+const mockRemoveField = customFieldsService.remove as jest.Mock;
+const mockArchiveOption = referenceDataService.archive as jest.Mock;
+const mockIsAxiosError = axios.isAxiosError as unknown as jest.Mock;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────
 
@@ -103,6 +128,27 @@ function setupWithSelectField() {
       ],
     },
   });
+}
+
+/** With one existing text field that has employee data (usage count > 0) */
+function setupWithFieldInUse() {
+  const field = {
+    id: 'cf-1',
+    accountId: ACCOUNT_ID,
+    formTarget: 'employee',
+    fieldKey: 'cost_center',
+    label: 'Cost Center',
+    fieldType: 'text' as const,
+    isActive: true,
+    isSystem: false,
+    sortOrder: 1,
+    mappedColumn: null,
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  };
+  mockGetByAccount.mockResolvedValue({ data: [field] });
+  mockGetUsage.mockResolvedValue({ data: { fields: { cost_center: 5 }, options: {} } });
+  mockGetByCategory.mockResolvedValue({ data: { data: [] } });
 }
 
 /** Wait for loading to finish — the "Add Custom Field" form placeholder only renders after fetch */
@@ -473,6 +519,109 @@ describe('AccountCustomFieldsTab', () => {
       expect(screen.getByText('Dropdown', { selector: 'span' })).toBeInTheDocument();
 
       await waitFor(() => expect(screen.getByText('Engineering')).toBeInTheDocument());
+    });
+  });
+
+  // ─── In-use protection ─────────────────────────────────────────────────────
+
+  describe('in-use protection', () => {
+    beforeEach(() => {
+      jest.spyOn(window, 'confirm').mockReturnValue(true);
+    });
+
+    it('hides Remove button for field when usage count > 0', async () => {
+      setupWithFieldInUse();
+      render(<AccountCustomFieldsTab accountId={ACCOUNT_ID} />);
+
+      await waitFor(() => expect(screen.getByText('Cost Center')).toBeInTheDocument());
+
+      expect(screen.queryByRole('button', { name: /^remove$/i })).not.toBeInTheDocument();
+    });
+
+    it('shows Remove button for field when usage count is 0 and not system', async () => {
+      setupWithTextField();
+      render(<AccountCustomFieldsTab accountId={ACCOUNT_ID} />);
+
+      await waitFor(() => expect(screen.getByText('Cost Center')).toBeInTheDocument());
+
+      expect(screen.getByRole('button', { name: /^remove$/i })).toBeInTheDocument();
+    });
+
+    it("shows 'Field In Use' toast when field deletion returns 409", async () => {
+      setupWithTextField();
+      const user = userEvent.setup();
+      mockRemoveField.mockRejectedValueOnce({ response: { status: 409 } });
+      mockIsAxiosError.mockReturnValue(true);
+
+      render(<AccountCustomFieldsTab accountId={ACCOUNT_ID} />);
+
+      await waitFor(() => expect(screen.getByText('Cost Center')).toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: /^remove$/i }));
+
+      await waitFor(() =>
+        expect(mockAddToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'error',
+            title: 'Field In Use',
+          }),
+        ),
+      );
+    });
+
+    it("shows 'Option In Use' toast when option deletion returns 409", async () => {
+      // Field has usage > 0 (Remove hidden) so only the option Remove button is visible
+      const selectField = {
+        id: 'cf-2',
+        accountId: ACCOUNT_ID,
+        formTarget: 'employee',
+        fieldKey: 'team',
+        label: 'Team',
+        fieldType: 'select' as const,
+        isActive: true,
+        isSystem: false,
+        sortOrder: 1,
+        mappedColumn: null,
+        createdAt: '2024-01-01',
+        updatedAt: '2024-01-01',
+      };
+      mockGetByAccount.mockResolvedValue({ data: [selectField] });
+      mockGetUsage.mockResolvedValue({ data: { fields: { team: 3 }, options: {} } });
+      mockGetByCategory.mockResolvedValue({
+        data: {
+          data: [
+            {
+              id: 'opt-1',
+              category: 'employee_team',
+              value: 'engineering',
+              label: 'Engineering',
+              isActive: true,
+              isSystem: false,
+              accountId: ACCOUNT_ID,
+              sortOrder: 1,
+            },
+          ],
+        },
+      });
+
+      const user = userEvent.setup();
+      mockArchiveOption.mockRejectedValueOnce({ response: { status: 409 } });
+      mockIsAxiosError.mockReturnValue(true);
+
+      render(<AccountCustomFieldsTab accountId={ACCOUNT_ID} />);
+
+      await waitFor(() => expect(screen.getByText('Engineering')).toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: /^remove$/i }));
+
+      await waitFor(() =>
+        expect(mockAddToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'error',
+            title: 'Option In Use',
+          }),
+        ),
+      );
     });
   });
 });
