@@ -261,6 +261,11 @@ class SignalRService {
       signalRLogger.log('[SignalR] Critical case alert:', alert);
       this.notifyListeners('critical-case:alert', alert);
     });
+
+    // TODO [PV-backlog]: Add SignalR 'SessionRevoked' event listener here once SignalR is deployed
+    // to Azure. When triggered, call useAuthStore.getState().logout() and redirect to
+    // /login?session=expired for real-time (<1s) concurrent session detection.
+    // The 5-minute heartbeat (useSessionHeartbeat) covers this in the interim.
   }
 
   /**
