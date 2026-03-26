@@ -79,8 +79,11 @@ export function sessionToCalendarEvent(session: Session): EventInput | null {
  *
  * When timeZone is a named zone (e.g. "Asia/Manila"), Graph returns local-time
  * strings — JavaScript already treats them as local, so no suffix is needed.
+ *
+ * Exported so other pages (e.g. providers/schedule) can parse Graph dateTimes
+ * with the same timezone-safe logic without duplicating the fix.
  */
-function parseOutlookDateTime(dateTime: string, timeZone: string): Date {
+export function parseOutlookDateTime(dateTime: string, timeZone: string): Date {
   if (timeZone === 'UTC' && !dateTime.endsWith('Z') && !dateTime.includes('+')) {
     return new Date(dateTime + 'Z');
   }

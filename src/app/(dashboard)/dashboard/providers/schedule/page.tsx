@@ -11,6 +11,7 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { parseOutlookDateTime } from '@/app/(dashboard)/dashboard/calendar/calendar-transforms';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { sessionsService, Session, providersService, OutlookEvent } from '@/lib/services';
@@ -111,7 +112,7 @@ export default function ProviderSchedulePage() {
 
   // Overlay Outlook events on the schedule map
   outlookEvents.forEach((event) => {
-    const startDate = new Date(event.start.dateTime);
+    const startDate = parseOutlookDateTime(event.start.dateTime, event.start.timeZone);
     const dayIndex = startDate.getDay();
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const day = dayNames[dayIndex] ?? '';
