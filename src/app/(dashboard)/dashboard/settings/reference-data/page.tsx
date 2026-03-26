@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -59,6 +60,7 @@ export default function ReferenceDataPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -176,6 +178,28 @@ export default function ReferenceDataPage() {
         s.delete(item.id);
         return s;
       });
+    }
+  };
+
+  const handleDelete = async (item: ReferenceItem) => {
+    if (!confirm(`Delete "${item.label}"? This cannot be undone.`)) return;
+    setDeletingId(item.id);
+    try {
+      await referenceDataService.archive(item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      addToast({ type: 'success', title: 'Deleted', message: `"${item.label}" has been deleted.` });
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        addToast({
+          type: 'error',
+          title: 'In Use',
+          message: 'This item is currently in use and cannot be deleted. Deactivate it instead.',
+        });
+      } else {
+        addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+      }
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -381,9 +405,21 @@ export default function ReferenceDataPage() {
                           />
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Button variant="outline" size="sm" onClick={() => openDialog(item)}>
-                            Edit
-                          </Button>
+                          <div className="flex items-center justify-end gap-2">
+                            <Button variant="outline" size="sm" onClick={() => openDialog(item)}>
+                              Edit
+                            </Button>
+                            {!item.isSystem && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                isLoading={deletingId === item.id}
+                                onClick={() => void handleDelete(item)}
+                              >
+                                Delete
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
