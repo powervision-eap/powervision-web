@@ -24,6 +24,18 @@ interface UserResponse {
       mobileAccess: boolean;
       permissionsVersion: number;
     } | null;
+    /** Per-module permissions for SSR guards (assertPermission). */
+    modulePermissions?: Record<
+      string,
+      {
+        canNavigate: boolean;
+        canRead: boolean;
+        canCreate: boolean;
+        canUpdate: boolean;
+        canDelete: boolean;
+        accessLevel: string;
+      }
+    >;
   };
   message?: string;
 }
