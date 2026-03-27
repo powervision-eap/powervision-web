@@ -258,8 +258,7 @@ describe('ProblemCategoriesPage', () => {
     const parentSelect: HTMLSelectElement = parentEl as unknown as HTMLSelectElement;
 
     // No type selected → all active parents shown (Anxiety is active; Depression is inactive)
-    const optionTexts = () =>
-      Array.from(parentSelect.options).map((o) => (o).text);
+    const optionTexts = () => Array.from(parentSelect.options).map((o) => o.text);
     expect(optionTexts()).toContain('Anxiety');
 
     // Select "Personal" (cs-1) → Anxiety (cs-1) should remain
