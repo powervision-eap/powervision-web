@@ -71,6 +71,21 @@ jest.mock('@/stores/ui-store', () => ({
 
 jest.mock('@/hooks', () => ({
   useReferenceLabels: () => ({ resolve: (v: string) => v }),
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
+}));
+
+jest.mock('@/hooks/usePermission', () => ({
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
 }));
 
 // ── Typed mocks ────────────────────────────────────────────────────────────────

@@ -16,12 +16,13 @@ import { sessionsService, Session, providersService, Provider } from '@/lib/serv
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useReferenceLabels, formatRefValue } from '@/hooks';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function SchedulingAssignPage() {
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('scheduler_portal');
   const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
   const { resolve: resolveLanguage } = useReferenceLabels('language');
-  const { resolve: resolveDialect } = useReferenceLabels('dialect');
   const [selectedSession, setSelectedSession] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -275,12 +276,6 @@ export default function SchedulingAssignPage() {
                         : 'N/A'}
                     </p>
                     <p className="text-sm text-secondary-600">
-                      Dialects:{' '}
-                      {(selectedProviderData.dialects ?? []).length > 0
-                        ? (selectedProviderData.dialects ?? []).map(resolveDialect).join(', ')
-                        : 'N/A'}
-                    </p>
-                    <p className="text-sm text-secondary-600">
                       Modes: {(selectedProviderData.sessionModes ?? []).join(', ') || 'N/A'}
                     </p>
                   </div>
@@ -304,9 +299,11 @@ export default function SchedulingAssignPage() {
                   {selectedProviderData?.licenseNumber} on {selectedDate} at {selectedTime}
                 </p>
               </div>
-              <Button onClick={handleAssign} isLoading={isSubmitting} loadingText="Assigning...">
-                Confirm Assignment
-              </Button>
+              {canUpdate && (
+                <Button onClick={handleAssign} isLoading={isSubmitting} loadingText="Assigning...">
+                  Confirm Assignment
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

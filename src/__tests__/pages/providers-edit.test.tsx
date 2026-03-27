@@ -40,6 +40,25 @@ jest.mock('@/hooks/use-form-validation', () => ({
 
 jest.mock('@/hooks', () => ({
   useReferenceLabels: () => ({ resolve: (v: string) => v }),
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
+}));
+
+jest.mock('@/hooks/usePermission', () => ({
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
+}));
+
+jest.mock('@/stores/auth-store', () => ({
+  useAuthStore: () => ({ user: { id: 'user-1', firstName: 'Test', lastName: 'User' } }),
 }));
 
 // ── Typed mocks ────────────────────────────────────────────────────────────────

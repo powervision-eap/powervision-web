@@ -27,6 +27,19 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({ addToast: jest.fn() }),
 }));
 
+jest.mock('@/hooks/usePermission', () => ({
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
+}));
+
+jest.mock('@/stores/auth-store', () => ({
+  useAuthStore: () => ({ user: { id: 'user-1', firstName: 'Test', lastName: 'User' } }),
+}));
+
 import ProviderAvailabilityPage from '@/app/(dashboard)/dashboard/providers/[id]/availability/page';
 
 const mockProvider = {
