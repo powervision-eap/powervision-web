@@ -35,12 +35,12 @@ import { useAuthStore } from '@/stores/auth-store';
 // ── UAT #9: Independent per-action permission flags ───────────────────────────
 // Backend schema stores 5 boolean columns (canNavigate … canDelete) per module.
 // The UI renders a checkbox per column so admins can grant any combination —
-// e.g. Read + Delete without Create/Update, which the old tier model couldn't do.
+// e.g. View + Delete without Create/Edit, which the old tier model couldn't do.
 // Backend change completed in migration 1740300000000-ReplaceLevelWithCrudFlags.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// The 5 action flags + 1 restriction modifier rendered as the checkbox matrix (UAT #9)
-type FlagKey = 'canNavigate' | 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete' | 'isRestricted';
+// The 5 action flags rendered as the checkbox matrix (TC-7.2 labels: Nav/View/Create/Edit/Delete)
+type FlagKey = 'canNavigate' | 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete';
 
 const FLAG_COLUMNS: Array<{ key: FlagKey; label: string; title: string; color: string }> = [
   {
@@ -51,8 +51,8 @@ const FLAG_COLUMNS: Array<{ key: FlagKey; label: string; title: string; color: s
   },
   {
     key: 'canRead',
-    label: 'Read',
-    title: 'Read — Can view data in this module',
+    label: 'View',
+    title: 'View — Can view data in this module',
     color: 'text-blue-600',
   },
   {
@@ -63,8 +63,8 @@ const FLAG_COLUMNS: Array<{ key: FlagKey; label: string; title: string; color: s
   },
   {
     key: 'canUpdate',
-    label: 'Update',
-    title: 'Update — Can edit existing entries',
+    label: 'Edit',
+    title: 'Edit — Can edit existing entries',
     color: 'text-green-600',
   },
   {
@@ -72,12 +72,6 @@ const FLAG_COLUMNS: Array<{ key: FlagKey; label: string; title: string; color: s
     label: 'Delete',
     title: 'Delete — Can remove entries',
     color: 'text-danger-600',
-  },
-  {
-    key: 'isRestricted',
-    label: 'Own',
-    title: 'Own only — Can only access records they own',
-    color: 'text-amber-600',
   },
 ];
 
@@ -105,7 +99,7 @@ const ROLE_BADGE_COLOR: Record<
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-/** 5 action-flag checkboxes + 1 "Own only" modifier per module row (UAT #9) */
+/** 5 action-flag checkboxes per module row: Nav / View / Create / Edit / Delete */
 function FlagCheckboxRow({
   perm,
   onChange,
@@ -121,7 +115,6 @@ function FlagCheckboxRow({
     <div className="flex items-center gap-0.5 sm:gap-1">
       {FLAG_COLUMNS.map(({ key, title }) => {
         const checked = perm?.[key as keyof RolePermissionFlags] === true;
-        const isModifier = key === 'isRestricted';
         return (
           <button
             key={key}
@@ -139,12 +132,8 @@ function FlagCheckboxRow({
             onClick={() => !disabled && onChange(key, !checked)}
             className={cn(
               'flex h-8 w-10 cursor-pointer items-center justify-center rounded-xl border-2 transition-all',
-              // Visual separator before the "Own only" modifier column (desktop only)
-              isModifier && 'border-l-0 sm:ml-1',
               checked
-                ? isModifier
-                  ? 'border-amber-400 bg-amber-50'
-                  : 'border-primary-400 bg-primary-50'
+                ? 'border-primary-400 bg-primary-50'
                 : 'border-secondary-200 bg-ivory hover:border-secondary-300',
               disabled && 'cursor-not-allowed opacity-50',
             )}
@@ -152,11 +141,7 @@ function FlagCheckboxRow({
             <svg
               className={cn(
                 'h-4 w-4 transition-all',
-                checked
-                  ? isModifier
-                    ? 'text-amber-600'
-                    : 'text-primary-600'
-                  : 'text-secondary-300',
+                checked ? 'text-primary-600' : 'text-secondary-300',
               )}
               fill="currentColor"
               viewBox="0 0 20 20"
@@ -705,19 +690,9 @@ function RoleEditor({
         canCreate: false,
         canUpdate: false,
         canDelete: false,
-        isRestricted: false,
         accessLevel: 'none',
       };
       const updated = { ...base, [flag]: value };
-      // If all CRUD flags are now false, auto-clear isRestricted so the UI state
-      // always matches what will be saved (restriction is meaningless without access).
-      const anyAccessFlag =
-        updated.canNavigate ||
-        updated.canRead ||
-        updated.canCreate ||
-        updated.canUpdate ||
-        updated.canDelete;
-      if (!anyAccessFlag) updated.isRestricted = false;
       return { ...prev, [key]: updated };
     });
     setPermsDirty(true);

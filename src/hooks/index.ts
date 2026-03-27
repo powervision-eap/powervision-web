@@ -10,5 +10,5 @@ export { useReferenceLabels, formatRefValue } from './use-reference-labels';
 export { useScrollToError } from './use-scroll-to-error';
 export { useFormMode } from './use-form-mode';
 export { useFormValidation } from './use-form-validation';
-export { usePermission, useIsRestricted, useModulePermissions } from './usePermission';
+export { usePermission, useModulePermissions } from './usePermission';
 export type { ModulePermissions } from './usePermission';

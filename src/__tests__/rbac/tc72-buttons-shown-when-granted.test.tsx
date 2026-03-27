@@ -22,7 +22,7 @@ jest.mock('@/hooks/usePermission', () => ({
     canCreate: true,
     canUpdate: true,
     canDelete: true,
-    isRestricted: false,
+
     isAdmin: false,
   }),
   usePermission: () => true,
@@ -36,7 +36,7 @@ jest.mock('@/hooks', () => ({
     canCreate: true,
     canUpdate: true,
     canDelete: true,
-    isRestricted: false,
+
     isAdmin: false,
   }),
   usePermission: () => true,

@@ -5,10 +5,9 @@ import api from '@/lib/api';
 /** Permission actions for checking access */
 export type PermissionAction = 'navigate' | 'read' | 'create' | 'update' | 'delete';
 
-/** Legacy 7-level access level (used by UI for backward compatibility) */
+/** Legacy 6-level access level (used by UI for backward compatibility) */
 export const LEGACY_ACCESS_LEVELS = [
   'none',
-  'restricted',
   'navigate',
   'read',
   'create',
@@ -160,7 +159,6 @@ export interface RolePermissionFlags {
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
-  isRestricted: boolean;
 }
 
 /** Permission with computed accessLevel for UI compatibility */
@@ -213,7 +211,6 @@ export interface SetPermissionsPayload {
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
-    isRestricted?: boolean;
   }>;
 }
 
@@ -243,7 +240,6 @@ export function permissionMapToPayload(map: PermissionMap): SetPermissionsPayloa
         canCreate: perm.canCreate,
         canUpdate: perm.canUpdate,
         canDelete: perm.canDelete,
-        isRestricted: perm.isRestricted,
       })),
   };
 }
@@ -269,11 +265,6 @@ export function canPerformAction(
     default:
       return false;
   }
-}
-
-/** Check if a permission is restricted to own records only */
-export function isOwnOnly(perm: RolePermission | undefined): boolean {
-  return perm?.isRestricted ?? false;
 }
 
 /** Hierarchy index — higher = more permissive (for legacy level checking) */

@@ -182,7 +182,6 @@ describe('RolesPage', () => {
             canCreate: true,
             canUpdate: true,
             canDelete: true,
-            isRestricted: false,
           },
         ],
       },

@@ -20,7 +20,6 @@ import {
   MODULE_DESCRIPTIONS,
   buildPermissionMap,
   canPerformAction,
-  isOwnOnly,
   hasAtLeastLevel,
   permissionMapToPayload,
   type RolePermission,
@@ -222,7 +221,7 @@ describe('RBAC Frontend: Permission Helpers', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
+
       accessLevel: 'read',
     };
 
@@ -268,52 +267,12 @@ describe('RBAC Frontend: Permission Helpers', () => {
     }
   });
 
-  // ── isOwnOnly ─────────────────────────────────────────────────────────────
-
-  describe('isOwnOnly()', () => {
-    it('returns true when isRestricted=true', () => {
-      const perm: RolePermission = {
-        id: 'p1',
-        roleId: 'r1',
-        module: 'user_profile',
-        canNavigate: true,
-        canRead: true,
-        canCreate: false,
-        canUpdate: true,
-        canDelete: false,
-        isRestricted: true,
-        accessLevel: 'restricted',
-      };
-      expect(isOwnOnly(perm)).toBe(true);
-    });
-
-    it('returns false when isRestricted=false', () => {
-      const perm: RolePermission = {
-        id: 'p1',
-        roleId: 'r1',
-        module: 'dashboard',
-        canNavigate: true,
-        canRead: true,
-        canCreate: false,
-        canUpdate: false,
-        canDelete: false,
-        isRestricted: false,
-        accessLevel: 'read',
-      };
-      expect(isOwnOnly(perm)).toBe(false);
-    });
-
-    it('returns false when permission is undefined', () => {
-      expect(isOwnOnly(undefined)).toBe(false);
-    });
-  });
-
   // ── hasAtLeastLevel (legacy) ──────────────────────────────────────────────
 
   describe('hasAtLeastLevel() — legacy backward compatibility', () => {
     const LEVELS: LegacyAccessLevel[] = [
       'none',
-      'restricted',
+      'read',
       'navigate',
       'read',
       'create',
@@ -361,7 +320,7 @@ describe('RBAC Frontend: PermissionMap', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
+
       accessLevel: 'read',
     },
     {
@@ -373,7 +332,7 @@ describe('RBAC Frontend: PermissionMap', () => {
       canCreate: true,
       canUpdate: true,
       canDelete: true,
-      isRestricted: false,
+
       accessLevel: 'full',
     },
     {
@@ -385,8 +344,8 @@ describe('RBAC Frontend: PermissionMap', () => {
       canCreate: false,
       canUpdate: true,
       canDelete: false,
-      isRestricted: true,
-      accessLevel: 'restricted',
+
+      accessLevel: 'read',
     },
   ];
 
@@ -401,7 +360,6 @@ describe('RBAC Frontend: PermissionMap', () => {
       expect(map['dashboard']!.canRead).toBe(true);
       expect(map['dashboard']!.canCreate).toBe(false);
       expect(map['account_management']!.canDelete).toBe(true);
-      expect(map['user_profile']!.isRestricted).toBe(true);
     });
 
     it('returns empty map for empty array', () => {
@@ -422,7 +380,7 @@ describe('RBAC Frontend: PermissionMap', () => {
           canCreate: false,
           canUpdate: false,
           canDelete: false,
-          isRestricted: false,
+
           accessLevel: 'none',
         },
       ]);
@@ -433,13 +391,6 @@ describe('RBAC Frontend: PermissionMap', () => {
       expect(moduleKeys).toContain('account_management');
       expect(moduleKeys).toContain('user_profile');
       expect(moduleKeys).not.toContain('hotline_portal');
-    });
-
-    it('includes isRestricted flag in payload', () => {
-      const map = buildPermissionMap(mockPerms);
-      const payload = permissionMapToPayload(map);
-      const userProfile = payload.permissions.find((p) => p.module === 'user_profile');
-      expect(userProfile?.isRestricted).toBe(true);
     });
 
     it('correctly maps all CRUD flags', () => {
@@ -453,7 +404,6 @@ describe('RBAC Frontend: PermissionMap', () => {
         canCreate: true,
         canUpdate: true,
         canDelete: true,
-        isRestricted: false,
       });
     });
   });
@@ -517,7 +467,7 @@ describe('RBAC Frontend: can() dual-mode checks', () => {
     canCreate: false,
     canUpdate: false,
     canDelete: false,
-    isRestricted: false,
+
     accessLevel: 'read',
   };
 

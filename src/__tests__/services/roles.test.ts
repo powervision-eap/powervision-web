@@ -3,7 +3,6 @@ import {
   buildPermissionMap,
   permissionMapToPayload,
   canPerformAction,
-  isOwnOnly,
   levelIndex,
   LEGACY_ACCESS_LEVELS,
   type RolePermission,
@@ -133,7 +132,7 @@ describe('buildPermissionMap', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
+
       ...overrides,
     };
   }
@@ -181,7 +180,6 @@ describe('permissionMapToPayload', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
     };
   }
 
@@ -243,31 +241,15 @@ describe('permissionMapToPayload', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
     });
   });
 
-  it('excludes entries where isRestricted is true but all CRUD flags are false', () => {
+  it('excludes entries where all CRUD flags are false', () => {
     const map: PermissionMap = {
-      dashboard: { ...makeMapEntry('dashboard', 'none'), isRestricted: true },
+      dashboard: makeMapEntry('dashboard', 'none'),
     };
     const payload = permissionMapToPayload(map);
     expect(payload.permissions).toHaveLength(0);
-  });
-
-  it('includes entry with canRead true and isRestricted true, preserving isRestricted in output', () => {
-    const map: PermissionMap = {
-      session_log: {
-        ...makeMapEntry('session_log', 'restricted'),
-        canNavigate: true,
-        canRead: true,
-        isRestricted: true,
-      },
-    };
-    const payload = permissionMapToPayload(map);
-    expect(payload.permissions).toHaveLength(1);
-    expect(payload.permissions[0]?.canRead).toBe(true);
-    expect(payload.permissions[0]?.isRestricted).toBe(true);
   });
 
   it('includes entry when only canNavigate is true', () => {
@@ -295,7 +277,6 @@ describe('canPerformAction', () => {
     canCreate: true,
     canUpdate: true,
     canDelete: true,
-    isRestricted: false,
   };
 
   it('returns false when perm is undefined', () => {
@@ -329,57 +310,16 @@ describe('canPerformAction', () => {
   });
 });
 
-// ── Helper: isOwnOnly (function) ─────────────────────────────────────────────
-
-describe('isOwnOnly (helper function)', () => {
-  it('returns false when perm is undefined', () => {
-    expect(isOwnOnly(undefined)).toBe(false);
-  });
-
-  it('returns true when perm.isRestricted is true', () => {
-    const perm = {
-      id: 'p1',
-      roleId: 'r1',
-      module: 'provider_portal',
-      accessLevel: 'restricted' as const,
-      canNavigate: true,
-      canRead: true,
-      canCreate: false,
-      canUpdate: false,
-      canDelete: false,
-      isRestricted: true,
-    };
-    expect(isOwnOnly(perm)).toBe(true);
-  });
-
-  it('returns false when perm.isRestricted is false', () => {
-    const perm = {
-      id: 'p1',
-      roleId: 'r1',
-      module: 'dashboard',
-      accessLevel: 'read' as const,
-      canNavigate: true,
-      canRead: true,
-      canCreate: false,
-      canUpdate: false,
-      canDelete: false,
-      isRestricted: false,
-    };
-    expect(isOwnOnly(perm)).toBe(false);
-  });
-});
-
 // ── Helper: levelIndex ────────────────────────────────────────────────────────
 
 describe('levelIndex', () => {
-  it('returns correct index for each level (0–6)', () => {
+  it('returns correct index for each level (0–5)', () => {
     expect(levelIndex('none')).toBe(0);
-    expect(levelIndex('restricted')).toBe(1);
-    expect(levelIndex('navigate')).toBe(2);
-    expect(levelIndex('read')).toBe(3);
-    expect(levelIndex('create')).toBe(4);
-    expect(levelIndex('write')).toBe(5);
-    expect(levelIndex('full')).toBe(6);
+    expect(levelIndex('navigate')).toBe(1);
+    expect(levelIndex('read')).toBe(2);
+    expect(levelIndex('create')).toBe(3);
+    expect(levelIndex('write')).toBe(4);
+    expect(levelIndex('full')).toBe(5);
   });
 
   it('returns indices consistent with LEGACY_ACCESS_LEVELS order', () => {

@@ -11,7 +11,6 @@ import {
   buildPermissionMap,
   canPerformAction,
   hasAtLeastLevel,
-  isOwnOnly,
   type RolePermission,
   type PermissionAction,
   type LegacyAccessLevel,
@@ -41,7 +40,6 @@ function makePerm(
     canCreate: flags.create ?? false,
     canUpdate: flags.update ?? false,
     canDelete: flags.del ?? false,
-    isRestricted: flags.own ?? false,
     accessLevel,
   };
 }
@@ -307,30 +305,6 @@ describe('RBAC Role Scenario: Accounting_Staff', () => {
     expect(can(perms, 'employee_bulk_upload', 'navigate')).toBe(false));
   it('cannot access settings_management', () =>
     expect(can(perms, 'settings_management', 'navigate')).toBe(false));
-});
-
-// ── Ownership Restriction Scenario ──────────────────────────────────────────
-
-describe('RBAC Role Scenario: Restricted (Own Only) Access', () => {
-  const perms = buildPermissionMap([
-    makePerm('user_profile', { nav: true, read: true, update: true, own: true }, 'restricted'),
-  ]);
-
-  it('user_profile is flagged as restricted', () => {
-    expect(isOwnOnly(perms['user_profile'])).toBe(true);
-  });
-
-  it('can read user_profile (ownership checked at service layer)', () => {
-    expect(can(perms, 'user_profile', 'read')).toBe(true);
-  });
-
-  it('can update user_profile', () => {
-    expect(can(perms, 'user_profile', 'update')).toBe(true);
-  });
-
-  it('cannot delete user_profile', () => {
-    expect(can(perms, 'user_profile', 'delete')).toBe(false);
-  });
 });
 
 // ── Empty Permissions (No Role) ─────────────────────────────────────────────

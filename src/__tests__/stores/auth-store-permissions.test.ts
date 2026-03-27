@@ -242,7 +242,7 @@ describe('auth-store — loadPermissions', () => {
       canCreate: false,
       canUpdate: false,
       canDelete: false,
-      isRestricted: false,
+
       accessLevel: 'read' as const,
     };
     mockGetMyPermissions.mockResolvedValue({ data: { data: [mockPerm] } });

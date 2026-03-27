@@ -34,7 +34,14 @@ function NewEmployeePageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedAccountId = searchParams.get('accountId');
-  // TC-7.2: Route guard — employee_bulk_upload:create required
+  // TC-7.2: Route guard — employee_bulk_upload:create required.
+  // INTENTIONAL: Both the manual single-employee add form (this page) and the
+  // CSV bulk-upload flow share the 'employee_bulk_upload' module key. This means
+  // granting 'employee_bulk_upload:create' unlocks both entry points. The module
+  // label in the roles UI ("Employee Files Bulk Upload") should be understood as
+  // "Employee Add & Bulk Upload" — administrators must be aware that one permission
+  // controls both workflows. A dedicated 'employee_management' key was considered
+  // but deferred to avoid a breaking roles-schema migration mid-sprint.
   const { canCreate } = useModulePermissions('employee_bulk_upload');
   const { user } = useAuthStore();
 

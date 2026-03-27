@@ -138,7 +138,7 @@ describe('PermissionGuard', () => {
     expect(screen.getByText('Upgrade required')).toBeInTheDocument();
   });
 
-  it.each(['none', 'restricted', 'navigate', 'read', 'create', 'write', 'full'] as const)(
+  it.each(['none', 'read', 'navigate', 'read', 'create', 'write', 'full'] as const)(
     'renders children when can() allows level "%s"',
     (level) => {
       mockedUseAuthStore.mockReturnValue({
@@ -267,7 +267,7 @@ describe('hasAtLeastLevel', () => {
     expect(hasAtLeastLevel('full', 'create')).toBe(true);
     expect(hasAtLeastLevel('full', 'read')).toBe(true);
     expect(hasAtLeastLevel('full', 'navigate')).toBe(true);
-    expect(hasAtLeastLevel('full', 'restricted')).toBe(true);
+    expect(hasAtLeastLevel('full', 'read')).toBe(true);
     expect(hasAtLeastLevel('full', 'none')).toBe(true);
   });
 

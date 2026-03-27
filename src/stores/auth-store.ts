@@ -6,7 +6,6 @@ import {
   buildPermissionMap,
   hasAtLeastLevel,
   canPerformAction,
-  isOwnOnly as checkRestricted,
   type PermissionMap,
   type LegacyAccessLevel,
   type PermissionAction,
@@ -64,11 +63,6 @@ interface AuthState {
    * Supports both action-based checks (e.g., 'read', 'update') and legacy level checks (e.g., 'write', 'full').
    */
   can: (module: string, actionOrLevel: PermissionAction | LegacyAccessLevel) => boolean;
-
-  /**
-   * Check if a module permission is restricted to own records only.
-   */
-  isRestricted: (module: string) => boolean;
 
   // OTP flow state
   pendingEmail: string | null;
@@ -153,12 +147,6 @@ export const useAuthStore = create<AuthState>()(
         return hasAtLeastLevel(perm?.accessLevel, actionOrLevel as LegacyAccessLevel);
       },
 
-      // Check if a module has restricted scope
-      isRestricted: (module: string) => {
-        const { modulePermissions } = get();
-        return checkRestricted(modulePermissions[module]);
-      },
-
       // Login - Step 1
       login: async (email: string, password: string) => {
         set({ isLoading: true, error: null });
@@ -213,10 +201,16 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: false, loginAttempts: 0 });
           return true;
         } catch (error) {
+          const message = getErrorMessage(error);
+          // Deactivation is not a credential failure — do not count it toward
+          // the lockout threshold. Incrementing here would eventually show the
+          // "Too many failed attempts" banner and suppress the more specific
+          // "account deactivated" message that the user actually needs to see.
+          const isDeactivationError = message.includes('been deactivated');
           set((prev) => ({
             isLoading: false,
-            error: getErrorMessage(error),
-            loginAttempts: prev.loginAttempts + 1,
+            error: message,
+            loginAttempts: isDeactivationError ? prev.loginAttempts : prev.loginAttempts + 1,
           }));
           return false;
         }
