@@ -121,6 +121,12 @@ describe('RBAC Frontend: Route-Module-Map Sprint 1-3', () => {
         'settings_management',
       ]);
     });
+
+    it('/dashboard/settings/security/session-timeout requires settings_management', () => {
+      expect(getRequiredModules('/dashboard/settings/security/session-timeout')).toEqual([
+        'settings_management',
+      ]);
+    });
   });
 
   // Sprint 2 routes
@@ -168,6 +174,22 @@ describe('RBAC Frontend: Route-Module-Map Sprint 1-3', () => {
       expect(getRequiredModules('/dashboard/settings/source-triggers')).toEqual([
         'settings_management',
       ]);
+    });
+
+    it('/dashboard/settings/integrations requires settings_management', () => {
+      expect(getRequiredModules('/dashboard/settings/integrations')).toEqual([
+        'settings_management',
+      ]);
+    });
+
+    it('/dashboard/settings/hr-dashboard requires settings_management', () => {
+      expect(getRequiredModules('/dashboard/settings/hr-dashboard')).toEqual([
+        'settings_management',
+      ]);
+    });
+
+    it('/dashboard/settings/assessments requires assessments', () => {
+      expect(getRequiredModules('/dashboard/settings/assessments')).toEqual(['assessments']);
     });
 
     it('/dashboard/reports requires regular_reports', () => {

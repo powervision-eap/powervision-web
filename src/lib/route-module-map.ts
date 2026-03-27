@@ -41,6 +41,19 @@
  *
  * Sub-routes inherit the parent's module requirement via prefix matching
  * (e.g. `/dashboard/accounts/new` inherits from `/dashboard/accounts`).
+ *
+ * ## SSR layout guard patterns (settings routes)
+ *
+ * Settings sub-pages use one of two co-located layout guards:
+ *
+ *   assertPermission(module, 'navigate') — Fine-grained RBAC. Non-admin users
+ *     with the matching module permission can access the page. Used for data
+ *     configuration pages: service-codes, problem-categories, reference-data,
+ *     source-triggers, session-timeout, integrations, hr-dashboard, assessments.
+ *
+ *   assertAdminRole() — Super-admin only. Blocks ALL non-admin users regardless
+ *     of permissions. Used for system configuration and security pages: branding,
+ *     email-templates, roles, audit-logs.
  */
 // NOTE: /dashboard is intentionally NOT in this map. It is the landing page
 // accessible to all CMS users (anyone with cmsAccess=true). Individual dashboard
@@ -102,6 +115,10 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   '/dashboard/settings/problem-categories': 'settings_management',
   '/dashboard/settings/reference-data': 'settings_management',
   '/dashboard/settings/source-triggers': 'settings_management',
+  '/dashboard/settings/integrations': 'settings_management',
+  '/dashboard/settings/hr-dashboard': 'settings_management',
+  // Settings group — security (admin-only timeout config)
+  '/dashboard/settings/security/session-timeout': 'settings_management',
 
   // Settings group — user/role security
   '/dashboard/settings/roles': 'user_role_security',

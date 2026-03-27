@@ -224,6 +224,7 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/assessments',
         description: 'Configure clinical screening tools',
         sprint: 8,
+        module: 'assessments',
       },
       {
         name: 'Source/Trigger of Problems',

@@ -189,4 +189,119 @@ describe('SettingsPage', () => {
     expect(screen.getByText('Administration')).toBeInTheDocument();
     expect(screen.getByText('User Management')).toBeInTheDocument();
   });
+
+  // ── Item-level module gating (TC-6.9) ─────────────────────────────────
+
+  describe('item-level module gating', () => {
+    it('hides Session Timeout for non-admin without settings_management permission', () => {
+      const counselorUser = {
+        ...mockUser,
+        role: 'EAPCounseling_Counselor',
+        roleEntity: { ...mockUser.roleEntity, name: 'EAPCounseling_Counselor', adminAccess: false },
+      };
+      mockedUseAuthStore.mockReturnValue({
+        user: counselorUser,
+        can: jest.fn().mockReturnValue(false),
+      });
+      mockedIsRouteEnabled.mockReturnValue(true);
+
+      render(<SettingsPage />);
+
+      // Session Timeout has module: 'settings_management' — must be hidden
+      expect(screen.queryByText('Session Timeout')).not.toBeInTheDocument();
+      // But other Security items without module gate should be visible
+      expect(screen.getByText('Active Sessions')).toBeInTheDocument();
+      expect(screen.getByText('Login History')).toBeInTheDocument();
+    });
+
+    it('shows Session Timeout for non-admin WITH settings_management permission', () => {
+      const managerUser = {
+        ...mockUser,
+        role: 'AccountManagement_Manager',
+        roleEntity: { ...mockUser.roleEntity, name: 'AccountManagement_Manager', adminAccess: false },
+      };
+      mockedUseAuthStore.mockReturnValue({
+        user: managerUser,
+        can: jest.fn().mockImplementation((module: string) => module === 'settings_management'),
+      });
+      mockedIsRouteEnabled.mockReturnValue(true);
+
+      render(<SettingsPage />);
+
+      expect(screen.getByText('Session Timeout')).toBeInTheDocument();
+    });
+
+    it('shows Session Timeout for admin users (bypass)', () => {
+      setup();
+      render(<SettingsPage />);
+
+      expect(screen.getByText('Session Timeout')).toBeInTheDocument();
+    });
+
+    it('hides Screenings for non-admin without assessments permission', () => {
+      const counselorUser = {
+        ...mockUser,
+        role: 'EAPCounseling_Counselor',
+        roleEntity: { ...mockUser.roleEntity, name: 'EAPCounseling_Counselor', adminAccess: false },
+      };
+      mockedUseAuthStore.mockReturnValue({
+        user: counselorUser,
+        // has settings_management (to show Administration section) but NOT assessments
+        can: jest.fn().mockImplementation(
+          (module: string) => module === 'settings_management',
+        ),
+      });
+      mockedIsRouteEnabled.mockReturnValue(true);
+
+      render(<SettingsPage />);
+
+      // Administration section visible (has settings_management)
+      expect(screen.getByText('Administration')).toBeInTheDocument();
+      // Screenings has module: 'assessments' — must be hidden
+      expect(screen.queryByText('Screenings')).not.toBeInTheDocument();
+      // Other admin items without item-level module gate should be visible
+      expect(screen.getByText('User Management')).toBeInTheDocument();
+    });
+
+    it('shows Screenings for non-admin WITH assessments permission', () => {
+      const managerUser = {
+        ...mockUser,
+        role: 'AccountManagement_Manager',
+        roleEntity: { ...mockUser.roleEntity, name: 'AccountManagement_Manager', adminAccess: false },
+      };
+      mockedUseAuthStore.mockReturnValue({
+        user: managerUser,
+        can: jest.fn().mockImplementation(
+          (module: string) => module === 'settings_management' || module === 'assessments',
+        ),
+      });
+      mockedIsRouteEnabled.mockReturnValue(true);
+
+      render(<SettingsPage />);
+
+      expect(screen.getByText('Screenings')).toBeInTheDocument();
+    });
+
+    it('account-scoped users only see Profile Settings section', () => {
+      const scopedUser = {
+        ...mockUser,
+        role: 'Employee',
+        accountId: 'acc-123',
+        roleEntity: { ...mockUser.roleEntity, name: 'Employee', adminAccess: false },
+      };
+      mockedUseAuthStore.mockReturnValue({
+        user: scopedUser,
+        can: jest.fn().mockReturnValue(false),
+      });
+      mockedIsRouteEnabled.mockReturnValue(true);
+
+      render(<SettingsPage />);
+
+      expect(screen.getByText('Profile Settings')).toBeInTheDocument();
+      expect(screen.queryByText('Notifications')).not.toBeInTheDocument();
+      expect(screen.queryByText('Preferences')).not.toBeInTheDocument();
+      expect(screen.queryByText('Security')).not.toBeInTheDocument();
+      expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+    });
+  });
 });

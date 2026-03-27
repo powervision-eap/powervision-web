@@ -13,10 +13,10 @@ const isDev = process.env.NEXT_PUBLIC_APP_ENV === 'development';
 /** Debug-guarded logger — only emits in development (errors always visible) */
 const signalRLogger = {
   log: (...args: unknown[]) => {
-    if (isDev) console.log(...args); // eslint-disable-line no-console
+    if (isDev) console.log(...args); // eslint-disable-line no-console -- REASON: Development-only debug logging (isDev guard)
   },
   warn: (...args: unknown[]) => {
-    if (isDev) console.warn(...args); // eslint-disable-line no-console
+    if (isDev) console.warn(...args); // eslint-disable-line no-console -- REASON: Development-only warning logging (isDev guard)
   },
   error: (...args: unknown[]) => {
     console.error(...args); // eslint-disable-line no-console -- errors always visible
