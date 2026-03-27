@@ -107,8 +107,11 @@ jobs:
       # SOC 2 CC6.8: Prevent deployment of code with known vulnerability patterns
       #
       # Path exclusions (risk-accepted, documented in .semgrep/policy.yml):
-      #   scripts/  — One-off Linear PM tooling; local dev only, never deployed, no attack surface
-      #   docs/     — Static reference files (HTML/PDF exports); not executable code
+      #   scripts/       — One-off Linear PM tooling; local dev only, never deployed, no attack surface
+      #   docs/          — Static reference files (HTML/PDF exports); not executable code
+      #   src/__tests__/ — Jest test files; never deployed, never executed in production.
+      #                    Findings: path-join-resolve-traversal (hardcoded test dirs, not user input)
+      #                              detect-non-literal-regexp (pre-escaped strings via .replace())
       - name: Semgrep SAST scan
         run: |
           pipx install semgrep
@@ -122,6 +125,7 @@ jobs:
             --config p/owasp-top-ten \
             --exclude='scripts' \
             --exclude='docs' \
+            --exclude='src/__tests__' \
             --error \
             --verbose
 

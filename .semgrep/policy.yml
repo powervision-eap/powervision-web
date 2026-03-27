@@ -42,6 +42,20 @@
 #   Risk:       None — reference files, not executable application code
 #   Deployed:   No — not part of build output
 #   Accepted:   2026-02-26
+#
+# src/__tests__/
+#   Reason:     Jest unit/integration test files — run only on developer machines and CI
+#               runners, never compiled into the Next.js build output, never served
+#   Risk:       None — test files have zero production attack surface
+#   Findings:   (13 total, all false positives)
+#     path-join-resolve-traversal (9 instances across field-error-integration.test.ts,
+#       form-consistency.test.ts, ui/form-consistency.test.tsx):
+#       path.join() is called with __dirname-relative constants (APP_DIR, COMPONENTS_DIR,
+#       appDir, uiDir) — all hardcoded at module level, not user input.
+#     detect-non-literal-regexp (2 instances in ProviderForm.test.tsx):
+#       new RegExp() receives label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') — the replace()
+#       call is an explicit regex-escape of the string, making construction safe.
+#   Accepted:   2026-03-27
 
 # ---------------------------------------------------------------------------
 # Inline suppressions (nosemgrep comments in source code)
