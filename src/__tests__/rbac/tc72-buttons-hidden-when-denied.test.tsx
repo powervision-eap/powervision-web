@@ -13,6 +13,8 @@
  */
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call */
+// REASON: jest.mock() factory returns are untyped at the call site; the mock objects satisfy the
+// real interface at runtime but TypeScript cannot infer the shape through the factory boundary.
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 

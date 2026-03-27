@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+// REASON: Jest module mocking requires casting typed store/router mocks to unknown intermediaries
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import LoginPage from '@/app/(auth)/login/page';
@@ -64,6 +65,12 @@ function fillForm(email = 'admin@test.com', password = 'Pass@123!') {
   fireEvent.change(screen.getByPlaceholderText(/enter your password/i), {
     target: { value: password },
   });
+}
+
+function submitForm() {
+  const form = screen.getByRole('button', { name: /sign in/i }).closest('form');
+  if (!form) throw new Error('Login form not found in DOM');
+  fireEvent.submit(form);
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -132,7 +139,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('not-an-email', 'Pass@123!');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() =>
         expect(screen.getByText(/please enter a valid email address/i)).toBeInTheDocument(),
       );
@@ -145,11 +152,35 @@ describe('LoginPage', () => {
       render(<LoginPage />);
       // 248 'a's + '@test.com' = 257 chars — valid format but exceeds max length
       fillForm('a'.repeat(248) + '@test.com', 'Pass@123!');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() =>
         expect(screen.getByText(/email address is too long/i)).toBeInTheDocument(),
       );
       expect(login).not.toHaveBeenCalled();
+    });
+
+    it('rejects subaddress (+tag) on non-powervisioneap.com domains', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user+tag@gmail.com', 'Pass@123!');
+      submitForm();
+      await waitFor(() =>
+        expect(screen.getByText(/sub-addressing \(\+\) is only permitted/i)).toBeInTheDocument(),
+      );
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it('accepts subaddress (+tag) on @powervisioneap.com domain', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('admin+tag@powervisioneap.com', 'Pass@123!');
+      submitForm();
+      await waitFor(() =>
+        expect(login).toHaveBeenCalledWith('admin+tag@powervisioneap.com', 'Pass@123!'),
+      );
+      expect(screen.queryByText(/sub-addressing/i)).not.toBeInTheDocument();
     });
   });
 
@@ -161,7 +192,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', '');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() =>
         expect(screen.getByText(/a password is required to proceed/i)).toBeInTheDocument(),
       );
@@ -173,7 +204,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', 'short1!');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() =>
         expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument(),
       );
@@ -185,7 +216,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', 'a'.repeat(129));
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() =>
         expect(screen.getByText(/password must be 128 characters or fewer/i)).toBeInTheDocument(),
       );
@@ -197,7 +228,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', '12345678');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', '12345678'));
       expect(screen.queryByText(/password must be at least 8 characters/i)).not.toBeInTheDocument();
     });
@@ -207,7 +238,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', 'a'.repeat(128));
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', 'a'.repeat(128)));
       expect(
         screen.queryByText(/password must be 128 characters or fewer/i),
@@ -229,7 +260,7 @@ describe('LoginPage', () => {
       login.mockResolvedValue(false);
       render(<LoginPage />);
       fillForm('user@test.com', 'WrongPass1!');
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', 'WrongPass1!'));
     });
   });
@@ -248,7 +279,7 @@ describe('LoginPage', () => {
       }));
       render(<LoginPage />);
       fillForm();
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/otp'));
     });
 
@@ -263,7 +294,7 @@ describe('LoginPage', () => {
       }));
       render(<LoginPage />);
       fillForm();
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/set-password'));
     });
 
@@ -278,7 +309,7 @@ describe('LoginPage', () => {
       }));
       render(<LoginPage />);
       fillForm();
-      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      submitForm();
       await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'));
     });
   });
