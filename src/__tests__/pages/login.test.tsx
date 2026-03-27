@@ -138,6 +138,19 @@ describe('LoginPage', () => {
       );
       expect(login).not.toHaveBeenCalled();
     });
+
+    it('rejects email longer than 255 characters before calling login', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      // 248 'a's + '@test.com' = 257 chars — valid format but exceeds max length
+      fillForm('a'.repeat(248) + '@test.com', 'Pass@123!');
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() =>
+        expect(screen.getByText(/email address is too long/i)).toBeInTheDocument(),
+      );
+      expect(login).not.toHaveBeenCalled();
+    });
   });
 
   // ── Password length validation ────────────────────────────────────────────────
@@ -177,6 +190,28 @@ describe('LoginPage', () => {
         expect(screen.getByText(/password must be 128 characters or fewer/i)).toBeInTheDocument(),
       );
       expect(login).not.toHaveBeenCalled();
+    });
+
+    it('exactly 8-character password passes validation (lower boundary)', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user@test.com', '12345678');
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', '12345678'));
+      expect(screen.queryByText(/password must be at least 8 characters/i)).not.toBeInTheDocument();
+    });
+
+    it('exactly 128-character password passes validation (upper boundary)', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user@test.com', 'a'.repeat(128));
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', 'a'.repeat(128)));
+      expect(
+        screen.queryByText(/password must be 128 characters or fewer/i),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -230,6 +265,21 @@ describe('LoginPage', () => {
       fillForm();
       fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
       await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/set-password'));
+    });
+
+    it('navigates to role default path when OTP is not required and user is authenticated', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(true);
+      mockedUseAuthStore.getState = jest.fn(() => ({
+        otpRequired: false,
+        firstLoginRequired: false,
+        isAuthenticated: true,
+        user: { role: 'admin' },
+      }));
+      render(<LoginPage />);
+      fillForm();
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'));
     });
   });
 

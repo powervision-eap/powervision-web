@@ -24,6 +24,7 @@ function isSubaddressAllowed(email: string): boolean {
 export const emailField = (label = 'email address') =>
   z
     .string()
+    .max(255, 'Email address is too long (255 characters maximum).')
     .email(`Please enter a valid ${label}`)
     .refine(isSubaddressAllowed, {
       message: `Email sub-addressing (+) is only permitted for @${SUBADDRESS_ALLOWED_DOMAIN} addresses`,
