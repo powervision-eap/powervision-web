@@ -259,6 +259,8 @@ describe('auth-store — loadPermissions', () => {
 
   it('sets modulePermissions to {} when API returns non-array data', async () => {
     // Simulates response envelope mismatch: res.data.data is an object, not array
+    const originalEnv = process.env.NEXT_PUBLIC_APP_ENV;
+    process.env.NEXT_PUBLIC_APP_ENV = 'development';
     mockGetMyPermissions.mockResolvedValue({ data: { data: { permissions: [] } } });
 
     const { buildPermissionMap } = jest.requireMock('@/lib/services/roles');
@@ -269,8 +271,9 @@ describe('auth-store — loadPermissions', () => {
     // Non-array falls back to [], buildPermissionMap called with []
     expect(buildPermissionMap).toHaveBeenCalledWith([]);
     expect(mockTrackException).not.toHaveBeenCalled();
-    // .env sets NEXT_PUBLIC_APP_ENV=development, so the dev warn branch fires — no telemetry event
+    // development env: console.warn fires, no telemetry event
     expect(mockTrackEvent).not.toHaveBeenCalled();
+    process.env.NEXT_PUBLIC_APP_ENV = originalEnv;
   });
 
   it('emits console.warn in development when API returns empty permissions array', async () => {
