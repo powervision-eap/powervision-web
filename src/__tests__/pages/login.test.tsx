@@ -140,6 +140,46 @@ describe('LoginPage', () => {
     });
   });
 
+  // ── Password length validation ────────────────────────────────────────────────
+
+  describe('password length validation', () => {
+    it('shows required error when password is empty', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user@test.com', '');
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() =>
+        expect(screen.getByText(/a password is required to proceed/i)).toBeInTheDocument(),
+      );
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it('shows min-length error when password is fewer than 8 characters', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user@test.com', 'short1!');
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() =>
+        expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument(),
+      );
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it('shows max-length error when password exceeds 128 characters', async () => {
+      const { login } = buildStore();
+      login.mockResolvedValue(false);
+      render(<LoginPage />);
+      fillForm('user@test.com', 'a'.repeat(129));
+      fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
+      await waitFor(() =>
+        expect(screen.getByText(/password must be 128 characters or fewer/i)).toBeInTheDocument(),
+      );
+      expect(login).not.toHaveBeenCalled();
+    });
+  });
+
   // ── TC-1.3: Wrong credentials error ──────────────────────────────────────────
 
   describe('TC-1.3 — wrong credentials show generic error', () => {

@@ -6,23 +6,11 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { getRoleDefaultPath } from '@/lib/auth';
-import { emailField } from '@/lib/validators';
+import { loginSchema, LoginInput } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { WEB_VERSION, API_VERSION } from '@/generated/versions';
-
-const loginSchema = z.object({
-  email: emailField(),
-  password: z
-    .string()
-    .min(1, 'A password is required to proceed. Please enter your password.')
-    .min(8, 'Password must be at least 8 characters.')
-    .max(128, 'Password must be 128 characters or fewer.'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,7 +36,7 @@ export default function LoginPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginForm>({
+  } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     mode: 'onTouched',
   });
@@ -76,7 +64,7 @@ export default function LoginPage() {
     return () => clearError();
   }, [clearError]);
 
-  async function onSubmit(data: LoginForm) {
+  async function onSubmit(data: LoginInput) {
     const success = await login(data.email, data.password);
     if (!success) return; // error already set in store
 

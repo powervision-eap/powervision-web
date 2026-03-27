@@ -69,7 +69,11 @@ export const loginSchema = z.object({
   email: emailField(),
   // Login uses 8-char minimum to support existing passwords created under old policy
   // Registration and password changes enforce 12-char minimum
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z
+    .string()
+    .min(1, 'A password is required to proceed. Please enter your password.')
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password must be 128 characters or fewer.'),
   rememberMe: z.boolean().optional(),
 });
 
