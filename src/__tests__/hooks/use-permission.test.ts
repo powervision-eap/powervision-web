@@ -1,3 +1,7 @@
+// Use real usePermission hook — this file tests its implementation directly.
+// jest.setup.ts provides a global mock so page tests get all-permissive flags
+// by default; we unmock here so the real hook logic runs against the mocked store.
+jest.unmock('@/hooks/usePermission');
 import { renderHook } from '@testing-library/react';
 import { usePermission, useIsRestricted } from '@/hooks/usePermission';
 import { useAuthStore } from '@/stores/auth-store';

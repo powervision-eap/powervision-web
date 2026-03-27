@@ -1,4 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
+// Use real auth-store — this file tests its implementation directly.
+// jest.setup.ts provides a global mock so page tests get a permissive user by
+// default; we unmock here so Zustand's setState/getState methods are available.
+jest.unmock('@/stores/auth-store');
 import { useAuthStore } from '@/stores/auth-store';
 import type { User } from '@/lib/api';
 
