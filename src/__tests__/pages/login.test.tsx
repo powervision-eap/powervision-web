@@ -399,6 +399,62 @@ describe('LoginPage', () => {
     });
   });
 
+  // ── TC-9.4: Account deactivated banner ────────────────────────────────────────
+
+  describe('TC-9.4 — account deactivated banner when redirected after admin deactivation', () => {
+    it('shows "Account deactivated" banner when ?session=deactivated is in URL', () => {
+      mockSearchParams = new URLSearchParams('session=deactivated');
+      buildStore();
+      render(<LoginPage />);
+      expect(screen.getByText(/account deactivated/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/please contact your administrator for assistance/i),
+      ).toBeInTheDocument();
+    });
+
+    it('does NOT show deactivated banner without ?session=deactivated', () => {
+      buildStore();
+      render(<LoginPage />);
+      expect(screen.queryByText(/account deactivated/i)).not.toBeInTheDocument();
+    });
+
+    it('does NOT suggest signing in again on deactivation banner', () => {
+      mockSearchParams = new URLSearchParams('session=deactivated');
+      buildStore();
+      render(<LoginPage />);
+      // The deactivated banner must NOT contain "sign in again" — the user can't.
+      const banner = screen.getByText(/account deactivated/i).closest('div');
+      expect(banner?.textContent).not.toMatch(/sign in again/i);
+    });
+  });
+
+  // ── TC-9.5: Deactivation error overrides lockout warning ─────────────────────
+
+  describe('TC-9.5 — deactivation error always visible, never masked by lockout banner', () => {
+    it('shows deactivation error instead of lockout warning at 3+ failed attempts', () => {
+      buildStore({
+        loginAttempts: 4,
+        error: 'Your account has been deactivated. Please contact your administrator.',
+      });
+      render(<LoginPage />);
+      // Deactivation error must be visible
+      expect(screen.getByText(/been deactivated/i)).toBeInTheDocument();
+      // Lockout warning must be suppressed
+      expect(screen.queryByText(/too many failed attempts/i)).not.toBeInTheDocument();
+    });
+
+    it('still shows lockout warning for non-deactivation errors at 3+ attempts', () => {
+      buildStore({
+        loginAttempts: 3,
+        error: 'Invalid email or password',
+      });
+      render(<LoginPage />);
+      expect(screen.getByText(/too many failed attempts/i)).toBeInTheDocument();
+      // Non-deactivation error is suppressed by the lockout banner as before
+      expect(screen.queryByText(/invalid email or password/i)).not.toBeInTheDocument();
+    });
+  });
+
   // ── Redirect when already authenticated ──────────────────────────────────────
 
   describe('already authenticated redirect', () => {

@@ -142,6 +142,50 @@ describe('auth-store', () => {
       expect(state.isAuthenticated).toBe(false);
     });
 
+    it('should increment loginAttempts on credential failure', async () => {
+      authApi.login.mockRejectedValue(new Error('Invalid credentials'));
+      getErrorMessage.mockReturnValue('Invalid credentials');
+
+      await useAuthStore.getState().login('user@example.com', 'wrong');
+      expect(useAuthStore.getState().loginAttempts).toBe(1);
+
+      await useAuthStore.getState().login('user@example.com', 'wrong');
+      expect(useAuthStore.getState().loginAttempts).toBe(2);
+    });
+
+    it('should NOT increment loginAttempts when error is account deactivation', async () => {
+      const deactivationMessage =
+        'Your account has been deactivated. Please contact your administrator.';
+      authApi.login.mockRejectedValue(new Error(deactivationMessage));
+      getErrorMessage.mockReturnValue(deactivationMessage);
+
+      // Start with 0 attempts
+      expect(useAuthStore.getState().loginAttempts).toBe(0);
+
+      await useAuthStore.getState().login('user@example.com', 'password');
+      const state = useAuthStore.getState();
+
+      // Error is set so the login page can display it
+      expect(state.error).toBe(deactivationMessage);
+      // loginAttempts must NOT increment — deactivation is not a credential failure
+      expect(state.loginAttempts).toBe(0);
+    });
+
+    it('should NOT increment loginAttempts on repeated deactivation attempts', async () => {
+      const deactivationMessage =
+        'Your account has been deactivated. Please contact your administrator.';
+      authApi.login.mockRejectedValue(new Error(deactivationMessage));
+      getErrorMessage.mockReturnValue(deactivationMessage);
+
+      // Simulate user trying 5 times — counter should stay at 0
+      for (let i = 0; i < 5; i++) {
+        await useAuthStore.getState().login('user@example.com', 'password');
+      }
+
+      expect(useAuthStore.getState().loginAttempts).toBe(0);
+      expect(useAuthStore.getState().error).toBe(deactivationMessage);
+    });
+
     it('should set isLoading to true during login', async () => {
       let resolveLogin: (value: unknown) => void;
       authApi.login.mockReturnValue(

@@ -30,7 +30,6 @@ jest.mock('@/hooks/usePermission', () => ({
     isAdmin: false,
   }),
   usePermission: () => false,
-  useIsRestricted: () => false,
 }));
 
 // Also cover pages that import from '@/hooks' barrel
@@ -45,7 +44,6 @@ jest.mock('@/hooks', () => ({
     isAdmin: false,
   }),
   usePermission: () => false,
-  useIsRestricted: () => false,
   useReferenceLabels: () => ({ resolve: (v: string) => v, items: [] }),
   useDebounce: (v: unknown) => v,
   formatRefValue: (v: unknown) => v,
@@ -63,7 +61,6 @@ jest.mock('@/stores/auth-store', () => ({
   useAuthStore: () => ({
     user: { id: 'u1', roleEntity: { adminAccess: false, cmsAccess: true } },
     can: jest.fn(() => false),
-    isRestricted: jest.fn(() => false),
   }),
 }));
 

@@ -17,6 +17,7 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const sessionExpired = searchParams.get('session') === 'expired';
   const sessionConcurrent = searchParams.get('session') === 'concurrent';
+  const sessionDeactivated = searchParams.get('session') === 'deactivated';
   const loggedOut = searchParams.get('loggedout') === 'true';
 
   const {
@@ -168,8 +169,31 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Account lockout warning — shown after 3 failed attempts */}
-      {loginAttempts >= 3 && (
+      {/* Account deactivated — shown when kicked out by admin (?session=deactivated) */}
+      {sessionDeactivated && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
+          <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
+            <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </div>
+          <div>
+            <p className="text-danger-800 text-sm font-medium">Account deactivated</p>
+            <p className="mt-0.5 text-sm text-danger-700">
+              Your account has been deactivated. Please contact your administrator for
+              assistance.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Account lockout warning — shown after 3 failed attempts, but suppressed when
+          the current error is a deactivation error (not a credential failure) */}
+      {loginAttempts >= 3 && !error?.includes('been deactivated') && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">
@@ -192,9 +216,10 @@ export default function LoginPage() {
       )}
 
       {/* Error message — suppressed once the lockout warning banner takes over at
-          loginAttempts >= 3. At that point the amber banner already covers the failure
-          feedback; showing this red banner on top creates a duplicate. */}
-      {error && loginAttempts < 3 && (
+          loginAttempts >= 3. Exception: deactivation errors always show regardless of
+          attempt count because the lockout banner is suppressed for them (above), so
+          without this exception the deactivation message would be silently dropped. */}
+      {error && (loginAttempts < 3 || error.includes('been deactivated')) && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
           <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-danger-500">
             <svg className="h-3 w-3 text-ivory" fill="currentColor" viewBox="0 0 20 20">

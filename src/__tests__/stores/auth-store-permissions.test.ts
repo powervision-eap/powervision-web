@@ -43,7 +43,6 @@ jest.mock('@/lib/services/roles', () => ({
   buildPermissionMap: jest.fn(() => ({})),
   hasAtLeastLevel: jest.fn(() => false),
   canPerformAction: jest.fn(() => false),
-  isOwnOnly: jest.fn(() => false),
 }));
 
 jest.mock('@/lib/services/settings', () => ({

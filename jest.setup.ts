@@ -27,7 +27,6 @@ jest.mock('@/stores/auth-store', () => {
     user: mockUser,
     permissionMap: {},
     can: () => true,
-    isRestricted: () => false,
     setUser: jest.fn(),
     logout: jest.fn(),
     refreshUser: jest.fn(),
@@ -48,14 +47,12 @@ jest.mock('@/stores/auth-store', () => {
 // ---------------------------------------------------------------------------
 jest.mock('@/hooks/usePermission', () => ({
   usePermission: () => true,
-  useIsRestricted: () => false,
   useModulePermissions: () => ({
     canNavigate: true,
     canRead: true,
     canCreate: true,
     canUpdate: true,
     canDelete: true,
-    isRestricted: false,
     isAdmin: true,
   }),
 }));

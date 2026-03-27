@@ -84,8 +84,15 @@ api.interceptors.response.use(
             method: 'POST',
             credentials: 'include',
           })
-            .then((res) => {
-              if (!res.ok) throw new Error('Refresh failed');
+            .then(async (res) => {
+              if (!res.ok) {
+                // Parse the response body so the deactivation message can be
+                // surfaced in the catch block below — without this, all refresh
+                // failures throw the generic 'Refresh failed' string and the
+                // interceptor can't distinguish deactivation from expiry.
+                const body = (await res.json().catch(() => ({}))) as { message?: string };
+                throw new Error(body.message ?? 'Refresh failed');
+              }
             })
             .finally(() => {
               refreshPromise = null;
@@ -106,7 +113,17 @@ api.interceptors.response.use(
             // ignore — still redirect even if logout call fails
           }
           document.cookie = 'pv-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          const sessionParam = isConcurrentLogin ? 'concurrent' : 'expired';
+          // Prefer the original-request reason (e.g. session-revocation guard firing
+          // while the access token was still valid), then fall back to the refresh
+          // error message (e.g. deactivation caught at token-rotation time).
+          const refreshMessage = refreshError instanceof Error ? refreshError.message : '';
+          const isDeactivated =
+            originalReason.includes('deactivated') || refreshMessage.includes('deactivated');
+          const sessionParam = isDeactivated
+            ? 'deactivated'
+            : isConcurrentLogin
+              ? 'concurrent'
+              : 'expired';
           window.location.href = `/login?session=${sessionParam}`;
         }
         return Promise.reject(refreshError);

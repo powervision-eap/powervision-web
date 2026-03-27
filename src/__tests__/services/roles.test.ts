@@ -225,7 +225,7 @@ describe('permissionMapToPayload', () => {
     expect(modules).toContain('provider_portal');
   });
 
-  it('maps each entry to the full CRUD flag shape including isRestricted', () => {
+  it('maps each entry to the 5-flag CRUD shape', () => {
     const map: PermissionMap = {
       hotline_portal: {
         ...makeMapEntry('hotline_portal', 'read'),
