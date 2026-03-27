@@ -15,7 +15,11 @@ import { WEB_VERSION, API_VERSION } from '@/generated/versions';
 
 const loginSchema = z.object({
   email: emailField(),
-  password: z.string().min(1, 'A password is required to proceed. Please enter your password.'),
+  password: z
+    .string()
+    .min(1, 'A password is required to proceed. Please enter your password.')
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password must be 128 characters or fewer.'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;

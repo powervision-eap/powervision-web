@@ -153,9 +153,9 @@ describe('LoginPage', () => {
       const { login } = buildStore();
       login.mockResolvedValue(false);
       render(<LoginPage />);
-      fillForm('user@test.com', 'Wrong!');
+      fillForm('user@test.com', 'WrongPass1!');
       fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!);
-      await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', 'Wrong!'));
+      await waitFor(() => expect(login).toHaveBeenCalledWith('user@test.com', 'WrongPass1!'));
     });
   });
 
