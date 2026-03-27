@@ -54,8 +54,7 @@ describe('api module', () => {
       const error = new AxiosError('Request failed');
       error.response = {
         data: {
-          message:
-            'Your account has been deactivated. Please contact your administrator.',
+          message: 'Your account has been deactivated. Please contact your administrator.',
         },
         status: 401,
         statusText: 'Unauthorized',
@@ -64,9 +63,7 @@ describe('api module', () => {
       };
 
       const msg = getErrorMessage(error);
-      expect(msg).toBe(
-        'Your account has been deactivated. Please contact your administrator.',
-      );
+      expect(msg).toBe('Your account has been deactivated. Please contact your administrator.');
       // The message must contain 'deactivated' so the auth-store and login page
       // can detect it and skip the loginAttempts increment / suppress lockout banner.
       expect(msg).toContain('deactivated');

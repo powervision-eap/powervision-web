@@ -184,8 +184,7 @@ export default function LoginPage() {
           <div>
             <p className="text-danger-800 text-sm font-medium">Account deactivated</p>
             <p className="mt-0.5 text-sm text-danger-700">
-              Your account has been deactivated. Please contact your administrator for
-              assistance.
+              Your account has been deactivated. Please contact your administrator for assistance.
             </p>
           </div>
         </div>
