@@ -44,7 +44,6 @@ export const providerFormBaseSchema = z.object({
   specializationNotes: z.string().optional(),
   specializations: z.array(z.string()).optional(),
   languages: z.array(z.string()).optional(),
-  dialects: z.array(z.string()).optional(),
   licenses: z.array(licenseEntrySchema).optional(),
   educations: z.array(educationEntrySchema).optional(),
   certifications: z.array(certificationEntrySchema).optional(),

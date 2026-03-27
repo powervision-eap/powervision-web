@@ -115,7 +115,6 @@ const TEST_PROVIDER: Provider = {
   specializations: ['anxiety'],
   specializationNotes: 'CBT specialist',
   languages: ['english'],
-  dialects: ['tagalog'],
   sessionModes: ['face_to_face'],
   serviceTypes: [],
   bio: 'Experienced psychologist',

@@ -127,7 +127,6 @@ const TEST_PROVIDER: Provider = {
   specializations: ['anxiety', 'depression'],
   specializationNotes: 'Cognitive behavioral therapy',
   languages: ['english'],
-  dialects: ['tagalog'],
   sessionModes: ['face_to_face'],
   serviceTypes: [],
   bio: 'Experienced psychologist',
@@ -720,9 +719,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
     ];
 
     beforeEach(() => {
-      const { referenceDataService: rdsMock } = jest.requireMock(
-        '@/lib/services/reference-data',
-      );
+      const { referenceDataService: rdsMock } = jest.requireMock('@/lib/services/reference-data');
 
       rdsMock.getByCategory.mockImplementation((category: string) => {
         if (category === 'provider_type') {
@@ -733,9 +730,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
     });
 
     afterEach(() => {
-      const { referenceDataService: rdsMock } = jest.requireMock(
-        '@/lib/services/reference-data',
-      );
+      const { referenceDataService: rdsMock } = jest.requireMock('@/lib/services/reference-data');
       rdsMock.getByCategory.mockResolvedValue({ data: { data: [] } });
     });
 
@@ -754,9 +749,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
 
       // ReferenceSelect passes no `name` prop, so the label has no `htmlFor`.
       // Navigate from the option element up to its parent <select>.
-      const providerTypeSelect = (screen.getByText('Part-time')).closest(
-        'select',
-      )!;
+      const providerTypeSelect = screen.getByText('Part-time').closest('select')!;
       await userEvent.selectOptions(providerTypeSelect, 'part_time');
 
       await waitFor(() =>
@@ -770,9 +763,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Consultant')).toBeInTheDocument());
 
-      const providerTypeSelect = (screen.getByText('Consultant')).closest(
-        'select',
-      )!;
+      const providerTypeSelect = screen.getByText('Consultant').closest('select')!;
       await userEvent.selectOptions(providerTypeSelect, 'consultant');
 
       await waitFor(() =>
@@ -786,9 +777,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Full-time')).toBeInTheDocument());
 
-      const providerTypeSelect = (screen.getByText('Full-time')).closest(
-        'select',
-      )!;
+      const providerTypeSelect = screen.getByText('Full-time').closest('select')!;
       await userEvent.selectOptions(providerTypeSelect, 'full_time');
 
       await waitFor(() =>
@@ -802,9 +791,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Part-time')).toBeInTheDocument());
 
-      const providerTypeSelect = (screen.getByText('Part-time')).closest(
-        'select',
-      )!;
+      const providerTypeSelect = screen.getByText('Part-time').closest('select')!;
 
       // Step 1: part_time → section appears
       await userEvent.selectOptions(providerTypeSelect, 'part_time');

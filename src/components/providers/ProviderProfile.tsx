@@ -228,7 +228,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
   const [isEapCounselor, setIsEapCounselor] = useState(false);
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
-  const [selectedDialects, setSelectedDialects] = useState<string[]>([]);
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
   const [serviceCodes, setServiceCodes] = useState<ServiceCode[]>([]);
   const [modalityItems, setModalityItems] = useState<ReferenceItem[]>([]);
@@ -421,7 +420,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
 
       setSelectedSpecialties(p.specializations ?? []);
       setSelectedLanguages(p.languages ?? []);
-      setSelectedDialects(p.dialects ?? []);
 
       // Only restore allocations for types that use service types
       if (
@@ -578,7 +576,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
           serviceTypes: serviceTypesPayload,
           sessionModes: sessionModesPayload,
           languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
-          dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
           startDate: data.startDate || undefined,
           endDate: data.endDate || undefined,
           educations: educationsPayload,
@@ -614,7 +611,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
           serviceTypes: showServiceTypes ? serviceTypesPayload : null,
           sessionModes: showServiceTypes ? sessionModesPayload : null,
           languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
-          dialects: selectedDialects.length > 0 ? selectedDialects : undefined,
           startDate: data.startDate || undefined,
           endDate: data.endDate || undefined,
           educations: educationsPayload,
@@ -1418,13 +1414,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
             selected={selectedLanguages}
             onChange={setSelectedLanguages}
             hint="Select all languages the provider can conduct sessions in"
-          />
-          <ReferenceMultiSelect
-            category="dialect"
-            label="Dialects"
-            selected={selectedDialects}
-            onChange={setSelectedDialects}
-            hint="Select specific dialects or regional variants"
           />
         </div>
       </Section>

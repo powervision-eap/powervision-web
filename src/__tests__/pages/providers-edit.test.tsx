@@ -84,7 +84,6 @@ const TEST_PROVIDER = {
   specializations: [],
   specializationNotes: null,
   languages: [],
-  dialects: [],
   sessionModes: [],
   serviceTypes: [],
   bio: null,

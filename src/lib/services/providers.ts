@@ -24,7 +24,6 @@ export interface Provider {
   licenses?: { licenseNumber?: string; licenseType?: string; licenseExpiration?: string }[] | null;
   providerTypeValue?: string | null;
   languages?: string[] | null;
-  dialects?: string[] | null;
   sessionModes?: string[];
   location?: string | null;
   bio: string | null;
