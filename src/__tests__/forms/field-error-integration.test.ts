@@ -328,10 +328,6 @@ describe('Providers Availability — controlled state pattern', () => {
   });
 });
 
-// Providers Assignments — no longer a RHF form.
-// Refactored to checkbox quick-assign UX (no useForm/zodResolver/handleSubmit).
-// Tests moved to providers-assignments.test.tsx.
-
 describe('Email Templates New — RHF + zodResolver pattern', () => {
   const src = readPage('(dashboard)/dashboard/settings/email-templates/new/page.tsx');
 

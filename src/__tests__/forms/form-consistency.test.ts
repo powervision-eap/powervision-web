@@ -67,8 +67,6 @@ describe('Form Consistency — all 40 forms', () => {
     // calendar grid using controlled state instead of useForm/RHF.
     // read-only status page (app-level auth active — OAuth form removed, S3 calendar).
     // Count bumped 42 → 43: accounts/[id]/page.tsx now has Edit Billing Info dialog form.
-    // Count bumped 43 → 42: providers/[id]/assignments/page.tsx refactored from
-    // RHF form to checkbox quick-assign UX (no <form> element).
     // Count bumped 42 → 40: providers/new/page.tsx and providers/[id]/edit/page.tsx
     // both delegate all form logic to ProviderForm component — the thin page shells
     // contain no RHF patterns, so they no longer match the isFormPage heuristic.
