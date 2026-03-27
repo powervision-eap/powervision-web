@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { formatRefValue } from '@/hooks';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -118,6 +119,7 @@ export default function SchedulingPage() {
   const [unscheduled, setUnscheduled] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate } = useModulePermissions('scheduler_portal');
 
   useEffect(() => {
     let cancelled = false;
@@ -240,19 +242,21 @@ export default function SchedulingPage() {
               </svg>
             </button>
           </div>
-          <Button size="md" asChild>
-            <Link href="/dashboard/scheduling/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              New Appointment
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/scheduling/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                New Appointment
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -402,25 +406,27 @@ export default function SchedulingPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <CardLink
-              href="/dashboard/scheduling/new"
-              padding="md"
-              className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
-            >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </div>
-              <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
-                New Appointment
-              </span>
-            </CardLink>
+            {canCreate && (
+              <CardLink
+                href="/dashboard/scheduling/new"
+                padding="md"
+                className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
+                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                </div>
+                <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
+                  New Appointment
+                </span>
+              </CardLink>
+            )}
             <CardLink
               href="/dashboard/providers?availability=available"
               padding="md"

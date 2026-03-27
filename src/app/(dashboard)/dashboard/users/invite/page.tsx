@@ -24,6 +24,8 @@ import { getErrorMessage } from '@/lib/api';
 import { rolesService, type Role } from '@/lib/services/roles';
 import { inviteUserSchema, type InviteUserInput, getPasswordChecks } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 type UserType = 'provider' | 'hrPoc' | 'others';
 
@@ -45,11 +47,13 @@ const USER_TYPE_OPTIONS: { value: UserType; label: string; description: string }
   },
 ];
 
-const InviteUserPageContent = (): JSX.Element => {
+const InviteUserPageContent = (): JSX.Element | null => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { user } = useAuthStore();
+  const { canCreate } = useModulePermissions('user_role_security');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
   const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
@@ -100,6 +104,11 @@ const InviteUserPageContent = (): JSX.Element => {
     };
   }, [addToast]);
 
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/users');
+  }, [user, canCreate, router]);
+
   async function onSubmit(data: InviteUserInput) {
     setIsSubmitting(true);
     try {
@@ -126,6 +135,8 @@ const InviteUserPageContent = (): JSX.Element => {
       setIsSubmitting(false);
     }
   }
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="space-y-6">

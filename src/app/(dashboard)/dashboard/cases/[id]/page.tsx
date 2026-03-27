@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { casesService, type Case, type CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig: Record<
   string,
@@ -44,6 +45,10 @@ type TabType = 'overview' | 'notes' | 'documents';
 export default function CaseDetailPage() {
   const params = useParams();
   const caseId = params.id as string;
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate, canUpdate } = useModulePermissions('session_log');
+  // C-2: Schedule Session uses scheduler_portal, not session_log
+  const { canCreate: canSchedule } = useModulePermissions('scheduler_portal');
 
   const [caseData, setCaseData] = useState<Case | null>(null);
   const [notes, setNotes] = useState<CaseNote[]>([]);
@@ -176,30 +181,39 @@ export default function CaseDetailPage() {
         breadcrumbs={[{ label: 'Cases', href: '/dashboard/cases' }, { label: caseData.caseNumber }]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm" onClick={handleEditCase}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
-              Edit Case
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/scheduling/new">
+            {canUpdate && (
+              <Button variant="outline" size="sm" onClick={handleEditCase}>
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
                   />
                 </svg>
-                Schedule Session
-              </Link>
-            </Button>
+                Edit Case
+              </Button>
+            )}
+            {canSchedule && (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/scheduling/new">
+                  <svg
+                    className="mr-2 h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                  Schedule Session
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -362,24 +376,26 @@ export default function CaseDetailPage() {
             <CardTitle className="text-base">Case Notes</CardTitle>
           </CardHeader>
           <CardContent>
-            {/* Add Note Form */}
-            <div className="mb-6">
-              <Textarea
-                rows={3}
-                placeholder="Add a note..."
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-              />
-              <div className="mt-2 flex justify-end">
-                <Button
-                  size="sm"
-                  onClick={handleAddNote}
-                  disabled={isAddingNote || !newNote.trim()}
-                >
-                  {isAddingNote ? 'Adding...' : 'Add Note'}
-                </Button>
+            {/* Add Note Form — only shown to users with session_log:create */}
+            {canCreate && (
+              <div className="mb-6">
+                <Textarea
+                  rows={3}
+                  placeholder="Add a note..."
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                />
+                <div className="mt-2 flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={handleAddNote}
+                    disabled={isAddingNote || !newNote.trim()}
+                  >
+                    {isAddingNote ? 'Adding...' : 'Add Note'}
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Notes List */}
             <div className="divide-y divide-secondary-100">
@@ -412,9 +428,11 @@ export default function CaseDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Documents</CardTitle>
-            <Button size="sm" onClick={handleUploadDocument}>
-              Upload Document
-            </Button>
+            {canCreate && (
+              <Button size="sm" onClick={handleUploadDocument}>
+                Upload Document
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             <div className="py-12 text-center">
@@ -432,9 +450,11 @@ export default function CaseDetailPage() {
                 />
               </svg>
               <p className="text-secondary-500">No documents uploaded yet</p>
-              <Button variant="outline" size="sm" className="mt-4" onClick={handleUploadDocument}>
-                Upload First Document
-              </Button>
+              {canCreate && (
+                <Button variant="outline" size="sm" className="mt-4" onClick={handleUploadDocument}>
+                  Upload First Document
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

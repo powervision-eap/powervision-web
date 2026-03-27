@@ -20,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { providersService, Provider, ProviderSuggestion } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
-import { useReferenceLabels, useDebounce } from '@/hooks';
+import { useReferenceLabels, useDebounce, useModulePermissions } from '@/hooks';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -108,6 +108,8 @@ export default function ProvidersPage() {
   const { resolve: resolveSpecialization, items: specOptions } =
     useReferenceLabels('specialization');
   const { items: languageOptions } = useReferenceLabels('language');
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('provider_portal');
 
   const [specialtyFilter, setSpecialtyFilter] = useState('all');
   const [languageFilter, setLanguageFilter] = useState('all');
@@ -318,19 +320,21 @@ export default function ProvidersPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/providers/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Provider
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/providers/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Provider
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

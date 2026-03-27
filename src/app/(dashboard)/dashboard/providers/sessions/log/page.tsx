@@ -26,6 +26,8 @@ import {
   sessionLogFormSchema,
   type SessionLogFormData,
 } from '@/lib/validators/session-log-schemas';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 function SessionLogForm() {
   const searchParams = useSearchParams();
@@ -33,6 +35,8 @@ function SessionLogForm() {
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('scheduler_portal');
+  const { user } = useAuthStore();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +84,11 @@ function SessionLogForm() {
     };
   }, [caseIdParam]);
 
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/providers/sessions/history');
+  }, [user, canCreate, router]);
+
   const caseIdError = !caseIdParam ? 'A case must be selected to log a session.' : undefined;
 
   const onSubmit = async (data: SessionLogFormData) => {
@@ -124,6 +133,8 @@ function SessionLogForm() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   if (isLoadingCase) {
     return (

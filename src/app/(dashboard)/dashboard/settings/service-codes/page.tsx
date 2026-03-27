@@ -24,6 +24,7 @@ import { referenceDataService, ReferenceItem } from '@/lib/services/reference-da
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { serviceCodeSchema, type ServiceCodeFormData } from '@/lib/validators/service-code-schemas';
 
 const PAGE_SIZE = 20;
@@ -39,6 +40,7 @@ function generateCode(name: string): string {
 
 export default function ServiceCodesPage() {
   const { addToast } = useToast();
+  const { canCreate, canUpdate } = useModulePermissions('settings_management');
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
 
@@ -234,7 +236,7 @@ export default function ServiceCodesPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Service Types' },
         ]}
-        actions={<Button onClick={() => openDialog(null)}>+ Add Service Type</Button>}
+        actions={canCreate && <Button onClick={() => openDialog(null)}>+ Add Service Type</Button>}
       />
 
       {/* Filters */}
@@ -316,9 +318,11 @@ export default function ServiceCodesPage() {
                         />
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button variant="outline" size="sm" onClick={() => openDialog(sc)}>
-                          Edit
-                        </Button>
+                        {canUpdate && (
+                          <Button variant="outline" size="sm" onClick={() => openDialog(sc)}>
+                            Edit
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   ))

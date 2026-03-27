@@ -36,6 +36,8 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { accountEditSchema, type AccountEditInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function EditAccountPage() {
   const params = useParams();
@@ -43,6 +45,8 @@ export default function EditAccountPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { user } = useAuthStore();
+  const { canUpdate } = useModulePermissions('account_management');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -236,6 +240,13 @@ export default function EditAccountPage() {
   };
 
   const isActiveValue = watch('isActive');
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canUpdate) router.replace('/dashboard/accounts');
+  }, [user, canUpdate, router]);
+
+  if (!user || !canUpdate) return null;
 
   // Intercept isActive toggle: if deactivating, show warning dialog first
   const handleIsActiveChange = async (checked: boolean) => {

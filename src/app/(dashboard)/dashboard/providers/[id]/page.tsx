@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn';
 import { providersService, Provider, sessionsService, Session } from '@/lib/services';
 import type { ProviderAvailability } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
-import { useReferenceLabels } from '@/hooks';
+import { useReferenceLabels, useModulePermissions } from '@/hooks';
 import { ProviderProfile } from '@/components/providers';
 
 const statusConfig = {
@@ -29,6 +29,8 @@ type TabType = 'overview' | 'schedule' | 'availability' | 'cases' | 'performance
 export default function ProviderDetailPage() {
   const params = useParams();
   const providerId = params.id as string;
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canUpdate } = useModulePermissions('provider_portal');
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [provider, setProvider] = useState<Provider | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -129,19 +131,26 @@ export default function ProviderDetailPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/dashboard/providers/${providerId}/edit`}>
-                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                  />
-                </svg>
-                Edit Provider
-              </Link>
-            </Button>
+            {canUpdate && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/dashboard/providers/${providerId}/edit`}>
+                  <svg
+                    className="mr-2 h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                  Edit Provider
+                </Link>
+              </Button>
+            )}
             {/* Schedule Session disabled — sprint 3 */}
             <Button
               size="sm"

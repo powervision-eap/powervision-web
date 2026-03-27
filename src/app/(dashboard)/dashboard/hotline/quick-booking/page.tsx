@@ -17,7 +17,8 @@ import { cn } from '@/lib/cn';
 import { hotlineService, providersService, type Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
-import { useReferenceLabels } from '@/hooks';
+import { useReferenceLabels, useModulePermissions } from '@/hooks';
+import { useAuthStore } from '@/stores/auth-store';
 
 const timeSlots = [
   '9:00 AM',
@@ -41,6 +42,9 @@ const timeSlots = [
 
 export default function QuickBookingPage() {
   const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
+  // TC-7.2: Route guard — hotline_portal:create required
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { user } = useAuthStore();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [isLoadingProviders, setIsLoadingProviders] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
@@ -77,6 +81,11 @@ export default function QuickBookingPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/hotline');
+  }, [user, canCreate, router]);
+
   const handleBook = async () => {
     if (!selectedProvider || !selectedTime || !selectedDate || !sessionMode) return;
 
@@ -102,6 +111,8 @@ export default function QuickBookingPage() {
       setIsBooking(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   if (isLoadingProviders) {
     return (

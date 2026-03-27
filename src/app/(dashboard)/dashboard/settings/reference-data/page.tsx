@@ -23,6 +23,7 @@ import { referenceDataService, ReferenceItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   referenceItemSchema,
   type ReferenceItemFormData,
@@ -49,6 +50,7 @@ function toSnakeCase(str: string): string {
 
 export default function ReferenceDataPage() {
   const { addToast } = useToast();
+  const { canCreate, canUpdate, canDelete } = useModulePermissions('settings_management');
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
 
@@ -290,7 +292,7 @@ export default function ReferenceDataPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Reference Data' },
         ]}
-        actions={<Button onClick={() => openDialog(null)}>+ Add Item</Button>}
+        actions={canCreate && <Button onClick={() => openDialog(null)}>+ Add Item</Button>}
       />
 
       {/* Filters */}
@@ -406,10 +408,12 @@ export default function ReferenceDataPage() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button variant="outline" size="sm" onClick={() => openDialog(item)}>
-                              Edit
-                            </Button>
-                            {!item.isSystem && (
+                            {canUpdate && (
+                              <Button variant="outline" size="sm" onClick={() => openDialog(item)}>
+                                Edit
+                              </Button>
+                            )}
+                            {canDelete && !item.isSystem && (
                               <Button
                                 variant="danger"
                                 size="sm"

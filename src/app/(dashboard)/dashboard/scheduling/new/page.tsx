@@ -22,6 +22,8 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { sessionSchema, type SessionInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 const timeSlots = [
   '9:00 AM',
@@ -54,6 +56,8 @@ export default function NewAppointmentPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('scheduler_portal');
+  const { user } = useAuthStore();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -111,6 +115,11 @@ export default function NewAppointmentPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/scheduling');
+  }, [user, canCreate, router]);
+
   const selectedCase = cases.find((c) => c.id === selectedCaseId);
 
   const onSubmit = async (data: SessionInput) => {
@@ -149,6 +158,8 @@ export default function NewAppointmentPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   if (isLoading) {
     return (

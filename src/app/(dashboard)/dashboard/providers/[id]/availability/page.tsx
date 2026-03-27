@@ -16,6 +16,7 @@ import { providersService } from '@/lib/services';
 import type { ProviderAvailability, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -40,6 +41,7 @@ export default function ProviderAvailabilityPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { addToast } = useToast();
+  const { canCreate, canUpdate, canDelete } = useModulePermissions('counselor_availability');
 
   const [provider, setProvider] = useState<Provider | null>(null);
   const [availabilities, setAvailabilities] = useState<ProviderAvailability[]>([]);
@@ -249,13 +251,15 @@ export default function ProviderAvailabilityPage() {
               {enabledCount} working day{enabledCount !== 1 ? 's' : ''} configured
             </p>
           </div>
-          <Button
-            onClick={() => void handleSaveWeeklySchedule()}
-            isLoading={isSavingWeek}
-            loadingText="Saving..."
-          >
-            Save Schedule
-          </Button>
+          {canUpdate && (
+            <Button
+              onClick={() => void handleSaveWeeklySchedule()}
+              isLoading={isSavingWeek}
+              loadingText="Saving..."
+            >
+              Save Schedule
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
@@ -330,9 +334,11 @@ export default function ProviderAvailabilityPage() {
               Holidays, training days, and other unavailable dates
             </p>
           </div>
-          <Button variant="outline" onClick={() => setShowBlockedForm((v) => !v)}>
-            {showBlockedForm ? 'Cancel' : '+ Block Date'}
-          </Button>
+          {canCreate && (
+            <Button variant="outline" onClick={() => setShowBlockedForm((v) => !v)}>
+              {showBlockedForm ? 'Cancel' : '+ Block Date'}
+            </Button>
+          )}
         </CardHeader>
 
         {showBlockedForm && (
@@ -397,14 +403,16 @@ export default function ProviderAvailabilityPage() {
                       <span className="text-sm text-secondary-400">— {slot.reason}</span>
                     )}
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    disabled={deletingId === slot.id}
-                    onClick={() => void handleDeleteSlot(slot.id)}
-                  >
-                    {deletingId === slot.id ? 'Removing...' : 'Remove'}
-                  </Button>
+                  {canDelete && (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      disabled={deletingId === slot.id}
+                      onClick={() => void handleDeleteSlot(slot.id)}
+                    >
+                      {deletingId === slot.id ? 'Removing...' : 'Remove'}
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>

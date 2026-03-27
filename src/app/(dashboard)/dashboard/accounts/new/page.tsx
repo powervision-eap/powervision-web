@@ -22,6 +22,8 @@ import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { accountSchema, type AccountInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 /** Generate a company code from a company name (lowercase, hyphenated, max 30 chars). */
 function generateCompanyCode(name: string): string {
@@ -41,6 +43,8 @@ function NewAccountForm() {
   const preselectedParentId = searchParams.get('parentAccountId');
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { user } = useAuthStore();
+  const { canCreate } = useModulePermissions('account_management');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -246,6 +250,13 @@ function NewAccountForm() {
       cancelled = true;
     };
   }, [preselectedParentId]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/accounts');
+  }, [user, canCreate, router]);
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl">

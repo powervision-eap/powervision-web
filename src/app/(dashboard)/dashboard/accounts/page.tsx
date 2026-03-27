@@ -27,6 +27,7 @@ import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -58,6 +59,8 @@ export default function AccountsPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { addToast } = useToast();
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('account_management');
 
   // Account-scoped users (POC/employee) → redirect to their account.
   // Block ALL rendering and data fetching until redirect completes.
@@ -249,19 +252,21 @@ export default function AccountsPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/accounts/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Account
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/accounts/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Account
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

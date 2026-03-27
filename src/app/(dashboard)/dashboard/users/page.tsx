@@ -34,6 +34,7 @@ import { rolesService, type Role } from '@/lib/services/roles';
 import { User, getErrorMessage } from '@/lib/api';
 import { emailField, strongPasswordField } from '@/lib/validators';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const roleConfig: Record<
   string,
@@ -97,6 +98,8 @@ type EditUserForm = z.infer<typeof editUserSchema>;
 const PAGE_SIZE = 20;
 
 export default function UsersPage() {
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate, canUpdate } = useModulePermissions('user_role_security');
   const [filter, setFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -401,19 +404,21 @@ export default function UsersPage() {
         description="Manage staff accounts and permissions"
         breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Users' }]}
         actions={
-          <Button asChild>
-            <Link href="/dashboard/users/invite">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                />
-              </svg>
-              Invite User
-            </Link>
-          </Button>
+          canCreate ? (
+            <Button asChild>
+              <Link href="/dashboard/users/invite">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                  />
+                </svg>
+                Invite User
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -569,10 +574,12 @@ export default function UsersPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
-                          Edit
-                        </Button>
-                        {userStatus === 'locked' && (
+                        {canUpdate && (
+                          <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
+                            Edit
+                          </Button>
+                        )}
+                        {canUpdate && userStatus === 'locked' && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -597,16 +604,18 @@ export default function UsersPage() {
                             Unlock
                           </Button>
                         )}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className={
-                            userStatus === 'active' ? 'text-danger-600' : 'text-success-600'
-                          }
-                          onClick={() => handleToggleStatus(user)}
-                        >
-                          {userStatus === 'active' ? 'Deactivate' : 'Activate'}
-                        </Button>
+                        {canUpdate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={
+                              userStatus === 'active' ? 'text-danger-600' : 'text-success-600'
+                            }
+                            onClick={() => handleToggleStatus(user)}
+                          >
+                            {userStatus === 'active' ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

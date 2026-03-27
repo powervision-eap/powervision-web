@@ -30,6 +30,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   problemCategorySchema,
   type ProblemCategoryFormData,
@@ -59,6 +60,7 @@ const CATEGORY_SET_BADGE: Record<string, BadgeProps['variant']> = {
 
 export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
+  const { canCreate, canUpdate } = useModulePermissions('settings_management');
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
 
@@ -316,7 +318,9 @@ export default function ProblemCategoriesPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Presenting Problems' },
         ]}
-        actions={<Button onClick={() => openDialog(null)}>+ Add Presenting Problem</Button>}
+        actions={
+          canCreate && <Button onClick={() => openDialog(null)}>+ Add Presenting Problem</Button>
+        }
       />
 
       {/* Filters */}
@@ -395,16 +399,24 @@ export default function ProblemCategoriesPage() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openDialog(null, main.id)}
-                              >
-                                + Sub-Problem
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => openDialog(main)}>
-                                Edit
-                              </Button>
+                              {canCreate && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openDialog(null, main.id)}
+                                >
+                                  + Sub-Problem
+                                </Button>
+                              )}
+                              {canUpdate && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openDialog(main)}
+                                >
+                                  Edit
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -441,9 +453,11 @@ export default function ProblemCategoriesPage() {
                               />
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <Button variant="outline" size="sm" onClick={() => openDialog(sub)}>
-                                Edit
-                              </Button>
+                              {canUpdate && (
+                                <Button variant="outline" size="sm" onClick={() => openDialog(sub)}>
+                                  Edit
+                                </Button>
+                              )}
                             </td>
                           </tr>
                         ))}

@@ -21,6 +21,8 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { callLogSchema, type CallLogInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function CallLogPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,6 +30,9 @@ export default function CallLogPage() {
   const [callDuration, setCallDuration] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const router = useRouter();
+  // TC-7.2: Route guard — hotline_portal:create required to log calls
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { user } = useAuthStore();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
 
@@ -54,6 +59,11 @@ export default function CallLogPage() {
     }
     return () => clearInterval(interval);
   }, [isTimerRunning]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/hotline');
+  }, [user, canCreate, router]);
 
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -87,6 +97,8 @@ export default function CallLogPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl space-y-6">

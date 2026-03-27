@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig: Record<
   string,
@@ -34,6 +35,8 @@ const modeLabels: Record<string, string> = {
 };
 
 export default function SessionHistoryPage() {
+  // TC-7.2: C-3 fix — sessions use scheduler_portal, not session_log
+  const { canCreate } = useModulePermissions('scheduler_portal');
   const [dateFilter, setDateFilter] = useState('month');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -121,9 +124,11 @@ export default function SessionHistoryPage() {
               </svg>
               Export
             </Button>
-            <Button size="sm" asChild>
-              <TextLink href="/dashboard/providers/sessions/log">Log New Session</TextLink>
-            </Button>
+            {canCreate && (
+              <Button size="sm" asChild>
+                <TextLink href="/dashboard/providers/sessions/log">Log New Session</TextLink>
+              </Button>
+            )}
           </div>
         }
       />

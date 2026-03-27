@@ -29,6 +29,7 @@ import { useToast } from '@/stores/ui-store';
 import { casesService, type Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -60,6 +61,8 @@ const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' |
 };
 
 export default function CasesPage() {
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('session_log');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -232,19 +235,21 @@ export default function CasesPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/cases/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              New Case
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/cases/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                New Case
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

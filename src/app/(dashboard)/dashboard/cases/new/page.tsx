@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
@@ -22,11 +22,16 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { caseSchema, type CaseInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function NewCasePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
+  // TC-7.2: Route guard — redirect without session_log:create
+  const { canCreate } = useModulePermissions('session_log');
+  const { user } = useAuthStore();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
 
@@ -43,6 +48,11 @@ export default function NewCasePage() {
       sessionLimit: 6,
     },
   });
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/cases');
+  }, [user, canCreate, router]);
 
   const onSubmit = async (data: CaseInput) => {
     setIsSubmitting(true);
@@ -74,6 +84,8 @@ export default function NewCasePage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl">

@@ -1,20 +1,33 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { PageHeader, Button } from '@/components/ui';
 import { ProviderProfile } from '@/components/providers';
 import { providersService } from '@/lib/services';
 import type { Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function EditProviderPage() {
   const params = useParams();
+  const router = useRouter();
   const providerId = params.id as string;
+  // TC-7.2: Redirect users without update permission back to the provider detail page.
+  const { canUpdate } = useModulePermissions('provider_portal');
+  const { user } = useAuthStore();
 
   const [provider, setProvider] = useState<Provider | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return; // C-1: wait for auth hydration before checking permissions
+    if (!canUpdate) {
+      router.replace(`/dashboard/providers/${providerId}`);
+    }
+  }, [user, canUpdate, router, providerId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +45,9 @@ export default function EditProviderPage() {
       cancelled = true;
     };
   }, [providerId]);
+
+  // Prevent content flash before redirect completes (after all hooks)
+  if (!user || !canUpdate) return null;
 
   if (isLoading) {
     return (

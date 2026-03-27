@@ -21,6 +21,8 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { employeeQuickRegisterSchema, type EmployeeQuickRegisterInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 /**
  * Simplified "Add Employee" form — collects only the minimum required fields.
@@ -32,6 +34,9 @@ function NewEmployeePageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedAccountId = searchParams.get('accountId');
+  // TC-7.2: Route guard — employee_bulk_upload:create required
+  const { canCreate } = useModulePermissions('employee_bulk_upload');
+  const { user } = useAuthStore();
 
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
@@ -41,6 +46,11 @@ function NewEmployeePageInner() {
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [preselectedAccountName, setPreselectedAccountName] = useState<string | null>(null);
   const [selectedAccountCompanyCode, setSelectedAccountCompanyCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/employees');
+  }, [user, canCreate, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +145,8 @@ function NewEmployeePageInner() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl">

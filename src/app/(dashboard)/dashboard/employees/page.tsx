@@ -27,6 +27,7 @@ import { employeesService, accountsService, Employee } from '@/lib/services';
 import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -57,6 +58,8 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 export default function EmployeesPage() {
   const { addToast } = useToast();
   const { user } = useAuthStore();
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('employee_bulk_upload');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -293,19 +296,21 @@ export default function EmployeesPage() {
               Export
             </Link>
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/employees/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Employee
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/employees/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Employee
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -21,6 +21,8 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { quickRegisterSchema, type QuickRegisterInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function QuickRegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,6 +32,9 @@ export default function QuickRegisterPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const router = useRouter();
+  // TC-7.2: Route guard — hotline_portal:create required
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { user } = useAuthStore();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
 
@@ -41,6 +46,11 @@ export default function QuickRegisterPage() {
     resolver: zodResolver(quickRegisterSchema),
     mode: 'onTouched',
   });
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/hotline');
+  }, [user, canCreate, router]);
 
   const onSubmit = async (data: QuickRegisterInput) => {
     setIsSubmitting(true);
@@ -67,6 +77,8 @@ export default function QuickRegisterPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl space-y-6">

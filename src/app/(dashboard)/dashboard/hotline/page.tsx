@@ -22,7 +22,7 @@ import { useToast } from '@/stores/ui-store';
 import { cn } from '@/lib/cn';
 import { hotlineService, type HotlineLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
-import { formatRefValue } from '@/hooks';
+import { formatRefValue, useModulePermissions } from '@/hooks';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -48,6 +48,8 @@ const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' |
 };
 
 export default function HotlinePage() {
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('hotline_portal');
   const [logs, setLogs] = useState<HotlineLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -196,30 +198,34 @@ export default function HotlinePage() {
           <p className="mt-1 text-secondary-500">EAP call intake and management</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" size="md" asChild>
-            <Link href="/dashboard/hotline/call-log">
+          {canCreate && (
+            <Button variant="outline" size="md" asChild>
+              <Link href="/dashboard/hotline/call-log">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Log Call
+              </Link>
+            </Button>
+          )}
+          {canCreate && (
+            <Button size="md" onClick={() => handleTakeCall()}>
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M12 4v16m8-8H4"
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                 />
               </svg>
-              Log Call
-            </Link>
-          </Button>
-          <Button size="md" onClick={() => handleTakeCall()}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-              />
-            </svg>
-            Take Next Call
-          </Button>
+              Take Next Call
+            </Button>
+          )}
         </div>
       </div>
 
@@ -366,25 +372,27 @@ export default function HotlinePage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <CardLink
-              href="/dashboard/cases/new"
-              padding="md"
-              className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
-            >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </div>
-              <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
-                Create Case
-              </span>
-            </CardLink>
+            {canCreate && (
+              <CardLink
+                href="/dashboard/cases/new"
+                padding="md"
+                className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
+                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                </div>
+                <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
+                  Create Case
+                </span>
+              </CardLink>
+            )}
             <CardLink
               href="/dashboard/scheduling"
               padding="md"

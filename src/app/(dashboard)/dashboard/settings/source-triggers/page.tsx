@@ -26,6 +26,7 @@ import { sourceTriggersService, SourceTrigger } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   sourceTriggerSchema,
   type SourceTriggerFormData,
@@ -68,6 +69,7 @@ const TYPE_OPTIONS = [
 
 export default function SourceTriggersPage() {
   const { addToast } = useToast();
+  const { canCreate, canUpdate } = useModulePermissions('settings_management');
   const { formRef: dialogFormRef, onValidationError: onDialogValidationError } =
     useFormValidation();
 
@@ -289,7 +291,9 @@ export default function SourceTriggersPage() {
           { label: 'Settings', href: '/dashboard/settings' },
           { label: 'Source/Trigger of Problems' },
         ]}
-        actions={<Button onClick={() => openDialog(null)}>+ Add Source/Trigger</Button>}
+        actions={
+          canCreate && <Button onClick={() => openDialog(null)}>+ Add Source/Trigger</Button>
+        }
       />
 
       {/* Filters */}
@@ -361,16 +365,24 @@ export default function SourceTriggersPage() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openDialog(null, main.id)}
-                              >
-                                + Sub-Option
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => openDialog(main)}>
-                                Edit
-                              </Button>
+                              {canCreate && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openDialog(null, main.id)}
+                                >
+                                  + Sub-Option
+                                </Button>
+                              )}
+                              {canUpdate && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openDialog(main)}
+                                >
+                                  Edit
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -399,9 +411,11 @@ export default function SourceTriggersPage() {
                               />
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <Button variant="outline" size="sm" onClick={() => openDialog(sub)}>
-                                Edit
-                              </Button>
+                              {canUpdate && (
+                                <Button variant="outline" size="sm" onClick={() => openDialog(sub)}>
+                                  Edit
+                                </Button>
+                              )}
                             </td>
                           </tr>
                         ))}

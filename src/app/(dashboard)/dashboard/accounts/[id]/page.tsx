@@ -42,6 +42,7 @@ import {
 import { casesService, Case } from '@/lib/services';
 import { employeesService, Employee } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { AccountCustomFieldsTab } from './_components/account-custom-fields-tab';
 
 const statusConfig = {
@@ -76,6 +77,9 @@ export default function AccountDetailPage() {
   const accountId = params.id as string;
 
   const { addToast } = useToast();
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate, canUpdate } = useModulePermissions('account_management');
+  const { canCreate: canCreateCase } = useModulePermissions('session_log');
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [account, setAccount] = useState<Account | null>(null);
@@ -389,11 +393,8 @@ export default function AccountDetailPage() {
     );
   };
 
-  // No permission gate — consistent with "Add Account" on the list page and
-  // "Edit Account" on this page, neither of which have permission guards.
-  // Access is already enforced at the route level (account_management navigate)
-  // and at the backend (POST /accounts requires appropriate role).
-  const canCreateAccount = true;
+  // TC-7.2: Gate sub-account creation by account_management:create permission.
+  const canCreateAccount = canCreate;
 
   const handleExport = () => {
     addToast({
@@ -602,19 +603,26 @@ export default function AccountDetailPage() {
             {/* NOTE: Delete button removed. If re-enabled, it must be a SOFT delete
                 (set isActive=false / archive) — never a hard delete. The backend
                 endpoint is accountsService.archive(), not a destructive DELETE. */}
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/dashboard/accounts/${accountId}/edit`}>
-                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                  />
-                </svg>
-                Edit Account
-              </Link>
-            </Button>
+            {canUpdate && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/dashboard/accounts/${accountId}/edit`}>
+                  <svg
+                    className="mr-2 h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                  Edit Account
+                </Link>
+              </Button>
+            )}
             {/* Issue 4: Only show to roles that can call POST /api/v1/accounts.
                 Issue 7: Standardised to plus icon (same as the card header button). */}
             {canCreateAccount && !account.parentAccountId && (
@@ -1375,9 +1383,11 @@ export default function AccountDetailPage() {
               <Button variant="outline" size="sm" onClick={handleExport}>
                 Export
               </Button>
-              <Button size="sm" asChild>
-                <Link href={`/dashboard/employees/new?accountId=${accountId}`}>Add Employee</Link>
-              </Button>
+              {canCreate && (
+                <Button size="sm" asChild>
+                  <Link href={`/dashboard/employees/new?accountId=${accountId}`}>Add Employee</Link>
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -1450,9 +1460,11 @@ export default function AccountDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-2">
             <CardTitle className="text-base">All Cases</CardTitle>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/cases/new">Create Case</Link>
-            </Button>
+            {canCreateCase && (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/cases/new">Create Case</Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             <p className="py-8 text-center text-secondary-500">
@@ -1548,9 +1560,11 @@ export default function AccountDetailPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Billing Information</CardTitle>
-              <Button size="sm" variant="outline" onClick={openBillingEdit}>
-                Edit Billing Info
-              </Button>
+              {canUpdate && (
+                <Button size="sm" variant="outline" onClick={openBillingEdit}>
+                  Edit Billing Info
+                </Button>
+              )}
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
