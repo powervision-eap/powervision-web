@@ -1645,8 +1645,8 @@ export default function AccountDetailPage() {
                   <NativeSelectField label="VAT Status" {...billingForm.register('vatStatus')}>
                     <option value="">Select VAT status</option>
                     <option value="vat_registered">VAT Registered</option>
-                    <option value="non_vat">Non-VAT</option>
-                    <option value="vat_exempt">VAT Exempt</option>
+                    <option value="non_vat">Non-VAT Registered</option>
+                    <option value="vat_exempt">VAT-Exempt</option>
                     <option value="zero_rated">Zero-Rated</option>
                   </NativeSelectField>
                   <div className="md:col-span-2">

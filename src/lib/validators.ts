@@ -132,10 +132,7 @@ export const accountSchema = z.object({
   inceptionDate: z.string().min(1, 'Start date is required'),
   terminationDate: z.string().optional(),
   tin: z.string().optional(),
-  vatStatus: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.enum(['vat_registered', 'non_vat', 'vat_exempt', 'zero_rated']).optional(),
-  ),
+  vatStatus: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   alias: z.string().optional(),
   birExemptionCertRef: z.string().optional(),
   website: z.string().optional(),
@@ -166,10 +163,7 @@ export const accountEditSchema = accountSchema.extend({
 /** Billing-only fields for the Edit Billing Info dialog on the account detail page. */
 export const billingEditSchema = z.object({
   tin: z.string().optional(),
-  vatStatus: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.enum(['vat_registered', 'non_vat', 'vat_exempt', 'zero_rated']).optional(),
-  ),
+  vatStatus: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   birExemptionCertRef: z.string().optional(),
   billingSameAsMailing: z.boolean().optional(),
   billingAddress: z.string().optional(),
