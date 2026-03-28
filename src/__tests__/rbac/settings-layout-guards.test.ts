@@ -50,9 +50,7 @@ describe('Settings SSR Layout Guards', () => {
   // ── Session Timeout ─────────────────────────────────────────────────────
 
   it('session-timeout layout calls assertPermission("settings_management", "navigate")', async () => {
-    await renderLayout(
-      '@/app/(dashboard)/dashboard/settings/security/session-timeout/layout',
-    );
+    await renderLayout('@/app/(dashboard)/dashboard/settings/security/session-timeout/layout');
 
     expect(mockAssertPermission).toHaveBeenCalledWith('settings_management', 'navigate');
     expect(mockAssertPermission).toHaveBeenCalledTimes(1);
@@ -95,9 +93,7 @@ describe('Settings SSR Layout Guards', () => {
   });
 
   it('problem-categories layout calls assertPermission("settings_management", "navigate")', async () => {
-    await renderLayout(
-      '@/app/(dashboard)/dashboard/settings/problem-categories/layout',
-    );
+    await renderLayout('@/app/(dashboard)/dashboard/settings/problem-categories/layout');
 
     expect(mockAssertPermission).toHaveBeenCalledWith('settings_management', 'navigate');
     expect(mockAssertPermission).toHaveBeenCalledTimes(1);

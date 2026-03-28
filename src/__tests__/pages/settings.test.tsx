@@ -218,7 +218,11 @@ describe('SettingsPage', () => {
       const managerUser = {
         ...mockUser,
         role: 'AccountManagement_Manager',
-        roleEntity: { ...mockUser.roleEntity, name: 'AccountManagement_Manager', adminAccess: false },
+        roleEntity: {
+          ...mockUser.roleEntity,
+          name: 'AccountManagement_Manager',
+          adminAccess: false,
+        },
       };
       mockedUseAuthStore.mockReturnValue({
         user: managerUser,
@@ -247,9 +251,7 @@ describe('SettingsPage', () => {
       mockedUseAuthStore.mockReturnValue({
         user: counselorUser,
         // has settings_management (to show Administration section) but NOT assessments
-        can: jest.fn().mockImplementation(
-          (module: string) => module === 'settings_management',
-        ),
+        can: jest.fn().mockImplementation((module: string) => module === 'settings_management'),
       });
       mockedIsRouteEnabled.mockReturnValue(true);
 
@@ -267,13 +269,19 @@ describe('SettingsPage', () => {
       const managerUser = {
         ...mockUser,
         role: 'AccountManagement_Manager',
-        roleEntity: { ...mockUser.roleEntity, name: 'AccountManagement_Manager', adminAccess: false },
+        roleEntity: {
+          ...mockUser.roleEntity,
+          name: 'AccountManagement_Manager',
+          adminAccess: false,
+        },
       };
       mockedUseAuthStore.mockReturnValue({
         user: managerUser,
-        can: jest.fn().mockImplementation(
-          (module: string) => module === 'settings_management' || module === 'assessments',
-        ),
+        can: jest
+          .fn()
+          .mockImplementation(
+            (module: string) => module === 'settings_management' || module === 'assessments',
+          ),
       });
       mockedIsRouteEnabled.mockReturnValue(true);
 
