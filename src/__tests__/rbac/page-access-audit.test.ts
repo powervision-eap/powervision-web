@@ -29,9 +29,8 @@ function findAllPageRoutes(dir: string, base = '/dashboard'): string[] {
 
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      const childBase = base === '/dashboard' && entry.name === '.'
-        ? '/dashboard'
-        : `${base}/${entry.name}`;
+      const childBase =
+        base === '/dashboard' && entry.name === '.' ? '/dashboard' : `${base}/${entry.name}`;
       routes.push(...findAllPageRoutes(path.join(dir, entry.name), childBase));
     } else if (entry.name === 'page.tsx') {
       routes.push(base);
@@ -118,9 +117,9 @@ describe('Page Access Audit — Every page must have access control', () => {
       if (!hasAnyGate) {
         fail(
           `UNGATED PAGE: ${route} has no module gate, no admin middleware check, ` +
-          `no SSR layout guard, and is not in the user-accessible list. ` +
-          `Add it to ROUTE_MODULE_MAP, add an SSR layout guard, or explicitly ` +
-          `mark it as user-accessible in this test.`,
+            `no SSR layout guard, and is not in the user-accessible list. ` +
+            `Add it to ROUTE_MODULE_MAP, add an SSR layout guard, or explicitly ` +
+            `mark it as user-accessible in this test.`,
         );
       }
     });
@@ -128,11 +127,10 @@ describe('Page Access Audit — Every page must have access control', () => {
 });
 
 describe('Route-Module-Map completeness', () => {
-  it('every module-gated route uses a valid PV module key', () => {
-    // Import PV_MODULES to cross-check
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { PV_MODULES } = require('@/lib/services/roles');
-    const validKeys = new Set(PV_MODULES.map((m: { key: string }) => m.key));
+  it('every module-gated route uses a valid PV module key', async () => {
+    // Dynamic import to cross-check module keys
+    const { PV_MODULES } = await import('@/lib/services/roles');
+    const validKeys = new Set(PV_MODULES.map((m) => m.key));
 
     for (const [route, moduleOrModules] of Object.entries(ROUTE_MODULE_MAP)) {
       const modules = Array.isArray(moduleOrModules) ? moduleOrModules : [moduleOrModules];
