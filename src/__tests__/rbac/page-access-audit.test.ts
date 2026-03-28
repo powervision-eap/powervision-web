@@ -89,8 +89,6 @@ const USER_ACCESSIBLE_PAGES = new Set([
   '/dashboard/settings/notifications/push',
   '/dashboard/settings/notifications/sms',
   '/dashboard/settings/security/history',
-  '/dashboard/settings/security/sessions',
-  '/dashboard/settings/security/api-keys',
 ]);
 
 // ── Tests ───────────────────────────────────────────────────────────────────
