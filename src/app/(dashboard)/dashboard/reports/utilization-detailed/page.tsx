@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -16,6 +17,7 @@ import { reportsService, UtilizationDetailed } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function UtilizationDetailedPage() {
+  const { canRead } = useModulePermissions('utilization_reports');
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [sortBy, setSortBy] = useState('rate');
   const [detailedReport, setDetailedReport] = useState<UtilizationDetailed | null>(null);
@@ -141,17 +143,19 @@ export default function UtilizationDetailedPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" onClick={handleExportExcel} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
+            {canRead && (
+              <Button variant="outline" onClick={handleExportExcel} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export Excel'}
+              </Button>
+            )}
             <Button variant="outline">
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

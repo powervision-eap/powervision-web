@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -31,6 +32,7 @@ const riskConfig: Record<
 };
 
 export default function CallHistoryPage() {
+  const { canRead } = useModulePermissions('hotline_portal');
   const [logs, setLogs] = useState<HotlineLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -117,17 +119,19 @@ export default function CallHistoryPage() {
         description="View and search past hotline calls"
         breadcrumbs={[{ label: 'Hotline', href: '/dashboard/hotline' }, { label: 'Call History' }]}
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            Export
-          </Button>
+          canRead ? (
+            <Button variant="outline" size="sm" onClick={handleExport}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              Export
+            </Button>
+          ) : undefined
         }
       />
 

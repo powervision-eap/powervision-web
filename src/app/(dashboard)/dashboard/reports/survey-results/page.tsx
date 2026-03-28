@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import Link from 'next/link';
 import {
   Card,
@@ -16,6 +17,7 @@ import { surveysService, SurveyResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function SurveyResultsPage() {
+  const { canRead } = useModulePermissions('feedbacks');
   const [dateRange, setDateRange] = useState('all');
   const [results, setResults] = useState<SurveyResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -111,17 +113,19 @@ export default function SurveyResultsPage() {
               <option value="month">Last 30 Days</option>
               <option value="quarter">Last Quarter</option>
             </NativeSelect>
-            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export'}
-            </Button>
+            {canRead && (
+              <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export'}
+              </Button>
+            )}
           </div>
         }
       />

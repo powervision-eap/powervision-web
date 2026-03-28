@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge, CardLink } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
@@ -110,6 +111,7 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 export default function ReportsPage() {
+  const { canCreate } = useModulePermissions('regular_reports');
   const { addToast } = useToast();
   const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -282,17 +284,19 @@ export default function ReportsPage() {
           <p className="mt-1 text-secondary-500">Analytics, metrics, and reporting tools</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" size="md" onClick={handleScheduleReport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            Schedule Report
-          </Button>
+          {canCreate && (
+            <Button variant="outline" size="md" onClick={handleScheduleReport}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              Schedule Report
+            </Button>
+          )}
           <Button size="md" onClick={handleGenerateReport}>
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -407,9 +411,11 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Top Accounts</CardTitle>
-            <Button variant="outline" size="xs" onClick={handleScheduleReport}>
-              Manage Schedules
-            </Button>
+            {canCreate && (
+              <Button variant="outline" size="xs" onClick={handleScheduleReport}>
+                Manage Schedules
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">

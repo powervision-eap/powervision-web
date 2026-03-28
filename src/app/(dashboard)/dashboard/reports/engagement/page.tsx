@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -16,6 +17,7 @@ import { reportsService, EngagementReport } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function EngagementReportPage() {
+  const { canRead } = useModulePermissions('regular_reports');
   const [dateRange, setDateRange] = useState('month');
   const [engagementData, setEngagementData] = useState<EngagementReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -121,17 +123,19 @@ export default function EngagementReportPage() {
               <option value="quarter">Last Quarter</option>
               <option value="year">Last Year</option>
             </NativeSelect>
-            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export'}
-            </Button>
+            {canRead && (
+              <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export'}
+              </Button>
+            )}
           </div>
         }
       />
@@ -223,9 +227,11 @@ export default function EngagementReportPage() {
         <Button variant="outline" asChild>
           <Link href="/dashboard/reports">Back to Reports</Link>
         </Button>
-        <Button onClick={() => void handleExport()} disabled={isExporting}>
-          {isExporting ? 'Exporting...' : 'Download Full Report'}
-        </Button>
+        {canRead && (
+          <Button onClick={() => void handleExport()} disabled={isExporting}>
+            {isExporting ? 'Exporting...' : 'Download Full Report'}
+          </Button>
+        )}
       </div>
     </div>
   );
