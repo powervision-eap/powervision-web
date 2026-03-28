@@ -24,6 +24,10 @@ interface SettingsItem {
   /** Module key for permission-based gating via can(). Shown to admin users or users
    *  who have at least navigate access to this module. */
   module?: string;
+  /** When true, item is only visible to users with adminAccess=true.
+   *  Use for items that have assertAdminRole() SSR guards but no matching module key
+   *  (e.g., Branding, Active Sessions, API Keys). OWASP ASVS 4.2.1 compliance. */
+  adminOnly?: boolean;
 }
 
 interface SettingsSection {
@@ -163,6 +167,7 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/security/sessions',
         description: 'View and manage logged-in devices',
         sprint: 2,
+        adminOnly: true,
       },
       {
         name: 'Login History',
@@ -182,6 +187,7 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/security/api-keys',
         description: 'Manage API access tokens',
         sprint: 2,
+        adminOnly: true,
       },
     ],
   },
@@ -212,12 +218,14 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/users',
         description: 'Manage staff accounts and permissions',
         sprint: 1,
+        module: 'user_role_security',
       },
       {
         name: 'Role Permissions',
         href: '/dashboard/settings/roles',
         description: 'Configure access rights per role (Super Admin only)',
         sprint: 1,
+        module: 'user_role_security',
       },
       {
         name: 'Screenings',
@@ -231,42 +239,49 @@ const settingsSections: SettingsSection[] = [
         href: '/dashboard/settings/source-triggers',
         description: 'Manage problem source and trigger categories',
         sprint: 2,
+        module: 'settings_management',
       },
       {
         name: 'Audit Logs',
         href: '/dashboard/settings/audit-logs',
         description: 'View system activity logs',
         sprint: 1,
+        module: 'account_audit',
       },
       {
         name: 'Branding',
         href: '/dashboard/settings/branding',
         description: 'Customize portal appearance',
         sprint: 2,
+        adminOnly: true,
       },
       {
         name: 'Email Templates',
         href: '/dashboard/settings/email-templates',
         description: 'Manage notification templates',
         sprint: 1,
+        module: 'settings_management',
       },
       {
         name: 'Reference Data',
         href: '/dashboard/settings/reference-data',
         description: 'Manage lookup tables for dropdowns (license types, specializations, etc.)',
         sprint: 2,
+        module: 'settings_management',
       },
       {
         name: 'Integrations',
         href: '/dashboard/settings/integrations',
         description: 'Microsoft Outlook and third-party service connections',
         sprint: 2,
+        module: 'settings_management',
       },
       {
         name: 'HR Dashboard',
         href: '/dashboard/settings/hr-dashboard',
         description: 'Configure HR portal settings',
         sprint: 7,
+        module: 'settings_management',
       },
     ],
   },
@@ -338,7 +353,10 @@ export default function SettingsPage() {
               <CardContent className="p-0">
                 <div className="divide-y divide-secondary-100">
                   {section.items
-                    .filter((item) => !item.module || isAdminUser || can(item.module, 'navigate'))
+                    .filter((item) => {
+                      if (item.adminOnly && !isAdminUser) return false;
+                      return !item.module || isAdminUser || can(item.module, 'navigate');
+                    })
                     .map((item) => {
                       const enabled = isRouteEnabled(item.href);
 

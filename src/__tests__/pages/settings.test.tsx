@@ -209,8 +209,10 @@ describe('SettingsPage', () => {
 
       // Session Timeout has module: 'settings_management' — must be hidden
       expect(screen.queryByText('Session Timeout')).not.toBeInTheDocument();
-      // But other Security items without module gate should be visible
-      expect(screen.getByText('Active Sessions')).toBeInTheDocument();
+      // Active Sessions and API Keys are adminOnly — must be hidden for non-admin
+      expect(screen.queryByText('Active Sessions')).not.toBeInTheDocument();
+      expect(screen.queryByText('API Keys')).not.toBeInTheDocument();
+      // Login History has no gate — visible to all users
       expect(screen.getByText('Login History')).toBeInTheDocument();
     });
 
@@ -261,8 +263,14 @@ describe('SettingsPage', () => {
       expect(screen.getByText('Administration')).toBeInTheDocument();
       // Screenings has module: 'assessments' — must be hidden
       expect(screen.queryByText('Screenings')).not.toBeInTheDocument();
-      // Other admin items without item-level module gate should be visible
-      expect(screen.getByText('User Management')).toBeInTheDocument();
+      // User Management has module: 'user_role_security' — hidden (user only has settings_management)
+      expect(screen.queryByText('User Management')).not.toBeInTheDocument();
+      // Branding is adminOnly — hidden for non-admin
+      expect(screen.queryByText('Branding')).not.toBeInTheDocument();
+      // Items with settings_management module should be visible
+      expect(screen.getByText('Source/Trigger of Problems')).toBeInTheDocument();
+      expect(screen.getByText('Reference Data')).toBeInTheDocument();
+      expect(screen.getByText('Email Templates')).toBeInTheDocument();
     });
 
     it('shows Screenings for non-admin WITH assessments permission', () => {
