@@ -18,6 +18,7 @@ import { casesService, Case, CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function CaseNotesPage() {
   const params = useParams();
@@ -35,6 +36,7 @@ export default function CaseNotesPage() {
   const [noteTypeError, setNoteTypeError] = useState<string | null>(null);
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('session_log');
 
   useEffect(() => {
     let cancelled = false;
@@ -225,9 +227,11 @@ export default function CaseNotesPage() {
                 />
                 <span className="text-sm text-secondary-700">Mark as confidential</span>
               </label>
-              <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
-                Add Note
-              </Button>
+              {canCreate && (
+                <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
+                  Add Note
+                </Button>
+              )}
             </div>
           </form>
         </CardContent>

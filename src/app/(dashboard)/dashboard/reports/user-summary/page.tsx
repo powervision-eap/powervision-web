@@ -5,9 +5,11 @@ import { Card, CardContent, Button, PageHeader, Input } from '@/components/ui';
 import { reportsService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function UserSummaryReportPage() {
   const { addToast } = useToast();
+  const { canRead } = useModulePermissions('regular_reports');
 
   const [report, setReport] = useState<{
     totalEmployees: number;
@@ -106,22 +108,26 @@ export default function UserSummaryReportPage() {
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'User Summary' }]}
         actions={
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExporting}
-              onClick={() => void handleExport('csv')}
-            >
-              {isExporting ? 'Exporting...' : 'Export CSV'}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExporting}
-              onClick={() => void handleExport('xlsx')}
-            >
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
+            {canRead && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isExporting}
+                onClick={() => void handleExport('csv')}
+              >
+                {isExporting ? 'Exporting...' : 'Export CSV'}
+              </Button>
+            )}
+            {canRead && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isExporting}
+                onClick={() => void handleExport('xlsx')}
+              >
+                {isExporting ? 'Exporting...' : 'Export Excel'}
+              </Button>
+            )}
           </div>
         }
       />

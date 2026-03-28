@@ -15,6 +15,7 @@ import { employeesService, accountsService } from '@/lib/services';
 import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const ALL_FIELDS = [
   { key: 'firstName', label: 'First Name' },
@@ -46,6 +47,7 @@ export default function EmployeeExportPage() {
   const [selectedStatus, setSelectedStatus] = useState('');
   const [format, setFormat] = useState<'csv' | 'xlsx'>('csv');
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set(DEFAULT_FIELDS));
+  const { canRead } = useModulePermissions('account_management');
 
   useEffect(() => {
     let cancelled = false;
@@ -233,9 +235,11 @@ export default function EmployeeExportPage() {
         <Button variant="outline" asChild>
           <Link href="/dashboard/employees">Cancel</Link>
         </Button>
-        <Button onClick={handleExport} disabled={isExporting || selectedFields.size === 0}>
-          {isExporting ? 'Exporting...' : `Export as ${format.toUpperCase()}`}
-        </Button>
+        {canRead && (
+          <Button onClick={handleExport} disabled={isExporting || selectedFields.size === 0}>
+            {isExporting ? 'Exporting...' : `Export as ${format.toUpperCase()}`}
+          </Button>
+        )}
       </div>
     </div>
   );

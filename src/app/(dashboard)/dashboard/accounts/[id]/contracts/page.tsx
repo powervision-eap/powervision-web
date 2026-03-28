@@ -41,6 +41,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   createContractSchema,
   extendContractSchema,
@@ -80,6 +81,7 @@ export default function AccountContractsPage() {
   const { addToast } = useToast();
   const { formRef: contractFormRef, onValidationError: onContractValidationErrorBase } =
     useFormValidation();
+  const { canCreate, canUpdate } = useModulePermissions('eap_contract');
   const [showNewContract, setShowNewContract] = useState(false);
 
   // RHF — main contract create form (scalar required fields)
@@ -670,34 +672,36 @@ export default function AccountContractsPage() {
           { label: 'Contracts' },
         ]}
         actions={
-          <Button
-            size="sm"
-            onClick={() => {
-              if (!showNewContract) {
-                // Reset form with the latest headcount so the Initial Headcount
-                // field is pre-filled correctly. RHF's defaultValues (contractedHeadcount: 0)
-                // would otherwise override the HTML defaultValue prop via the ref callback.
-                resetContract({
-                  contractNumber: '',
-                  startDate: '',
-                  endDate: '',
-                  contractedHeadcount: latestHeadcount.value > 0 ? latestHeadcount.value : 0,
-                  currency: 'PHP',
-                });
-              }
-              setShowNewContract(!showNewContract);
-            }}
-          >
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            New Contract
-          </Button>
+          canCreate ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!showNewContract) {
+                  // Reset form with the latest headcount so the Initial Headcount
+                  // field is pre-filled correctly. RHF's defaultValues (contractedHeadcount: 0)
+                  // would otherwise override the HTML defaultValue prop via the ref callback.
+                  resetContract({
+                    contractNumber: '',
+                    startDate: '',
+                    endDate: '',
+                    contractedHeadcount: latestHeadcount.value > 0 ? latestHeadcount.value : 0,
+                    currency: 'PHP',
+                  });
+                }
+                setShowNewContract(!showNewContract);
+              }}
+            >
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              New Contract
+            </Button>
+          ) : undefined
         }
       />
 
@@ -1763,7 +1767,7 @@ export default function AccountContractsPage() {
 
                     {/* ── Action Row ── */}
                     <div className="mt-4 flex items-center justify-end gap-2 border-t-2 border-secondary-100 pt-4">
-                      {(contract.status === 'expired' || statusKey === 'expired') && (
+                      {(contract.status === 'expired' || statusKey === 'expired') && canCreate && (
                         <Button
                           size="sm"
                           onClick={() => {
@@ -1774,7 +1778,7 @@ export default function AccountContractsPage() {
                           Extend Contract
                         </Button>
                       )}
-                      {contract.status === 'draft' && (
+                      {contract.status === 'draft' && canUpdate && (
                         <Button
                           variant="success"
                           size="sm"
@@ -1784,7 +1788,7 @@ export default function AccountContractsPage() {
                           {updatingStatus === contract.id ? 'Activating...' : 'Activate'}
                         </Button>
                       )}
-                      {contract.status === 'active' && (
+                      {contract.status === 'active' && canUpdate && (
                         <Button
                           variant="danger"
                           size="sm"
@@ -1799,13 +1803,15 @@ export default function AccountContractsPage() {
                           View Contract
                         </Link>
                       </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link
-                          href={`/dashboard/accounts/${accountId}/contracts/${contract.id}/edit`}
-                        >
-                          Edit Contract
-                        </Link>
-                      </Button>
+                      {canUpdate && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link
+                            href={`/dashboard/accounts/${accountId}/contracts/${contract.id}/edit`}
+                          >
+                            Edit Contract
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );
@@ -1860,9 +1866,11 @@ export default function AccountContractsPage() {
                   Cancel
                 </Button>
               </DialogClose>
-              <Button type="submit" isLoading={isExtending} loadingText="Extending...">
-                Create Extension
-              </Button>
+              {canCreate && (
+                <Button type="submit" isLoading={isExtending} loadingText="Extending...">
+                  Create Extension
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>

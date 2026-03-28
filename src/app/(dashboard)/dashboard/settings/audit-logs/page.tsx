@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { auditLogsService, AuditLog } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { AuditLogDetailModal } from './audit-log-detail-modal';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { ACTION_CONFIG } from './audit-log-constants';
 
 function formatAuditDetails(details: AuditLog['details']): string {
@@ -60,6 +61,7 @@ export default function AuditLogsPage() {
   const [hasPrev, setHasPrev] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const { canRead } = useModulePermissions('account_audit');
 
   useEffect(() => {
     let cancelled = false;
@@ -254,17 +256,19 @@ export default function AuditLogsPage() {
         description="System activity and security audit trail"
         breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Audit Logs' }]}
         actions={
-          <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            {isExporting ? 'Exporting...' : 'Export Logs'}
-          </Button>
+          canRead ? (
+            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              {isExporting ? 'Exporting...' : 'Export Logs'}
+            </Button>
+          ) : undefined
         }
       />
 

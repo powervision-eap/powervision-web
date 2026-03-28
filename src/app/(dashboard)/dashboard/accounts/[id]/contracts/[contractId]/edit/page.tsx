@@ -33,6 +33,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   createContractSchema,
   type CreateContractFormData,
@@ -68,6 +69,7 @@ export default function EditContractPage() {
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError: onValidationErrorBase } = useFormValidation();
+  const { canUpdate } = useModulePermissions('eap_contract');
 
   // RHF — required scalar fields
   const {
@@ -1300,9 +1302,11 @@ export default function EditContractPage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/accounts/${accountId}/contracts`}>Cancel</Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
-            Save Changes
-          </Button>
+          {canUpdate && (
+            <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+              Save Changes
+            </Button>
+          )}
         </div>
       </form>
     </div>

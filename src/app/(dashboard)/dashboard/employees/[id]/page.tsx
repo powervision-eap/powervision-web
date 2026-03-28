@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { employeesService, Employee } from '@/lib/services';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig: Record<
   string,
@@ -49,6 +50,8 @@ export default function EmployeeDetailPage() {
   const [cases, setCases] = useState<Case[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canUpdate } = useModulePermissions('account_management');
+  const { canCreate: canCreateCase } = useModulePermissions('session_log');
 
   useEffect(() => {
     let cancelled = false;
@@ -124,30 +127,39 @@ export default function EmployeeDetailPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
-              Edit Employee
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/cases/new">
+            {canUpdate && (
+              <Button variant="outline" size="sm">
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M12 4v16m8-8H4"
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
                   />
                 </svg>
-                Create Case
-              </Link>
-            </Button>
+                Edit Employee
+              </Button>
+            )}
+            {canCreateCase && (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/cases/new">
+                  <svg
+                    className="mr-2 h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Create Case
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -320,9 +332,11 @@ export default function EmployeeDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Case History ({cases.length})</CardTitle>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/cases/new">Create New Case</Link>
-            </Button>
+            {canCreateCase && (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/cases/new">Create New Case</Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">

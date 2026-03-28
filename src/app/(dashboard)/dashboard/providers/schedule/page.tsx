@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { parseOutlookDateTime } from '@/app/(dashboard)/dashboard/calendar/calendar-transforms';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { sessionsService, Session, providersService, OutlookEvent } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
@@ -36,6 +37,7 @@ export default function ProviderSchedulePage() {
   });
   const { addToast } = useToast();
   const { user } = useAuthStore();
+  const { canCreate } = useModulePermissions('provider_portal');
 
   const [sessions, setSessions] = useState<Session[]>([]);
   const [outlookEvents, setOutlookEvents] = useState<OutlookEvent[]>([]);
@@ -253,17 +255,19 @@ export default function ProviderSchedulePage() {
         breadcrumbs={[{ label: 'Providers', href: '/dashboard/providers' }, { label: 'Schedule' }]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" size="sm" onClick={handleBlockTime}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                />
-              </svg>
-              Block Time
-            </Button>
+            {canCreate && (
+              <Button variant="outline" size="sm" onClick={handleBlockTime}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                  />
+                </svg>
+                Block Time
+              </Button>
+            )}
             <Button
               size="sm"
               onClick={() => void handleSyncCalendar()}

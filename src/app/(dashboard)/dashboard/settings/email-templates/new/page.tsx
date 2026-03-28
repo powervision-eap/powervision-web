@@ -21,6 +21,7 @@ import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { emailTemplateCreateSchema, type EmailTemplateCreateInput } from '@/lib/validators';
 
 /** Convert a template name to UPPER_SNAKE_CASE code. */
@@ -36,6 +37,7 @@ export default function NewEmailTemplatePage() {
   const router = useRouter();
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('settings_management');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isVisualMode, setIsVisualMode] = useState(false);
@@ -265,9 +267,11 @@ export default function NewEmailTemplatePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/settings/email-templates">Cancel</Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
-            Create Template
-          </Button>
+          {canCreate && (
+            <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+              Create Template
+            </Button>
+          )}
         </div>
       </form>
     </div>

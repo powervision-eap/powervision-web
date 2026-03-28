@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { hotlineService, type HotlineLog } from '@/lib/services';
-import { formatRefValue } from '@/hooks';
+import { formatRefValue, useModulePermissions } from '@/hooks';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
@@ -32,6 +32,7 @@ export default function ExceptionsPage() {
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<HotlineLog>['meta'] | null>(null);
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('hotline_portal');
 
   useEffect(() => {
     let cancelled = false;
@@ -244,24 +245,25 @@ export default function ExceptionsPage() {
                           )}
                         </div>
                       </div>
-                      {(exception.status === 'pending' || exception.status === 'open') && (
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="border-danger-200 text-danger-600 hover:bg-danger-50"
-                            onClick={() => handleDeny(exception.id, exception.callerName)}
-                          >
-                            Deny
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleApprove(exception.id, exception.callerName)}
-                          >
-                            Approve
-                          </Button>
-                        </div>
-                      )}
+                      {(exception.status === 'pending' || exception.status === 'open') &&
+                        canUpdate && (
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="border-danger-200 text-danger-600 hover:bg-danger-50"
+                              onClick={() => handleDeny(exception.id, exception.callerName)}
+                            >
+                              Deny
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => handleApprove(exception.id, exception.callerName)}
+                            >
+                              Approve
+                            </Button>
+                          </div>
+                        )}
                     </div>
                   </div>
                 );

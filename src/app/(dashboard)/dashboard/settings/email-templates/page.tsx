@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { emailTemplatesService, EmailTemplate } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 // Derive a human-readable category from the template code prefix.
 // e.g. 'welcome_email' → 'Welcome', 'otp_code' → 'Otp', 'password_reset' → 'Password'
@@ -41,6 +42,7 @@ export default function EmailTemplatesPage() {
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate, canUpdate } = useModulePermissions('settings_management');
 
   useEffect(() => {
     let cancelled = false;
@@ -109,19 +111,21 @@ export default function EmailTemplatesPage() {
           { label: 'Email Templates' },
         ]}
         actions={
-          <Button asChild>
-            <Link href="/dashboard/settings/email-templates/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Create Template
-            </Link>
-          </Button>
+          canCreate ? (
+            <Button asChild>
+              <Link href="/dashboard/settings/email-templates/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Create Template
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -199,11 +203,13 @@ export default function EmailTemplatesPage() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/settings/email-templates/${template.id}/edit`}>
-                          Preview &amp; Edit
-                        </Link>
-                      </Button>
+                      {canUpdate && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/dashboard/settings/email-templates/${template.id}/edit`}>
+                            Preview &amp; Edit
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>

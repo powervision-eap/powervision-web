@@ -28,6 +28,7 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useAuthStore } from '@/stores/auth-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { employeeSchema, type EmployeeInput } from '@/lib/validators';
 
 /** Maps custom field fieldKeys to native employee DTO properties */
@@ -47,6 +48,7 @@ export default function EditEmployeePage() {
   const { formRef, onValidationError } = useFormValidation();
   const { user } = useAuthStore();
   const isHrRole = user?.isHrPoc === true;
+  const { canUpdate } = useModulePermissions('account_management');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -415,9 +417,11 @@ export default function EditEmployeePage() {
           <Button variant="outline" asChild>
             <Link href={`/dashboard/employees/${id}`}>Cancel</Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
-            Save Changes
-          </Button>
+          {canUpdate && (
+            <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+              Save Changes
+            </Button>
+          )}
         </div>
       </form>
     </div>

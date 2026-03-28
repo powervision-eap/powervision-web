@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig: Record<
   string,
@@ -41,6 +42,7 @@ export default function ProviderCasesPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Case>['meta'] | null>(null);
+  const { canCreate } = useModulePermissions('session_log');
 
   useEffect(() => {
     let cancelled = false;
@@ -221,11 +223,15 @@ export default function ProviderCasesPage() {
                             Notes
                           </TextLink>
                         </Button>
-                        <Button size="sm" asChild>
-                          <TextLink href={`/dashboard/providers/sessions/log?case=${caseItem.id}`}>
-                            Log Session
-                          </TextLink>
-                        </Button>
+                        {canCreate && (
+                          <Button size="sm" asChild>
+                            <TextLink
+                              href={`/dashboard/providers/sessions/log?case=${caseItem.id}`}
+                            >
+                              Log Session
+                            </TextLink>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>

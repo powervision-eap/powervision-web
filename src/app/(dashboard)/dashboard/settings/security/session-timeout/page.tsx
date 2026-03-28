@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { settingsService, type SessionTimeoutConfig } from '@/lib/services/settings';
 import { getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -67,6 +68,7 @@ export default function SessionTimeoutPage() {
   const { addToast } = useToast();
   const { user, updateSessionTimeoutConfig } = useAuthStore();
   const isAdmin = user?.roleEntity?.adminAccess === true;
+  const { canUpdate } = useModulePermissions('settings_management');
 
   const [config, setConfig] = useState<SessionTimeoutConfig>({
     adminTimeoutMinutes: 15,
@@ -174,15 +176,17 @@ export default function SessionTimeoutPage() {
           { label: 'Session Timeout' },
         ]}
         actions={
-          <Button
-            onClick={() => void handleSave()}
-            disabled={!isDirty || isSaving}
-            isLoading={isSaving}
-            loadingText="Saving…"
-            size="sm"
-          >
-            {isDirty ? 'Save Changes' : 'Saved'}
-          </Button>
+          canUpdate ? (
+            <Button
+              onClick={() => void handleSave()}
+              disabled={!isDirty || isSaving}
+              isLoading={isSaving}
+              loadingText="Saving…"
+              size="sm"
+            >
+              {isDirty ? 'Save Changes' : 'Saved'}
+            </Button>
+          ) : undefined
         }
       />
 

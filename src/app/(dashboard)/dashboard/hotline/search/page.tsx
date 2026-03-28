@@ -15,6 +15,7 @@ import {
 import { hotlineService, type EmployeeLookupResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function HotlineSearchPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,6 +30,8 @@ export default function HotlineSearchPage() {
   const [accountError, setAccountError] = useState<string | null>(null);
   // "Employee Search" is intentional — hotline searches for employees, not cases
   const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { canCreate: canCreateCase } = useModulePermissions('session_log');
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,9 +66,11 @@ export default function HotlineSearchPage() {
           { label: 'Employee Search' },
         ]}
         actions={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/hotline/quick-register">Quick Register</Link>
-          </Button>
+          canCreate ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/hotline/quick-register">Quick Register</Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -165,16 +170,20 @@ export default function HotlineSearchPage() {
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Button size="sm" asChild>
-                        <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
-                          Log Call
-                        </Link>
-                      </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
-                          Create Case
-                        </Link>
-                      </Button>
+                      {canCreate && (
+                        <Button size="sm" asChild>
+                          <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
+                            Log Call
+                          </Link>
+                        </Button>
+                      )}
+                      {canCreateCase && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
+                            Create Case
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -204,9 +213,11 @@ export default function HotlineSearchPage() {
             <p className="mb-4 text-secondary-500">
               No employees found matching your search criteria
             </p>
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/hotline/quick-register">Quick Register New Employee</Link>
-            </Button>
+            {canCreate && (
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/hotline/quick-register">Quick Register New Employee</Link>
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}

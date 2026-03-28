@@ -26,6 +26,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   riskScreeningSchema,
   type RiskScreeningFormData,
@@ -53,6 +54,7 @@ export default function AssessCriticalCasePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canUpdate } = useModulePermissions('critical_case');
 
   // RHF form
   const {
@@ -401,9 +403,11 @@ export default function AssessCriticalCasePage() {
               <Button variant="outline" asChild>
                 <Link href="/dashboard/critical-cases">Cancel</Link>
               </Button>
-              <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
-                Submit Screening
-              </Button>
+              {canUpdate && (
+                <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
+                  Submit Screening
+                </Button>
+              )}
             </div>
           </form>
         </CardContent>

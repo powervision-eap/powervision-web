@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import Link from 'next/link';
 import {
   Card,
@@ -36,6 +37,7 @@ const serviceOrder = {
 
 export default function ProcessServiceOrderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { canUpdate } = useModulePermissions('org_services_portal');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,9 +171,11 @@ export default function ProcessServiceOrderPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/service-orders">Cancel</Link>
             </Button>
-            <Button type="submit" isLoading={isSubmitting} loadingText="Processing...">
-              Approve & Schedule
-            </Button>
+            {canUpdate && (
+              <Button type="submit" isLoading={isSubmitting} loadingText="Processing...">
+                Approve & Schedule
+              </Button>
+            )}
           </div>
         </div>
       </form>

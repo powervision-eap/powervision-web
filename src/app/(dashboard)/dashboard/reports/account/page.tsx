@@ -13,6 +13,7 @@ import {
   NativeSelect,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { reportsService, AccountsListingItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
@@ -27,6 +28,7 @@ export default function AccountReportPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [utilizationFilter, setUtilizationFilter] = useState<'all' | 'high' | 'low'>('all');
   const { addToast } = useToast();
+  const { canRead } = useModulePermissions('utilization_reports');
 
   useEffect(() => {
     let cancelled = false;
@@ -144,17 +146,19 @@ export default function AccountReportPage() {
                 </option>
               ))}
             </NativeSelect>
-            <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export PDF'}
-            </Button>
+            {canRead && (
+              <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export PDF'}
+              </Button>
+            )}
             <Button
               onClick={() =>
                 addToast({

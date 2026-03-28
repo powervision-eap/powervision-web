@@ -19,6 +19,7 @@ import {
 import { serviceOrdersService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { serviceOrderSchema, type ServiceOrderInput } from '@/lib/validators';
 
@@ -67,6 +68,7 @@ export default function CreateServiceOrderPage() {
   const { formRef, onValidationError } = useFormValidation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const { canCreate } = useModulePermissions('org_services_portal');
 
   const {
     register,
@@ -250,9 +252,11 @@ export default function CreateServiceOrderPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/service-orders">Cancel</Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
-            Create Service Order
-          </Button>
+          {canCreate && (
+            <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+              Create Service Order
+            </Button>
+          )}
         </div>
       </form>
     </div>

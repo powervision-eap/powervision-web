@@ -20,6 +20,7 @@ import { hotlineService } from '@/lib/services';
 import { casesService, type Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function LinkCasePage() {
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export default function LinkCasePage() {
   const [isLoadingCases, setIsLoadingCases] = useState(true);
   const router = useRouter();
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('hotline_portal');
 
   useEffect(() => {
     let cancelled = false;
@@ -220,9 +222,11 @@ export default function LinkCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button onClick={handleLink} disabled={!selectedCase || isLinking}>
-            {isLinking ? 'Linking...' : 'Link Call to Case'}
-          </Button>
+          {canUpdate && (
+            <Button onClick={handleLink} disabled={!selectedCase || isLinking}>
+              {isLinking ? 'Linking...' : 'Link Call to Case'}
+            </Button>
+          )}
         </div>
       </div>
     </div>

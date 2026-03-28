@@ -18,6 +18,7 @@ import { employeesService } from '@/lib/services';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { bulkUploadSchema } from '@/lib/validators';
 
 const REQUIRED_FIELDS = [
@@ -52,6 +53,7 @@ export default function BulkUploadPage() {
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const { canCreate } = useModulePermissions('employee_bulk_upload');
 
   // Pre-select account if navigated from an account page
   const preselectedAccountId = searchParams.get('accountId') ?? '';
@@ -328,9 +330,11 @@ export default function BulkUploadPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/employees">Cancel</Link>
             </Button>
-            <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
-              {isUploading ? 'Uploading...' : 'Upload & Import'}
-            </Button>
+            {canCreate && (
+              <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
+                {isUploading ? 'Uploading...' : 'Upload & Import'}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

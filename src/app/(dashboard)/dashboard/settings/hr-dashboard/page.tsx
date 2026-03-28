@@ -13,6 +13,7 @@ import {
   Checkbox,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const dashboardWidgets = [
   { id: 'utilization', name: 'Utilization Overview', enabled: true, position: 1 },
@@ -38,6 +39,7 @@ export default function HRDashboardSettingsPage() {
   const [widgets, setWidgets] = useState(dashboardWidgets);
   const [reports, setReports] = useState(reportAccess);
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('settings_management');
 
   const toggleWidget = (id: string) => {
     setWidgets(widgets.map((w) => (w.id === id ? { ...w, enabled: !w.enabled } : w)));
@@ -252,7 +254,7 @@ export default function HRDashboardSettingsPage() {
           </Button>
           <div className="flex gap-3">
             <Button variant="outline">Reset to Default</Button>
-            <Button type="submit">Save Changes</Button>
+            {canUpdate && <Button type="submit">Save Changes</Button>}
           </div>
         </div>
       </form>

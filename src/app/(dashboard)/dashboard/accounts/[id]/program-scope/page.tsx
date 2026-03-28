@@ -25,6 +25,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   scopeEditSchema,
   type ScopeEditInput,
@@ -39,6 +40,7 @@ export default function ProgramScopePage() {
   const { formRef: editFormRef, onValidationError: onEditValidationError } = useFormValidation();
   const { formRef: createFormRef, onValidationError: onCreateValidationError } =
     useFormValidation();
+  const { canCreate, canUpdate, canDelete } = useModulePermissions('account_management');
 
   const [editingScope, setEditingScope] = useState<ProgramScope | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -316,7 +318,7 @@ export default function ProgramScopePage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Program Scopes</CardTitle>
-            {activeContract && !creatingScope && (
+            {activeContract && !creatingScope && canCreate && (
               <Button
                 size="sm"
                 variant="outline"
@@ -457,50 +459,54 @@ export default function ProgramScopePage() {
                           </Badge>
                         )}
                         {/* Clicking Edit closes the create form to avoid dual-form + shared isSubmitting */}
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => {
-                            setCreatingScope(false);
-                            resetNewScopeForm();
-                            setEditingScope(scope);
-                          }}
-                          title="Edit scope"
-                        >
-                          <svg
-                            className="h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                        {canUpdate && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => {
+                              setCreatingScope(false);
+                              resetNewScopeForm();
+                              setEditingScope(scope);
+                            }}
+                            title="Edit scope"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                            />
-                          </svg>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void handleDeleteScope(scope.id)}
-                          title="Delete scope"
-                        >
-                          <svg
-                            className="h-4 w-4 text-danger-500"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                            <svg
+                              className="h-4 w-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                              />
+                            </svg>
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => void handleDeleteScope(scope.id)}
+                            title="Delete scope"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </Button>
+                            <svg
+                              className="h-4 w-4 text-danger-500"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
+                            </svg>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   );

@@ -22,6 +22,7 @@ import { emailTemplatesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { emailTemplateEditSchema, type EmailTemplateEditInput } from '@/lib/validators';
 
 export default function EditEmailTemplatePage() {
@@ -30,6 +31,7 @@ export default function EditEmailTemplatePage() {
   const id = params.id;
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
+  const { canUpdate } = useModulePermissions('settings_management');
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -394,9 +396,11 @@ export default function EditEmailTemplatePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/settings/email-templates">Cancel</Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
-            Save Changes
-          </Button>
+          {canUpdate && (
+            <Button type="submit" isLoading={isSubmitting} loadingText="Saving...">
+              Save Changes
+            </Button>
+          )}
         </div>
       </form>
 
