@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   Button,
-  Badge,
   PageHeader,
   Input,
   NativeSelectField,
@@ -20,13 +19,8 @@ import {
   Checkbox,
   SkeletonTableRow,
 } from '@/components/ui';
-import type { BadgeProps } from '@/components/ui';
-import {
-  problemCategoriesService,
-  ProblemCategory,
-  categorySetsService,
-  CategorySet,
-} from '@/lib/services';
+
+import { problemCategoriesService, ProblemCategory } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
@@ -48,16 +42,6 @@ function generateCode(name: string): string {
     .slice(0, 20);
 }
 
-const CATEGORY_SET_BADGE: Record<string, BadgeProps['variant']> = {
-  PERSONAL: 'info',
-  WORK: 'warning',
-  FAMILY: 'success',
-  LEGAL_FIN: 'secondary',
-  HEALTH: 'default',
-  SUBSTANCE: 'danger',
-  CRISIS: 'danger',
-};
-
 export default function ProblemCategoriesPage() {
   const { addToast } = useToast();
   const { canCreate, canUpdate } = useModulePermissions('settings_management');
@@ -66,14 +50,14 @@ export default function ProblemCategoriesPage() {
 
   // Page-level (non-form) state
   const [categories, setCategories] = useState<ProblemCategory[]>([]);
-  const [categorySets, setCategorySets] = useState<CategorySet[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ProblemCategory | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategorySet, setSelectedCategorySet] = useState('');
+
   const [currentPage, setCurrentPage] = useState(1);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
@@ -91,13 +75,11 @@ export default function ProblemCategoriesPage() {
     defaultValues: {
       name: '',
       code: '',
-      categorySetId: '',
       parentCategoryId: '',
       isActive: true,
     },
   });
 
-  const watchedCategorySetId = watch('categorySetId');
   const watchedParentCategoryId = watch('parentCategoryId');
   const watchedIsActive = watch('isActive');
   const watchedCode = watch('code');
@@ -118,20 +100,16 @@ export default function ProblemCategoriesPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedCategorySet]);
+  }, [searchTerm]);
 
   // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
       try {
-        const [categoriesRes, categorySetsRes] = await Promise.all([
-          problemCategoriesService.list({ page: 1, limit: 500 }),
-          categorySetsService.list({ page: 1, limit: 100 }),
-        ]);
+        const categoriesRes = await problemCategoriesService.list({ page: 1, limit: 500 });
         if (!cancelled) {
           setCategories(categoriesRes.data.data);
-          setCategorySets(categorySetsRes.data.data);
         }
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
@@ -150,8 +128,8 @@ export default function ProblemCategoriesPage() {
   const { mainRows, subMap } = useMemo(() => {
     const term = searchTerm.toLowerCase();
     const matches = (c: ProblemCategory) =>
-      (!term || c.name.toLowerCase().includes(term)) &&
-      (!selectedCategorySet || c.categorySetId === selectedCategorySet);
+      ((!term || c.name.toLowerCase().includes(term)) && !term) ||
+      c.name.toLowerCase().includes(term);
 
     const allMains = categories
       .filter((c) => !c.parentCategoryId)
@@ -182,7 +160,7 @@ export default function ProblemCategoriesPage() {
       }
     }
     return { mainRows: resultMains, subMap: resultSubMap };
-  }, [categories, searchTerm, selectedCategorySet]);
+  }, [categories, searchTerm]);
 
   const totalPages = Math.max(1, Math.ceil(mainRows.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -193,15 +171,9 @@ export default function ProblemCategoriesPage() {
   const mainIssuesForDropdown = useMemo(
     () =>
       categories
-        .filter(
-          (c) =>
-            !c.parentCategoryId &&
-            c.isActive &&
-            c.id !== editingCategory?.id &&
-            (!watchedCategorySetId || c.categorySetId === watchedCategorySetId),
-        )
+        .filter((c) => !c.parentCategoryId && c.isActive && c.id !== editingCategory?.id)
         .sort((a, b) => a.sequence - b.sequence || a.name.localeCompare(b.name)),
-    [categories, editingCategory, watchedCategorySetId],
+    [categories, editingCategory],
   );
 
   // ─── Dialog helpers ───────────────────────────────────────────────────────────
@@ -211,7 +183,6 @@ export default function ProblemCategoriesPage() {
     reset({
       name: cat?.name ?? '',
       code: cat?.code ?? '',
-      categorySetId: cat?.categorySetId ?? '',
       parentCategoryId: cat?.parentCategoryId ?? preselectedParent ?? '',
       isActive: cat ? cat.isActive : true,
     });
@@ -239,7 +210,6 @@ export default function ProblemCategoriesPage() {
       };
       if (data.parentCategoryId || editingCategory)
         payload.parentCategoryId = data.parentCategoryId || null;
-      if (data.categorySetId || editingCategory) payload.categorySetId = data.categorySetId || null;
 
       if (editingCategory) {
         const res = await problemCategoriesService.update(editingCategory.id, payload);
@@ -332,21 +302,6 @@ export default function ProblemCategoriesPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        {categorySets.length > 0 && (
-          <div className="w-full sm:max-w-xs">
-            <NativeSelectField
-              value={selectedCategorySet}
-              onChange={(e) => setSelectedCategorySet(e.target.value)}
-            >
-              <option value="">All categories</option>
-              {categorySets.map((cs) => (
-                <option key={cs.id} value={cs.id}>
-                  {cs.name}
-                </option>
-              ))}
-            </NativeSelectField>
-          </div>
-        )}
       </div>
 
       {/* Table */}
@@ -357,7 +312,6 @@ export default function ProblemCategoriesPage() {
               <thead>
                 <tr className="border-b-2 border-secondary-100 bg-secondary-50">
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Name</th>
-                  <th className="px-4 py-3 text-left font-medium text-secondary-700">Category</th>
                   <th className="px-4 py-3 text-left font-medium text-secondary-700">Active</th>
                   <th className="px-4 py-3 text-right font-medium text-secondary-700">Actions</th>
                 </tr>
@@ -376,17 +330,6 @@ export default function ProblemCategoriesPage() {
                       <Fragment key={main.id}>
                         <tr className="border-b border-secondary-100 hover:bg-secondary-50">
                           <td className="px-4 py-3 font-medium text-secondary-900">{main.name}</td>
-                          <td className="px-4 py-3">
-                            {main.categorySet ? (
-                              <Badge
-                                variant={CATEGORY_SET_BADGE[main.categorySet.code] ?? 'secondary'}
-                              >
-                                {main.categorySet.name}
-                              </Badge>
-                            ) : (
-                              <span className="text-secondary-400">—</span>
-                            )}
-                          </td>
                           <td className="px-4 py-3">
                             <Checkbox
                               variant="success"
@@ -430,17 +373,6 @@ export default function ProblemCategoriesPage() {
                                 <div className="h-4 w-px shrink-0 bg-secondary-300" />
                                 <span className="text-secondary-700">{sub.name}</span>
                               </div>
-                            </td>
-                            <td className="px-4 py-3">
-                              {sub.categorySet ? (
-                                <Badge
-                                  variant={CATEGORY_SET_BADGE[sub.categorySet.code] ?? 'secondary'}
-                                >
-                                  {sub.categorySet.name}
-                                </Badge>
-                              ) : (
-                                <span className="text-secondary-400">—</span>
-                              )}
                             </td>
                             <td className="px-4 py-3">
                               <Checkbox
@@ -542,30 +474,7 @@ export default function ProblemCategoriesPage() {
               error={nameDisplayError}
             />
             {editingCategory && <Input label="Code" value={watchedCode} readOnly disabled />}
-            <NativeSelectField
-              label="Type"
-              required
-              error={formErrors.categorySetId?.message}
-              {...register('categorySetId', {
-                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
-                  const nextSetId = e.target.value;
-                  const parentId = watch('parentCategoryId');
-                  if (parentId) {
-                    const parent = categories.find((c) => c.id === parentId);
-                    if (parent && nextSetId && parent.categorySetId !== nextSetId) {
-                      setValue('parentCategoryId', '');
-                    }
-                  }
-                },
-              })}
-            >
-              <option value="">Select type...</option>
-              {categorySets.map((cs) => (
-                <option key={cs.id} value={cs.id}>
-                  {cs.name}
-                </option>
-              ))}
-            </NativeSelectField>
+
             <NativeSelectField label="Parent Category" {...register('parentCategoryId')}>
               <option value="">None (top-level)</option>
               {mainIssuesForDropdown.map((m) => (
