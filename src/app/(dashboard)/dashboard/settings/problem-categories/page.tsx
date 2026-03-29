@@ -94,9 +94,6 @@ export default function ProblemCategoriesPage() {
         c.name.trim().toLowerCase() === watchedName?.trim().toLowerCase() &&
         c.id !== editingCategory?.id,
     );
-  const nameDisplayError =
-    formErrors.name?.message ??
-    (isDuplicateName ? 'A presenting problem with this name already exists.' : undefined);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -471,7 +468,12 @@ export default function ProblemCategoriesPage() {
                   if (!editingCategory) setValue('code', generateCode(e.target.value));
                 },
               })}
-              error={formErrors.name?.message ?? (isDuplicateName ? 'A presenting problem with this name already exists.' : undefined)}
+              error={
+                formErrors.name?.message ??
+                (isDuplicateName
+                  ? 'A presenting problem with this name already exists.'
+                  : undefined)
+              }
             />
             {editingCategory && <Input label="Code" value={watchedCode} readOnly disabled />}
 
