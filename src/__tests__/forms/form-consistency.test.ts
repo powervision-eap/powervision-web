@@ -138,10 +138,14 @@ describe('Form Consistency — all 40 forms', () => {
       if (!fs.existsSync(filepath)) return; // skip missing files
       const content = fs.readFileSync(filepath, 'utf-8');
       // Dialog forms must pass error props to at least one field inside their <form>
+      // Check raw source — prettier may split across lines, so also test a flattened version.
+      // The \s* after { handles prettier-inserted whitespace/newlines.
+      const flat = content.replace(/\n\s*/g, ' ');
       const hasErrorProp =
-        /error=\{formErrors\./.test(content) ||
+        /error=\{\s*formErrors\./.test(content) ||
         /error=\{.*[Ee]rror.*\.message/.test(content) ||
-        /error=\{errors\./.test(content);
+        /error=\{\s*errors\./.test(content) ||
+        /error=\{\s*formErrors\./.test(flat);
       if (!hasErrorProp) {
         throw new Error(
           `[GAP-FRM-002] ${label} dialog form missing error= props on inputs. ` +
