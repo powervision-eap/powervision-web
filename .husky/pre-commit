@@ -17,9 +17,9 @@ git add src/generated/versions.ts
 
 npx lint-staged
 
-# TypeScript type checking (warning only - does not block commit)
+# TypeScript type checking (blocks commit)
 echo "Running TypeScript type check..."
-npm run typecheck || echo "⚠️  TypeScript check failed - please fix type errors"
+npm run typecheck
 
 # Run unit tests (skip for large test suites - uncomment if needed)
 # echo "Running unit tests..."
