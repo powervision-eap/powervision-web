@@ -63,7 +63,6 @@ jest.mock('@/lib/services', () => ({
     create: jest.fn(),
     update: jest.fn(),
   },
-
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -181,8 +180,6 @@ describe('ProblemCategoriesPage', () => {
     expect(screen.getByText('Depression')).toBeInTheDocument();
   });
 
-
-
   // ── Add dialog ─────────────────────────────────────────────────────────────
 
   it('opens Add Presenting Problem dialog on button click', async () => {
@@ -211,8 +208,6 @@ describe('ProblemCategoriesPage', () => {
       ).toBeInTheDocument();
     });
   });
-
-
 
   // ── Edit dialog ────────────────────────────────────────────────────────────
 

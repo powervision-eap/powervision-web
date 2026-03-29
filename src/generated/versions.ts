@@ -3,4 +3,4 @@
  * Do NOT edit manually — run `npm run gen:versions` or `npm run dev`/`npm run build`.
  */
 export const WEB_VERSION = '0.2.104';
-export const API_VERSION = '0.3.71';
+export const API_VERSION = '0.3.72';
