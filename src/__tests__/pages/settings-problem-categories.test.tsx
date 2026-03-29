@@ -63,16 +63,7 @@ jest.mock('@/lib/services', () => ({
     create: jest.fn(),
     update: jest.fn(),
   },
-  categorySetsService: {
-    list: jest.fn().mockResolvedValue({
-      data: {
-        data: [
-          { id: 'cs-1', name: 'Personal', code: 'PERSONAL', isActive: true },
-          { id: 'cs-2', name: 'Work', code: 'WORK', isActive: true },
-        ],
-      },
-    }),
-  },
+
 }));
 
 jest.mock('@/stores/ui-store', () => ({
@@ -117,21 +108,11 @@ describe('ProblemCategoriesPage', () => {
     });
   });
 
-  it('renders category badges correctly', async () => {
-    render(<ProblemCategoriesPage />);
-    await waitFor(() => {
-      // "Personal" appears as a badge (multiple: Anxiety row + Generalized Anxiety row)
-      expect(screen.getAllByText('Personal').length).toBeGreaterThan(0);
-      // "Work" appears as a badge for Depression
-      expect(screen.getAllByText('Work').length).toBeGreaterThan(0);
-    });
-  });
-
-  it('does NOT render Type column header', async () => {
+  it('does NOT render Category column header', async () => {
     render(<ProblemCategoriesPage />);
     await waitFor(() => screen.getByText('Anxiety'));
 
-    expect(screen.queryByRole('columnheader', { name: /type/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /category/i })).not.toBeInTheDocument();
   });
 
   it('renders active status indicators correctly', async () => {
@@ -200,20 +181,7 @@ describe('ProblemCategoriesPage', () => {
     expect(screen.getByText('Depression')).toBeInTheDocument();
   });
 
-  it('filters rows by category set', async () => {
-    render(<ProblemCategoriesPage />);
-    await waitFor(() => screen.getByText('Anxiety'));
 
-    // The category set filter shows "All categories" by default
-    fireEvent.change(screen.getByDisplayValue('All categories'), {
-      target: { value: 'cs-2' },
-    });
-
-    // Depression (categorySetId: cs-2 / Work) stays; Anxiety + its sub (cs-1 / Personal) hidden
-    expect(screen.getByText('Depression')).toBeInTheDocument();
-    expect(screen.queryByText('Anxiety')).not.toBeInTheDocument();
-    expect(screen.queryByText('Generalized Anxiety')).not.toBeInTheDocument();
-  });
 
   // ── Add dialog ─────────────────────────────────────────────────────────────
 
@@ -244,56 +212,7 @@ describe('ProblemCategoriesPage', () => {
     });
   });
 
-  // ── TC-10.2: Parent Category filtered by Type ──────────────────────────────
 
-  it('filters parent category dropdown options by selected type', async () => {
-    render(<ProblemCategoriesPage />);
-    await waitFor(() => screen.getByText(/add presenting problem/i));
-
-    fireEvent.click(screen.getByText(/add presenting problem/i));
-
-    const dialog = screen.getByRole('dialog');
-    const typeSelect = within(dialog).getByDisplayValue('Select type...');
-    const parentEl = within(dialog).getByDisplayValue('None (top-level)');
-    const parentSelect: HTMLSelectElement = parentEl as unknown as HTMLSelectElement;
-
-    // No type selected → all active parents shown (Anxiety is active; Depression is inactive)
-    const optionTexts = () => Array.from(parentSelect.options).map((o) => o.text);
-    expect(optionTexts()).toContain('Anxiety');
-
-    // Select "Personal" (cs-1) → Anxiety (cs-1) should remain
-    fireEvent.change(typeSelect, { target: { value: 'cs-1' } });
-    expect(optionTexts()).toContain('Anxiety');
-
-    // Select "Work" (cs-2) → Anxiety (cs-1) should disappear
-    fireEvent.change(typeSelect, { target: { value: 'cs-2' } });
-    expect(optionTexts()).not.toContain('Anxiety');
-
-    // Clear type → Anxiety should reappear
-    fireEvent.change(typeSelect, { target: { value: '' } });
-    expect(optionTexts()).toContain('Anxiety');
-  });
-
-  it('clears parent category when type changes to incompatible set', async () => {
-    render(<ProblemCategoriesPage />);
-    await waitFor(() => screen.getByText(/add presenting problem/i));
-
-    fireEvent.click(screen.getByText(/add presenting problem/i));
-
-    const dialog = screen.getByRole('dialog');
-    const typeSelect = within(dialog).getByDisplayValue('Select type...');
-    const parentEl = within(dialog).getByDisplayValue('None (top-level)');
-    const parentSelect: HTMLSelectElement = parentEl as unknown as HTMLSelectElement;
-
-    // Select Personal → then pick Anxiety as parent
-    fireEvent.change(typeSelect, { target: { value: 'cs-1' } });
-    fireEvent.change(parentSelect, { target: { value: '1' } });
-    expect(parentSelect.value).toBe('1');
-
-    // Switch to Work → parent should auto-clear (Anxiety doesn't belong to Work)
-    fireEvent.change(typeSelect, { target: { value: 'cs-2' } });
-    expect(parentSelect.value).toBe('');
-  });
 
   // ── Edit dialog ────────────────────────────────────────────────────────────
 

@@ -471,7 +471,7 @@ export default function ProblemCategoriesPage() {
                   if (!editingCategory) setValue('code', generateCode(e.target.value));
                 },
               })}
-              error={nameDisplayError}
+              error={formErrors.name?.message ?? (isDuplicateName ? 'A presenting problem with this name already exists.' : undefined)}
             />
             {editingCategory && <Input label="Code" value={watchedCode} readOnly disabled />}
 
