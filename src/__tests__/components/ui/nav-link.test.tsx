@@ -13,6 +13,10 @@ jest.mock('next/link', () => ({
   default: ({ children, ...props }: any) => <a {...props}>{children}</a>,
 }));
 
+jest.mock('@/components/ui/tooltip', () => ({
+  SimpleTooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
 import {
   NavLink,
   NavGroup,
@@ -153,6 +157,49 @@ describe('NavLink', () => {
     );
     const link = screen.getByRole('link', { name: /test/i });
     expect(link).toHaveClass('custom-nav');
+  });
+
+  it('renders as a non-clickable div with pointer-events-none when disabled and sprintLabel provided', () => {
+    render(
+      <NavLink href="/dashboard/cases" disabled sprintLabel="Coming Soon · Sprint 2">
+        Cases
+      </NavLink>,
+    );
+
+    // Should render a div, not a link — query by role confirms no <a> element exists
+    expect(screen.queryByRole('link', { name: /cases/i })).not.toBeInTheDocument();
+
+    // The container element should carry pointer-events-none and data-active="false"
+    const container = screen.getByText('Cases').closest('[data-active]');
+    expect(container).toBeInTheDocument();
+    expect(container?.tagName).toBe('DIV');
+    expect(container).toHaveAttribute('data-active', 'false');
+    expect(container).toHaveClass('pointer-events-none');
+  });
+
+  it('renders as a link when disabled but NO sprintLabel (falls through to enabled rendering)', () => {
+    render(
+      <NavLink href="/dashboard" disabled>
+        Dashboard
+      </NavLink>,
+    );
+
+    // No sprintLabel → renders as a regular link
+    const link = screen.getByRole('link', { name: /dashboard/i });
+    expect(link).toBeInTheDocument();
+  });
+
+  it('applies text-secondary-300 to icon when disabled and sprintLabel provided', () => {
+    const { container } = render(
+      <NavLink href="/test" disabled sprintLabel="Sprint 2" icon={<span data-testid="icon" />}>
+        Cases
+      </NavLink>,
+    );
+    // Disabled+sprintLabel renders a non-interactive div — icon wrapper should carry
+    // the muted text-secondary-300 colour class (branch previously uncovered).
+    const iconWrapper = container.querySelector('.text-secondary-300');
+    expect(iconWrapper).toBeInTheDocument();
+    expect(iconWrapper).toContainElement(screen.getByTestId('icon'));
   });
 });
 

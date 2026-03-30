@@ -29,6 +29,7 @@ import { useToast } from '@/stores/ui-store';
 import { casesService, type Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -54,14 +55,17 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 
 const priorityColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
   low: 'secondary',
-  medium: 'info',
+  normal: 'info',
   high: 'warning',
-  critical: 'danger',
+  urgent: 'danger',
 };
 
 export default function CasesPage() {
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('session_log');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
   const [cases, setCases] = useState<Case[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,20 +74,30 @@ export default function CasesPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
         const response = await casesService.list({ page, limit: 10 });
-        setCases(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setCases(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const handleExport = () => {
@@ -93,6 +107,21 @@ export default function CasesPage() {
       message: 'Cases data is being exported to CSV.',
     });
   };
+
+  // Client-side filter derived from loaded page data
+  const filteredCases = cases.filter((c) => {
+    if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+    if (priorityFilter !== 'all' && c.priority !== priorityFilter) return false;
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      return (
+        c.caseNumber?.toLowerCase().includes(term) ||
+        c.summary?.toLowerCase().includes(term) ||
+        (c.categoryCode?.toLowerCase().includes(term) ?? false)
+      );
+    }
+    return true;
+  });
 
   // Derive stats from loaded data
   const stats = [
@@ -126,8 +155,8 @@ export default function CasesPage() {
       color: 'success',
     },
     {
-      label: 'Critical',
-      value: cases.filter((c) => c.priority === 'critical').length,
+      label: 'Urgent',
+      value: cases.filter((c) => c.priority === 'urgent').length,
       change: '',
       changeType: 'negative' as const,
       icon: (
@@ -206,19 +235,21 @@ export default function CasesPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/cases/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              New Case
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/cases/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                New Case
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -270,6 +301,8 @@ export default function CasesPage() {
             <div className="flex-1">
               <Input
                 placeholder="Search cases..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 icon={
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -302,9 +335,9 @@ export default function CasesPage() {
                 <SelectContent>
                   <SelectItem value="all">All Priority</SelectItem>
                   <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="normal">Normal</SelectItem>
                   <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -316,7 +349,11 @@ export default function CasesPage() {
       <Card>
         <CardHeader>
           <CardTitle>All Cases</CardTitle>
-          <span className="text-sm text-secondary-500">{meta?.total ?? cases.length} total</span>
+          <span className="text-sm text-secondary-500">
+            {filteredCases.length === cases.length
+              ? `${meta?.total ?? cases.length} total`
+              : `${filteredCases.length} of ${meta?.total ?? cases.length} total`}
+          </span>
         </CardHeader>
         <Table>
           <TableHeader>
@@ -331,7 +368,7 @@ export default function CasesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {cases.map((caseItem) => (
+            {filteredCases.map((caseItem) => (
               <TableRow key={caseItem.id} isClickable>
                 <TableCell>
                   <TextLink href={`/dashboard/cases/${caseItem.id}`} className="font-mono text-xs">

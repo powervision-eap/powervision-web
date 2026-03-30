@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/stores';
 import {
   Card,
   CardHeader,
@@ -19,11 +21,13 @@ import {
   CardLink,
   TextLink,
   Input,
+  Switch,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -52,45 +56,82 @@ const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 };
 
 export default function AccountsPage() {
+  const router = useRouter();
+  const { user } = useAuthStore();
   const { addToast } = useToast();
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('account_management');
+
+  // Account-scoped users (POC/employee) → redirect to their account.
+  // Block ALL rendering and data fetching until redirect completes.
+  const isAccountScoped = !!user?.accountId;
+  useEffect(() => {
+    if (isAccountScoped) {
+      router.replace(`/dashboard/accounts/${user.accountId}`);
+    }
+  }, [isAccountScoped, router, user]);
+
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Account>['meta'] | null>(null);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [showSubAccounts, setShowSubAccounts] = useState(false);
 
   useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
+    // Don't fetch accounts if user is scoped — redirect is in progress
+    if (isAccountScoped) return;
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        setError(null);
         const response = await accountsService.list({
           page,
           limit: 10,
-          search: search || undefined,
+          search: debouncedSearch || undefined,
+          topLevelOnly: !showSubAccounts,
         });
-        setAccounts(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setAccounts(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
-  }, [page, search]);
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedSearch, showSubAccounts, isAccountScoped]);
 
   const handleExport = () => {
     addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Accounts data is being exported to CSV.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Accounts export is not yet available. This feature is planned for a future sprint.',
     });
   };
 
   const totalAccounts = meta?.total ?? 0;
-  const activeAccounts = accounts.filter((a) => a.isActive).length;
-  const totalEmployees = accounts.reduce((sum, a) => sum + (a.headcount || 0), 0);
+  // NOTE: activeAccounts and totalEmployees intentionally omitted — the accounts[]
+  // array is a single page slice (≤ limit records), so aggregating it here would
+  // produce misleading per-page counts. These stats will be restored once the
+  // backend exposes a GET /accounts/summary endpoint with SQL-level aggregation.
 
   const stats = [
     {
@@ -111,42 +152,8 @@ export default function AccountsPage() {
       color: 'primary',
     },
     {
-      label: 'Active Accounts',
-      value: activeAccounts,
-      change: '',
-      changeType: 'positive' as const,
-      icon: (
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      ),
-      color: 'success',
-    },
-    {
-      label: 'Employees Covered',
-      value: totalEmployees.toLocaleString(),
-      change: '',
-      changeType: 'positive' as const,
-      icon: (
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-          />
-        </svg>
-      ),
-      color: 'info',
-    },
-    {
       label: 'Current Page',
-      value: `${page}/${meta?.totalPages ?? 1}`,
+      value: `${meta?.totalPages ? page : 1} / ${meta?.totalPages || 1}`,
       change: '',
       changeType: 'positive' as const,
       icon: (
@@ -156,6 +163,43 @@ export default function AccountsPage() {
             strokeLinejoin="round"
             strokeWidth={1.5}
             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+          />
+        </svg>
+      ),
+      color: 'info',
+    },
+    {
+      label: 'Showing',
+      value:
+        totalAccounts === 0
+          ? '0'
+          : `${(page - 1) * (meta?.limit ?? 10) + 1}–${Math.min(page * (meta?.limit ?? 10), totalAccounts)}`,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M4 6h16M4 10h16M4 14h10M4 18h6"
+          />
+        </svg>
+      ),
+      color: 'success',
+    },
+    {
+      label: 'Results Per Page',
+      value: meta?.limit ?? 10,
+      change: '',
+      changeType: 'positive' as const,
+      icon: (
+        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
           />
         </svg>
       ),
@@ -208,19 +252,21 @@ export default function AccountsPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/accounts/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Account
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/accounts/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Account
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -261,28 +307,46 @@ export default function AccountsPage() {
         })}
       </div>
 
-      {/* Search */}
+      {/* Search + Filter */}
       <Card>
         <CardContent className="py-4">
-          <div className="flex-1">
-            <Input
-              placeholder="Search accounts..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              icon={
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              }
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <Input
+                placeholder="Search accounts..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                icon={
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                }
+              />
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Switch
+                checked={showSubAccounts}
+                onCheckedChange={(checked) => {
+                  setShowSubAccounts(checked);
+                  setPage(1);
+                }}
+                id="show-sub-accounts"
+              />
+              <label
+                htmlFor="show-sub-accounts"
+                className="cursor-pointer select-none text-sm font-medium text-secondary-700"
+              >
+                Show Sub-Accounts
+              </label>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -290,7 +354,7 @@ export default function AccountsPage() {
       {/* Accounts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>All Accounts</CardTitle>
+          <CardTitle>{showSubAccounts ? 'All Accounts' : 'Parent Accounts'}</CardTitle>
           <span className="text-sm text-secondary-500">{meta?.total ?? 0} accounts</span>
         </CardHeader>
         <Table>
@@ -298,7 +362,7 @@ export default function AccountsPage() {
             <TableRow>
               <TableHead>Company</TableHead>
               <TableHead>Industry</TableHead>
-              <TableHead>Employees</TableHead>
+              <TableHead>Headcount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Company Code</TableHead>
               <TableHead>Created</TableHead>
@@ -311,9 +375,16 @@ export default function AccountsPage() {
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar name={account.name} size="sm" />
-                    <TextLink href={`/dashboard/accounts/${account.id}`} className="font-medium">
-                      {account.name}
-                    </TextLink>
+                    <div className="flex items-center gap-1.5">
+                      <TextLink href={`/dashboard/accounts/${account.id}`} className="font-medium">
+                        {account.name}
+                      </TextLink>
+                      {account.parentAccountId && (
+                        <span className="rounded-xl bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-500">
+                          SUB
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>
@@ -321,9 +392,7 @@ export default function AccountsPage() {
                     {account.industry || 'N/A'}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-medium">
-                  {account.headcount?.toLocaleString() ?? 0}
-                </TableCell>
+                <TableCell className="text-sm text-secondary-400">see contract</TableCell>
                 <TableCell>
                   <Badge
                     variant={account.isActive ? statusColors.active : statusColors.inactive}
@@ -334,7 +403,7 @@ export default function AccountsPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className="font-mono text-sm text-secondary-500">
-                  {account.companyCode}
+                  {account.companyCode ?? '—'}
                 </TableCell>
                 <TableCell className="text-sm text-secondary-500">
                   {new Date(account.createdAt).toLocaleDateString()}

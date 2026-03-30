@@ -1,10 +1,17 @@
 export { appInsightsService } from './appInsights';
 
 export { accountsService } from './accounts';
-export type { Account, Contract, AccountPoc, HeadcountHistory, ProgramScope } from './accounts';
+export type {
+  Account,
+  Contract,
+  AccountPoc,
+  HeadcountHistory,
+  ProgramScope,
+  AccountDocument,
+} from './accounts';
 
 export { employeesService } from './employees';
-export type { Employee, ImportJob } from './employees';
+export type { Employee, ImportJob, ImportJobError, EmployeeCountsByStatus } from './employees';
 
 export { casesService } from './cases';
 export type { Case, CaseNote } from './cases';
@@ -13,7 +20,7 @@ export { sessionsService } from './sessions';
 export type { Session, SessionLimit, ProviderSchedule } from './sessions';
 
 export { providersService } from './providers';
-export type { Provider } from './providers';
+export type { Provider, ProviderSuggestion, ProviderAvailability, OutlookEvent } from './providers';
 
 export { hotlineService } from './hotline';
 export type { HotlineLog, EmployeeLookupResult } from './hotline';
@@ -27,14 +34,17 @@ export type {
   UtilizationReport,
   UtilizationDetailed,
   AccountReport,
+  AccountsListingItem,
   HrDashboard,
   EngagementReport,
+  UserSummaryReport,
+  AccountSummaryReport,
 } from './reports';
 
 export { usersService } from './users';
 
 export { rolesService } from './roles';
-export type { Role, Permission } from './roles';
+export type { Role, RolePermission } from './roles';
 
 export { assessmentsService } from './assessments';
 export type {
@@ -53,8 +63,24 @@ export type { AuditLog, AuditLogParams } from './audit-logs';
 export { categorySetsService } from './category-sets';
 export type { CategorySet, Category } from './category-sets';
 
+export { serviceCodesService } from './service-codes';
+export type { ServiceCode } from './service-codes';
+
+export { serviceOrdersService } from './service-orders';
+export type { ServiceOrder, CreateServiceOrderDto, UpdateServiceOrderDto } from './service-orders';
+
+export { problemCategoriesService } from './problem-categories';
+export type { ProblemCategory } from './problem-categories';
+
+export { sourceTriggersService } from './source-triggers';
+export type { SourceTrigger } from './source-triggers';
+
 export { surveysService } from './surveys';
 export type { Survey, SurveyResult } from './surveys';
+
+export { referenceDataService } from './reference-data';
+export { customFieldsService } from './custom-fields';
+export type { ReferenceItem } from './reference-data';
 
 export { signalRService } from './signalr';
 export type {

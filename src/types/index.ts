@@ -2,7 +2,29 @@
 // USER & AUTH TYPES
 // ===========================================
 
-export type UserRole = 'admin' | 'manager' | 'coordinator' | 'provider' | 'hotline' | 'hr_poc';
+/**
+ * PV system security role names — match the seed and PV Account Matrix.
+ * String fallback keeps it open to custom roles created via the admin UI.
+ */
+export type UserRole =
+  | 'Super_Admin'
+  | 'InformationSystems_Admin'
+  | 'SystemsMaintenance_Admin'
+  | 'AccountManagement_Admin'
+  | 'EAPCounseling_Manager'
+  | 'EAPCounseling_Counselor'
+  | 'EAPIntakeSupport_Manager'
+  | 'EAPIntakeSupport_Staff'
+  | 'AccountManagement_Manager'
+  | 'AccountManagement_Staff'
+  | 'TrainingServices_Manager'
+  | 'TrainingServices_Staff'
+  | 'Accounting_Manager'
+  | 'Accounting_Staff'
+  | 'Regular_User'
+  | 'Regular_User_Admin'
+  | 'consultant' // DEPRECATED: Legacy role from pre-RBAC system, kept for backward compatibility with old JWTs
+  | (string & Record<string, never>); // allow custom roles without losing autocomplete
 
 export interface User {
   id: string;
@@ -10,11 +32,51 @@ export interface User {
   firstName: string;
   lastName: string;
   role: UserRole;
-  department: string;
-  avatarUrl?: string;
-  createdAt: string;
-  updatedAt: string;
+  /** UUID of the linked Role entity — used to load dynamic module permissions */
+  roleId?: string | null;
+  /** URL of the user's profile photo (stored in Azure Blob / local uploads) */
+  avatarUrl?: string | null;
+  /** Not in the backend user entity; kept optional for future use */
+  accountId?: string | null;
+  /** Backend: users.is_active */
+  isActive?: boolean;
+  /** Backend: users.is_first_login */
+  isFirstLogin?: boolean;
+  /** Backend: users.is_provider — true if this user is also a provider */
+  isProvider?: boolean;
+  /** Backend: users.is_hr_poc — true if this user is an HR Point of Contact */
+  isHrPoc?: boolean;
+  /** Backend: users.mfa_enabled */
+  mfaEnabled?: boolean;
+  /** Backend: users.locked_until (ISO-8601 string when serialised) */
+  lockedUntil?: string | null;
+  /** Not tracked in backend user entity; kept optional for future use */
   lastLoginAt?: string;
+  createdAt: string;
+  /** Backend BaseEntity.updatedAt — optional since some list endpoints may omit it */
+  updatedAt?: string;
+
+  /**
+   * @deprecated Never populated by the backend profile endpoint — the backend returns these
+   * flags nested inside `roleEntity`, not at the top level of the user object.
+   * Use `user.roleEntity?.adminAccess` / `cmsAccess` / `mobileAccess` instead.
+   * Kept here only for backward-compatibility with old JWT payload shapes.
+   */
+  adminAccess?: boolean;
+  /** @deprecated See adminAccess deprecation note above. Use `roleEntity?.cmsAccess`. */
+  cmsAccess?: boolean;
+  /** @deprecated See adminAccess deprecation note above. Use `roleEntity?.mobileAccess`. */
+  mobileAccess?: boolean;
+
+  // Full role entity data
+  roleEntity?: {
+    name: string;
+    displayName: string;
+    adminAccess: boolean;
+    cmsAccess: boolean;
+    mobileAccess: boolean;
+    permissionsVersion: number;
+  } | null;
 }
 
 export interface AuthSession {
@@ -30,44 +92,59 @@ export interface AuthSession {
 
 export type AccountStatus = 'active' | 'inactive' | 'pending' | 'suspended';
 
-export interface Account {
-  id: string;
-  name: string;
-  industry: string;
-  status: AccountStatus;
-  employeeCount: number;
-  contractStart: string;
-  contractEnd: string;
-  utilizationRate: number;
-  createdAt: string;
-  updatedAt: string;
-}
+// Canonical definition lives in src/lib/services/accounts.ts.
+// Re-exported here so consumers can import from either location without duplication.
+export type { Account } from '@/lib/services/accounts';
 
 export interface Contract {
   id: string;
   accountId: string;
-  type: string;
+  contractNumber: string;
   startDate: string;
   endDate: string;
-  value: number;
-  status: 'active' | 'expired' | 'pending';
+  sessionLimit: number;
+  sessionsUsed: number;
+  status: string;
+  programType: string | null;
+  dependentsIncluded: boolean;
+  postEmploymentDays: number;
+  description: string | null;
+  contractType: string | null;
+  clientType: string | null;
+  currency: string;
+  rate: number | null;
+  rateType: string | null;
+  dataDestructionRequired: boolean;
+  retentionPeriodMonths: number | null;
+  premiumAccess: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface POC {
   id: string;
   accountId: string;
-  name: string;
+  code: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  phone: string;
-  role: string;
-  isPrimary: boolean;
+  phone: string | null;
+  designation: string | null;
+  authorizations: string[] | null;
+  isActive: boolean;
+  jobTitle: string | null;
+  contactLevel: string | null;
+  address: string | null;
+  department: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ===========================================
 // EMPLOYEE TYPES
 // ===========================================
 
-export type EmployeeStatus = 'active' | 'inactive' | 'pending' | 'terminated';
+export type EmployeeStatus = 'active' | 'inactive' | 'pending' | 'separated';
 
 export interface Employee {
   id: string;
@@ -123,7 +200,18 @@ export interface CaseNote {
 // PROVIDER TYPES
 // ===========================================
 
-export type ProviderStatus = 'available' | 'busy' | 'offline' | 'on_leave';
+export type ProviderStatus =
+  | 'active'
+  | 'inactive'
+  | 'onboarding'
+  | 'probationary'
+  | 'on_leave'
+  | 'suspended'
+  | 'do_not_assign'
+  | 'terminated'
+  | 'resigned'
+  | 'non_compliant'
+  | 'pending_renewal';
 
 export interface Provider {
   id: string;
@@ -197,23 +285,9 @@ export interface RiskAssessment {
 // SERVICE ORDER TYPES
 // ===========================================
 
-export type ServiceOrderStatus = 'pending' | 'processing' | 'scheduled' | 'completed' | 'cancelled';
-
-export interface ServiceOrder {
-  id: string;
-  accountId: string;
-  service: string;
-  quantity: number;
-  status: ServiceOrderStatus;
-  priority: 'normal' | 'high' | 'urgent';
-  requestedBy: string;
-  requestedAt: string;
-  scheduledDate?: string;
-  completedAt?: string;
-  notes?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+// ServiceOrder types are canonical in @/lib/services/service-orders.
+// Do NOT redefine them here — import from '@/lib/services' directly.
+// Example: import { serviceOrdersService, type ServiceOrder } from '@/lib/services';
 
 // ===========================================
 // HOTLINE TYPES
@@ -285,17 +359,5 @@ export interface ApiResponse<T> {
   success: boolean;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-export interface ApiError {
-  message: string;
-  code: string;
-  status: number;
-  details?: Record<string, string[]>;
-}
+// Note: PaginatedResponse and ApiError are canonical in @/lib/api.
+// Do NOT redefine them here — import from '@/lib/api' directly.

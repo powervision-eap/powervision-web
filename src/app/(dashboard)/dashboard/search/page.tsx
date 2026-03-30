@@ -77,7 +77,7 @@ export default function SearchPage() {
       {/* Search Input */}
       <Card>
         <CardContent>
-          <form onSubmit={handleSearch}>
+          <form noValidate onSubmit={handleSearch}>
             <div className="flex gap-3">
               <div className="relative flex-1">
                 <svg

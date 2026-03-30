@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { casesService, Case } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig: Record<
   string,
@@ -28,9 +29,9 @@ const priorityConfig: Record<
   string,
   { label: string; variant: 'danger' | 'warning' | 'secondary' | 'info' }
 > = {
-  critical: { label: 'Critical', variant: 'danger' },
+  urgent: { label: 'Urgent', variant: 'danger' },
   high: { label: 'High', variant: 'danger' },
-  medium: { label: 'Medium', variant: 'warning' },
+  normal: { label: 'Normal', variant: 'info' },
   low: { label: 'Low', variant: 'secondary' },
 };
 
@@ -41,27 +42,38 @@ export default function ProviderCasesPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Case>['meta'] | null>(null);
+  const { canCreate } = useModulePermissions('session_log');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchCases = async () => {
       try {
         setIsLoading(true);
         const response = await casesService.list({ page, limit: 20 });
-        setCases(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setCases(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchCases();
+    void fetchCases();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const filteredCases = filter === 'all' ? cases : cases.filter((c) => c.status === filter);
 
   const activeCases = cases.filter((c) => c.status === 'open' || c.status === 'in_progress');
-  const highPriority = cases.filter((c) => c.priority === 'high' || c.priority === 'critical');
+  const highPriority = cases.filter((c) => c.priority === 'high' || c.priority === 'urgent');
 
   if (isLoading) {
     return (
@@ -211,11 +223,15 @@ export default function ProviderCasesPage() {
                             Notes
                           </TextLink>
                         </Button>
-                        <Button size="sm" asChild>
-                          <TextLink href={`/dashboard/providers/sessions/log?case=${caseItem.id}`}>
-                            Log Session
-                          </TextLink>
-                        </Button>
+                        {canCreate && (
+                          <Button size="sm" asChild>
+                            <TextLink
+                              href={`/dashboard/providers/sessions/log?case=${caseItem.id}`}
+                            >
+                              Log Session
+                            </TextLink>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>

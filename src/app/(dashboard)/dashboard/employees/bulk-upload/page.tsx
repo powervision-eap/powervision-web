@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Card,
   CardHeader,
@@ -17,31 +17,73 @@ import { employeesService } from '@/lib/services';
 import { accountsService, Account } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { bulkUploadSchema } from '@/lib/validators';
+
+const REQUIRED_FIELDS = [
+  { field: 'first_name', required: true },
+  { field: 'last_name', required: true },
+  { field: 'email', required: true },
+  { field: 'hire_date', required: true },
+];
+
+const OPTIONAL_FIELDS = [
+  { field: 'employee_id', required: false },
+  { field: 'phone', required: false },
+  { field: 'department', required: false },
+  { field: 'job_title', required: false },
+  { field: 'work_location', required: false },
+  { field: 'division', required: false },
+  { field: 'business_unit', required: false },
+  { field: 'entity', required: false },
+  { field: 'status', required: false },
+  { field: 'separation_date', required: false },
+  { field: 'terminated_date', required: false },
+];
+
+const ALL_FIELDS = [...REQUIRED_FIELDS, ...OPTIONAL_FIELDS];
 
 export default function BulkUploadPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addToast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [isLoadingAccount, setIsLoadingAccount] = useState(true);
+  const { canCreate } = useModulePermissions('employee_bulk_upload');
+
+  // accountId is required — only reachable from account detail page
+  const accountId = searchParams.get('accountId') ?? '';
 
   useEffect(() => {
-    const fetchAccounts = async () => {
+    if (!accountId) {
+      router.push('/dashboard/accounts');
+      return;
+    }
+    let cancelled = false;
+    const fetchAccount = async () => {
       try {
-        setIsLoadingAccounts(true);
-        const response = await accountsService.list({ limit: 100 });
-        setAccounts(response.data.data);
+        setIsLoadingAccount(true);
+        const response = await accountsService.getById(accountId);
+        if (!cancelled) {
+          setAccount(response.data.data);
+        }
       } catch {
-        // Silently fail — accounts dropdown will be empty
+        addToast({ type: 'error', title: 'Account not found', message: 'Redirecting...' });
+        router.push('/dashboard/accounts');
       } finally {
-        setIsLoadingAccounts(false);
+        if (!cancelled) {
+          setIsLoadingAccount(false);
+        }
       }
     };
-    fetchAccounts();
-  }, []);
+    void fetchAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId, router, addToast]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -53,10 +95,22 @@ export default function BulkUploadPage() {
   };
 
   const handleUpload = async () => {
-    if (!file || !selectedAccountId) return;
+    if (!file || !accountId) return;
+
+    // Zod guard — validates file and accountId before upload
+    const parseResult = bulkUploadSchema.safeParse({ file, accountId });
+    if (!parseResult.success) {
+      addToast({
+        type: 'error',
+        title: 'Validation error',
+        message: parseResult.error.errors[0]?.message ?? 'Please check your inputs.',
+      });
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const response = await employeesService.importEmployees(file, selectedAccountId);
+      const response = await employeesService.importEmployees(file, accountId);
       const jobId = response.data.data.id;
       addToast({
         type: 'success',
@@ -75,13 +129,24 @@ export default function BulkUploadPage() {
     }
   };
 
+  if (isLoadingAccount) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Bulk Upload Employees"
-        description="Upload multiple employees via CSV file"
+        description={`Import employees for ${account?.name ?? 'account'}`}
         breadcrumbs={[
-          { label: 'Employees', href: '/dashboard/employees' },
+          { label: 'Accounts', href: '/dashboard/accounts' },
+          { label: account?.name ?? 'Account', href: `/dashboard/accounts/${accountId}` },
           { label: 'Bulk Upload' },
         ]}
       />
@@ -94,13 +159,30 @@ export default function BulkUploadPage() {
         <CardContent>
           <ol className="list-inside list-decimal space-y-2 text-secondary-700">
             <li>Download the CSV template below</li>
-            <li>Fill in employee data following the required format</li>
+            <li>
+              Fill in employee data — only <strong>first name</strong>, <strong>last name</strong>,{' '}
+              <strong>email</strong>, and <strong>hire date</strong> are required
+            </li>
             <li>Save the file as CSV (UTF-8)</li>
-            <li>Upload the completed file</li>
-            <li>Review and confirm the import</li>
+            <li>Upload the completed file — import runs automatically</li>
           </ol>
           <div className="mt-4">
-            <Button variant="outline" size="sm">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const headers = ALL_FIELDS.map((f) => f.field).join(',');
+                const blob = new Blob([headers + '\n'], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'employee-import-template.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+            >
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -118,21 +200,11 @@ export default function BulkUploadPage() {
       {/* Required Fields */}
       <Card>
         <CardHeader>
-          <CardTitle>Required Fields</CardTitle>
+          <CardTitle>CSV Columns</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {[
-              { field: 'employee_id', required: true },
-              { field: 'first_name', required: true },
-              { field: 'last_name', required: true },
-              { field: 'email', required: true },
-              { field: 'phone', required: false },
-              { field: 'department', required: false },
-              { field: 'job_title', required: false },
-              { field: 'hire_date', required: false },
-              { field: 'work_location', required: false },
-            ].map((item) => (
+            {ALL_FIELDS.map((item) => (
               <div
                 key={item.field}
                 className="flex items-center gap-2 rounded-xl bg-secondary-50 p-2"
@@ -226,37 +298,37 @@ export default function BulkUploadPage() {
             )}
           </div>
 
-          {/* Account Selection */}
-          <div className="mt-6">
-            <label className="mb-2 block text-sm font-medium text-secondary-700">
-              Target Account
-            </label>
-            <select
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-              className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-            >
-              <option value="">Select account for these employees</option>
-              {isLoadingAccounts ? (
-                <option disabled>Loading accounts...</option>
+          {/* Account Info */}
+          {account && (
+            <div className="mt-6 rounded-xl bg-secondary-50 p-4">
+              <p className="text-sm font-medium text-secondary-500">Target Account</p>
+              <p className="mt-1 text-lg font-semibold text-secondary-900">
+                {account.name}
+                {account.companyCode ? ` (${account.companyCode})` : ''}
+              </p>
+              {account.companyCode ? (
+                <p className="mt-1 text-sm text-secondary-500">
+                  Company code <strong>{account.companyCode}</strong> will be auto-assigned to all
+                  imported employees.
+                </p>
               ) : (
-                accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
-                  </option>
-                ))
+                <p className="mt-1 text-sm text-secondary-500">
+                  This account has no company code — employees will be imported without one.
+                </p>
               )}
-            </select>
-          </div>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="outline" asChild>
-              <Link href="/dashboard/employees">Cancel</Link>
+              <Link href={`/dashboard/accounts/${accountId}`}>Cancel</Link>
             </Button>
-            <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
-              {isUploading ? 'Uploading...' : 'Upload & Validate'}
-            </Button>
+            {canCreate && (
+              <Button onClick={handleUpload} disabled={!file || !accountId || isUploading}>
+                {isUploading ? 'Uploading...' : 'Upload & Import'}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

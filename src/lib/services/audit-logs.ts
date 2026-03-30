@@ -7,7 +7,10 @@ export interface AuditLog {
   action: string;
   resourceType: string;
   resourceId: string | null;
-  details: Record<string, unknown> | null;
+  details: {
+    oldValue: unknown;
+    newValue: unknown;
+  } | null;
   ipAddress: string | null;
   userAgent: string | null;
   createdAt: string;
@@ -15,15 +18,15 @@ export interface AuditLog {
 
 export interface AuditLogParams {
   page?: number;
-  pageSize?: number;
-  userId?: string;
+  limit?: number; // was pageSize
+  actorId?: string; // was userId
   action?: string;
-  resourceType?: string;
+  entityType?: string; // was resourceType
   dateFrom?: string;
   dateTo?: string;
 }
 
 export const auditLogsService = {
-  list: (params?: AuditLogParams) =>
-    api.get<PaginatedResponse<AuditLog>>('/api/v1/audit-logs', { params }),
+  list: (params?: AuditLogParams, signal?: AbortSignal) =>
+    api.get<PaginatedResponse<AuditLog>>('/api/v1/audit-logs', { params, signal }),
 };

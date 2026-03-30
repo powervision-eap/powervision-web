@@ -12,12 +12,15 @@ import {
   Badge,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { hotlineService } from '@/lib/services';
 import { casesService, type Case } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function LinkCasePage() {
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
@@ -27,20 +30,31 @@ export default function LinkCasePage() {
   const [isLoadingCases, setIsLoadingCases] = useState(true);
   const router = useRouter();
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('hotline_portal');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchCases = async () => {
       try {
         setIsLoadingCases(true);
         const response = await casesService.list({ page: 1, limit: 20 });
-        setCases(response.data.data);
+        if (!cancelled) {
+          setCases(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoadingCases(false);
+        if (!cancelled) {
+          setIsLoadingCases(false);
+        }
       }
     };
-    fetchCases();
+    void fetchCases();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleLink = async () => {
@@ -97,7 +111,7 @@ export default function LinkCasePage() {
       </Card>
 
       {error && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -185,23 +199,15 @@ export default function LinkCasePage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Reason for Linking
-              </label>
-              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
+              <NativeSelectField label="Reason for Linking" className="mb-4">
                 <option value="">Select reason</option>
                 <option value="followup">Follow-up call</option>
                 <option value="scheduling">Scheduling inquiry</option>
                 <option value="update">Status update</option>
                 <option value="crisis">Crisis related to case</option>
                 <option value="other">Other</option>
-              </select>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Notes</label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                rows={3}
-                placeholder="Additional notes about this call..."
-              />
+              </NativeSelectField>
+              <Textarea label="Notes" rows={3} placeholder="Additional notes about this call..." />
             </div>
           </CardContent>
         </Card>
@@ -216,9 +222,11 @@ export default function LinkCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button onClick={handleLink} disabled={!selectedCase || isLinking}>
-            {isLinking ? 'Linking...' : 'Link Call to Case'}
-          </Button>
+          {canUpdate && (
+            <Button onClick={handleLink} disabled={!selectedCase || isLinking}>
+              {isLinking ? 'Linking...' : 'Link Call to Case'}
+            </Button>
+          )}
         </div>
       </div>
     </div>

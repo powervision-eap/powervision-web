@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Card,
   CardContent,
@@ -16,10 +16,13 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-import { providersService, Provider } from '@/lib/services';
+import { providersService, Provider, ProviderSuggestion } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useReferenceLabels, useDebounce, useModulePermissions } from '@/hooks';
+import { getWorstLicenseStatus } from '@/lib/license-expiry';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -104,42 +107,157 @@ const stats = [
 ];
 
 export default function ProvidersPage() {
+  const { resolve: resolveSpecialization, items: specOptions } =
+    useReferenceLabels('specialization');
+  const { items: languageOptions } = useReferenceLabels('language');
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('provider_portal');
+
   const [specialtyFilter, setSpecialtyFilter] = useState('all');
+  const [languageFilter, setLanguageFilter] = useState('all');
   const [availabilityFilter, setAvailabilityFilter] = useState('all');
   const [search, setSearch] = useState('');
   const { addToast } = useToast();
 
+  // Suggestions state
+  const [suggestions, setSuggestions] = useState<ProviderSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Two debounce timers:
+  //   250 ms → suggestions dropdown (fast, feels responsive)
+  //   400 ms → list fetch (slightly slower, avoids hammering on every keystroke)
+  const debouncedSuggestQuery = useDebounce(search, 250);
+  const debouncedListQuery = useDebounce(search, 400);
+
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // isInitialLoad: true until the first fetch resolves — gates the full skeleton.
+  // isRefetching: true on subsequent filter/page changes — keeps stale cards visible.
+  // hasLoadedOnce ref lets the effect read the "first load" signal without becoming a dep.
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isRefetching, setIsRefetching] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Provider>['meta'] | null>(null);
 
+  // ── List fetch (debounced 400 ms) ──────────────────────────────────────────
   useEffect(() => {
+    let cancelled = false;
     const fetchProviders = async () => {
       try {
-        setIsLoading(true);
+        if (hasLoadedOnce.current) setIsRefetching(true);
         const response = await providersService.list({
           page,
           limit: 12,
-          search: search || undefined,
+          search: debouncedListQuery || undefined,
+          specialization: specialtyFilter !== 'all' ? specialtyFilter : undefined,
+          language: languageFilter !== 'all' ? languageFilter : undefined,
         });
-        setProviders(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setProviders(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          hasLoadedOnce.current = true;
+          setIsInitialLoad(false);
+          setIsRefetching(false);
+        }
       }
     };
-    fetchProviders();
-  }, [page, search]);
+    void fetchProviders();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedListQuery, specialtyFilter, languageFilter]);
+
+  // ── Suggestions fetch (debounced 250 ms) ──────────────────────────────────
+  useEffect(() => {
+    if (debouncedSuggestQuery.trim().length < 2) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    setIsLoadingSuggestions(true);
+    providersService
+      .suggest(debouncedSuggestQuery.trim(), controller.signal)
+      .then((res) => {
+        if (!cancelled) {
+          setSuggestions(res.data);
+          setShowSuggestions(true);
+          setActiveSuggestion(-1);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingSuggestions(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [debouncedSuggestQuery]);
+
+  // ── Close suggestions on outside click ────────────────────────────────────
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  // ── Keyboard navigation ────────────────────────────────────────────────────
+  const handleSearchKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (!showSuggestions || suggestions.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveSuggestion((i) => Math.min(i + 1, suggestions.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveSuggestion((i) => Math.max(i - 1, -1));
+      } else if (e.key === 'Enter' && activeSuggestion >= 0) {
+        e.preventDefault();
+        const s = suggestions[activeSuggestion];
+        if (!s) return;
+        setSearch(`${s.firstName} ${s.lastName}`);
+        setShowSuggestions(false);
+        setPage(1);
+      } else if (e.key === 'Escape') {
+        setShowSuggestions(false);
+      }
+    },
+    [showSuggestions, suggestions, activeSuggestion],
+  );
+
+  const handleSuggestionClick = useCallback((s: ProviderSuggestion) => {
+    setSearch(`${s.firstName} ${s.lastName}`);
+    setShowSuggestions(false);
+    setPage(1);
+  }, []);
 
   const handleExport = () => {
     addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Provider data is being exported to CSV.',
+      type: 'info',
+      title: 'Coming soon',
+      message: 'Provider export is not yet available. This feature is planned for a future sprint.',
     });
   };
 
@@ -159,7 +277,7 @@ export default function ProvidersPage() {
     }
   };
 
-  if (isLoading) {
+  if (isInitialLoad) {
     return (
       <div className="space-y-6">
         <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
@@ -204,19 +322,21 @@ export default function ProvidersPage() {
             </svg>
             Export
           </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/providers/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Provider
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/providers/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Provider
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -253,43 +373,182 @@ export default function ProvidersPage() {
       <Card>
         <CardContent className="py-4">
           <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="flex-1">
+            {/* Search with autocomplete */}
+            <div className="relative flex-1" ref={searchContainerRef}>
               <Input
-                placeholder="Search providers..."
+                placeholder="Search by name, email or license…"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
+                onFocus={() => {
+                  if (suggestions.length > 0) setShowSuggestions(true);
+                }}
+                onKeyDown={handleSearchKeyDown}
                 icon={
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    />
-                  </svg>
+                  isLoadingSuggestions ? (
+                    <svg
+                      className="h-5 w-5 animate-spin text-secondary-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                      />
+                    </svg>
+                  )
                 }
+                // Clear button
+                {...(search
+                  ? {
+                      suffix: (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch('');
+                            setSuggestions([]);
+                            setShowSuggestions(false);
+                            setPage(1);
+                          }}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-secondary-400 hover:text-secondary-600"
+                          aria-label="Clear search"
+                        >
+                          <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      ),
+                    }
+                  : {})}
               />
+
+              {/* Suggestions dropdown */}
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border-2 border-secondary-200 bg-ivory shadow-xl shadow-secondary-200/30">
+                  {suggestions.map((s, i) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()} // prevent blur before click
+                      onClick={() => handleSuggestionClick(s)}
+                      className={cn(
+                        'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150',
+                        i === activeSuggestion
+                          ? 'bg-primary-50 text-primary-900'
+                          : 'hover:bg-secondary-50',
+                        i > 0 && 'border-t border-secondary-100',
+                      )}
+                    >
+                      {/* Avatar */}
+                      <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
+                        {s.firstName.charAt(0)}
+                        {s.lastName.charAt(0)}
+                      </div>
+                      {/* Name + meta */}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ranger">
+                          {s.firstName} {s.lastName}
+                        </p>
+                        <p className="truncate text-xs text-secondary-500">
+                          {s.licenseNumber ?? s.email}
+                          {(s.specializations ?? []).length > 0 && (
+                            <> · {resolveSpecialization(s.specializations?.[0] ?? '')}</>
+                          )}
+                        </p>
+                      </div>
+                      {/* Arrow hint */}
+                      <svg
+                        className="h-4 w-4 flex-shrink-0 text-secondary-300"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  ))}
+                  <div className="border-t border-secondary-100 px-4 py-2">
+                    <p className="text-xs text-secondary-400">
+                      ↑↓ navigate · Enter to select · Esc to close
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="flex gap-3">
-              <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
-                <SelectTrigger className="w-[160px]">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Select
+                value={specialtyFilter}
+                onValueChange={(v) => {
+                  setSpecialtyFilter(v);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-[160px]">
                   <SelectValue placeholder="Specialty" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Specialties</SelectItem>
-                  <SelectItem value="counseling">Counseling</SelectItem>
-                  <SelectItem value="crisis">Crisis Intervention</SelectItem>
-                  <SelectItem value="legal">Legal</SelectItem>
-                  <SelectItem value="financial">Financial</SelectItem>
-                  <SelectItem value="career">Career Coaching</SelectItem>
+                  {specOptions.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              <Select value={availabilityFilter} onValueChange={setAvailabilityFilter}>
-                <SelectTrigger className="w-[160px]">
-                  <SelectValue placeholder="Availability" />
+              <Select
+                value={languageFilter}
+                onValueChange={(v) => {
+                  setLanguageFilter(v);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-[160px]">
+                  <SelectValue placeholder="Language" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Languages</SelectItem>
+                  {languageOptions.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {/* Availability filter is not yet wired to the backend — disabled until supported */}
+              <Select value={availabilityFilter} onValueChange={setAvailabilityFilter} disabled>
+                <SelectTrigger className="w-full cursor-not-allowed opacity-50 sm:w-[160px]">
+                  <SelectValue placeholder="Availability (coming soon)" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Availability</SelectItem>
@@ -304,59 +563,90 @@ export default function ProvidersPage() {
       </Card>
 
       {/* Provider Grid */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+          isRefetching && 'opacity-60 transition-opacity',
+        )}
+      >
         {providers.map((provider) => {
           const isActive = provider.isActive;
           return (
             <Card key={provider.id} hover className="overflow-hidden">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col items-center text-center">
                   <Avatar
-                    name={provider.licenseNumber}
+                    name={`${provider.firstName} ${provider.lastName}`}
                     size="xl"
                     status={isActive ? 'online' : 'offline'}
                   />
-                  <h3 className="mt-4 font-semibold text-secondary-900">
-                    {provider.licenseNumber}
+                  <h3 className="mt-4 line-clamp-2 w-full break-words font-semibold text-secondary-900">
+                    {provider.firstName} {provider.lastName}
                   </h3>
-                  <p className="text-sm text-secondary-500">{provider.location ?? 'No location'}</p>
-                  <p className="mt-1 text-sm font-medium text-primary-600">
-                    {provider.specializations.join(', ') || 'No specializations'}
+                  <p className="w-full truncate text-sm text-secondary-500">
+                    {provider.licenseNumber ?? 'No license'}
+                  </p>
+                  <p className="mt-1 line-clamp-2 w-full text-sm font-medium text-primary-600">
+                    {(provider.specializations ?? []).map(resolveSpecialization).join(', ') ||
+                      'No specializations'}
                   </p>
 
-                  <Badge
-                    variant={isActive ? 'success' : 'secondary'}
-                    size="sm"
-                    className="mt-3"
-                    dot
-                  >
-                    {isActive ? 'Active' : 'Inactive'}
-                  </Badge>
-
-                  <div className="mt-4 flex items-center gap-1">
-                    <span className="text-sm text-secondary-500">Caseload:</span>
-                    <span className="font-semibold text-secondary-900">
-                      {provider.activeCaseload}
-                    </span>
-                    <span className="text-sm text-secondary-400">/ {provider.maxCaseload}</span>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <Badge variant={isActive ? 'success' : 'secondary'} size="sm" dot>
+                      {isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                    {(() => {
+                      const licStatus =
+                        provider.providerStatus === 'full_time'
+                          ? getWorstLicenseStatus(provider.licenses ?? [])
+                          : null;
+                      if (licStatus === 'expired') {
+                        return (
+                          <Badge variant="danger" size="sm">
+                            <ShieldAlert size={12} className="mr-1" />
+                            License Expired
+                          </Badge>
+                        );
+                      }
+                      if (licStatus === 'critical') {
+                        return (
+                          <Badge variant="warning" size="sm">
+                            <AlertTriangle size={12} className="mr-1" />
+                            License Expiring
+                          </Badge>
+                        );
+                      }
+                      if (licStatus === 'warning') {
+                        return (
+                          <Badge variant="info" size="sm">
+                            <AlertTriangle size={12} className="mr-1" />
+                            License Expiring
+                          </Badge>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
 
-                  <p className="mt-2 text-xs text-secondary-500">
-                    Languages: {provider.languages.join(', ') || 'N/A'}
+                  <p
+                    className="mt-2 w-full truncate text-xs text-secondary-500"
+                    title={provider.email}
+                  >
+                    {provider.email}
                   </p>
 
                   <div className="mt-4 flex w-full gap-2">
                     <Button variant="outline" size="sm" fullWidth asChild>
                       <Link href={`/dashboard/providers/${provider.id}`}>View Profile</Link>
                     </Button>
-                    <Button size="sm" fullWidth disabled={!isActive} asChild={isActive}>
-                      {isActive ? (
-                        <Link href={`/dashboard/scheduling/new?provider=${provider.id}`}>
-                          Schedule
-                        </Link>
-                      ) : (
-                        'Schedule'
-                      )}
+                    {/* Schedule disabled — sprint 3 */}
+                    <Button
+                      size="sm"
+                      fullWidth
+                      disabled
+                      title="Scheduling from the provider list is coming in Sprint 3"
+                    >
+                      Schedule
                     </Button>
                   </div>
                 </div>
@@ -368,7 +658,7 @@ export default function ProvidersPage() {
 
       {/* Pagination */}
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-secondary-500">
             Showing {providers.length} of {meta.total} providers
           </p>

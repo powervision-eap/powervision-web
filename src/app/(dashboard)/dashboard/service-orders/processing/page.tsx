@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import Link from 'next/link';
 import {
   Card,
@@ -11,6 +12,8 @@ import {
   Badge,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 
 const serviceOrder = {
@@ -34,6 +37,7 @@ const serviceOrder = {
 
 export default function ProcessServiceOrderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { canUpdate } = useModulePermissions('org_services_portal');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +80,7 @@ export default function ProcessServiceOrderPage() {
         </CardContent>
       </Card>
 
-      <form onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         {/* Assignment */}
         <Card className="mb-6">
           <CardHeader>
@@ -84,27 +88,17 @@ export default function ProcessServiceOrderPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Assign To
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select staff member</option>
-                  <option value="sarah">Dr. Sarah Smith - Training Specialist</option>
-                  <option value="mike">Mike Johnson - Training Coordinator</option>
-                  <option value="emily">Emily Williams - Senior Trainer</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Department
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="training">Training & Development</option>
-                  <option value="clinical">Clinical Services</option>
-                  <option value="operations">Operations</option>
-                </select>
-              </div>
+              <NativeSelectField label="Assign To">
+                <option value="">Select staff member</option>
+                <option value="sarah">Dr. Sarah Smith - Training Specialist</option>
+                <option value="mike">Mike Johnson - Training Coordinator</option>
+                <option value="emily">Emily Williams - Senior Trainer</option>
+              </NativeSelectField>
+              <NativeSelectField label="Department">
+                <option value="training">Training & Development</option>
+                <option value="clinical">Clinical Services</option>
+                <option value="operations">Operations</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -118,16 +112,11 @@ export default function ProcessServiceOrderPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="Scheduled Date" type="date" />
               <Input label="Scheduled Time" type="time" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Location Type
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="virtual">Virtual / Online</option>
-                  <option value="onsite">Onsite at Client</option>
-                  <option value="office">Our Office</option>
-                </select>
-              </div>
+              <NativeSelectField label="Location Type">
+                <option value="virtual">Virtual / Online</option>
+                <option value="onsite">Onsite at Client</option>
+                <option value="office">Our Office</option>
+              </NativeSelectField>
               <Input label="Location Details" placeholder="Meeting room, address, or video link" />
             </div>
           </CardContent>
@@ -166,11 +155,7 @@ export default function ProcessServiceOrderPage() {
             <CardTitle>Processing Notes</CardTitle>
           </CardHeader>
           <CardContent>
-            <textarea
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              rows={3}
-              placeholder="Add any notes about this service order..."
-            />
+            <Textarea rows={3} placeholder="Add any notes about this service order..." />
           </CardContent>
         </Card>
 
@@ -186,9 +171,11 @@ export default function ProcessServiceOrderPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/service-orders">Cancel</Link>
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Processing...' : 'Approve & Schedule'}
-            </Button>
+            {canUpdate && (
+              <Button type="submit" isLoading={isSubmitting} loadingText="Processing...">
+                Approve & Schedule
+              </Button>
+            )}
           </div>
         </div>
       </form>

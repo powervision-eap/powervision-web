@@ -3,9 +3,11 @@ name: CI/CD
 on:
   push:
     branches: [develop, staging, main]
+    paths:
+      - 'package.json'   # version bump is the only trigger for push runs
   pull_request:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main]     # PRs to main always run (required status check)
+  workflow_dispatch:     # manual trigger always runs
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,7 +19,7 @@ permissions:
   actions: read
 
 env:
-  NODE_VERSION: "24"
+  NODE_VERSION: "22"
   ACR_REGISTRY: powervisiondevacr.azurecr.io
   IMAGE_NAME: powervision-web
   NAMESPACE: powervision
@@ -29,7 +31,7 @@ env:
 #   develop push           → CI → deploy dev (only if package.json version changed)
 #   staging push           → CI → deploy staging (only if package.json version changed)
 #   main PR merge          → CI → deploy prod (only if package.json version changed)
-#   workflow_dispatch      → CI → deploy dev (always, skips version check)
+#   workflow_dispatch      → CI → deploy dev (only if package.json version changed)
 # ===========================================================================
 
 jobs:
@@ -39,6 +41,7 @@ jobs:
   lint:
     name: Lint & Typecheck
     runs-on: ubuntu-latest
+    if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v4
 
@@ -61,6 +64,7 @@ jobs:
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
+    if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v4
 
@@ -85,6 +89,7 @@ jobs:
   security:
     name: Security Scan
     runs-on: ubuntu-latest
+    # Runs on all PRs including Dependabot — dependency audits are fast and essential
     steps:
       - uses: actions/checkout@v4
 
@@ -95,10 +100,40 @@ jobs:
 
       - run: npm ci
 
+      # Semgrep SAST — Static analysis of TypeScript/JavaScript/React source code
+      # Free & open-source (no GitHub Advanced Security required)
+      # Finds: SQL injection, XSS, insecure crypto, hardcoded secrets, React security issues
+      # BLOCKING — fails the pipeline on any finding (exit code 1)
+      # SOC 2 CC6.8: Prevent deployment of code with known vulnerability patterns
+      #
+      # Path exclusions (risk-accepted, documented in .semgrep/policy.yml):
+      #   scripts/       — One-off Linear PM tooling; local dev only, never deployed, no attack surface
+      #   docs/          — Static reference files (HTML/PDF exports); not executable code
+      #   src/__tests__/ — Jest test files; never deployed, never executed in production.
+      #                    Findings: path-join-resolve-traversal (hardcoded test dirs, not user input)
+      #                              detect-non-literal-regexp (pre-escaped strings via .replace())
+      - name: Semgrep SAST scan
+        run: |
+          pipx install semgrep
+          semgrep scan \
+            --config p/default \
+            --config p/typescript \
+            --config p/react \
+            --config p/nextjs \
+            --config p/security-audit \
+            --config p/secrets \
+            --config p/owasp-top-ten \
+            --exclude='scripts' \
+            --exclude='docs' \
+            --exclude='src/__tests__' \
+            --error \
+            --verbose
+
+      # npm audit for known vulnerabilities in production dependencies
+      # Known HIGH vulns in next.js 15.x (GHSA-9g9p, GHSA-h25m) require next@16 breaking change.
+      # Using --audit-level=critical until Next.js 16 upgrade is scheduled.
       - name: Dependency audit
         run: npm audit --audit-level=critical --omit=dev
-        # Known HIGH vulns in next.js 15.x (GHSA-9g9p, GHSA-h25m) require next@16 breaking change.
-        # Using --audit-level=critical until Next.js 16 upgrade is scheduled.
 
   build:
     name: Build
@@ -159,11 +194,6 @@ jobs:
       - name: Check version change
         id: version-check
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Manual trigger — skipping version comparison"
-            exit 0
-          fi
           PREV=$(git show HEAD~1:package.json 2>/dev/null | jq -r .version 2>/dev/null || echo "")
           CURR=$(jq -r .version package.json)
           if [ "$CURR" != "$PREV" ]; then
@@ -201,7 +231,8 @@ jobs:
   docker-push:
     name: Build & Push Image
     needs: [prepare]
-    if: needs.prepare.outputs.should-deploy == 'true'
+    # Deploy disabled — using manual az acr build + kubectl (GitHub free tier)
+    if: false # needs.prepare.outputs.should-deploy == 'true'
     runs-on: ubuntu-latest
     environment: dev
     steps:
@@ -223,24 +254,29 @@ jobs:
       - name: Determine build args
         id: build-args
         run: |
+          # NEXT_PUBLIC_SIGNALR_URL: relative path — goes through Next.js BFF proxy to backend.
+          # Must NOT be an absolute URL (signalr-dev.powervision.com has no DNS and SignalR
+          # disableLocalAuth=true means the mobile/web client must negotiate via the backend).
+          # NEXT_PUBLIC_API_URL: relative path — all client-side API calls go through /api BFF.
           if [ "${{ needs.prepare.outputs.deploy-dev }}" = "true" ]; then
-            echo "api_url=https://api-dev.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=development" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr-dev.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           elif [ "${{ needs.prepare.outputs.deploy-staging }}" = "true" ]; then
-            echo "api_url=https://api-staging.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=staging" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr-staging.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           else
-            echo "api_url=https://api.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "api_url=/api" >> "$GITHUB_OUTPUT"
             echo "app_env=production" >> "$GITHUB_OUTPUT"
-            echo "signalr_url=https://signalr.powervision.com" >> "$GITHUB_OUTPUT"
+            echo "signalr_url=/api/chat/negotiate" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/amd64  # arm64 removed — AKS runs amd64; QEMU emulation added ~20min
           push: true
           tags: |
             ${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}
@@ -249,6 +285,7 @@ jobs:
             NEXT_PUBLIC_API_URL=${{ steps.build-args.outputs.api_url }}
             NEXT_PUBLIC_APP_ENV=${{ steps.build-args.outputs.app_env }}
             NEXT_PUBLIC_SIGNALR_URL=${{ steps.build-args.outputs.signalr_url }}
+            NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING=${{ secrets.APPINSIGHTS_CONNECTION_STRING }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -260,6 +297,7 @@ jobs:
           exit-code: "1"
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          trivyignores: .trivyignore
 
   # ---------------------------------------------------------------------------
   # Deploy to Dev

@@ -53,7 +53,7 @@ describe('hotlineService', () => {
   it('getById calls GET /api/v1/hotline/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await hotlineService.getById('hotline-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/hotline/hotline-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/hotline/hotline-123', { signal: undefined });
   });
 
   it('update calls PATCH /api/v1/hotline/:id', async () => {

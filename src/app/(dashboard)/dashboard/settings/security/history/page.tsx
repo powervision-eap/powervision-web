@@ -48,6 +48,7 @@ export default function LoginHistoryPage() {
   const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
@@ -57,31 +58,51 @@ export default function LoginHistoryPage() {
           summary?: LoginHistorySummary;
         }>('/api/v1/auth/login-history', { params: { page, limit: 20 } });
         if (page === 1) {
-          setLoginHistory(response.data.data);
+          if (!cancelled) {
+            setLoginHistory(response.data.data);
+          }
         } else {
-          setLoginHistory((prev) => [...prev, ...response.data.data]);
+          if (!cancelled) {
+            setLoginHistory((prev) => [...prev, ...response.data.data]);
+          }
         }
         if (response.data.summary) {
-          setSummary(response.data.summary);
+          if (!cancelled) {
+            setSummary(response.data.summary);
+          }
         } else {
-          // Derive summary from data
-          const events = page === 1 ? response.data.data : loginHistory;
-          setSummary({
-            totalLogins: events.filter((e) => e.status === 'success').length,
-            failedAttempts: events.filter((e) => e.status === 'failed').length,
-            uniqueLocations: new Set(events.map((e) => e.location).filter((l) => l !== 'Unknown'))
-              .size,
-          });
+          // Derive summary from all loaded data (current page + previously loaded pages)
+          const newEvents = response.data.data || [];
+          const allEvents = page === 1 ? newEvents : [...loginHistory, ...newEvents];
+          if (allEvents.length > 0) {
+            setSummary({
+              totalLogins: allEvents.filter((e) => e.status === 'success').length,
+              failedAttempts: allEvents.filter((e) => e.status === 'failed').length,
+              uniqueLocations: new Set(
+                allEvents.map((e) => e.location).filter((l) => l !== 'Unknown'),
+              ).size,
+            });
+          }
         }
-        setHasMore(response.data.meta?.hasNext ?? false);
+        if (!cancelled) {
+          setHasMore(response.data.meta?.hasNext ?? false);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
-  }, [page]);
+    void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]); // loginHistory intentionally omitted — reading stale value is correct for cross-page accumulation
 
   if (isLoading && loginHistory.length === 0) {
     return (
@@ -119,7 +140,13 @@ export default function LoginHistoryPage() {
           { label: 'History' },
         ]}
         actions={
-          <Button variant="outline" size="sm">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled
+            className="cursor-not-allowed opacity-50"
+            title="Coming soon"
+          >
             Download Log
           </Button>
         }

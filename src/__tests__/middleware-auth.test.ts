@@ -28,6 +28,7 @@ const adminOnlyRoutes = [
   '/dashboard/settings/audit-logs',
   '/dashboard/settings/branding',
   '/dashboard/settings/email-templates',
+  '/dashboard/settings/roles',
   '/dashboard/users',
 ];
 

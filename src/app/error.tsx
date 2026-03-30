@@ -35,7 +35,7 @@ export default function Error({
         </div>
         <h1 className="mb-2 text-2xl font-bold">Something went wrong</h1>
         <p className="mb-6 text-secondary-500">
-          An unexpected error occurred. Our team has been notified.
+          An unexpected error occurred. Our team has been notified and is looking into the issue.
         </p>
         {error.digest && (
           <p className="mb-6 font-mono text-xs text-secondary-400">Error ID: {error.digest}</p>

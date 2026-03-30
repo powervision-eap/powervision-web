@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -10,41 +12,65 @@ import {
   CardContent,
   Button,
   Input,
+  Textarea,
   PageHeader,
+  NativeSelectField,
+  ReferenceSelect,
 } from '@/components/ui';
 import { casesService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { caseSchema, type CaseInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function NewCasePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const router = useRouter();
+  // TC-7.2: Route guard — redirect without session_log:create
+  const { canCreate } = useModulePermissions('session_log');
+  const { user } = useAuthStore();
   const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
 
-  // Form state
-  const [employeeId, setEmployeeId] = useState('');
-  const [accountId, setAccountId] = useState('');
-  const [categoryCode, setCategoryCode] = useState('');
-  const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
-  const [summary, setSummary] = useState('');
-  const [description, setDescription] = useState('');
-  const [sessionLimit, setSessionLimit] = useState('6');
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CaseInput>({
+    resolver: zodResolver(caseSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      priority: 'normal',
+      sessionLimit: 6,
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/cases');
+  }, [user, canCreate, router]);
+
+  const onSubmit = async (data: CaseInput) => {
     setIsSubmitting(true);
-    setError(null);
+    setApiError(null);
 
     try {
+      // TODO [PV-backlog]: add `preferredLanguage: data.preferredLanguage || undefined`
+      // once the backend Case entity and DTO include a `preferred_language` column.
+      // The field is reference-data-driven (category: 'language') and collected here
+      // but intentionally omitted from the payload until the backend supports it.
       const response = await casesService.create({
-        employeeId,
-        accountId: accountId || undefined,
-        categoryCode: categoryCode || undefined,
-        priority,
-        summary,
-        description: description || undefined,
-        sessionLimit: parseInt(sessionLimit) || 6,
+        employeeId: data.employeeId,
+        accountId: data.accountId || undefined,
+        categoryCode: data.categoryCode || undefined,
+        priority: data.priority ?? 'normal',
+        summary: data.summary ?? data.presentingIssue ?? '',
+        description: data.presentingIssue || undefined,
+        sessionLimit: data.sessionLimit ?? 6,
       });
       addToast({
         type: 'success',
@@ -53,11 +79,13 @@ export default function NewCasePage() {
       });
       router.push(`/dashboard/cases/${response.data.data.id}`);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl">
@@ -67,13 +95,13 @@ export default function NewCasePage() {
         breadcrumbs={[{ label: 'Cases', href: '/dashboard/cases' }, { label: 'New Case' }]}
       />
 
-      {error && (
-        <div className="border-danger-200 mb-6 rounded-2xl border-2 bg-danger-50 p-4">
-          <p className="text-danger-700">{error}</p>
+      {apiError && (
+        <div className="mb-6 rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
+          <p className="text-danger-700">{apiError}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Employee Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -85,24 +113,21 @@ export default function NewCasePage() {
                 label="Employee ID"
                 placeholder="Search by employee ID"
                 hint="Enter the employee's ID to auto-fill information"
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
                 required
+                error={errors.employeeId?.message}
+                {...register('employeeId')}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                >
-                  <option value="">Select company account</option>
-                  <option value="acme">Acme Corporation</option>
-                  <option value="globex">Globex Industries</option>
-                  <option value="initech">Initech</option>
-                  <option value="umbrella">Umbrella Corp</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Account"
+                error={errors.accountId?.message}
+                {...register('accountId')}
+              >
+                <option value="">Select company account</option>
+                <option value="acme">Acme Corporation</option>
+                <option value="globex">Globex Industries</option>
+                <option value="initech">Initech</option>
+                <option value="umbrella">Umbrella Corp</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -114,83 +139,65 @@ export default function NewCasePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Case Type
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={categoryCode}
-                  onChange={(e) => setCategoryCode(e.target.value)}
-                >
-                  <option value="">Select case type</option>
-                  <option value="counseling">Counseling</option>
-                  <option value="legal">Legal Assistance</option>
-                  <option value="financial">Financial Guidance</option>
-                  <option value="worklife">Work-Life Balance</option>
-                  <option value="crisis">Crisis Intervention</option>
-                  <option value="substance">Substance Abuse</option>
-                  <option value="family">Family Support</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Priority
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={priority}
-                  onChange={(e) =>
-                    setPriority(e.target.value as 'low' | 'medium' | 'high' | 'critical')
-                  }
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Referral Source
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">How was this case referred?</option>
-                  <option value="hotline">Hotline Call</option>
-                  <option value="self">Self-Referral</option>
-                  <option value="manager">Manager Referral</option>
-                  <option value="hr">HR Referral</option>
-                  <option value="provider">Provider Referral</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Case Type"
+                error={errors.categoryCode?.message}
+                {...register('categoryCode')}
+              >
+                <option value="">Select case type</option>
+                <option value="counseling">Counseling</option>
+                <option value="legal">Legal Assistance</option>
+                <option value="financial">Financial Guidance</option>
+                <option value="worklife">Work-Life Balance</option>
+                <option value="crisis">Crisis Intervention</option>
+                <option value="substance">Substance Abuse</option>
+                <option value="family">Family Support</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Priority"
+                error={errors.priority?.message}
+                {...register('priority')}
+              >
+                <option value="low">Low</option>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Referral Source"
+                error={errors.referralSource?.message}
+                {...register('referralSource')}
+              >
+                <option value="">How was this case referred?</option>
+                <option value="hotline">Hotline Call</option>
+                <option value="self">Self-Referral</option>
+                <option value="manager">Manager Referral</option>
+                <option value="hr">HR Referral</option>
+                <option value="provider">Provider Referral</option>
+              </NativeSelectField>
               <Input
                 label="Sessions Authorized"
                 type="number"
                 placeholder="e.g., 6"
                 hint="Number of sessions covered"
-                value={sessionLimit}
-                onChange={(e) => setSessionLimit(e.target.value)}
+                {...register('sessionLimit')}
               />
             </div>
             <div className="mt-4">
               <Input
                 label="Summary"
                 placeholder="Brief summary of the case"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                required
+                error={errors.summary?.message}
+                {...register('summary')}
               />
             </div>
             <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Presenting Issue
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
+                label="Presenting Issue"
                 rows={4}
                 placeholder="Describe the employee's presenting issue..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                error={errors.presentingIssue?.message}
+                {...register('presentingIssue')}
               />
             </div>
           </CardContent>
@@ -203,43 +210,40 @@ export default function NewCasePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Assigned Provider
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select a provider</option>
-                  <option value="dr-smith">Dr. Sarah Smith - Counseling</option>
-                  <option value="dr-johnson">Dr. Michael Johnson - Substance Abuse</option>
-                  <option value="dr-williams">Dr. Emily Williams - Family Therapy</option>
-                  <option value="unassigned">Unassigned - Match Later</option>
-                </select>
-                <p className="mt-2 text-sm text-secondary-500">
-                  Leave unassigned to match based on availability
-                </p>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Preferred Language
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select language</option>
-                  <option value="en">English</option>
-                  <option value="es">Spanish</option>
-                  <option value="fr">French</option>
-                  <option value="zh">Mandarin</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Assigned Provider"
+                hint="Leave unassigned to match based on availability"
+                error={errors.assignedProvider?.message}
+                {...register('assignedProvider')}
+              >
+                <option value="">Select a provider</option>
+                <option value="dr-smith">Dr. Sarah Smith - Counseling</option>
+                <option value="dr-johnson">Dr. Michael Johnson - Substance Abuse</option>
+                <option value="dr-williams">Dr. Emily Williams - Family Therapy</option>
+                <option value="unassigned">Unassigned - Match Later</option>
+              </NativeSelectField>
+              <Controller
+                name="preferredLanguage"
+                control={control}
+                render={({ field }) => (
+                  <ReferenceSelect
+                    category="language"
+                    label="Preferred Language"
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    error={errors.preferredLanguage?.message}
+                    hint="Language the provider should be able to conduct sessions in"
+                  />
+                )}
+              />
             </div>
             <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Special Requirements
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
+                label="Special Requirements"
                 rows={3}
                 placeholder="Any special requirements or accommodations needed..."
+                error={errors.specialRequirements?.message}
+                {...register('specialRequirements')}
               />
             </div>
           </CardContent>
@@ -252,30 +256,28 @@ export default function NewCasePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Input label="Preferred Date" type="date" />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Preferred Time
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select preferred time</option>
-                  <option value="morning">Morning (9am - 12pm)</option>
-                  <option value="afternoon">Afternoon (12pm - 5pm)</option>
-                  <option value="evening">Evening (5pm - 8pm)</option>
-                  <option value="any">Any Time</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Type
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select session type</option>
-                  <option value="video">Video Call</option>
-                  <option value="phone">Phone Call</option>
-                  <option value="in-person">In-Person</option>
-                </select>
-              </div>
+              <Input label="Preferred Date" type="date" {...register('preferredDate')} />
+              <NativeSelectField
+                label="Preferred Time"
+                error={errors.preferredTime?.message}
+                {...register('preferredTime')}
+              >
+                <option value="">Select preferred time</option>
+                <option value="morning">Morning (9am - 12pm)</option>
+                <option value="afternoon">Afternoon (12pm - 5pm)</option>
+                <option value="evening">Evening (5pm - 8pm)</option>
+                <option value="any">Any Time</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Session Type"
+                error={errors.sessionType?.message}
+                {...register('sessionType')}
+              >
+                <option value="">Select session type</option>
+                <option value="video">Video Call</option>
+                <option value="phone">Phone Call</option>
+                <option value="in-person">In-Person</option>
+              </NativeSelectField>
             </div>
           </CardContent>
         </Card>
@@ -285,8 +287,8 @@ export default function NewCasePage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/cases">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Case'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Creating...">
+            Create Case
           </Button>
         </div>
       </form>

@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── prefers-reduced-motion ─────────────────────────────────────────────────
+   Design System v3.0 §13.3 — Required for WCAG 2.1 Level AAA (§2.3.3) compliance.
+   Users with vestibular disorders are harmed by animation. Disable everything.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Native browser password controls ───────────────────────────────────────
+   Suppress the browser-native password-reveal eye icon on all password inputs.
+   All password fields use a custom show/hide toggle button instead.
+   Without this, Chrome and Edge render their own icon alongside ours (duplicate).
+   ─────────────────────────────────────────────────────────────────────────── */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear,
+input[type='password']::-webkit-password-toggle-button,
+input[type='password']::-webkit-credentials-auto-fill-button {
+  display: none !important;
+}
+
 @layer base {
   :root {
     /* Brand Kit (Sept 2024) — Primary Colors */
@@ -84,6 +111,29 @@
   }
 }
 
+/* ─── Custom scrollbar ────────────────────────────────────────────────────────
+   Thin, brand-tinted scrollbar for all overflow containers (modals, code blocks,
+   sidebars). Uses the standard `scrollbar-*` properties with a Webkit fallback.
+   ─────────────────────────────────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme('colors.secondary.300') transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: theme('colors.secondary.300');
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: theme('colors.secondary.400');
+}
+
 @layer components {
   /* Button utilities */
   .btn {
@@ -115,6 +165,21 @@
     @apply block w-full rounded-xl border-2 border-secondary-200 px-3 py-2 font-sans text-sm text-ranger transition-colors duration-150 placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/20 disabled:bg-secondary-50 disabled:text-secondary-500;
   }
 
+  /* Defensive: force red border on any form field marked aria-invalid by the
+     Input / NativeSelect / Textarea components. This guarantees the error
+     border is visible even if a Tailwind class-merge edge case drops the
+     CVA error variant's border-danger-400 class.  */
+  input[aria-invalid='true'],
+  select[aria-invalid='true'],
+  textarea[aria-invalid='true'] {
+    @apply border-danger-400;
+  }
+  input[aria-invalid='true']:focus,
+  select[aria-invalid='true']:focus,
+  textarea[aria-invalid='true']:focus {
+    @apply border-danger-500 ring-4 ring-danger-500/10;
+  }
+
   .label {
     @apply mb-1.5 block text-sm font-medium text-secondary-700;
   }
@@ -136,4 +201,40 @@
   .link-underline {
     @apply link underline-offset-4 hover:underline;
   }
+}
+
+/* ── Maily visual email editor overrides ─────────────────────────────────
+ *
+ * Maily's CSS is loaded via a dynamically injected <link> (see useMailyEditorStyles)
+ * AFTER globals.css, so unlayered rules at equal specificity lose to Maily.
+ * Use !important where needed. Maily utility classes live in @layer utilities,
+ * so unlayered overrides beat them without !important.
+ * ──────────────────────────────────────────────────────────────────────── */
+
+/* Remove prose max-width so the editor canvas fills its container.
+ * Maily's unlayered `#mly-editor .mly\:prose { max-width: 65ch }` loads
+ * after globals.css, so !important is required to win the cascade. */
+#mly-editor .mly\:prose {
+  max-width: 100% !important;
+}
+
+/* Remove Maily's inner body border — the outer Card wrapper provides it.
+ * Targets utilities in @layer utilities → unlayered always wins. */
+#mly-editor .mly-editor-body {
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+  padding: 16px;
+}
+
+/* Maily's built-in formatting toolbar (bold, italic, etc.) —
+ * BlockToolbar border-b separates blocks→format, this separates format→canvas. */
+#mly-editor .mly-editor-toolbar {
+  padding: 8px 16px;
+  border-bottom: 1px solid #e0e3d2;
+}
+
+/* Portal container for BlockToolbar — injected inside #mly-editor via DOM. */
+#block-toolbar-portal {
+  border-bottom: 1px solid #e0e3d2;
 }

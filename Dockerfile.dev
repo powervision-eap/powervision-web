@@ -1,0 +1,7 @@
+FROM node:24.11.1-alpine
+WORKDIR /app
+COPY package*.json ./
+COPY scripts/copy-maily-css.mjs ./scripts/
+RUN npm install
+COPY . .
+CMD ["npm", "run", "dev"]

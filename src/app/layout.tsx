@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Philosopher, Roboto } from 'next/font/google';
+import { Philosopher, Roboto, Roboto_Mono } from 'next/font/google';
 import './globals.css';
 import { ToastContainer } from '@/components/ui/toast';
 import { QueryProvider } from '@/components/providers';
@@ -24,6 +24,14 @@ const roboto = Roboto({
   display: 'swap',
 });
 
+// Brand Kit: Roboto Mono for code blocks, tokens, and case IDs
+const robotoMono = Roboto_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-roboto-mono',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_DESCRIPTION,
@@ -31,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${philosopher.variable} ${roboto.variable}`}>
+    <html lang="en" className={`${philosopher.variable} ${roboto.variable} ${robotoMono.variable}`}>
       <body className="bg-ivory font-sans text-ranger antialiased">
         <ErrorBoundary>
           <QueryProvider>

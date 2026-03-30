@@ -509,8 +509,8 @@ export default function DesignSystemPage() {
                 <span className="mt-2 block text-xs font-medium text-secondary-500">default</span>
               </div>
               <div className="text-center">
-                <div className="h-16 w-16 rounded-md bg-primary-600" />
-                <span className="mt-2 block text-xs font-medium text-secondary-500">md</span>
+                <div className="h-16 w-16 rounded-xl bg-primary-600" />
+                <span className="mt-2 block text-xs font-medium text-secondary-500">xl</span>
               </div>
               <div className="text-center">
                 <div className="h-16 w-16 rounded-lg bg-primary-600" />

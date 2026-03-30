@@ -3,4 +3,21 @@ kind: ConfigMap
 metadata:
   name: web-config
 data:
-  NEXT_PUBLIC_SIGNALR_URL: "https://signalr-dev.powervision.com"
+  # ── Environment ──────────────────────────────────────────────────────────────
+  NEXT_PUBLIC_APP_ENV: "development"
+
+  # ── SignalR negotiate endpoint ────────────────────────────────────────────────
+  # Relative path — works at any IP/domain, proxied through Next.js BFF to backend
+  # NEXT_PUBLIC_* is baked at image build time (docker build --build-arg).
+  # This ConfigMap value only affects server-side Next.js code.
+  # The actual client-side value comes from the --build-arg in deploy-dev.yml:
+  #   NEXT_PUBLIC_SIGNALR_URL=/api/chat/negotiate
+  NEXT_PUBLIC_SIGNALR_URL: "/api/chat/negotiate"
+
+  # ── Dev-only flags ────────────────────────────────────────────────────────────
+  NEXT_PUBLIC_DEV_MODE: "false"
+
+  # ── Azure Application Insights ────────────────────────────────────────────────
+  # Removed 2026-03-18: Log Analytics + App Insights deleted to reduce cost.
+  # Re-add when staging/prod monitoring is needed.
+  # NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING: ""

@@ -11,10 +11,14 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { casesService, Case, CaseNote } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function CaseNotesPage() {
   const params = useParams();
@@ -25,12 +29,17 @@ export default function CaseNotesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [noteType, setNoteType] = useState('general');
+  const [noteType, setNoteType] = useState('');
   const [isConfidential, setIsConfidential] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [noteTypeError, setNoteTypeError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('session_log');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -38,20 +47,50 @@ export default function CaseNotesPage() {
           casesService.getById(caseId),
           casesService.getNotes(caseId),
         ]);
-        setCaseData(caseResponse.data.data);
-        setNotes(notesResponse.data.data);
+        if (!cancelled) {
+          setCaseData(caseResponse.data.data);
+          setNotes(notesResponse.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [caseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newNote.trim()) return;
+
+    let hasValidationError = false;
+
+    if (!noteType) {
+      setNoteTypeError('Note type is required.');
+      hasValidationError = true;
+    } else {
+      setNoteTypeError(null);
+    }
+
+    if (!newNote.trim()) {
+      setNoteError('Please enter a note before submitting.');
+      hasValidationError = true;
+    } else {
+      setNoteError(null);
+    }
+
+    if (hasValidationError) {
+      onValidationError();
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -150,26 +189,33 @@ export default function CaseNotesPage() {
           <CardTitle>Add Note</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Note Type</label>
-              <select
+          <form ref={formRef} noValidate onSubmit={handleSubmit}>
+            <div className="mb-4 md:w-64">
+              <NativeSelectField
+                label="Note Type"
                 value={noteType}
-                onChange={(e) => setNoteType(e.target.value)}
-                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20 md:w-64"
+                onChange={(e) => {
+                  setNoteType(e.target.value);
+                  if (e.target.value) setNoteTypeError(null);
+                }}
+                error={noteTypeError ?? undefined}
               >
+                <option value="">— Select type —</option>
                 <option value="general">General Note</option>
                 <option value="clinical">Clinical Observation</option>
                 <option value="treatment">Treatment Plan Update</option>
                 <option value="admin">Administrative Note</option>
-              </select>
+              </NativeSelectField>
             </div>
-            <textarea
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-              className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+            <Textarea
               rows={4}
               placeholder="Enter your note here..."
+              value={newNote}
+              onChange={(e) => {
+                setNewNote(e.target.value);
+                if (e.target.value.trim()) setNoteError(null);
+              }}
+              error={noteError ?? undefined}
             />
             <div className="mt-4 flex items-center justify-between">
               <label className="flex cursor-pointer items-center gap-2">
@@ -181,9 +227,11 @@ export default function CaseNotesPage() {
                 />
                 <span className="text-sm text-secondary-700">Mark as confidential</span>
               </label>
-              <Button type="submit" disabled={!newNote.trim() || isSubmitting}>
-                {isSubmitting ? 'Adding...' : 'Add Note'}
-              </Button>
+              {canCreate && (
+                <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
+                  Add Note
+                </Button>
+              )}
             </div>
           </form>
         </CardContent>

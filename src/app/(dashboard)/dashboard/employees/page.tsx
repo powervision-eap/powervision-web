@@ -19,11 +19,15 @@ import {
   CardLink,
   TextLink,
   Input,
+  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
-import { employeesService, Employee } from '@/lib/services';
+import { employeesService, accountsService, Employee } from '@/lib/services';
+import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
+import { useAuthStore } from '@/stores/auth-store';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -45,21 +49,67 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 const statusColors: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'secondary'> = {
-  active: 'success',
-  pending: 'warning',
-  inactive: 'secondary',
+  active: 'success', // Green - employee is active
+  pending: 'warning', // Yellow - awaiting activation
+  inactive: 'info', // Blue - temporarily inactive
+  separated: 'danger', // Red - no longer with company
 };
 
 export default function EmployeesPage() {
   const { addToast } = useToast();
+  const { user } = useAuthStore();
+  // TC-7.2: Gate action buttons by granular module permissions
+  const { canCreate } = useModulePermissions('employee_bulk_upload');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<Employee>['meta'] | null>(null);
   const [search, setSearch] = useState('');
+  const [sendingCredentials, setSendingCredentials] = useState<string | null>(null);
+  const [credentialCooldowns, setCredentialCooldowns] = useState<Record<string, number>>({});
+
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const isHrPoc = user?.isHrPoc === true;
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountFilter, setAccountFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
+  // Tick down credential cooldowns every second
+  useEffect(() => {
+    const hasActive = Object.values(credentialCooldowns).some((v) => v > 0);
+    if (!hasActive) return;
+    const timer = setInterval(() => {
+      setCredentialCooldowns((prev) => {
+        const next: Record<string, number> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v > 1) next[k] = v - 1;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [credentialCooldowns]);
 
   useEffect(() => {
+    if (!isAdminUser) return;
+    let cancelled = false;
+    const fetchAccounts = async () => {
+      try {
+        const res = await accountsService.list({ limit: 200 });
+        if (!cancelled) setAccounts(res.data.data);
+      } catch {
+        // silently fail — filter stays hidden
+      }
+    };
+    void fetchAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdminUser]);
+
+  useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -67,31 +117,54 @@ export default function EmployeesPage() {
           page,
           limit: 10,
           search: search || undefined,
+          accountId: accountFilter || undefined,
+          status: statusFilter || undefined,
         });
-        setEmployees(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setEmployees(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
-  }, [page, search]);
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, search, accountFilter, statusFilter]);
 
-  const handleExport = () => {
-    addToast({
-      type: 'success',
-      title: 'Export started',
-      message: 'Employee data is being exported to CSV.',
-    });
+  const handleSendCredentials = async (id: string, name: string) => {
+    if ((credentialCooldowns[id] ?? 0) > 0) return;
+    setSendingCredentials(id);
+    try {
+      await employeesService.sendCredentials(id);
+      setCredentialCooldowns((prev) => ({ ...prev, [id]: 60 }));
+      addToast({
+        type: 'success',
+        title: 'Credentials sent',
+        message: `Welcome email queued for ${name}.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Failed to send',
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setSendingCredentials(null);
+    }
   };
 
   const totalEmployees = meta?.total ?? 0;
   const activeEmployees = employees.filter((e) => e.status === 'active').length;
-  const pendingEmployees = employees.filter(
-    (e) => e.status === 'pending' || e.approvalStatus === 'pending',
-  ).length;
+  const separatedEmployees = employees.filter((e) => e.status === 'separated').length;
 
   const stats = [
     {
@@ -129,8 +202,8 @@ export default function EmployeesPage() {
       color: 'info',
     },
     {
-      label: 'Pending',
-      value: pendingEmployees,
+      label: 'Separated',
+      value: separatedEmployees,
       change: '',
       changeType: 'positive' as const,
       icon: (
@@ -139,7 +212,7 @@ export default function EmployeesPage() {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.5}
-            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"
           />
         </svg>
       ),
@@ -147,7 +220,7 @@ export default function EmployeesPage() {
     },
     {
       label: 'Current Page',
-      value: `${page}/${meta?.totalPages ?? 1}`,
+      value: `${meta?.totalPages ? page : 1}/${meta?.totalPages || 1}`,
       change: '',
       changeType: 'positive' as const,
       icon: (
@@ -199,42 +272,33 @@ export default function EmployeesPage() {
         </div>
         <div className="flex gap-3">
           <Button variant="outline" size="md" asChild>
-            <Link href="/dashboard/employees/bulk-upload">
+            <Link href="/dashboard/employees/export">
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
                 />
               </svg>
-              Import
+              Export
             </Link>
           </Button>
-          <Button variant="outline" size="md" onClick={handleExport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            Export
-          </Button>
-          <Button size="md" asChild>
-            <Link href="/dashboard/employees/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Employee
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/employees/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Employee
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -299,6 +363,43 @@ export default function EmployeesPage() {
                 }
               />
             </div>
+            {isAdminUser && accounts.length > 0 && (
+              <div className="min-w-[200px]">
+                <NativeSelectField
+                  label="Company"
+                  className="w-full"
+                  value={accountFilter}
+                  onChange={(e) => {
+                    setAccountFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All Companies</option>
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </NativeSelectField>
+              </div>
+            )}
+            <div className="min-w-[160px]">
+              <NativeSelectField
+                label="Status"
+                className="w-full"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+                <option value="separated">Separated</option>
+              </NativeSelectField>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -313,10 +414,9 @@ export default function EmployeesPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
-              <TableHead>Department</TableHead>
+              {!isHrPoc && <TableHead>Department</TableHead>}
               <TableHead>Status</TableHead>
-              <TableHead>Approval</TableHead>
-              <TableHead>Location</TableHead>
+              {!isHrPoc && <TableHead>Location</TableHead>}
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -337,53 +437,54 @@ export default function EmployeesPage() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>
-                  <span className="text-secondary-700">{employee.department || 'N/A'}</span>
-                </TableCell>
+                {!isHrPoc && (
+                  <TableCell>
+                    <span className="text-secondary-700">{employee.department || 'N/A'}</span>
+                  </TableCell>
+                )}
                 <TableCell>
                   <Badge variant={statusColors[employee.status] ?? 'secondary'} size="sm" dot>
                     {employee.status}
                   </Badge>
                 </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      employee.approvalStatus === 'approved'
-                        ? 'success'
-                        : employee.approvalStatus === 'pending'
-                          ? 'warning'
-                          : 'danger'
-                    }
-                    size="sm"
-                  >
-                    {employee.approvalStatus}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-sm text-secondary-500">
-                  {employee.location || 'N/A'}
-                </TableCell>
+                {!isHrPoc && (
+                  <TableCell className="text-sm text-secondary-500">
+                    {employee.officeLocation || 'N/A'}
+                  </TableCell>
+                )}
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Button variant="outline" size="xs" asChild>
                       <Link href={`/dashboard/employees/${employee.id}`}>View</Link>
                     </Button>
-                    <Button variant="ghost" size="icon-sm" asChild>
-                      <Link href={`/dashboard/employees/${employee.id}`}>
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                          />
-                        </svg>
-                      </Link>
-                    </Button>
+                    {isAdminUser && (
+                      <Button variant="outline" size="xs" asChild>
+                        <Link href={`/dashboard/employees/${employee.id}/edit`}>Edit</Link>
+                      </Button>
+                    )}
+                    {isAdminUser && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        disabled={
+                          sendingCredentials === employee.id ||
+                          (credentialCooldowns[employee.id] ?? 0) > 0
+                        }
+                        onClick={() =>
+                          handleSendCredentials(
+                            employee.id,
+                            `${employee.firstName} ${employee.lastName}`,
+                          )
+                        }
+                        title="Send welcome email"
+                      >
+                        {sendingCredentials === employee.id
+                          ? 'Sending...'
+                          : (credentialCooldowns[employee.id] ?? 0) > 0
+                            ? `Resend in ${credentialCooldowns[employee.id]}s`
+                            : 'Send Credentials'}
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

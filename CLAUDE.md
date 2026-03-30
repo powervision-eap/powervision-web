@@ -1,29 +1,28 @@
 # PowerVision Web — CMS Platform
 
-EAP (Employee Assistance Program) case management CMS. Next.js 14 + TypeScript + Tailwind CSS + Zustand.
+EAP case management CMS. Next.js 14 + TypeScript + Tailwind CSS + Zustand.
 
 ## Commands
 
 ```bash
 nvm use                 # Node 24.11.1
-npm install             # Install dependencies
 npm run dev             # Dev server (http://localhost:3001)
 npm run build           # Production build (standalone output)
 npm run lint            # ESLint
+npm run typecheck       # tsc --noEmit
 npm run test            # Jest unit tests
 npm run test:e2e        # Playwright E2E tests
+./scripts/deploy.sh     # Build + push + deploy to AKS (see workspace CLAUDE.md)
+./scripts/deploy.sh --skip-ci --skip-trivy  # Fast deploy
 ```
 
 ## Architecture
 
-- **Framework**: Next.js 14 (App Router)
-- **Language**: TypeScript 5.x (strict mode)
-- **Styling**: Tailwind CSS
-- **State**: Zustand (auth-store, ui-store)
-- **Forms**: React Hook Form + Zod validation
-- **HTTP**: Axios with auth/refresh interceptors
-- **UI**: Radix UI primitives + 22 custom components
-- **Deploy**: Docker standalone → Azure App Service / AKS
+- **Framework**: Next.js 14 (App Router) — **Language**: TypeScript 5.x (strict)
+- **Styling**: Tailwind CSS — **State**: Zustand (auth-store, ui-store)
+- **Forms**: React Hook Form + Zod — **HTTP**: Axios with auth/refresh interceptors
+- **UI**: Radix UI primitives + 21 custom components in `src/components/ui/`
+- **Deploy**: Docker standalone → AKS (`powervision-dev-aks`)
 
 ### Project Structure
 
@@ -31,299 +30,178 @@ npm run test:e2e        # Playwright E2E tests
 src/
   app/
     (auth)/              # Login, OTP, forgot/reset password
-    (dashboard)/         # Protected routes (98+ pages)
-      dashboard/
-        accounts/        # Account management (CRUD, contracts, POCs, headcount)
-        employees/       # Employee directory (CRUD, bulk upload, approval)
-        cases/           # Case management (CRUD, notes)
-        critical-cases/  # Risk flagging, safety plans
-        hotline/         # Call logging, search, case linking
-        providers/       # Counselor profiles, scheduling, sessions
-        scheduling/      # Session assignment
-        reports/         # Dashboards, utilization, exports
-        settings/        # Admin config (branding, templates, audit, RBAC)
-        users/           # User management
-        service-orders/  # Phase 2 (deferred)
-    api/                 # BFF routes (auth, health)
+    (dashboard)/         # Protected routes (78 pages)
+    api/                 # BFF routes (auth, health, proxy)
   components/
     ui/                  # Base: Button, Input, Select, Badge, Dialog, etc.
-    forms/               # Form components
-    tables/              # Data tables
-    layouts/             # Layout wrappers
-    modules/             # Feature-specific components
+    forms/ tables/ layouts/ modules/
   hooks/                 # Custom React hooks
   lib/
     api.ts               # Axios client (base URL, interceptors, refresh)
-    auth.ts              # Session management, role checks, RBAC permissions
-    session.ts           # Cookie-based session utilities
-    validators.ts        # Zod schemas
+    auth.ts              # Session management, role checks, RBAC
+    session.ts · validators.ts · sprint-config.ts
+    services/            # Service layer (always call via services, never api.* directly)
   stores/
-    auth-store.ts        # Zustand: user, login, OTP, session timeout (15min)
-    ui-store.ts          # Zustand: toasts, UI state
-  types/
-    index.ts             # All TypeScript interfaces
-  styles/
-    design-system.ts     # Color palette, tokens, patterns
-  middleware.ts          # Route protection + security headers
+    auth-store.ts        # User, login, OTP, session timeout
+    ui-store.ts          # Toasts, UI state
+  types/index.ts         # All TypeScript interfaces
+  middleware.ts          # Route protection, sprint gates, security headers
 ```
 
 ## Backend Integration
 
-### Backend API
+Backend runs at `BACKEND_API_URL` (default `http://localhost:3002`). Full endpoint reference: `../powervision-backend/docs/API/endpoints.md` (208 endpoints across 27 modules). Key groups: Auth (15), Users, Accounts, Cases, Sessions, Providers, Hotline, Critical Cases, Reports.
 
-The backend runs at `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`). It provides **167 REST endpoints** across 25 NestJS modules.
+**Auth flow**: Login → OTP verify → httpOnly cookie tokens → auto-refresh on 401 → logout clears session. First-login backend response: `{ requiresPasswordChange: true, tempToken }` (handled by auth-store). First-login UI redirect: `user.isFirstLogin === true` — checked in `login/page.tsx`, `otp/page.tsx`, and `dashboard/layout.tsx`. Entra ID SSO available via `GET /auth/entra/login`.
 
-### API Client (`src/lib/api.ts`)
+**Response envelope**: Backend wraps every response — `{ data: T }` for singles, `{ data: T[], meta: PaginationMeta }` for lists. Always read `response.data.data`.
 
-```typescript
-// Axios instance with cookie-based auth
-// Request interceptor: credentials: 'include'
-// Response interceptor: 401 → refresh token → retry or redirect to /login
-```
+**Service layer** (`src/lib/services/`): Always call via service, never `api.*` directly in components.
 
-### Current State: MOCK DATA → API WIRING NEEDED
+### RBAC
 
-All 98+ pages have UI built with hardcoded mock data. The integration work is to replace mock data with real API calls to the backend endpoints.
+All 15 roles defined in backend (case-sensitive strings). Frontend maps to page access in `middleware.ts` and `lib/auth.ts`.
 
-### Backend Endpoint Reference
+- **Admin check**: Use `user?.roleEntity?.adminAccess === true` (DB-backed flag, not role-string comparison)
+- **Admin timeout** (15-min): Determined by `roleEntity.adminAccess === true`. `AccountManagement_Admin` has `adminAccess: false` and gets 30-min default.
+- **Counselor roles**: `import { COUNSELOR_ROLES } from '@/stores/auth-store'` — do not duplicate inline
+- **`adminOnlyRoutes`** (from `middleware.ts`): audit-logs, branding, email-templates, roles, users
 
-Full endpoint docs: `../powervision-backend/docs/API/endpoints.md`
+### Sprint Gating vs Dev Mode
 
-Key endpoint groups the CMS frontend consumes:
+| Mechanism                   | Controls                                        | Bypassed by DEV_MODE? |
+| --------------------------- | ----------------------------------------------- | --------------------- |
+| `isRouteEnabled(pathname)`  | Future-sprint routes → redirect to `/dashboard` | ❌ Never              |
+| `NEXT_PUBLIC_DEV_MODE=true` | JWT auth check skipped                          | — it IS the bypass    |
 
-| Module | Base Path | # Endpoints | Frontend Pages |
-|--------|-----------|-------------|----------------|
-| Auth | `/auth/*` | 11 | Login, OTP, forgot/reset password |
-| Users | `/users/*` | 5 | User management |
-| Accounts | `/accounts/*` | 11 | Account CRUD, contracts, POCs, headcount |
-| Employees | `/employees/*` | 8 | Employee directory, approval, bulk upload |
-| Cases | `/cases/*` | 10 | Case management, notes |
-| Sessions | `/sessions/*` | 13 | Scheduling, provider assignment |
-| Providers | `/providers/*` | 7 | Counselor profiles, availability |
-| Hotline | `/hotline/*` | 12 | Call logging, search, booking |
-| Critical Cases | `/critical-cases/*` | 15 | Risk flagging, safety plans, dashboard |
-| Assessments | `/assessments/*` | 7 | Config, templates, results |
-| Reports | `/reports/*` | 8 | Dashboards, utilization, exports |
-| Roles | `/roles/*` | 7 | RBAC configuration |
-| Import | `/import/*` | 3 | Bulk employee upload |
-| Export | `/export/*` | 3 | CSV/XLSX/PDF downloads |
-| Audit | `/audit-logs` | 1 | Audit trail viewer |
-| Email Templates | `/email-templates/*` | 5 | Template editor |
-| Surveys | `/surveys/*` | 3 | Satisfaction surveys |
-| Content | `/content/*` | 6 | FAQs, EAP scope |
+To test a future route locally, increment `SPRINT` in `sprint-config.ts` (do not commit).
 
-### Authentication Flow
+## Environment Variables
 
-```
-1. POST /auth/login → { email, password } → 200 { otpRequired: true }
-2. POST /auth/verify-mfa → { email, otp } → 200 { accessToken, refreshToken, user }
-3. Tokens stored in httpOnly cookies
-4. POST /auth/refresh → Auto-refresh on 401
-5. POST /auth/logout → Clear session
-```
+Copy `.env.example` → `.env.local`. Full annotations in `.env.example`.
 
-CMS staff can also use Entra ID SSO: `GET /auth/entra/login` → Microsoft redirect → callback.
+Key variables:
 
-### RBAC Roles
+- `NEXT_PUBLIC_DEV_MODE=true` — bypass auth locally (**NEVER true in prod**)
+- `BACKEND_API_URL=http://localhost:3002` — BFF → backend
+- `JWT_SECRET` — must match backend (used by middleware jose verify)
+- `NEXT_PUBLIC_SIGNALR_URL` — backend SignalR negotiate endpoint
+- `NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING` — Azure App Insights
+- `SKIP_OTP=true` — **backend** env var (not set here) that bypasses OTP during local dev; affects the web login flow. **NEVER in staging/prod** (see `powervision-backend/.env.example`).
 
-Backend roles: `admin`, `manager`, `counselor`, `hotline`, `scheduler`, `hr_poc`
+## Design System (v3.1)
 
-Frontend maps these to page access in `middleware.ts` and `lib/auth.ts`.
+**Source of truth**: `docs/DESIGN_SYSTEM.md`. Live reference at `http://localhost:3001/ui-kit`.
 
-## Azure Integration
+Key rules enforced everywhere:
 
-### Services Used by Frontend
-
-| Azure Service | Frontend Usage | Status |
-|---------------|---------------|--------|
-| App Service / AKS | Deployment target | Ready (Docker standalone) |
-| Blob Storage | Image URLs for logos/avatars (`*.blob.core.windows.net`) | Ready (next.config remote patterns) |
-| SignalR | Real-time chat/notifications | **TODO**: Install `@microsoft/signalr` client |
-| Application Insights | Frontend telemetry | **TODO**: Install `@microsoft/applicationinsights-web` |
-| Entra ID | SSO login button + callback | **TODO**: Wire SSO flow |
-
-### Services Used Indirectly (Backend Handles)
-
-Communication Services (email/SMS), Notification Hubs (push), Key Vault (secrets) — all handled server-side. Frontend just calls backend endpoints.
-
-### Environment Variables
-
-```bash
-# .env.local (NEVER commit)
-NEXT_PUBLIC_API_URL=http://localhost:3000       # Backend URL
-NEXT_PUBLIC_APP_ENV=development                  # development | staging | production
-NEXT_PUBLIC_SIGNALR_URL=                         # Azure SignalR endpoint (TODO)
-
-# Server-only
-BACKEND_API_URL=http://localhost:3000            # BFF proxy target
-SESSION_SECRET=your-session-secret
-API_SECRET_KEY=your-api-key
-
-# Optional: Entra ID SSO
-AZURE_AD_CLIENT_ID=
-AZURE_AD_CLIENT_SECRET=
-AZURE_AD_TENANT_ID=
-```
-
-### Environment Segregation (SOC 2)
-
-Three separate environments with different `.env` files:
-- **Development**: Local backend, mock Azure services
-- **Staging**: Azure staging resources, test data only
-- **Production**: Azure production, real data, CI/CD pipeline required
+- **Colors**: `primary-600` (#12722E) for H1–H3 + CTA. `bg-ivory` (#FFFFF0) for page bg (NEVER `bg-white`). `text-ranger` (#13290B) for body (NEVER `text-black`). `secondary-*` for neutrals (NEVER `gray-*`).
+- **Typography**: H1–H3 = `font-display font-bold text-primary-600` (Philosopher). H4–H6 = `font-sans font-medium text-bronze`. Body = `font-sans text-ranger`.
+- **Borders**: `border-2` always (NEVER `border`). `rounded-xl` for buttons/inputs. `rounded-2xl` for cards/modals.
+- **Components**: Use `<PageHeader>` + `<PageSection>` from `@/components/ui` — enforces brand typography automatically. Import all base components from `@/components/ui` barrel.
 
 ## Critical Rules
 
-### NEVER do these:
-- **NEVER use `gray-*`** — use `secondary-*` for all neutral colors
-- **NEVER use `border`** — use `border-2` (standard width)
-- **NEVER use `rounded-md`** — use `rounded-xl` (16px) or `rounded-2xl` (24px)
-- **NEVER store tokens in localStorage** — use httpOnly cookies only
+### Password & Auth UI Patterns
+
+These patterns are live in production — use them consistently:
+
+- **`user.isFirstLogin`** (`AuthUser` type, `src/types/index.ts`): boolean used by `login/page.tsx`, `otp/page.tsx`, and `dashboard/layout.tsx` to redirect first-time users to `/set-password`. Always check `user.isFirstLogin` — not `requiresPasswordChange` (that's the backend API response flag, not the user object property).
+- **`passwordBlocksSave`**: boolean derived from form state (`watch('newPassword')`) that disables the save/submit button while the password fails strength validation. Used in `users/page.tsx` and `users/invite/page.tsx`. Apply this pattern on any form with a password field.
+- **`strongPasswordField`**: Zod schema exported from `src/lib/validators.ts` for password input fields with strength rules. Import and use in any Zod schema that includes a password: `import { strongPasswordField } from '@/lib/validators'`.
+- **`getPasswordChecks(password)`**: companion utility (also in `validators.ts`) that returns per-rule pass/fail for the password strength UI indicator.
+- **`inviteUserSchema` uses `roleId: z.string().uuid()`** — the invite form POSTs a UUID (`role.id`). The edit-user modal uses `role: string` (role name string) and the backend resolves it to `roleId` internally. Do NOT mix these patterns: invite → `roleId`, edit → `role`.
+
+### NEVER:
+
+- **NEVER commit agent work artifacts** — see workspace `CLAUDE.md` and `.claude/rules/agent-artifacts.md`
+- **NEVER use `gray-*`** — use `secondary-*`
+- **NEVER use `border`** — use `border-2`
+- **NEVER use `rounded-md`** — use `rounded-xl` or `rounded-2xl`
+- **NEVER store tokens in localStorage** — httpOnly cookies only
 - **NEVER put PII in URLs** — no email/name in query params (SOC 2 + HIPAA)
 - **NEVER hard delete** — UI shows "Archive" (backend handles soft delete)
 - **NEVER skip loading states** — show skeleton/spinner during API calls
 - **NEVER skip error handling** — catch API errors, show user-friendly messages
 
-### ALWAYS do these:
-- **ALWAYS use design system tokens** (see Design System section below)
-- **ALWAYS validate forms with Zod** before submission
-- **ALWAYS use typed API responses** — parse with Zod schemas
-- **ALWAYS include RBAC checks** on pages and actions
-- **ALWAYS use Server Components** by default (add `'use client'` only when needed)
-- **ALWAYS audit-log sensitive actions** — backend logs automatically via AuditService
+### ALWAYS:
 
-## Compliance Requirements
+- **ALWAYS use design system tokens** (see Design System section above)
+- **ALWAYS validate forms with Zod** before submission
+- **ALWAYS type API responses** with interfaces from `src/types/index.ts`. Zod is for form validation only — not API response parsing.
+- **ALWAYS include RBAC checks** on pages and actions
+- **ALWAYS use `'use client'`** on pages/components that fetch data, manage state, or handle events — virtually all dashboard pages. Server Components only for pure layout or static content.
+- **ALWAYS audit-log sensitive actions** — backend logs automatically via AuditService
+- **ALWAYS use `cancelled` flag pattern** in async `useEffect` hooks that update state — see `docs/GUIDES/development.md` for the full pattern
+
+## Compliance
 
 - **SOC 2 Type II**: Audit logging, access controls, encryption, monitoring
-- **HIPAA**: PHI protection, 15-min session timeout, minimum necessary access
+- **HIPAA**: PHI protection, role-dependent session timeout (admin: 15 min / non-admin: 30 min), minimum necessary access
 - **RA 10173 (PH DPA)**: Consent, data retention, breach notification
-- **Security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options (configured in middleware.ts)
+- **Security headers**: HSTS, CSP, X-Frame-Options (DENY), X-Content-Type-Options, Referrer-Policy, Permissions-Policy — configured in `next.config.mjs` + `middleware.ts`
 
-## Design System (v2.0 — January 2026)
+## Testing
 
-**IMPORTANT:** All pages and components MUST follow these design guidelines.
+All unit tests passing. Coverage enforced in CI.
 
-### Color Palette
-
-```
-Primary (Brand Green): primary-50 → primary-950 (brand: primary-600 = #1B7B3D)
-Secondary (Neutrals):  secondary-50 → secondary-950 (NEVER gray-*)
-Semantic:              success-*, danger-*, warning-*, info-*
-```
-
-### Text Colors
-
-```
-text-secondary-900  — Headings, titles
-text-secondary-700  — Body text
-text-secondary-500  — Descriptions, secondary
-text-secondary-400  — Placeholders, disabled
-text-primary-600    — Links, active states
-```
-
-### Border & Radius
-
-```
-rounded-lg (8px)    — Checkboxes, small elements
-rounded-xl (16px)   — Buttons, inputs, nav items, badges, tooltips
-rounded-2xl (24px)  — Cards, modals, dialogs, stat cards
-border-2            — Standard width (NEVER border or border-1)
-```
-
-### Component Patterns
-
-```tsx
-// Card
-<div className="bg-white rounded-2xl border-2 border-secondary-100 p-6
-  hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200">
-
-// Button (Primary)
-<Button className="rounded-xl border-2 shadow-sm shadow-primary-600/25 hover:shadow-lg">
-
-// Input
-<Input className="rounded-xl border-2 border-secondary-200
-  focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20">
-```
-
-### Interactive Components (Decision Tree)
-
-```
-Navigation (goes to URL)?
-├── YES → Link component
-│   ├── Inline text? → <TextLink>
-│   ├── "View all →"? → <TextLink variant="arrow">
-│   ├── Clickable card? → <CardLink>
-│   ├── Nav menu? → <NavLink>
-│   └── "← Back"? → <Button variant="ghost" asChild><Link>
-└── NO → <Button>
-    ├── Primary? → <Button>
-    ├── Secondary? → <Button variant="outline">
-    ├── Icon only? → <Button size="icon">
-    └── Danger? → <Button variant="danger">
-```
-
-## Page Structure Template
-
-```tsx
-<div className="space-y-8">
-  {/* Header */}
-  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900">Title</h1>
-      <p className="mt-1 text-secondary-500">Description</p>
-    </div>
-    <div className="flex gap-3">{actions}</div>
-  </div>
-
-  {/* Stats Grid */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-    {statCards}
-  </div>
-
-  {/* Content */}
-  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-    {content}
-  </div>
-</div>
-```
+- Test files in `src/__tests__/` mirroring source structure
+- All Sprint 1 page components, BFF routes, stores, services, hooks have tests
+- All `adminOnlyRoutes` have admin-allow AND non-admin-block middleware tests
+- Dashboard panels that branch on `isManager` must test both paths
 
 ## Coding Standards
 
 ### TypeScript
-- Strict mode enabled, no `any`
-- Zod for runtime validation, infer types with `z.infer<>`
-- Named exports for components
-- Props interface above component in same file
+
+- Strict mode, no `any`. Zod for runtime form validation, infer with `z.infer<>`.
+- Named exports. Props interface above component in same file.
 
 ### Components
-- Server Components by default
-- `'use client'` only for: useState, useEffect, event handlers, browser APIs
+
+- `'use client'` on all data-fetching/stateful pages
 - Named function components (not arrow)
+- `<PageHeader>` + `<PageSection>` for all pages (brand typography enforcement)
 
 ### Data Fetching
-- Server Components: `async function` with direct API calls
-- Client Components: Zustand stores or `useEffect` with API client
-- Always show loading/error states
 
-## Git Workflow
+**Sprint 1** pages use `useEffect` + service layer with a `cancelled` flag. See `docs/GUIDES/development.md` for the full pattern and async cleanup details.
+
+**Sprint 2+** pages use **TanStack Query** (`@tanstack/react-query` v5). `<QueryProvider>` is already installed and wraps the app in `layout.tsx`. Pattern:
+
+```tsx
+// In src/hooks/use-my-query.ts
+export function useMyQuery(params?: MyParams) {
+  return useQuery({
+    queryKey: ['my-resource', params],
+    queryFn: ({ signal }) => myService.list(params, signal).then((res) => res.data),
+  });
+}
+```
+
+Export all Sprint 2+ query hooks from `src/hooks/index.ts`. See `src/hooks/use-users-query.ts` for the canonical example. Full docs: `docs/GUIDES/development.md#sprint-2-tanstack-query-pattern`.
+
+Key points:
+
+- Call services, never `api.*` directly
+- Double `.data` for response envelope: `response.data.data`
+- `void` prefix on floating promises in `useEffect` (Sprint 1 only)
+- `signal` is passed automatically by TanStack Query — never create one manually
+- **Never mix `useEffect` and `useQuery` patterns in the same component**
+
+## Git & Deployment
 
 - **Identity**: `mikee.quimson@powervisioneap.com` / `Mikee Quimson`
 - **Branches**: `feature/PV-123-description`, `fix/PV-456-bug-name`
 - **Commits**: Conventional Commits (`feat(module): description`)
-- **PRs**: Required for all changes to main, code review mandatory
-- **CI**: Must pass lint + tests before merge
-
-## Docker
-
-```bash
-docker build -t powervision-web:latest .
-docker run -p 3001:3000 --env-file .env.local powervision-web:latest
-```
+- **CI**: GitHub Actions runs lint + test + security on every push. **CD is disabled** — deploy via `./scripts/deploy.sh` (see workspace CLAUDE.md).
+- **Docker**: `docker build -t powervision-web:latest .` / `docker run -p 3001:3000 --env-file .env.local powervision-web:latest`
 
 ## Related Docs
 
-- Backend API: `../powervision-backend/docs/API/endpoints.md`
+- Backend API (208 endpoints): `../powervision-backend/docs/API/endpoints.md`
 - Backend Architecture: `../powervision-backend/docs/CODEMAPS/INDEX.md`
+- Design System (full): `docs/DESIGN_SYSTEM.md`
+- Data Fetching + useEffect Patterns: `docs/GUIDES/development.md`
 - User Stories: `../reference/final/POWERVISION_USER_STORIES.md`
-- Service Agreement: `../reference/final/PowerVision_Service_Agreement.pdf`
-- Design System PDF: `docs/PowerVision_Design_System.pdf`
+- Azure Infrastructure: `docs/reference/azure-infrastructure.md`

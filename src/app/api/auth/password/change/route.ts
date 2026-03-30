@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     const body = (await request.json()) as Record<string, unknown>;
 
-    const response = await fetch(`${BACKEND_URL}/auth/password/change`, {
+    const response = await fetch(`${BACKEND_URL}/auth/change-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -33,8 +34,8 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(text) as ApiResponse;
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    console.error('Password change proxy error:', error);
+  } catch (_error) {
+    logBffError('Password change proxy error', request, _error);
     return NextResponse.json({ message: 'Password change service unavailable' }, { status: 503 });
   }
 }

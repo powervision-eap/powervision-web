@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import Link from 'next/link';
 import {
   Card,
@@ -45,6 +46,7 @@ export default function ServiceOrderSchedulerPage() {
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [sessions, setSessions] = useState<Array<{ date: string; time: string }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { canCreate } = useModulePermissions('org_services_portal');
 
   const addSession = () => {
     if (selectedDate && selectedTime) {
@@ -165,14 +167,18 @@ export default function ServiceOrderSchedulerPage() {
                 ))}
               </div>
             </div>
-            <Button
-              onClick={addSession}
-              disabled={!selectedDate || !selectedTime || sessions.length >= serviceOrder.quantity}
-              className="mt-4 w-full"
-              variant="outline"
-            >
-              Add Session
-            </Button>
+            {canCreate && (
+              <Button
+                onClick={addSession}
+                disabled={
+                  !selectedDate || !selectedTime || sessions.length >= serviceOrder.quantity
+                }
+                className="mt-4 w-full"
+                variant="outline"
+              >
+                Add Session
+              </Button>
+            )}
           </CardContent>
         </Card>
 
@@ -249,12 +255,16 @@ export default function ServiceOrderSchedulerPage() {
             <Button variant="outline" asChild>
               <Link href="/dashboard/service-orders">Cancel</Link>
             </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={!selectedTrainer || sessions.length < serviceOrder.quantity || isSubmitting}
-            >
-              {isSubmitting ? 'Confirming...' : 'Confirm Schedule'}
-            </Button>
+            {canCreate && (
+              <Button
+                onClick={handleSubmit}
+                disabled={!selectedTrainer || sessions.length < serviceOrder.quantity}
+                isLoading={isSubmitting}
+                loadingText="Confirming..."
+              >
+                Confirm Schedule
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

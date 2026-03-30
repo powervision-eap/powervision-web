@@ -23,7 +23,7 @@ export default function NotFound() {
         <h1 className="mb-2 text-4xl font-bold">404</h1>
         <h2 className="mb-4 text-xl font-semibold text-secondary-700">Page Not Found</h2>
         <p className="mb-8 text-secondary-500">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
+          The page you&apos;re looking for may have been moved or is no longer available.
         </p>
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <Button asChild>

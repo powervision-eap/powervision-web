@@ -6,8 +6,10 @@ FROM node:24.11.1-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Copy package files
+# Copy package files and postinstall script
+# copy-maily-css.mjs must be available before npm ci runs postinstall
 COPY package*.json ./
+COPY scripts/copy-maily-css.mjs ./scripts/
 
 # Install dependencies (production + dev for build)
 RUN npm ci
@@ -25,11 +27,13 @@ COPY . .
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_APP_ENV
 ARG NEXT_PUBLIC_SIGNALR_URL
+ARG NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING
 
 # Set build-time environment variables
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_APP_ENV=${NEXT_PUBLIC_APP_ENV}
 ENV NEXT_PUBLIC_SIGNALR_URL=${NEXT_PUBLIC_SIGNALR_URL}
+ENV NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING=${NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
@@ -39,6 +43,12 @@ RUN npm run build
 # Stage 3: Runner (Production)
 FROM node:24.11.1-alpine AS runner
 WORKDIR /app
+
+# Patch OS packages to fix known CVEs (CVE-2025-15467 in libcrypto3/libssl3)
+RUN apk upgrade --no-cache libcrypto3 libssl3
+
+# Upgrade npm to latest so bundled deps (tar, glob, minimatch) are patched
+RUN npm install -g npm@latest
 
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init

@@ -10,6 +10,7 @@ import {
   Badge,
   Input,
   PageHeader,
+  Checkbox,
 } from '@/components/ui';
 
 const apiKeys = [
@@ -71,7 +72,7 @@ export default function APIKeysPage() {
       />
 
       {/* Warning */}
-      <div className="border-warning-200 mb-6 rounded-xl border-2 bg-warning-50 p-4">
+      <div className="mb-6 rounded-xl border-2 border-warning-200 bg-warning-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning-600"
@@ -114,22 +115,8 @@ export default function APIKeysPage() {
                   Permissions
                 </label>
                 <div className="flex gap-4">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-secondary-700">Read</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-secondary-700">Write</span>
-                  </label>
+                  <Checkbox label="Read" defaultChecked />
+                  <Checkbox label="Write" defaultChecked />
                 </div>
               </div>
               <div className="flex justify-end gap-3 pt-4">
@@ -224,7 +211,7 @@ export default function APIKeysPage() {
       </Card>
 
       {/* Documentation Link */}
-      <div className="border-info-200 mt-6 rounded-xl border-2 bg-info-50 p-4">
+      <div className="mt-6 rounded-xl border-2 border-info-200 bg-info-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-info-600"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge, CardLink } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
@@ -110,55 +111,68 @@ const colorStyles: Record<string, { bg: string; text: string; icon: string }> = 
 };
 
 export default function ReportsPage() {
+  const { canCreate } = useModulePermissions('regular_reports');
   const { addToast } = useToast();
   const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchDashboard() {
       try {
         setIsLoading(true);
         const response = await reportsService.getDashboard();
-        setDashboard(response.data.data);
+        if (!cancelled) {
+          setDashboard(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchDashboard();
+    void fetchDashboard();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleScheduleReport = () => {
     addToast({
       type: 'info',
       title: 'Coming soon',
-      message: 'Report scheduling feature is under development.',
+      message:
+        'Report scheduling is not yet available. This feature is planned for a future sprint.',
     });
   };
 
   const handleGenerateReport = () => {
     addToast({
-      type: 'success',
-      title: 'Report generating',
-      message: 'Your report is being generated. You will be notified when ready.',
+      type: 'info',
+      title: 'Coming soon',
+      message:
+        'Report generation is not yet available. This feature is planned for a future sprint.',
     });
   };
 
   const handleDownloadReport = (reportName: string) => {
     addToast({
-      type: 'success',
-      title: 'Download started',
-      message: `Downloading ${reportName}...`,
+      type: 'info',
+      title: 'Coming soon',
+      message: `Download for ${reportName} is not yet available. This feature is planned for a future sprint.`,
     });
   };
 
   const handleRunReport = (reportName: string) => {
     addToast({
-      type: 'success',
-      title: 'Report running',
-      message: `Running ${reportName}. This may take a moment.`,
+      type: 'info',
+      title: 'Coming soon',
+      message: `Running ${reportName} is not yet available. This feature is planned for a future sprint.`,
     });
   };
 
@@ -167,7 +181,7 @@ export default function ReportsPage() {
         {
           label: 'Total Cases',
           value: dashboard.totalCases,
-          change: `${dashboard.activeCases} active`,
+          change: `${dashboard.openCases} active`,
           changeType: 'positive' as const,
           icon: (
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,8 +215,9 @@ export default function ReportsPage() {
         {
           label: 'Total Employees',
           value: dashboard.totalEmployees.toLocaleString(),
-          change: `${dashboard.criticalCases} critical`,
-          changeType: dashboard.criticalCases > 0 ? ('negative' as const) : ('positive' as const),
+          change: `${dashboard.activeCriticalCases} critical`,
+          changeType:
+            dashboard.activeCriticalCases > 0 ? ('negative' as const) : ('positive' as const),
           icon: (
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -269,17 +284,19 @@ export default function ReportsPage() {
           <p className="mt-1 text-secondary-500">Analytics, metrics, and reporting tools</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" size="md" onClick={handleScheduleReport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            Schedule Report
-          </Button>
+          {canCreate && (
+            <Button variant="outline" size="md" onClick={handleScheduleReport}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              Schedule Report
+            </Button>
+          )}
           <Button size="md" onClick={handleGenerateReport}>
             <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -394,9 +411,11 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Top Accounts</CardTitle>
-            <Button variant="outline" size="xs" onClick={handleScheduleReport}>
-              Manage Schedules
-            </Button>
+            {canCreate && (
+              <Button variant="outline" size="xs" onClick={handleScheduleReport}>
+                Manage Schedules
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-secondary-100">

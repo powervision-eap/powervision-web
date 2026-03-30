@@ -33,7 +33,9 @@ describe('criticalCasesService', () => {
   it('getById calls GET /api/v1/critical-cases/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.getById('cc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123', {
+      signal: undefined,
+    });
   });
 
   it('create calls POST /api/v1/critical-cases', async () => {
@@ -52,7 +54,9 @@ describe('criticalCasesService', () => {
   it('getDashboard calls GET /api/v1/critical-cases/dashboard', async () => {
     mockApi.get.mockResolvedValue({ data: { data: { totalOpen: 5, totalUnderReview: 2 } } });
     await criticalCasesService.getDashboard();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/dashboard');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/dashboard', {
+      signal: undefined,
+    });
   });
 
   it('getByRiskLevel calls GET /api/v1/critical-cases/risk/:riskLevel with params', async () => {
@@ -74,7 +78,9 @@ describe('criticalCasesService', () => {
   it('getByCase calls GET /api/v1/critical-cases/case/:caseId', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.getByCase('case-456');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/case/case-456');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/case/case-456', {
+      signal: undefined,
+    });
   });
 
   it('update calls PATCH /api/v1/critical-cases/:id', async () => {
@@ -93,7 +99,9 @@ describe('criticalCasesService', () => {
   it('getRiskFactors calls GET /api/v1/critical-cases/:id/risk-factors', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await criticalCasesService.getRiskFactors('cc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/risk-factors');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/risk-factors', {
+      signal: undefined,
+    });
   });
 
   it('createRiskFactor calls POST /api/v1/critical-cases/:id/risk-factors', async () => {
@@ -109,7 +117,9 @@ describe('criticalCasesService', () => {
   it('getSafetyPlan calls GET /api/v1/critical-cases/:id/safety-plan', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.getSafetyPlan('cc-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/safety-plan');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/safety-plan', {
+      signal: undefined,
+    });
   });
 
   it('createSafetyPlan calls POST /api/v1/critical-cases/:id/safety-plan', async () => {
@@ -138,7 +148,7 @@ describe('criticalCasesService', () => {
   });
 
   it('review calls PATCH /api/v1/critical-cases/:id/review', async () => {
-    const payload = { notes: 'Reviewed and escalated' };
+    const payload = { resolutionNotes: 'Reviewed and escalated' };
     mockApi.patch.mockResolvedValue({ data: { data: {} } });
     await criticalCasesService.review('cc-123', payload);
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/critical-cases/cc-123/review', payload);

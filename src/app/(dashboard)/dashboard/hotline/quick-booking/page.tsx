@@ -11,11 +11,14 @@ import {
   Button,
   Badge,
   PageHeader,
+  ReferenceSelect,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { hotlineService, providersService, type Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useReferenceLabels, useModulePermissions } from '@/hooks';
+import { useAuthStore } from '@/stores/auth-store';
 
 const timeSlots = [
   '9:00 AM',
@@ -38,34 +41,53 @@ const timeSlots = [
 ];
 
 export default function QuickBookingPage() {
+  const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
+  // TC-7.2: Route guard — hotline_portal:create required
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { user } = useAuthStore();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [isLoadingProviders, setIsLoadingProviders] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>('');
-  const [sessionMode, setSessionMode] = useState('video');
+  const [sessionMode, setSessionMode] = useState('online');
   const [isBooking, setIsBooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchProviders = async () => {
       try {
         setIsLoadingProviders(true);
         const response = await providersService.getActive({ page: 1, limit: 50 });
-        setProviders(response.data.data);
+        if (!cancelled) {
+          setProviders(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoadingProviders(false);
+        if (!cancelled) {
+          setIsLoadingProviders(false);
+        }
       }
     };
-    fetchProviders();
+    void fetchProviders();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/hotline');
+  }, [user, canCreate, router]);
+
   const handleBook = async () => {
-    if (!selectedProvider || !selectedTime || !selectedDate) return;
+    if (!selectedProvider || !selectedTime || !selectedDate || !sessionMode) return;
 
     setIsBooking(true);
     setError(null);
@@ -89,6 +111,8 @@ export default function QuickBookingPage() {
       setIsBooking(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   if (isLoadingProviders) {
     return (
@@ -127,7 +151,7 @@ export default function QuickBookingPage() {
       </Card>
 
       {error && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -156,16 +180,20 @@ export default function QuickBookingPage() {
                         : 'hover:bg-secondary-50',
                     )}
                   >
-                    <p className="font-medium text-secondary-900">{provider.userId}</p>
-                    {provider.specializations.length > 0 && (
-                      <p className="text-sm text-secondary-500">{provider.specializations[0]}</p>
+                    <p className="font-medium text-secondary-900">
+                      {provider.firstName} {provider.lastName}
+                    </p>
+                    {(provider.specializations ?? []).length > 0 && (
+                      <p className="text-sm text-secondary-500">
+                        {resolveSpecialization(provider.specializations?.[0] ?? '')}
+                      </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <Badge variant={provider.isActive ? 'success' : 'secondary'} size="sm">
                         {provider.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                       <span className="text-xs text-secondary-400">
-                        {provider.activeCaseload}/{provider.maxCaseload} cases
+                        {(provider.specializations ?? []).join(', ') || 'General'}
                       </span>
                     </div>
                   </button>
@@ -215,46 +243,14 @@ export default function QuickBookingPage() {
               </div>
             </div>
 
-            {/* Session Type */}
+            {/* Modality */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Session Type
-              </label>
-              <div className="flex gap-3">
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="video"
-                    checked={sessionMode === 'video'}
-                    onChange={() => setSessionMode('video')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">Video Call</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="phone"
-                    checked={sessionMode === 'phone'}
-                    onChange={() => setSessionMode('phone')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">Phone Call</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 hover:border-primary-200">
-                  <input
-                    type="radio"
-                    name="sessionType"
-                    value="in-person"
-                    checked={sessionMode === 'in-person'}
-                    onChange={() => setSessionMode('in-person')}
-                    className="text-primary-600"
-                  />
-                  <span className="text-sm text-secondary-700">In-Person</span>
-                </label>
-              </div>
+              <ReferenceSelect
+                category="modality"
+                label="Modality"
+                value={sessionMode}
+                onValueChange={setSessionMode}
+              />
             </div>
           </CardContent>
         </Card>

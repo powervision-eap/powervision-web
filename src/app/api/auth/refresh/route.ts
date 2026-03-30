@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -67,18 +68,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Extend session indicator
+    // Extend session indicator — maxAge matches refresh-token (7 days).
+    // This is a non-security session indicator for middleware route protection.
     res.cookies.set('pv-session', 'active', {
       httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 15,
+      maxAge: 60 * 60 * 24 * 7, // 7 days — matches refresh-token lifetime
       path: '/',
     });
 
     return res;
-  } catch (error) {
-    console.error('Token refresh proxy error:', error);
+  } catch (_error) {
+    logBffError('Token refresh proxy error', request, _error);
     return NextResponse.json({ message: 'Token refresh service unavailable' }, { status: 503 });
   }
 }

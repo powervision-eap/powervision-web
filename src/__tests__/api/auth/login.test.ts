@@ -54,11 +54,15 @@ describe('POST /api/auth/login', () => {
     expect(cookieString).toContain('auth-token');
     expect(cookieString).toContain('refresh-token');
     expect(cookieString).toContain('HttpOnly');
+
+    const pvSessionCookie = response.headers.getSetCookie().find((c) => c.startsWith('pv-session'));
+    expect(pvSessionCookie).toContain('Max-Age=604800');
   });
 
   it('returns OTP-required response without setting token cookies', async () => {
+    // Backend wraps all responses via TransformInterceptor: { data: <payload> }
     const mockOtpResponse = {
-      requiresOtp: true,
+      data: { requiresOtp: true },
     };
 
     (global.fetch as jest.Mock).mockResolvedValueOnce({
@@ -182,6 +186,38 @@ describe('POST /api/auth/login', () => {
     const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(500);
-    expect(data.message).toBe('Authentication failed');
+    expect(data.message).toBe(
+      "Sorry, we couldn't sign you in. Please check if you entered a correct email and password, or reset your password.",
+    );
+  });
+
+  it('returns requiresPasswordChange and tempToken when backend requires first-login password change', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () =>
+        Promise.resolve(
+          JSON.stringify({
+            data: { requiresPasswordChange: true, tempToken: 'temp-abc-first-login' },
+          }),
+        ),
+    });
+
+    const request = createLoginRequest({
+      email: 'newuser@test.com',
+      password: 'initialpass',
+    });
+
+    const response = await POST(request);
+    const data = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect(data.requiresPasswordChange).toBe(true);
+    expect(data.tempToken).toBe('temp-abc-first-login');
+    // No token cookies should be set for first-login flow
+    const setCookieHeaders = response.headers.getSetCookie();
+    const cookieString = setCookieHeaders.join('; ');
+    expect(cookieString).not.toContain('auth-token=');
+    expect(cookieString).not.toContain('refresh-token=');
   });
 });

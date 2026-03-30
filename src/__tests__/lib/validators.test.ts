@@ -22,6 +22,12 @@ import {
   profileSchema,
   callLogSchema,
   quickRegisterSchema,
+  emailField,
+  workingHoursSchema,
+  emailTemplateCreateSchema,
+  emailTemplateEditSchema,
+  counselorSchema,
+  outlookAuthSchema,
 } from '@/lib/validators';
 
 describe('validators', () => {
@@ -82,34 +88,34 @@ describe('validators', () => {
 
   // ─── resetPasswordSchema ───────────────────────────────
   describe('resetPasswordSchema', () => {
-    const valid = { password: 'Password1!', confirmPassword: 'Password1!' };
+    const valid = { password: 'Password123!', confirmPassword: 'Password123!' };
 
     it('passes with valid matching passwords', () => {
       expect(resetPasswordSchema.safeParse(valid).success).toBe(true);
     });
 
     it('fails without uppercase letter', () => {
-      const input = { password: 'password1!', confirmPassword: 'password1!' };
+      const input = { password: 'password123!', confirmPassword: 'password123!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without lowercase letter', () => {
-      const input = { password: 'PASSWORD1!', confirmPassword: 'PASSWORD1!' };
+      const input = { password: 'PASSWORD123!', confirmPassword: 'PASSWORD123!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without number', () => {
-      const input = { password: 'Passwords!', confirmPassword: 'Passwords!' };
+      const input = { password: 'Passwordsss!', confirmPassword: 'Passwordsss!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails without special character', () => {
-      const input = { password: 'Password12', confirmPassword: 'Password12' };
+      const input = { password: 'Password1234', confirmPassword: 'Password1234' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
     it('fails when passwords do not match', () => {
-      const input = { password: 'Password1!', confirmPassword: 'Different1!' };
+      const input = { password: 'Password123!', confirmPassword: 'Different12!' };
       expect(resetPasswordSchema.safeParse(input).success).toBe(false);
     });
 
@@ -157,10 +163,13 @@ describe('validators', () => {
   describe('accountSchema', () => {
     const valid = {
       name: 'Acme Corp',
-      industry: 'Technology',
-      employeeCount: 100,
-      contractStart: '2025-01-01',
-      contractEnd: '2026-01-01',
+      industry: 'technology', // lowercase enum value
+      companyCode: 'ACME-001',
+      accountType: 'private_company',
+      inceptionDate: '2025-01-01',
+      address: '123 Shaw Blvd', // required — backend DTO enforces
+      tin: '123-456-789-000', // required — backend DTO enforces
+      vatStatus: 'vat_registered', // required — backend DTO enforces
     };
 
     it('passes with valid input', () => {
@@ -171,41 +180,59 @@ describe('validators', () => {
       expect(accountSchema.safeParse({ ...valid, name: 'A' }).success).toBe(false);
     });
 
-    it('fails without industry', () => {
+    it('passes without industry (now optional)', () => {
       const { industry, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(true);
+    });
+
+    it('accepts any non-empty industry string (dynamic reference data)', () => {
+      expect(accountSchema.safeParse({ ...valid, industry: 'bpo' }).success).toBe(true);
+      expect(accountSchema.safeParse({ ...valid, industry: 'real_estate' }).success).toBe(true);
+    });
+
+    it('passes with empty string for industry (treated as undefined by preprocess)', () => {
+      expect(accountSchema.safeParse({ ...valid, industry: '' }).success).toBe(true);
+    });
+
+    it('fails without companyCode (required in schema)', () => {
+      const { companyCode, ...rest } = valid;
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with employeeCount less than 1', () => {
-      expect(accountSchema.safeParse({ ...valid, employeeCount: 0 }).success).toBe(false);
-    });
-
-    it('fails without contractStart', () => {
-      const { contractStart, ...rest } = valid;
+    it('fails without address', () => {
+      const { address, ...rest } = valid;
       expect(accountSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails without contractEnd', () => {
-      const { contractEnd, ...rest } = valid;
-      expect(accountSchema.safeParse(rest).success).toBe(false);
+    it('passes without tin (optional in schema)', () => {
+      const { tin, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(true);
+    });
+
+    it('passes without vatStatus (optional in schema)', () => {
+      const { vatStatus, ...rest } = valid;
+      expect(accountSchema.safeParse(rest).success).toBe(true);
     });
   });
 
   // ─── contractSchema ───────────────────────────────────
   describe('contractSchema', () => {
     const valid = {
-      type: 'annual',
+      contractType: 'annual',
       startDate: '2025-01-01',
       endDate: '2026-01-01',
-      value: 50000,
+      rate: 50000,
+      contractNumber: 'CNT-2026-001',
+      sessionLimit: 100,
+      contractedHeadcount: 500,
     };
 
     it('passes with valid input', () => {
       expect(contractSchema.safeParse(valid).success).toBe(true);
     });
 
-    it('fails without type', () => {
-      const { type, ...rest } = valid;
+    it('fails without contractType', () => {
+      const { contractType, ...rest } = valid;
       expect(contractSchema.safeParse(rest).success).toBe(false);
     });
 
@@ -219,43 +246,66 @@ describe('validators', () => {
       expect(contractSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with negative value', () => {
-      expect(contractSchema.safeParse({ ...valid, value: -1 }).success).toBe(false);
+    it('fails with negative rate', () => {
+      expect(contractSchema.safeParse({ ...valid, rate: -1 }).success).toBe(false);
     });
 
-    it('passes with value of 0', () => {
-      expect(contractSchema.safeParse({ ...valid, value: 0 }).success).toBe(true);
+    it('passes with rate of 0', () => {
+      expect(contractSchema.safeParse({ ...valid, rate: 0 }).success).toBe(true);
+    });
+
+    it('fails without contractNumber', () => {
+      const { contractNumber, ...rest } = valid;
+      expect(contractSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with negative sessionLimit', () => {
+      expect(contractSchema.safeParse({ ...valid, sessionLimit: -1 }).success).toBe(false);
     });
   });
 
   // ─── pocSchema ─────────────────────────────────────────
   describe('pocSchema', () => {
+    // code removed — backend auto-generates it
     const valid = {
-      name: 'Jane Doe',
+      firstName: 'Jane',
+      lastName: 'Doe',
       email: 'jane@example.com',
       phone: '1234567890',
-      role: 'primary',
+      designation: 'HR Director',
     };
 
     it('passes with valid input', () => {
       expect(pocSchema.safeParse(valid).success).toBe(true);
     });
 
-    it('fails with name shorter than 2 chars', () => {
-      expect(pocSchema.safeParse({ ...valid, name: 'J' }).success).toBe(false);
+    it('fails with firstName shorter than 2 chars', () => {
+      expect(pocSchema.safeParse({ ...valid, firstName: 'J' }).success).toBe(false);
+    });
+
+    it('fails with lastName shorter than 2 chars', () => {
+      expect(pocSchema.safeParse({ ...valid, lastName: 'D' }).success).toBe(false);
     });
 
     it('fails with invalid email', () => {
       expect(pocSchema.safeParse({ ...valid, email: 'bad' }).success).toBe(false);
     });
 
-    it('fails with phone shorter than 10 chars', () => {
+    it('fails with phone shorter than 10 chars when provided', () => {
       expect(pocSchema.safeParse({ ...valid, phone: '12345' }).success).toBe(false);
     });
 
-    it('fails without role', () => {
-      const { role, ...rest } = valid;
+    it('fails without phone (required)', () => {
+      const { phone, ...rest } = valid;
       expect(pocSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails without designation (required)', () => {
+      expect(pocSchema.safeParse({ ...valid, designation: '' }).success).toBe(false);
+    });
+
+    it('passes without code (backend auto-generates it)', () => {
+      expect(pocSchema.safeParse(valid).success).toBe(true);
     });
   });
 
@@ -267,10 +317,22 @@ describe('validators', () => {
       email: 'john@example.com',
       employeeId: 'EMP001',
       accountId: 'ACC001',
+      hireDate: '2024-01-15',
     };
 
     it('passes with valid input', () => {
       expect(employeeSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('passes with optional org fields', () => {
+      expect(
+        employeeSchema.safeParse({
+          ...valid,
+          division: 'Operations',
+          businessUnit: 'Retail',
+          entity: 'HQ',
+        }).success,
+      ).toBe(true);
     });
 
     it('fails without firstName', () => {
@@ -295,6 +357,15 @@ describe('validators', () => {
     it('fails without accountId', () => {
       const { accountId, ...rest } = valid;
       expect(employeeSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails without hireDate', () => {
+      const { hireDate, ...rest } = valid;
+      expect(employeeSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with empty hireDate', () => {
+      expect(employeeSchema.safeParse({ ...valid, hireDate: '' }).success).toBe(false);
     });
   });
 
@@ -328,8 +399,9 @@ describe('validators', () => {
   describe('caseSchema', () => {
     const valid = {
       employeeId: 'EMP001',
+      accountId: 'ACC001',
       type: 'individual',
-      priority: 'medium',
+      priority: 'normal',
       presentingIssue: 'This is a presenting issue that is long enough.',
       sessionsAuthorized: 6,
     };
@@ -343,12 +415,32 @@ describe('validators', () => {
       expect(caseSchema.safeParse(rest).success).toBe(false);
     });
 
+    it('fails without accountId', () => {
+      const { accountId, ...rest } = valid;
+      expect(caseSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('fails with empty accountId', () => {
+      expect(caseSchema.safeParse({ ...valid, accountId: '' }).success).toBe(false);
+    });
+
     it('fails with invalid type enum', () => {
       expect(caseSchema.safeParse({ ...valid, type: 'invalid' }).success).toBe(false);
     });
 
     it('fails with invalid priority enum', () => {
       expect(caseSchema.safeParse({ ...valid, priority: 'invalid' }).success).toBe(false);
+    });
+
+    it('accepts all valid priority values', () => {
+      for (const priority of ['low', 'normal', 'high', 'urgent']) {
+        expect(caseSchema.safeParse({ ...valid, priority }).success).toBe(true);
+      }
+    });
+
+    it('rejects legacy priority values medium and critical', () => {
+      expect(caseSchema.safeParse({ ...valid, priority: 'medium' }).success).toBe(false);
+      expect(caseSchema.safeParse({ ...valid, priority: 'critical' }).success).toBe(false);
     });
 
     it('fails with presentingIssue shorter than 10 chars', () => {
@@ -531,7 +623,7 @@ describe('validators', () => {
   describe('riskAssessmentSchema', () => {
     const valid = {
       riskLevel: 'high',
-      notes: 'Assessment notes that are long enough.',
+      notes: 'Screening notes that are long enough.',
     };
 
     it('passes with valid input', () => {
@@ -589,12 +681,13 @@ describe('validators', () => {
 
   // ─── inviteUserSchema ─────────────────────────────────
   describe('inviteUserSchema', () => {
+    // department removed — backend CreateUserDto has no such field
+    // roleId must be a UUID (matches the actual invite page which uses roleId from the Roles API)
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
       email: 'jane@example.com',
-      role: 'admin',
-      department: 'Engineering',
+      roleId: '550e8400-e29b-41d4-a716-446655440000',
     };
 
     it('passes with valid input', () => {
@@ -615,13 +708,87 @@ describe('validators', () => {
       expect(inviteUserSchema.safeParse({ ...valid, email: 'bad' }).success).toBe(false);
     });
 
-    it('fails with invalid role enum', () => {
-      expect(inviteUserSchema.safeParse({ ...valid, role: 'invalid' }).success).toBe(false);
+    it('accepts any valid UUID for roleId', () => {
+      expect(
+        inviteUserSchema.safeParse({
+          ...valid,
+          roleId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
     });
 
-    it('fails without department', () => {
-      const { department, ...rest } = valid;
-      expect(inviteUserSchema.safeParse(rest).success).toBe(false);
+    it('fails with non-UUID roleId', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, roleId: 'not-a-uuid' }).success).toBe(false);
+    });
+
+    it('fails with empty roleId', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, roleId: '' }).success).toBe(false);
+    });
+
+    // --- password / confirmPassword ---
+
+    it('passes without password (auto-generate flow)', () => {
+      expect(inviteUserSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('passes with strong password and matching confirmPassword', () => {
+      expect(
+        inviteUserSchema.safeParse({
+          ...valid,
+          password: 'Str0ng@Pass1!',
+          confirmPassword: 'Str0ng@Pass1!',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('passes with empty string password (treated as omitted)', () => {
+      expect(
+        inviteUserSchema.safeParse({ ...valid, password: '', confirmPassword: '' }).success,
+      ).toBe(true);
+    });
+
+    it('fails when password is provided but too weak (< 12 chars)', () => {
+      const result = inviteUserSchema.safeParse({
+        ...valid,
+        password: 'Short1!',
+        confirmPassword: 'Short1!',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('fails when password is provided but confirmPassword does not match', () => {
+      const result = inviteUserSchema.safeParse({
+        ...valid,
+        password: 'Str0ng@Pass1!',
+        confirmPassword: 'DifferentPass1!',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const paths = result.error.issues.map((i) => i.path.join('.'));
+        expect(paths).toContain('confirmPassword');
+      }
+    });
+
+    // --- userType ---
+
+    it('defaults userType to "others" when not provided', () => {
+      const result = inviteUserSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.userType).toBe('others');
+      }
+    });
+
+    it('passes with explicit userType "provider"', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'provider' }).success).toBe(true);
+    });
+
+    it('passes with explicit userType "hrPoc"', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'hrPoc' }).success).toBe(true);
+    });
+
+    it('fails with invalid userType', () => {
+      expect(inviteUserSchema.safeParse({ ...valid, userType: 'admin' }).success).toBe(false);
     });
   });
 
@@ -681,10 +848,11 @@ describe('validators', () => {
 
   // ─── quickRegisterSchema ──────────────────────────────
   describe('quickRegisterSchema', () => {
+    // phone is collected via local state on the page; it is NOT part of the schema
+    // because the backend DTO does not accept it (see quickRegister service method)
     const valid = {
       firstName: 'Jane',
       lastName: 'Doe',
-      phone: '1234567890',
       accountId: 'ACC001',
     };
 
@@ -702,13 +870,477 @@ describe('validators', () => {
       expect(quickRegisterSchema.safeParse(rest).success).toBe(false);
     });
 
-    it('fails with phone shorter than 10 chars', () => {
-      expect(quickRegisterSchema.safeParse({ ...valid, phone: '12345' }).success).toBe(false);
-    });
-
     it('fails without accountId', () => {
       const { accountId, ...rest } = valid;
       expect(quickRegisterSchema.safeParse(rest).success).toBe(false);
+    });
+  });
+
+  // ─── strongPasswordField — injection vectors ────────────
+  describe('strongPasswordField — injection vectors', () => {
+    it('rejects passwords containing HTML/script tags', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@<script>alert(1)</script>',
+        confirmPassword: 'MyPass123!@<script>alert(1)</script>',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with SQL injection payload', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: "MyPass123!@' OR 1=1 --",
+        confirmPassword: "MyPass123!@' OR 1=1 --",
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with angle brackets', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@<div>',
+        confirmPassword: 'MyPass123!@<div>',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects passwords with parentheses', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyPass123!@alert()',
+        confirmPassword: 'MyPass123!@alert()',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('accepts valid strong password with only allowed special chars', () => {
+      const result = resetPasswordSchema.safeParse({
+        password: 'MyStr0ng!Pass#',
+        confirmPassword: 'MyStr0ng!Pass#',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // ─── emailField — sub-addressing domain policy ──────────
+  describe('emailField (sub-address policy)', () => {
+    const schema = emailField();
+
+    it('allows plain email on any domain', () => {
+      expect(schema.safeParse('user@gmail.com').success).toBe(true);
+      expect(schema.safeParse('user@yahoo.com').success).toBe(true);
+      expect(schema.safeParse('user@powervisioneap.com').success).toBe(true);
+    });
+
+    it('allows + sub-address on powervisioneap.com', () => {
+      expect(schema.safeParse('mikee.quimson+admin@powervisioneap.com').success).toBe(true);
+      expect(schema.safeParse('user+test@powervisioneap.com').success).toBe(true);
+    });
+
+    it('rejects + sub-address on external domains', () => {
+      expect(schema.safeParse('user+tag@gmail.com').success).toBe(false);
+      expect(schema.safeParse('user+tag@yahoo.com').success).toBe(false);
+      expect(schema.safeParse('user+tag@company.com').success).toBe(false);
+    });
+
+    it('rejects invalid email format', () => {
+      expect(schema.safeParse('notanemail').success).toBe(false);
+      expect(schema.safeParse('').success).toBe(false);
+    });
+  });
+
+  // ─── workingHoursSchema ───────────────────────────────
+  describe('workingHoursSchema', () => {
+    const valid = { startTime: '09:00', endTime: '17:00' };
+
+    it('passes with valid input (defaults: isRecurring=true, isBlocked=false)', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isRecurring).toBe(true);
+        expect(result.data.isBlocked).toBe(false);
+      }
+    });
+
+    it('dayOfWeek is optional — omitted passes', () => {
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('dayOfWeek accepts 0 (Sunday, boundary)', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 0 }).success).toBe(true);
+    });
+
+    it('dayOfWeek accepts 6 (Saturday, boundary)', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 6 }).success).toBe(true);
+    });
+
+    it('dayOfWeek rejects -1', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: -1 }).success).toBe(false);
+    });
+
+    it('dayOfWeek rejects 7', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, dayOfWeek: 7 }).success).toBe(false);
+    });
+
+    it('startTime is required — reject omitted', () => {
+      const { startTime, ...rest } = valid;
+      expect(workingHoursSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('startTime is required — reject empty string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, startTime: '' }).success).toBe(false);
+    });
+
+    it('endTime is required — reject omitted', () => {
+      const { endTime, ...rest } = valid;
+      expect(workingHoursSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('endTime is required — reject empty string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, endTime: '' }).success).toBe(false);
+    });
+
+    it('isRecurring is optional, defaults to true', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isRecurring).toBe(true);
+      }
+    });
+
+    it('specificDate is optional string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, specificDate: '2026-04-15' }).success).toBe(
+        true,
+      );
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('isBlocked is optional, defaults to false', () => {
+      const result = workingHoursSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isBlocked).toBe(false);
+      }
+    });
+
+    it('reason is optional string', () => {
+      expect(workingHoursSchema.safeParse({ ...valid, reason: 'Holiday' }).success).toBe(true);
+      expect(workingHoursSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── emailTemplateCreateSchema ─────────────────────────
+  // `code` is auto-generated from name via toTemplateCode() — not user-editable.
+  describe('emailTemplateCreateSchema', () => {
+    const valid = {
+      name: 'Welcome Email',
+      subject: 'Welcome to PowerVision EAP',
+      bodyHtml: '<p>Hello {{firstName}},</p>',
+    };
+
+    it('passes with valid required fields only', () => {
+      const result = emailTemplateCreateSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+    });
+
+    it('defaults isActive to true when omitted', () => {
+      const result = emailTemplateCreateSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('rejects empty name', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, name: '' }).success).toBe(false);
+    });
+
+    it('rejects empty subject', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, subject: '' }).success).toBe(false);
+    });
+
+    it('rejects empty bodyHtml', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, bodyHtml: '' }).success).toBe(false);
+    });
+
+    it('accepts optional bodyText', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, bodyText: 'Plain text version' }).success,
+      ).toBe(true);
+    });
+
+    it('accepts optional variables array', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, variables: ['firstName', 'accountName'] })
+          .success,
+      ).toBe(true);
+    });
+
+    it('accepts optional accountId as UUID', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({
+          ...valid,
+          accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('accepts optional accountId as empty string', () => {
+      expect(emailTemplateCreateSchema.safeParse({ ...valid, accountId: '' }).success).toBe(true);
+    });
+
+    it('rejects accountId that is not a UUID or empty string', () => {
+      expect(
+        emailTemplateCreateSchema.safeParse({ ...valid, accountId: 'not-a-uuid' }).success,
+      ).toBe(false);
+    });
+
+    it('does not include code in the schema — unknown props are stripped', () => {
+      const result = emailTemplateCreateSchema.safeParse({ ...valid, code: 'welcome_email' });
+      expect(result.success).toBe(true);
+    });
+
+    it('passes with all optional fields', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        ...valid,
+        bodyText: 'Plain text',
+        variables: ['firstName'],
+        headerHtml: '<header>Logo</header>',
+        footerHtml: '<footer>Disclaimer</footer>',
+        isActive: false,
+        accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      });
+      expect(result.success).toBe(true);
+    });
+
+    // ── designJson / bodyHtml cross-validation (superRefine) ─────────────
+    // Visual mode: designJson is the canonical source; bodyHtml may be empty.
+
+    it('passes when bodyHtml is empty but designJson is present (visual editor mode)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Visual Template',
+        subject: 'Hello',
+        bodyHtml: '',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('passes when bodyHtml is omitted but designJson is present', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Visual Template',
+        subject: 'Hello',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects when both bodyHtml and designJson are empty/absent (HTML mode, no content)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Empty Template',
+        subject: 'Hello',
+        bodyHtml: '',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const bodyIssue = result.error.issues.find((i) => i.path.includes('bodyHtml'));
+        expect(bodyIssue?.message).toContain('HTML body is required');
+      }
+    });
+
+    it('passes when bodyHtml has content and designJson is null (HTML mode)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'HTML Template',
+        subject: 'Hello',
+        bodyHtml: '<p>Content</p>',
+        designJson: null,
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // ─── emailTemplateEditSchema ──────────────────────────
+  // `code` was removed from the schema — it is now auto-generated from the
+  // template name on create, and read-only (not editable) on edit.
+  describe('emailTemplateEditSchema', () => {
+    const valid = {
+      name: 'Welcome',
+      subject: 'Hello',
+      bodyHtml: '<p>Hi</p>',
+    };
+
+    it('passes with valid input (defaults: isActive=true)', () => {
+      const result = emailTemplateEditSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('strips unknown properties like code (not in schema)', () => {
+      const result = emailTemplateEditSchema.safeParse({ ...valid, code: 'welcome_email' });
+      expect(result.success).toBe(true);
+    });
+
+    it('name required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, name: '' }).success).toBe(false);
+    });
+
+    it('subject required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, subject: '' }).success).toBe(false);
+    });
+
+    it('bodyHtml required min 1', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, bodyHtml: '' }).success).toBe(false);
+    });
+
+    it('bodyText is optional string', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, bodyText: 'Plain text' }).success).toBe(
+        true,
+      );
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('variables is optional array of strings', () => {
+      expect(
+        emailTemplateEditSchema.safeParse({ ...valid, variables: ['firstName', 'lastName'] })
+          .success,
+      ).toBe(true);
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('isActive optional, defaults to true', () => {
+      const result = emailTemplateEditSchema.safeParse(valid);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.isActive).toBe(true);
+      }
+    });
+
+    it('accountId optional — accept valid UUID', () => {
+      expect(
+        emailTemplateEditSchema.safeParse({
+          ...valid,
+          accountId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('accountId optional — accept empty string', () => {
+      expect(emailTemplateEditSchema.safeParse({ ...valid, accountId: '' }).success).toBe(true);
+    });
+
+    it('accountId optional — accept omission', () => {
+      expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    // ── designJson / bodyHtml cross-validation (superRefine) ─────────────
+
+    it('passes when bodyHtml is empty but designJson is present (visual editor mode)', () => {
+      const result = emailTemplateEditSchema.safeParse({
+        ...valid,
+        bodyHtml: '',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects when both bodyHtml and designJson are empty/absent', () => {
+      const result = emailTemplateEditSchema.safeParse({ ...valid, bodyHtml: '' });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  // ─── counselorSchema ──────────────────────────────────
+  describe('counselorSchema', () => {
+    const valid = {
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@test.com',
+    };
+
+    it('passes with valid input', () => {
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('firstName required — reject omitted', () => {
+      const { firstName, ...rest } = valid;
+      expect(counselorSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('lastName required — reject omitted', () => {
+      const { lastName, ...rest } = valid;
+      expect(counselorSchema.safeParse(rest).success).toBe(false);
+    });
+
+    it('email required — reject invalid email', () => {
+      expect(counselorSchema.safeParse({ ...valid, email: 'not-an-email' }).success).toBe(false);
+    });
+
+    it('phone is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, phone: '555-1234' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('workPhone is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, workPhone: '+6328881234' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('licenseNumber is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, licenseNumber: 'LIC-001' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('licenseType is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, licenseType: 'LPC' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('specializations is optional array', () => {
+      expect(
+        counselorSchema.safeParse({ ...valid, specializations: ['anxiety', 'depression'] }).success,
+      ).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('providerStatus is optional string', () => {
+      expect(counselorSchema.safeParse({ ...valid, providerStatus: 'active' }).success).toBe(true);
+      expect(counselorSchema.safeParse(valid).success).toBe(true);
+    });
+  });
+
+  // ─── outlookAuthSchema ────────────────────────────────
+  describe('outlookAuthSchema', () => {
+    const valid = {
+      clientId: 'app-id-123',
+      tenantId: 'tenant-456',
+      redirectUri: 'https://app.com/callback',
+    };
+
+    it('passes with valid input', () => {
+      expect(outlookAuthSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('clientId required min 1 — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, clientId: '' }).success).toBe(false);
+    });
+
+    it('tenantId required min 1 — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, tenantId: '' }).success).toBe(false);
+    });
+
+    it('redirectUri required valid URL — reject non-URL', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, redirectUri: 'not-a-url' }).success).toBe(
+        false,
+      );
+    });
+
+    it('redirectUri required valid URL — reject empty string', () => {
+      expect(outlookAuthSchema.safeParse({ ...valid, redirectUri: '' }).success).toBe(false);
+    });
+
+    it('redirectUri accepts a valid HTTPS URL', () => {
+      expect(
+        outlookAuthSchema.safeParse({ ...valid, redirectUri: 'https://example.com' }).success,
+      ).toBe(true);
     });
   });
 });

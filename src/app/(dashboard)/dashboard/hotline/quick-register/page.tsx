@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -11,25 +13,46 @@ import {
   Button,
   PageHeader,
   Input,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import { hotlineService } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { quickRegisterSchema, type QuickRegisterInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function QuickRegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const { addToast } = useToast();
-
-  // Form state
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  // email is outside the schema because it is optional on this form but IS sent to the service
+  // phone is collected for operator reference only — not sent (backend DTO excludes it)
   const [email, setEmail] = useState('');
-  const [accountId, setAccountId] = useState('');
+  const [phone, setPhone] = useState('');
+  const router = useRouter();
+  // TC-7.2: Route guard — hotline_portal:create required
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { user } = useAuthStore();
+  const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<QuickRegisterInput>({
+    resolver: zodResolver(quickRegisterSchema),
+    mode: 'onTouched',
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/hotline');
+  }, [user, canCreate, router]);
+
+  const onSubmit = async (data: QuickRegisterInput) => {
     setIsSubmitting(true);
     setError(null);
 
@@ -37,15 +60,15 @@ export default function QuickRegisterPage() {
       // Use a placeholder hotline log ID for quick register
       // In practice, this would be linked to an active call
       await hotlineService.quickRegister('current', {
-        firstName,
-        lastName,
+        firstName: data.firstName,
+        lastName: data.lastName,
         email,
-        accountId,
+        accountId: data.accountId,
       });
       addToast({
         type: 'success',
         title: 'Employee registered',
-        message: `${firstName} ${lastName} has been registered and is ready for call logging.`,
+        message: `${data.firstName} ${data.lastName} has been registered and is ready for call logging.`,
       });
       router.push('/dashboard/hotline/call-log');
     } catch (err) {
@@ -54,6 +77,8 @@ export default function QuickRegisterPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -67,12 +92,12 @@ export default function QuickRegisterPage() {
       />
 
       {error && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Basic Information */}
         <Card className="mb-6">
           <CardHeader>
@@ -83,16 +108,16 @@ export default function QuickRegisterPage() {
               <Input
                 label="First Name"
                 placeholder="John"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
                 required
+                error={errors.firstName?.message}
+                {...register('firstName')}
               />
               <Input
                 label="Last Name"
                 placeholder="Doe"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
                 required
+                error={errors.lastName?.message}
+                {...register('lastName')}
               />
               <Input
                 label="Email"
@@ -101,7 +126,14 @@ export default function QuickRegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              <Input label="Phone" type="tel" placeholder="(555) 123-4567" required />
+              <Input
+                label="Phone"
+                type="tel"
+                placeholder="(555) 123-4567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                hint="Stored locally for operator reference only — not saved to the record."
+              />
             </div>
           </CardContent>
         </Card>
@@ -113,24 +145,25 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Account <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  required
-                >
-                  <option value="">Select company account</option>
-                  <option value="acme">Acme Corporation</option>
-                  <option value="globex">Globex Industries</option>
-                  <option value="initech">Initech</option>
-                  <option value="umbrella">Umbrella Corp</option>
-                </select>
-              </div>
-              <Input label="Employee ID" placeholder="EMP-XXXXXX" hint="If known" />
+              <NativeSelectField
+                label="Account"
+                required
+                error={errors.accountId?.message}
+                {...register('accountId')}
+              >
+                <option value="">Select company account</option>
+                <option value="acme">Acme Corporation</option>
+                <option value="globex">Globex Industries</option>
+                <option value="initech">Initech</option>
+                <option value="umbrella">Umbrella Corp</option>
+              </NativeSelectField>
+              <Input
+                label="Employee ID"
+                placeholder="EMP-XXXXXX"
+                hint="If known"
+                error={errors.employeeId?.message}
+                {...register('employeeId')}
+              />
               <Input label="Department" placeholder="e.g., Engineering, HR" />
               <Input label="Job Title" placeholder="e.g., Software Engineer" />
             </div>
@@ -144,19 +177,14 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Verification Method
-                </label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">Select verification method</option>
-                  <option value="dob">Date of Birth</option>
-                  <option value="ssn">Last 4 SSN</option>
-                  <option value="empid">Employee ID</option>
-                  <option value="manager">Manager Verification</option>
-                  <option value="hr">HR Verification</option>
-                </select>
-              </div>
+              <NativeSelectField label="Verification Method">
+                <option value="">Select verification method</option>
+                <option value="dob">Date of Birth</option>
+                <option value="ssn">Last 4 SSN</option>
+                <option value="empid">Employee ID</option>
+                <option value="manager">Manager Verification</option>
+                <option value="hr">HR Verification</option>
+              </NativeSelectField>
               <Input label="Verification Data" placeholder="Enter verification data" />
               <div className="rounded-xl bg-warning-50 p-4">
                 <p className="text-sm text-warning-700">
@@ -175,10 +203,7 @@ export default function QuickRegisterPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Reason for Call
-              </label>
-              <select className="mb-4 w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
+              <NativeSelectField label="Reason for Call" className="mb-4">
                 <option value="">Select reason</option>
                 <option value="counseling">Counseling Request</option>
                 <option value="crisis">Crisis Support</option>
@@ -186,15 +211,8 @@ export default function QuickRegisterPage() {
                 <option value="worklife">Work-Life Resources</option>
                 <option value="legal">Legal Consultation</option>
                 <option value="financial">Financial Consultation</option>
-              </select>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Additional Notes
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                rows={3}
-                placeholder="Notes about the call..."
-              />
+              </NativeSelectField>
+              <Textarea label="Additional Notes" rows={3} placeholder="Notes about the call..." />
             </div>
           </CardContent>
         </Card>
@@ -204,8 +222,8 @@ export default function QuickRegisterPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/hotline">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Registering...' : 'Register & Log Call'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Registering...">
+            Register & Log Call
           </Button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import Link from 'next/link';
 import {
   Card,
@@ -70,6 +71,7 @@ const statusConfig = {
 
 export default function ServiceOrdersPage() {
   const [filter, setFilter] = useState('all');
+  const { canCreate, canUpdate } = useModulePermissions('org_services_portal');
 
   const filteredOrders =
     filter === 'all' ? serviceOrders : serviceOrders.filter((o) => o.status === filter);
@@ -81,19 +83,21 @@ export default function ServiceOrdersPage() {
         description="Manage special service requests from accounts"
         breadcrumbs={[{ label: 'Service Orders' }]}
         actions={
-          <Button size="sm" asChild>
-            <Link href="/dashboard/service-orders/create">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              New Service Order
-            </Link>
-          </Button>
+          canCreate ? (
+            <Button size="sm" asChild>
+              <Link href="/dashboard/service-orders/create">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                New Service Order
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -182,16 +186,20 @@ export default function ServiceOrdersPage() {
                     <div className="flex gap-2">
                       {order.status === 'pending' && (
                         <>
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>
-                              Process
-                            </Link>
-                          </Button>
-                          <Button size="sm" asChild>
-                            <Link href={`/dashboard/service-orders/scheduler?id=${order.id}`}>
-                              Schedule
-                            </Link>
-                          </Button>
+                          {canUpdate && (
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/dashboard/service-orders/processing?id=${order.id}`}>
+                                Process
+                              </Link>
+                            </Button>
+                          )}
+                          {canCreate && (
+                            <Button size="sm" asChild>
+                              <Link href={`/dashboard/service-orders/scheduler?id=${order.id}`}>
+                                Schedule
+                              </Link>
+                            </Button>
+                          )}
                         </>
                       )}
                       {order.status !== 'pending' && (

@@ -47,13 +47,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         {/* Content */}
         <div
-          className={`relative z-10 flex flex-col justify-between p-12 transition-all duration-1000 xl:p-16 ${mounted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
+          className={`relative z-10 flex flex-col justify-center p-12 transition-all duration-1000 xl:p-16 ${mounted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
         >
-          {/* Top quote */}
+          {/* Quote */}
           <div className="max-w-lg">
             <blockquote className="text-2xl font-light leading-relaxed text-ivory/90 xl:text-3xl">
-              &ldquo;Empowering organizations to support their people through every
-              challenge.&rdquo;
+              &ldquo;Empowering people to thrive at work and in life&rdquo;
             </blockquote>
             <div className="mt-6 flex items-center gap-3">
               <div className="h-px w-12 bg-ivory/40" />
@@ -61,24 +60,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 PowerVision EAP
               </span>
             </div>
-          </div>
-
-          {/* Bottom stats */}
-          <div className="mt-auto grid grid-cols-3 gap-8">
-            {[
-              { value: '50K+', label: 'Employees Supported' },
-              { value: '200+', label: 'Partner Organizations' },
-              { value: '24/7', label: 'Crisis Support' },
-            ].map((stat, i) => (
-              <div
-                key={stat.label}
-                className={`transition-all duration-700 ${mounted ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
-                style={{ transitionDelay: `${300 + i * 150}ms` }}
-              >
-                <div className="text-3xl font-bold text-ivory xl:text-4xl">{stat.value}</div>
-                <div className="mt-1 text-sm text-ivory/60">{stat.label}</div>
-              </div>
-            ))}
           </div>
         </div>
 

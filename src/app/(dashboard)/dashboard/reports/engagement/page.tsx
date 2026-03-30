@@ -2,12 +2,22 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import { useModulePermissions } from '@/hooks/usePermission';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  NativeSelect,
+} from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, EngagementReport } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function EngagementReportPage() {
+  const { canRead } = useModulePermissions('regular_reports');
   const [dateRange, setDateRange] = useState('month');
   const [engagementData, setEngagementData] = useState<EngagementReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -16,18 +26,28 @@ export default function EngagementReportPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await reportsService.getEngagement({ period: dateRange });
-        setEngagementData(response.data.data);
+        if (!cancelled) {
+          setEngagementData(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [dateRange]);
 
   if (isLoading) {
@@ -68,17 +88,10 @@ export default function EngagementReportPage() {
         format: 'xlsx',
         filters: { period: dateRange },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `engagement-report-${dateRange}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The Excel file has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -99,27 +112,30 @@ export default function EngagementReportPage() {
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'Engagement' }]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select date range"
+              selectSize="sm"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="week">Last 7 Days</option>
               <option value="month">Last 30 Days</option>
               <option value="quarter">Last Quarter</option>
               <option value="year">Last Year</option>
-            </select>
-            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export'}
-            </Button>
+            </NativeSelect>
+            {canRead && (
+              <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export'}
+              </Button>
+            )}
           </div>
         }
       />
@@ -211,7 +227,11 @@ export default function EngagementReportPage() {
         <Button variant="outline" asChild>
           <Link href="/dashboard/reports">Back to Reports</Link>
         </Button>
-        <Button>Download Full Report</Button>
+        {canRead && (
+          <Button onClick={() => void handleExport()} disabled={isExporting}>
+            {isExporting ? 'Exporting...' : 'Download Full Report'}
+          </Button>
+        )}
       </div>
     </div>
   );

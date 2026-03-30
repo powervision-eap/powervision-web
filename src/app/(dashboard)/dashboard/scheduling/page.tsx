@@ -16,6 +16,8 @@ import {
 import { cn } from '@/lib/cn';
 import { sessionsService, Session } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { formatRefValue } from '@/hooks';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -117,8 +119,10 @@ export default function SchedulingPage() {
   const [unscheduled, setUnscheduled] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate } = useModulePermissions('scheduler_portal');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -126,15 +130,24 @@ export default function SchedulingPage() {
           sessionsService.list({ page: 1, limit: 20 }),
           sessionsService.getUnscheduled({ page: 1, limit: 10 }),
         ]);
-        setSessions(sessionsRes.data.data);
-        setUnscheduled(unscheduledRes.data.data);
+        if (!cancelled) {
+          setSessions(sessionsRes.data.data);
+          setUnscheduled(unscheduledRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const today = new Date().toISOString().split('T')[0] || '';
@@ -229,19 +242,21 @@ export default function SchedulingPage() {
               </svg>
             </button>
           </div>
-          <Button size="md" asChild>
-            <Link href="/dashboard/scheduling/new">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              New Appointment
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button size="md" asChild>
+              <Link href="/dashboard/scheduling/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                New Appointment
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -330,7 +345,9 @@ export default function SchedulingPage() {
                         </div>
                       </div>
                       <div className="hidden sm:block">
-                        <p className="text-sm text-secondary-600">{session.type}</p>
+                        <p className="text-sm text-secondary-600">
+                          {formatRefValue(session.type ?? '')}
+                        </p>
                       </div>
                       <Badge variant={status?.color ?? 'secondary'} size="sm" dot>
                         {status?.label ?? 'Unknown'}
@@ -365,7 +382,7 @@ export default function SchedulingPage() {
                       </Badge>
                     </div>
                     <p className="text-sm text-secondary-500">
-                      {session.type} - {session.mode}
+                      {formatRefValue(session.type ?? '')} - {formatRefValue(session.mode ?? '')}
                     </p>
                     <p className="mt-1 text-xs text-secondary-400">
                       Created: {new Date(session.createdAt).toLocaleDateString()}
@@ -389,31 +406,33 @@ export default function SchedulingPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <CardLink
-              href="/dashboard/scheduling/new"
-              padding="md"
-              className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
-            >
-              <div className="border-success-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </div>
-              <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
-                New Appointment
-              </span>
-            </CardLink>
+            {canCreate && (
+              <CardLink
+                href="/dashboard/scheduling/new"
+                padding="md"
+                className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-success-200 bg-success-50 text-success-600 transition-all duration-200 group-hover:scale-110">
+                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                </div>
+                <span className="text-sm font-semibold text-secondary-700 transition-colors group-hover:text-secondary-900">
+                  New Appointment
+                </span>
+              </CardLink>
+            )}
             <CardLink
               href="/dashboard/providers?availability=available"
               padding="md"
               className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
             >
-              <div className="border-info-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-info-50 text-info-600 transition-all duration-200 group-hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-info-200 bg-info-50 text-info-600 transition-all duration-200 group-hover:scale-110">
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -432,7 +451,7 @@ export default function SchedulingPage() {
               padding="md"
               className="flex flex-col items-center gap-3 hover:bg-primary-50/30"
             >
-              <div className="border-warning-200 flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-warning-50 text-warning-600 transition-all duration-200 group-hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-warning-200 bg-warning-50 text-warning-600 transition-all duration-200 group-hover:scale-110">
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"

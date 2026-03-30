@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -10,12 +11,14 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelect,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, UtilizationReport } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function UtilizationReportPage() {
+  const { canRead } = useModulePermissions('utilization_reports');
   const [dateRange, setDateRange] = useState('ytd');
   const [data, setData] = useState<UtilizationReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,21 +27,31 @@ export default function UtilizationReportPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await reportsService.getUtilization({ period: dateRange });
-        setData(response.data.data);
+        if (!cancelled) {
+          setData(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [dateRange]);
 
-  const totalHeadcount = data.reduce((sum, r) => sum + r.headcount, 0);
+  const totalHeadcount = data.reduce((sum, r) => sum + r.contractedHeadcount, 0);
   const totalSessionsUsed = data.reduce((sum, r) => sum + r.sessionsUsed, 0);
   const avgUtilization =
     data.length > 0
@@ -53,17 +66,10 @@ export default function UtilizationReportPage() {
         format: 'pdf',
         filters: { period: dateRange },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `utilization-report-${dateRange}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The PDF has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -109,27 +115,30 @@ export default function UtilizationReportPage() {
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'Utilization' }]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select date range"
+              selectSize="sm"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               <option value="ytd">Year to Date</option>
               <option value="q1">Q1 2024</option>
               <option value="q2">Q2 2024</option>
               <option value="last12">Last 12 Months</option>
-            </select>
-            <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export PDF'}
-            </Button>
+            </NativeSelect>
+            {canRead && (
+              <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export PDF'}
+              </Button>
+            )}
           </div>
         }
       />
@@ -195,7 +204,7 @@ export default function UtilizationReportPage() {
                     {account.accountName}
                   </td>
                   <td className="px-6 py-4 text-right text-secondary-600">
-                    {account.headcount.toLocaleString()}
+                    {account.contractedHeadcount.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 text-right text-secondary-600">
                     {account.sessionsUsed.toLocaleString()}

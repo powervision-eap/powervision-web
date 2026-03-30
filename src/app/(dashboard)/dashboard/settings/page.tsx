@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
   Card,
@@ -11,12 +10,38 @@ import {
   Button,
   Avatar,
   NavLink,
+  SimpleTooltip,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { useToast } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { isRouteEnabled, getSprintLabel } from '@/lib/sprint-config';
 
-const settingsSections = [
+interface SettingsItem {
+  name: string;
+  href: string;
+  description: string;
+  sprint: number;
+  /** Module key for permission-based gating via can(). Shown to admin users or users
+   *  who have at least navigate access to this module. */
+  module?: string;
+  /** When true, item is only visible to users with adminAccess=true.
+   *  Use for items that have assertAdminRole() SSR guards but no matching module key
+   *  (e.g., Branding, Active Sessions, API Keys). OWASP ASVS 4.2.1 compliance. */
+  adminOnly?: boolean;
+}
+
+interface SettingsSection {
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+  items: SettingsItem[];
+  /** Module key for permission-based gating via can(). The entire section is hidden
+   *  unless the user is an admin or has navigate access to this module. */
+  module?: string;
+}
+
+const settingsSections: SettingsSection[] = [
   {
     title: 'Profile Settings',
     description: 'Manage your personal information and preferences',
@@ -36,16 +61,19 @@ const settingsSections = [
         name: 'Personal Information',
         href: '/dashboard/settings/profile',
         description: 'Update your name, email, and photo',
+        sprint: 1,
       },
       {
         name: 'Change Password',
         href: '/dashboard/settings/change-password',
         description: 'Update your account password',
+        sprint: 1,
       },
       {
         name: 'Two-Factor Authentication',
         href: '/dashboard/settings/2fa',
         description: 'Add extra security to your account',
+        sprint: 2,
       },
     ],
   },
@@ -68,16 +96,19 @@ const settingsSections = [
         name: 'Email Notifications',
         href: '/dashboard/settings/notifications/email',
         description: 'Manage email alerts and digests',
+        sprint: 3,
       },
       {
         name: 'Push Notifications',
         href: '/dashboard/settings/notifications/push',
         description: 'Configure browser notifications',
+        sprint: 3,
       },
       {
         name: 'SMS Alerts',
         href: '/dashboard/settings/notifications/sms',
         description: 'Set up text message alerts',
+        sprint: 3,
       },
     ],
   },
@@ -100,16 +131,19 @@ const settingsSections = [
         name: 'Display Settings',
         href: '/dashboard/settings/preferences/display',
         description: 'Theme, language, and timezone',
+        sprint: 2,
       },
       {
         name: 'Dashboard Layout',
         href: '/dashboard/settings/preferences/layout',
         description: 'Customize your home dashboard',
+        sprint: 2,
       },
       {
         name: 'Accessibility',
         href: '/dashboard/settings/preferences/accessibility',
         description: 'Screen reader and keyboard settings',
+        sprint: 2,
       },
     ],
   },
@@ -132,16 +166,28 @@ const settingsSections = [
         name: 'Active Sessions',
         href: '/dashboard/settings/security/sessions',
         description: 'View and manage logged-in devices',
+        sprint: 2,
+        adminOnly: true,
       },
       {
         name: 'Login History',
         href: '/dashboard/settings/security/history',
         description: 'Review recent account activity',
+        sprint: 1,
+      },
+      {
+        name: 'Session Timeout',
+        href: '/dashboard/settings/security/session-timeout',
+        description: 'Configure inactivity timeout by role',
+        sprint: 1,
+        module: 'settings_management',
       },
       {
         name: 'API Keys',
         href: '/dashboard/settings/security/api-keys',
         description: 'Manage API access tokens',
+        sprint: 2,
+        adminOnly: true,
       },
     ],
   },
@@ -164,73 +210,90 @@ const settingsSections = [
         />
       </svg>
     ),
+    module: 'settings_management',
     color: 'bg-danger-50 text-danger-600 border-danger-200',
     items: [
       {
         name: 'User Management',
         href: '/dashboard/users',
         description: 'Manage staff accounts and permissions',
+        sprint: 1,
+        module: 'user_role_security',
       },
       {
-        name: 'Assessments',
+        name: 'Role Permissions',
+        href: '/dashboard/settings/roles',
+        description: 'Configure access rights per role (Super Admin only)',
+        sprint: 1,
+        module: 'user_role_security',
+      },
+      {
+        name: 'Screenings',
         href: '/dashboard/settings/assessments',
-        description: 'Configure clinical assessment tools',
+        description: 'Configure clinical screening tools',
+        sprint: 8,
+        module: 'assessments',
+      },
+      {
+        name: 'Source/Trigger of Problems',
+        href: '/dashboard/settings/source-triggers',
+        description: 'Manage problem source and trigger categories',
+        sprint: 2,
+        module: 'settings_management',
       },
       {
         name: 'Audit Logs',
         href: '/dashboard/settings/audit-logs',
         description: 'View system activity logs',
+        sprint: 1,
+        module: 'account_audit',
       },
       {
         name: 'Branding',
         href: '/dashboard/settings/branding',
         description: 'Customize portal appearance',
+        sprint: 2,
+        adminOnly: true,
       },
       {
         name: 'Email Templates',
         href: '/dashboard/settings/email-templates',
         description: 'Manage notification templates',
+        sprint: 1,
+        module: 'settings_management',
+      },
+      {
+        name: 'Reference Data',
+        href: '/dashboard/settings/reference-data',
+        description: 'Manage lookup tables for dropdowns (license types, specializations, etc.)',
+        sprint: 2,
+        module: 'settings_management',
+      },
+      {
+        name: 'Integrations',
+        href: '/dashboard/settings/integrations',
+        description: 'Microsoft Outlook and third-party service connections',
+        sprint: 2,
+        module: 'settings_management',
       },
       {
         name: 'HR Dashboard',
         href: '/dashboard/settings/hr-dashboard',
         description: 'Configure HR portal settings',
+        sprint: 7,
+        module: 'settings_management',
       },
     ],
   },
 ];
 
-const quickSettings = [
-  { name: 'Dark Mode', description: 'Switch to dark theme', enabled: false },
-  { name: 'Email Digest', description: 'Daily summary of activities', enabled: true },
-  { name: 'Desktop Notifications', description: 'Browser push notifications', enabled: true },
-  { name: 'Auto-logout', description: 'Logout after 15 min inactive', enabled: true },
-];
+/** Sections visible to account-scoped users (POC/employee) — profile basics only */
+const SCOPED_USER_SECTIONS = new Set(['Profile Settings']);
 
 export default function SettingsPage() {
-  const { addToast } = useToast();
-  const { user } = useAuthStore();
-  const [quickSettingsState, setQuickSettingsState] = useState(quickSettings);
-
-  const handleDeleteAccount = () => {
-    addToast({
-      type: 'warning',
-      title: 'Confirm deletion',
-      message: 'Please contact support to delete your account.',
-    });
-  };
-
-  const toggleQuickSetting = (settingName: string) => {
-    setQuickSettingsState((prev) =>
-      prev.map((s) => (s.name === settingName ? { ...s, enabled: !s.enabled } : s)),
-    );
-    const setting = quickSettingsState.find((s) => s.name === settingName);
-    addToast({
-      type: 'success',
-      title: 'Setting updated',
-      message: `${settingName} has been ${setting?.enabled ? 'disabled' : 'enabled'}.`,
-    });
-  };
+  const { user, can } = useAuthStore();
+  const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const isAccountScoped = !!user?.accountId;
 
   return (
     <div className="space-y-8">
@@ -252,7 +315,9 @@ export default function SettingsPage() {
                 {user ? `${user.firstName} ${user.lastName}` : 'User'}
               </h2>
               <p className="text-secondary-500">{user?.email ?? ''}</p>
-              <p className="mt-1 text-sm font-medium text-primary-600">{user?.role ?? 'Staff'}</p>
+              <p className="mt-1 text-sm font-medium text-primary-600">
+                {user?.roleEntity?.displayName ?? '—'}
+              </p>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" size="md" asChild>
@@ -268,101 +333,63 @@ export default function SettingsPage() {
 
       {/* Settings Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {settingsSections.map((section) => (
-          <Card key={section.title}>
-            <CardHeader>
-              <div className="flex items-center gap-4">
-                <div className={cn('rounded-xl border-2 p-3', section.color)}>{section.icon}</div>
-                <div>
-                  <CardTitle>{section.title}</CardTitle>
-                  <CardDescription>{section.description}</CardDescription>
+        {settingsSections
+          .filter((section) => {
+            // Account-scoped users only see profile-related sections
+            if (isAccountScoped) return SCOPED_USER_SECTIONS.has(section.title);
+            return !section.module || isAdminUser || can(section.module, 'navigate');
+          })
+          .map((section) => (
+            <Card key={section.title}>
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className={cn('rounded-xl border-2 p-3', section.color)}>{section.icon}</div>
+                  <div>
+                    <CardTitle>{section.title}</CardTitle>
+                    <CardDescription>{section.description}</CardDescription>
+                  </div>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-secondary-100">
-                {section.items.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    href={item.href}
-                    variant="sidebar"
-                    className="flex-col items-start !rounded-none !px-6 !py-4"
-                  >
-                    <p className="font-medium text-secondary-900">{item.name}</p>
-                    <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
-                  </NavLink>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y divide-secondary-100">
+                  {section.items
+                    .filter((item) => {
+                      if (item.adminOnly && !isAdminUser) return false;
+                      return !item.module || isAdminUser || can(item.module, 'navigate');
+                    })
+                    .map((item) => {
+                      const enabled = isRouteEnabled(item.href);
+
+                      if (enabled) {
+                        // Enabled: render as NavLink
+                        return (
+                          <NavLink
+                            key={item.name}
+                            href={item.href}
+                            variant="sidebar"
+                            className="flex-col items-start !rounded-none !px-6 !py-4"
+                          >
+                            <p className="font-medium text-secondary-900">{item.name}</p>
+                            <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                          </NavLink>
+                        );
+                      }
+
+                      // Disabled: render as div with tooltip
+                      return (
+                        <SimpleTooltip key={item.name} content={getSprintLabel(item.sprint)}>
+                          <div className="cursor-not-allowed px-6 py-4 opacity-50">
+                            <p className="font-medium text-secondary-900">{item.name}</p>
+                            <p className="mt-0.5 text-sm text-secondary-500">{item.description}</p>
+                          </div>
+                        </SimpleTooltip>
+                      );
+                    })}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
       </div>
-
-      {/* Quick Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Settings</CardTitle>
-          <CardDescription>Toggle common settings on or off</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-secondary-100">
-            {quickSettingsState.map((setting) => (
-              <div
-                key={setting.name}
-                className="flex items-center justify-between px-6 py-4 transition-all duration-200 hover:bg-secondary-50/50"
-              >
-                <div>
-                  <p className="font-medium text-secondary-900">{setting.name}</p>
-                  <p className="text-sm text-secondary-500">{setting.description}</p>
-                </div>
-                <button
-                  onClick={() => toggleQuickSetting(setting.name)}
-                  className={cn(
-                    'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-4 focus:ring-primary-500/20',
-                    setting.enabled ? 'bg-primary-600' : 'bg-secondary-200',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-ivory shadow ring-0 transition duration-200 ease-in-out',
-                      setting.enabled ? 'translate-x-5' : 'translate-x-0',
-                    )}
-                  />
-                </button>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Danger Zone */}
-      <Card className="border-danger-200">
-        <CardHeader className="border-danger-200">
-          <div>
-            <CardTitle className="text-danger-700">Danger Zone</CardTitle>
-            <CardDescription>Irreversible and destructive actions</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-medium text-secondary-900">Delete Account</p>
-              <p className="text-sm text-secondary-500">
-                Permanently delete your account and all associated data. This action cannot be
-                undone.
-              </p>
-            </div>
-            <Button
-              variant="danger"
-              size="md"
-              className="flex-shrink-0"
-              onClick={handleDeleteAccount}
-            >
-              Delete Account
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

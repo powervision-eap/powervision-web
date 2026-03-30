@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { hotlineService, type HotlineLog } from '@/lib/services';
+import { formatRefValue, useModulePermissions } from '@/hooks';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
@@ -31,22 +32,33 @@ export default function ExceptionsPage() {
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PaginatedResponse<HotlineLog>['meta'] | null>(null);
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('hotline_portal');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
         const response = await hotlineService.getLateLogs({ page, limit: 10 });
-        setExceptions(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setExceptions(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const filteredExceptions =
@@ -217,7 +229,7 @@ export default function ExceptionsPage() {
                       <div>
                         <div className="mb-2 flex items-center gap-2">
                           <Badge variant={exception.callType === 'crisis' ? 'danger' : 'secondary'}>
-                            {exception.callType}
+                            {formatRefValue(exception.callType)}
                           </Badge>
                           <Badge variant={status.variant}>{status.label}</Badge>
                         </div>
@@ -233,24 +245,25 @@ export default function ExceptionsPage() {
                           )}
                         </div>
                       </div>
-                      {(exception.status === 'pending' || exception.status === 'open') && (
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="border-danger-200 text-danger-600 hover:bg-danger-50"
-                            onClick={() => handleDeny(exception.id, exception.callerName)}
-                          >
-                            Deny
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleApprove(exception.id, exception.callerName)}
-                          >
-                            Approve
-                          </Button>
-                        </div>
-                      )}
+                      {(exception.status === 'pending' || exception.status === 'open') &&
+                        canUpdate && (
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="border-danger-200 text-danger-600 hover:bg-danger-50"
+                              onClick={() => handleDeny(exception.id, exception.callerName)}
+                            >
+                              Deny
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => handleApprove(exception.id, exception.callerName)}
+                            >
+                              Approve
+                            </Button>
+                          </div>
+                        )}
                     </div>
                   </div>
                 );

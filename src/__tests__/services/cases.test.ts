@@ -32,7 +32,7 @@ describe('casesService', () => {
   it('getById calls GET /api/v1/cases/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await casesService.getById('case-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/cases/case-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/cases/case-123', { signal: undefined });
   });
 
   it('update calls PATCH /api/v1/cases/:id', async () => {
@@ -45,7 +45,9 @@ describe('casesService', () => {
   it('getNotes calls GET /api/v1/cases/:id/notes', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await casesService.getNotes('case-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/cases/case-123/notes');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/cases/case-123/notes', {
+      signal: undefined,
+    });
   });
 
   it('createNote calls POST /api/v1/cases/:id/notes', async () => {

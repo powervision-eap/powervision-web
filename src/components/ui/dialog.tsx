@@ -26,16 +26,20 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const dialogContentVariants = cva(
-  'fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%] bg-ivory border-2 border-secondary-100 shadow-2xl shadow-secondary-900/10 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+  // max-h-[90vh] + flex-col + overflow-hidden on the outer shell keeps the close button
+  // always visible (it's absolute on the outer layer) while the inner scroll body scrolls.
+  // w-[calc(100%-2rem)] ensures 16 px of breathing room on each side on small screens;
+  // the max-w-* variants take over on larger viewports.
+  'fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%] bg-ivory border-2 border-secondary-100 shadow-2xl shadow-secondary-900/10 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] max-h-[90vh] flex flex-col overflow-hidden',
   {
     variants: {
       size: {
-        sm: 'w-full max-w-sm rounded-2xl p-6',
-        md: 'w-full max-w-md rounded-2xl p-6',
-        lg: 'w-full max-w-lg rounded-2xl p-6',
-        xl: 'w-full max-w-xl rounded-2xl p-8',
-        '2xl': 'w-full max-w-2xl rounded-2xl p-8',
-        full: 'w-full max-w-4xl rounded-2xl p-8',
+        sm: 'w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6',
+        md: 'w-[calc(100%-2rem)] max-w-md rounded-2xl p-6',
+        lg: 'w-[calc(100%-2rem)] max-w-lg rounded-2xl p-6',
+        xl: 'w-[calc(100%-2rem)] max-w-xl rounded-2xl p-8',
+        '2xl': 'w-[calc(100%-2rem)] max-w-2xl rounded-2xl p-8',
+        full: 'w-[calc(100%-2rem)] max-w-4xl rounded-2xl p-8',
       },
     },
     defaultVariants: {
@@ -62,10 +66,20 @@ const DialogContent = React.forwardRef<
       className={cn(dialogContentVariants({ size }), className)}
       {...props}
     >
-      {children}
+      {/*
+       * Inner scroll body — flex-1 + min-h-0 lets the flex child shrink below its
+       * intrinsic height so the parent's max-h-[90vh] cap is respected, and
+       * overflow-y-auto kicks in when content is taller than the available space.
+       * -m-* + p-* mirrors the outer padding so the scrollable area fills the full
+       * padded region without a double-padding gap.
+       */}
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+
+      {/* Close button lives OUTSIDE the scroll div so it stays anchored to the
+          top-right corner of the modal shell regardless of scroll position. */}
       {showCloseButton && (
-        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl text-secondary-400 transition-all duration-200 hover:scale-105 hover:bg-secondary-100 hover:text-secondary-700 focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:pointer-events-none">
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <DialogPrimitive.Close className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-xl text-secondary-400 transition-all duration-200 hover:scale-105 hover:bg-secondary-100 hover:text-secondary-700 focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:pointer-events-none">
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -83,7 +97,14 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('mb-6 flex flex-col space-y-2 text-center sm:text-left', className)}
+    className={cn(
+      // sticky so the title + description remain visible as the form body scrolls.
+      // bg-ivory seals the background so scrolling content doesn't bleed through.
+      // pr-10 reserves space for the absolute close button (44 px wide + 12 px gap ≈ 40 px).
+      // border-b gives a clean visual break between the fixed header zone and the scroll body.
+      'sticky top-0 z-10 mb-4 flex flex-col space-y-2 border-b-2 border-secondary-100 bg-ivory pb-4 pr-10 text-center sm:text-left',
+      className,
+    )}
     {...props}
   />
 );

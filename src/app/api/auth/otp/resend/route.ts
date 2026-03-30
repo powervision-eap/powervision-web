@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -26,8 +27,8 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(text) as ApiResponse;
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    console.error('OTP resend proxy error:', error);
+  } catch (_error) {
+    logBffError('OTP resend proxy error', request, _error);
     return NextResponse.json({ message: 'OTP service unavailable' }, { status: 503 });
   }
 }

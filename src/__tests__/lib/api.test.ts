@@ -32,17 +32,81 @@ describe('api module', () => {
 
   // ─── getErrorMessage ──────────────────────────────────
   describe('getErrorMessage', () => {
-    it('extracts message from AxiosError with response data', () => {
+    it('returns API message for 401 when backend provides a specific reason', () => {
       const error = new AxiosError('Request failed');
       error.response = {
-        data: { message: 'Invalid credentials' },
+        data: {
+          message:
+            'Your account does not have access to the web portal. Please use the mobile app.',
+        },
         status: 401,
         statusText: 'Unauthorized',
         headers: {},
         config: { headers: new AxiosHeaders() },
       };
 
-      expect(getErrorMessage(error)).toBe('Invalid credentials');
+      expect(getErrorMessage(error)).toBe(
+        'Your account does not have access to the web portal. Please use the mobile app.',
+      );
+    });
+
+    it('returns deactivation message for 401 when backend sends deactivation reason', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: {
+          message: 'Your account has been deactivated. Please contact your administrator.',
+        },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      const msg = getErrorMessage(error);
+      expect(msg).toBe('Your account has been deactivated. Please contact your administrator.');
+      // The message must contain 'deactivated' so the auth-store and login page
+      // can detect it and skip the loginAttempts increment / suppress lockout banner.
+      expect(msg).toContain('deactivated');
+    });
+
+    it('returns session-expired fallback for 401 when no API message is present', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: {},
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      expect(getErrorMessage(error)).toBe('Your session has expired. Please sign in again.');
+    });
+
+    it('returns permission-denied message for 403 responses (ignores raw API body)', () => {
+      const error = new AxiosError('Forbidden');
+      error.response = {
+        data: { message: 'Forbidden resource' },
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+      expect(getErrorMessage(error)).toBe(
+        "You don't have permission to perform this action. Contact your administrator if you believe this is incorrect.",
+      );
+    });
+
+    it('extracts message from AxiosError response data for non-401 errors', () => {
+      const error = new AxiosError('Request failed');
+      error.response = {
+        data: { message: 'Validation failed' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      };
+
+      expect(getErrorMessage(error)).toBe('Validation failed');
     });
 
     it('falls back to error.message from AxiosError when no response data message', () => {

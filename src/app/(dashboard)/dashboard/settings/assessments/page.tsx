@@ -14,6 +14,7 @@ import {
 import { useToast } from '@/stores/ui-store';
 import { assessmentsService, AssessmentTemplate } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig = {
   active: { label: 'Active', variant: 'success' as const },
@@ -23,7 +24,7 @@ const statusConfig = {
 
 const typeConfig = {
   Clinical: { variant: 'danger' as const },
-  'Self-Assessment': { variant: 'info' as const },
+  'Self-Screening': { variant: 'info' as const },
   Organizational: { variant: 'warning' as const },
 };
 
@@ -33,20 +34,31 @@ export default function AssessmentsSettingsPage() {
   const [assessments, setAssessments] = useState<AssessmentTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate, canUpdate } = useModulePermissions('assessments');
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await assessmentsService.getTemplates();
-        setAssessments(response.data.data);
+        if (!cancelled) {
+          setAssessments(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {
@@ -82,8 +94,8 @@ export default function AssessmentsSettingsPage() {
   const handleCreateAssessment = () => {
     addToast({
       type: 'info',
-      title: 'Create assessment',
-      message: 'Assessment creation wizard would open here.',
+      title: 'Create screening',
+      message: 'Screening creation wizard would open here.',
     });
   };
 
@@ -98,7 +110,7 @@ export default function AssessmentsSettingsPage() {
   const handleEdit = (name: string) => {
     addToast({
       type: 'info',
-      title: 'Edit assessment',
+      title: 'Edit screening',
       message: `Opening editor for "${name}"...`,
     });
   };
@@ -106,7 +118,7 @@ export default function AssessmentsSettingsPage() {
   const handlePublish = (name: string) => {
     addToast({
       type: 'success',
-      title: 'Assessment published',
+      title: 'Screening published',
       message: `"${name}" is now available for use.`,
     });
   };
@@ -114,28 +126,30 @@ export default function AssessmentsSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Assessment Library"
-        description="Manage clinical and self-assessment tools"
-        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Assessments' }]}
+        title="Screening Library"
+        description="Manage clinical and self-screening tools"
+        breadcrumbs={[{ label: 'Settings', href: '/dashboard/settings' }, { label: 'Screenings' }]}
         actions={
-          <Button onClick={handleCreateAssessment}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Create Assessment
-          </Button>
+          canCreate ? (
+            <Button onClick={handleCreateAssessment}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Create Screening
+            </Button>
+          ) : undefined
         }
       />
 
       {/* Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Assessments</p>
+          <p className="text-sm text-secondary-500">Total Screenings</p>
           <p className="text-2xl font-bold text-secondary-900">{assessments.length}</p>
         </Card>
         <Card padding="md">
@@ -175,10 +189,10 @@ export default function AssessmentsSettingsPage() {
         ))}
       </div>
 
-      {/* Assessments List */}
+      {/* Screenings List */}
       <Card>
         <CardHeader>
-          <CardTitle>Assessments ({filteredAssessments.length})</CardTitle>
+          <CardTitle>Screenings ({filteredAssessments.length})</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
@@ -217,10 +231,16 @@ export default function AssessmentsSettingsPage() {
                       >
                         Preview
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(assessment.name)}>
-                        Edit
-                      </Button>
-                      {!assessment.isActive && (
+                      {canUpdate && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(assessment.name)}
+                        >
+                          Edit
+                        </Button>
+                      )}
+                      {!assessment.isActive && canUpdate && (
                         <Button size="sm" onClick={() => handlePublish(assessment.name)}>
                           Publish
                         </Button>

@@ -1,21 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
-interface BackendLoginResponse {
-  data?: {
-    accessToken: string;
-    refreshToken: string;
-    user: {
-      id: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-      role: string;
-      roleId: string;
-    };
+// The backend wraps ALL responses via TransformInterceptor: { data: <payload> }
+// For OTP flow:      { data: { requiresMfa: true, tempToken: '...' } }
+// For direct login:  { data: { accessToken, refreshToken, user } }
+// For first login:   { data: { requiresPasswordChange: true, tempToken: '...' } }
+// Error responses are NOT wrapped (returned directly by exception filter)
+interface BackendPayload {
+  accessToken?: string;
+  refreshToken?: string;
+  user?: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    roleId: string;
   };
   requiresOtp?: boolean;
+  requiresMfa?: boolean;
+  requiresPasswordChange?: boolean;
+  tempToken?: string;
+}
+
+interface BackendLoginResponse {
+  data?: BackendPayload;
+  // Error shape (not wrapped)
   message?: string;
   statusCode?: number;
 }
@@ -43,21 +55,39 @@ export async function POST(request: NextRequest) {
     const data = JSON.parse(responseText) as BackendLoginResponse;
 
     if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Authentication failed' },
-        { status: response.status },
-      );
+      const message =
+        'message' in data
+          ? data.message
+          : "Sorry, we couldn't sign you in. Please check if you entered a correct email and password, or reset your password.";
+      return NextResponse.json({ message }, { status: response.status });
     }
 
-    // Check if OTP is required
-    if (data.requiresOtp) {
-      return NextResponse.json({ requiresOtp: true });
+    // Unwrap the TransformInterceptor envelope: backend always returns { data: <payload> }
+    const payload = data.data ?? {};
+
+    // Check if OTP/MFA is required
+    if (payload.requiresOtp || payload.requiresMfa) {
+      const otpRes = NextResponse.json({ requiresOtp: true, tempToken: payload.tempToken });
+      // Clear any stale session cookies so the middleware doesn't block the /otp redirect.
+      const cookieClear = { maxAge: 0, path: '/' } as const;
+      otpRes.cookies.set('auth-token', '', cookieClear);
+      otpRes.cookies.set('refresh-token', '', cookieClear);
+      otpRes.cookies.set('pv-session', '', cookieClear);
+      return otpRes;
     }
 
-    // Extract tokens and user from backend's { data: { ... } } wrapper
-    const accessToken = data.data?.accessToken;
-    const refreshToken = data.data?.refreshToken;
-    const user = data.data?.user;
+    // Check if first login — password change required before issuing real tokens
+    if (payload.requiresPasswordChange) {
+      return NextResponse.json({
+        requiresPasswordChange: true,
+        tempToken: payload.tempToken,
+      });
+    }
+
+    // Extract tokens and user from unwrapped payload
+    const accessToken = payload.accessToken;
+    const refreshToken = payload.refreshToken;
+    const user = payload.user;
 
     // Build client response — return user data (tokens stay server-side in cookies)
     const res = NextResponse.json({
@@ -86,18 +116,23 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Set session indicator cookie (readable by middleware)
+    // Set session indicator cookie (readable by middleware).
+    // maxAge matches refresh-token (7 days) — this is a non-security session indicator,
+    // not a credential. The actual auth enforcement uses the httpOnly auth-token.
+    // Previously set to 15 minutes (matching access token), which caused false logouts
+    // when users navigated after the access token expired but before a 401-triggered
+    // refresh could renew it.
     res.cookies.set('pv-session', 'active', {
       httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 15,
+      maxAge: 60 * 60 * 24 * 7, // 7 days — matches refresh-token lifetime
       path: '/',
     });
 
     return res;
-  } catch (error) {
-    console.error('Login proxy error:', error);
+  } catch (_error) {
+    logBffError('Login proxy error', request, _error);
     return NextResponse.json({ message: 'Authentication service unavailable' }, { status: 503 });
   }
 }

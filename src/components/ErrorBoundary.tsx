@@ -94,7 +94,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary-50 to-secondary-100 px-4">
           <div className="w-full max-w-md">
             {/* Error Card */}
-            <div className="border-danger-200 rounded-2xl border-2 bg-ivory p-6 shadow-lg shadow-danger-500/10">
+            <div className="rounded-2xl border-2 border-danger-200 bg-ivory p-6 shadow-lg shadow-danger-500/10">
               {/* Error Icon */}
               <div className="mb-4 flex justify-center">
                 <div className="rounded-full bg-danger-100 p-3">
@@ -109,7 +109,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
               {/* Error Description */}
               <p className="mb-6 text-center text-secondary-600">
-                We&apos;ve been notified about this issue and are working on a fix. Please try
+                We&apos;ve been notified of this issue and are working to resolve it. Please try
                 reloading the page.
               </p>
 
@@ -163,13 +163,14 @@ export class ErrorBoundary extends Component<Props, State> {
 
               {/* Support Text */}
               <p className="mt-4 text-center text-xs text-secondary-500">
-                If the problem persists, please contact{' '}
+                If the issue persists, please contact our{' '}
                 <a
                   href="mailto:support@powervisioneap.com"
                   className="font-semibold text-primary-600 underline hover:text-primary-700"
                 >
-                  support
-                </a>
+                  support team
+                </a>{' '}
+                for assistance.
               </p>
             </div>
           </div>

@@ -1,39 +1,78 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardContent, Button, PageHeader } from '@/components/ui';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  PageHeader,
+  NativeSelect,
+} from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
-import { reportsService, AccountReport } from '@/lib/services';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { reportsService, AccountsListingItem } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function AccountReportPage() {
   const searchParams = useSearchParams();
   const accountIdParam = searchParams.get('id') || '';
   const [selectedAccount, setSelectedAccount] = useState(accountIdParam || 'all');
-  const [accounts, setAccounts] = useState<AccountReport[]>([]);
+  const [accounts, setAccounts] = useState<AccountsListingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [utilizationFilter, setUtilizationFilter] = useState<'all' | 'high' | 'low'>('all');
   const { addToast } = useToast();
+  const { canRead } = useModulePermissions('utilization_reports');
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await reportsService.getAccountsListing();
-        setAccounts(response.data.data);
+        if (!cancelled) {
+          setAccounts(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const currentAccount = accounts.find((a) => a.id === selectedAccount) || accounts[0];
+
+  const filteredAccounts = useMemo(() => {
+    return accounts.filter((account) => {
+      const matchesSearch =
+        searchQuery === '' || account.name.toLowerCase().includes(searchQuery.toLowerCase());
+      // Compute utilization from nested activeContract — utilizationRate is not in the response
+      const utilRate =
+        account.activeContract && account.activeContract.sessionLimit > 0
+          ? (account.activeContract.sessionsUsed / account.activeContract.sessionLimit) * 100
+          : 0;
+      const matchesUtilization =
+        utilizationFilter === 'all' ||
+        (utilizationFilter === 'high' && utilRate >= 70) ||
+        (utilizationFilter === 'low' && utilRate < 70);
+      return matchesSearch && matchesUtilization;
+    });
+  }, [accounts, searchQuery, utilizationFilter]);
 
   const handleExportPDF = async () => {
     try {
@@ -43,20 +82,10 @@ export default function AccountReportPage() {
         format: 'pdf',
         filters: { accountId: selectedAccount },
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        `account-report-${currentAccount?.name?.replace(/\s+/g, '-')}.pdf`,
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The PDF has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -105,29 +134,40 @@ export default function AccountReportPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <select
+            <NativeSelect
+              aria-label="Select account"
+              selectSize="sm"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
             >
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
                 </option>
               ))}
-            </select>
-            <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export PDF'}
-            </Button>
-            <Button>
+            </NativeSelect>
+            {canRead && (
+              <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export PDF'}
+              </Button>
+            )}
+            <Button
+              onClick={() =>
+                addToast({
+                  type: 'info',
+                  title: 'Coming soon',
+                  message: 'Email to HR will be available in a future sprint.',
+                })
+              }
+            >
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -153,8 +193,8 @@ export default function AccountReportPage() {
             <div className="text-right text-sm text-secondary-500">
               <p>
                 Contract End:{' '}
-                {currentAccount?.contractEndDate
-                  ? new Date(currentAccount.contractEndDate).toLocaleDateString()
+                {currentAccount?.activeContract?.endDate
+                  ? new Date(currentAccount.activeContract.endDate).toLocaleDateString()
                   : 'N/A'}
               </p>
             </div>
@@ -167,23 +207,30 @@ export default function AccountReportPage() {
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Headcount</p>
           <p className="text-xl font-bold text-secondary-900">
-            {currentAccount?.headcount?.toLocaleString() ?? 0}
+            {currentAccount?.contractedHeadcount?.toLocaleString() ?? 0}
           </p>
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Active Cases</p>
-          <p className="text-xl font-bold text-primary-600">{currentAccount?.activeCases ?? 0}</p>
+          <p className="text-xl font-bold text-primary-600">{currentAccount?.caseCount ?? 0}</p>
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Sessions Used</p>
           <p className="text-xl font-bold text-secondary-900">
-            {currentAccount?.sessionsUsed ?? 0}
+            {currentAccount?.activeContract?.sessionsUsed ?? 0}
           </p>
         </Card>
         <Card padding="md">
           <p className="text-xs uppercase text-secondary-500">Rate</p>
           <p className="text-xl font-bold text-success-600">
-            {currentAccount?.utilizationRate ?? 0}%
+            {currentAccount?.activeContract && currentAccount.activeContract.sessionLimit > 0
+              ? (
+                  (currentAccount.activeContract.sessionsUsed /
+                    currentAccount.activeContract.sessionLimit) *
+                  100
+                ).toFixed(1)
+              : 0}
+            %
           </p>
         </Card>
       </div>
@@ -191,7 +238,45 @@ export default function AccountReportPage() {
       {/* All Accounts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>All Accounts ({accounts.length})</CardTitle>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>All Accounts ({filteredAccounts.length})</CardTitle>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {/* Search */}
+              <div className="relative">
+                <svg
+                  className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search accounts..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-xl border-2 border-secondary-200 py-2 pl-9 pr-4 text-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20 sm:w-48"
+                />
+              </div>
+              {/* Utilization filter */}
+              <NativeSelect
+                aria-label="Filter by utilization"
+                selectSize="sm"
+                value={utilizationFilter}
+                onChange={(e) => setUtilizationFilter(e.target.value as 'all' | 'high' | 'low')}
+              >
+                <option value="all">All Utilization</option>
+                <option value="high">High ≥ 70%</option>
+                <option value="low">Low &lt; 70%</option>
+              </NativeSelect>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <table className="w-full">
@@ -215,21 +300,36 @@ export default function AccountReportPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-secondary-100">
-              {accounts.map((account) => (
-                <tr key={account.id} className="hover:bg-secondary-50/50">
-                  <td className="px-4 py-3 font-medium text-secondary-900">{account.name}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">
-                    {account.headcount.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-right text-secondary-600">{account.activeCases}</td>
-                  <td className="px-4 py-3 text-right text-secondary-600">
-                    {account.sessionsUsed}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-secondary-900">
-                    {account.utilizationRate}%
+              {filteredAccounts.length > 0 ? (
+                filteredAccounts.map((account) => (
+                  <tr key={account.id} className="hover:bg-secondary-50/50">
+                    <td className="px-4 py-3 font-medium text-secondary-900">{account.name}</td>
+                    <td className="px-4 py-3 text-right text-secondary-600">
+                      {account.contractedHeadcount.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-right text-secondary-600">{account.caseCount}</td>
+                    <td className="px-4 py-3 text-right text-secondary-600">
+                      {account.activeContract?.sessionsUsed ?? 0}
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium text-secondary-900">
+                      {account.activeContract && account.activeContract.sessionLimit > 0
+                        ? (
+                            (account.activeContract.sessionsUsed /
+                              account.activeContract.sessionLimit) *
+                            100
+                          ).toFixed(1)
+                        : 0}
+                      %
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-secondary-500">
+                    No accounts match your filters.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </CardContent>
@@ -241,8 +341,29 @@ export default function AccountReportPage() {
           <Link href="/dashboard/reports">Back to Reports</Link>
         </Button>
         <div className="flex gap-3">
-          <Button variant="outline">Schedule Recurring</Button>
-          <Button>Share with Account</Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              addToast({
+                type: 'info',
+                title: 'Coming soon',
+                message: 'Recurring scheduling will be available in a future sprint.',
+              })
+            }
+          >
+            Schedule Recurring
+          </Button>
+          <Button
+            onClick={() =>
+              addToast({
+                type: 'info',
+                title: 'Coming soon',
+                message: 'Account sharing will be available in a future sprint.',
+              })
+            }
+          >
+            Share with Account
+          </Button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -11,9 +12,11 @@ import {
   PageHeader,
   Input,
   TextLink,
+  NativeSelectField,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { hotlineService, type HotlineLog } from '@/lib/services';
+import { formatRefValue } from '@/hooks';
 import { getErrorMessage } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api';
 
@@ -29,6 +32,7 @@ const riskConfig: Record<
 };
 
 export default function CallHistoryPage() {
+  const { canRead } = useModulePermissions('hotline_portal');
   const [logs, setLogs] = useState<HotlineLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,20 +41,30 @@ export default function CallHistoryPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
         const response = await hotlineService.list({ page, limit: 10 });
-        setLogs(response.data.data);
-        setMeta(response.data.meta);
+        if (!cancelled) {
+          setLogs(response.data.data);
+          setMeta(response.data.meta);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
   const handleExport = () => {
@@ -105,17 +119,19 @@ export default function CallHistoryPage() {
         description="View and search past hotline calls"
         breadcrumbs={[{ label: 'Hotline', href: '/dashboard/hotline' }, { label: 'Call History' }]}
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport}>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            Export
-          </Button>
+          canRead ? (
+            <Button variant="outline" size="sm" onClick={handleExport}>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              Export
+            </Button>
+          ) : undefined
         }
       />
 
@@ -124,33 +140,22 @@ export default function CallHistoryPage() {
         <CardContent>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
             <Input label="Search" placeholder="Caller name or ID..." />
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Date Range
-              </label>
-              <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                <option value="today">Today</option>
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="custom">Custom Range</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Call Type</label>
-              <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                <option value="">All Types</option>
-                <option value="inquiry">Inquiry</option>
-                <option value="crisis">Crisis</option>
-                <option value="follow_up">Follow-up</option>
-                <option value="referral">Referral</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
-              <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                <option value="">All Accounts</option>
-              </select>
-            </div>
+            <NativeSelectField label="Date Range">
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="custom">Custom Range</option>
+            </NativeSelectField>
+            <NativeSelectField label="Call Type">
+              <option value="">All Types</option>
+              <option value="inquiry">Inquiry</option>
+              <option value="crisis">Crisis</option>
+              <option value="follow_up">Follow-up</option>
+              <option value="referral">Referral</option>
+            </NativeSelectField>
+            <NativeSelectField label="Account">
+              <option value="">All Accounts</option>
+            </NativeSelectField>
             <div className="flex items-end">
               <Button variant="outline" className="w-full" onClick={handleClearFilters}>
                 Clear Filters
@@ -211,7 +216,7 @@ export default function CallHistoryPage() {
                     </td>
                     <td className="px-6 py-4">
                       <Badge variant={log.callType === 'crisis' ? 'danger' : 'secondary'}>
-                        {log.callType}
+                        {formatRefValue(log.callType)}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">

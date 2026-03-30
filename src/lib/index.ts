@@ -18,7 +18,6 @@ export {
   hasRole,
   isAdmin,
   isProvider,
-  hasPermission,
   getRoleDefaultPath,
 } from './auth';
 

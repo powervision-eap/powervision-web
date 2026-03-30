@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { surveysService, Survey } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 const statusConfig = {
   pending: { label: 'Pending', variant: 'warning' as const },
@@ -28,20 +29,31 @@ export default function SurveysPage() {
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate } = useModulePermissions('feedbacks');
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await surveysService.getPending();
-        setSurveys(response.data.data);
+        if (!cancelled) {
+          setSurveys(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {
@@ -78,17 +90,19 @@ export default function SurveysPage() {
         description="Manage satisfaction surveys and feedback forms"
         breadcrumbs={[{ label: 'Reports', href: '/dashboard/reports' }, { label: 'Surveys' }]}
         actions={
-          <Button>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Create Survey
-          </Button>
+          canCreate ? (
+            <Button>
+              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Create Survey
+            </Button>
+          ) : undefined
         }
       />
 

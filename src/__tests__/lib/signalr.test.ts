@@ -89,6 +89,7 @@ import {
 
 describe('SignalRService', () => {
   const originalEnv = process.env.NEXT_PUBLIC_SIGNALR_URL;
+  const originalFetch = global.fetch;
   const logSpy = jest.spyOn(console, 'log').mockImplementation();
   const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
   const errorSpy = jest.spyOn(console, 'error').mockImplementation();
@@ -104,12 +105,21 @@ describe('SignalRService', () => {
     // Reset internal service state
     (signalRService as any).connection = null;
     (signalRService as any).listeners = new Map();
-    process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:5000/hub';
-    (signalRService as any).url = 'http://localhost:5000/hub';
+    process.env.NEXT_PUBLIC_SIGNALR_URL = 'http://localhost:5000/hub/negotiate';
+    (signalRService as any).negotiateUrl = 'http://localhost:5000/hub/negotiate';
+    // ✅ Mock backend negotiate endpoint — returns hub URL + access token
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue({
+        url: 'http://localhost:5000/hub',
+        accessToken: 'signalr-hub-token',
+      }),
+    });
   });
 
   afterAll(() => {
     process.env.NEXT_PUBLIC_SIGNALR_URL = originalEnv;
+    global.fetch = originalFetch;
     logSpy.mockRestore();
     warnSpy.mockRestore();
     errorSpy.mockRestore();
@@ -122,10 +132,12 @@ describe('SignalRService', () => {
       expect(mockConnectionStart).toHaveBeenCalled();
     });
 
-    it('skips connection when URL is empty', async () => {
-      (signalRService as any).url = '';
+    it('skips connection when negotiateUrl is empty', async () => {
+      (signalRService as any).negotiateUrl = '';
       await signalRService.connect('test-token');
-      expect(warnSpy).toHaveBeenCalledWith('[SignalR] URL not configured. Skipping connection.');
+      // Logger.warn is dev-only; assert behavior instead
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('skips connection when already connected', async () => {
@@ -136,8 +148,10 @@ describe('SignalRService', () => {
       // Set state to Connected
       mockConnectionState = 2; // Connected
 
+      // Second connect should not start a new connection
       await signalRService.connect('test-token');
-      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
+      // Logger.log is dev-only; assert behavior: start() called exactly once
+      expect(mockConnectionStart).toHaveBeenCalledTimes(1);
     });
 
     it('skips connection when connecting', async () => {
@@ -145,8 +159,10 @@ describe('SignalRService', () => {
       await signalRService.connect('test-token');
 
       mockConnectionState = 1; // Connecting
+      // Second connect should bail early
       await signalRService.connect('test-token');
-      expect(logSpy).toHaveBeenCalledWith('[SignalR] Already connected or connecting.');
+      // Logger.log is dev-only; assert behavior: start() called exactly once
+      expect(mockConnectionStart).toHaveBeenCalledTimes(1);
     });
 
     it('handles connection failure', async () => {
@@ -210,6 +226,57 @@ describe('SignalRService', () => {
       await signalRService.connect('test-token');
       onCloseCallback!();
       expect(closedCb).toHaveBeenCalled();
+    });
+
+    it('returns early when negotiateWithBackend returns null due to non-ok response', async () => {
+      // Override fetch to simulate a failed negotiate response (e.g., 401)
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: jest.fn().mockResolvedValue({}),
+      });
+
+      await signalRService.connect('test-token');
+
+      // Logger.warn is dev-only; assert behavior: connection never started
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('returns early when negotiateWithBackend throws (network error)', async () => {
+      // Override fetch to throw a network error during negotiate
+      global.fetch = jest.fn().mockRejectedValueOnce(new Error('Network error during negotiate'));
+
+      await signalRService.connect('test-token');
+
+      // signalRLogger.error always fires (errors always visible) — verify it was called
+      expect(errorSpy).toHaveBeenCalledWith('[SignalR] Negotiate error:', expect.any(Error));
+      // Logger.warn is dev-only; assert behavior: connection never started
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('returns early when negotiateWithBackend returns empty url and token', async () => {
+      // Simulate a negotiate response with empty url/accessToken
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ url: '', accessToken: '' }),
+      });
+
+      await signalRService.connect('test-token');
+
+      // Logger.warn is dev-only; assert behavior: connection never started
+      expect(mockConnectionStart).not.toHaveBeenCalled();
+    });
+
+    it('negotiateWithBackend returns null immediately when negotiateUrl is not set', async () => {
+      // connect() has its own early-exit for empty negotiateUrl, so it never reaches
+      // negotiateWithBackend(). Call the private method directly to cover line 94.
+      (signalRService as any).negotiateUrl = null;
+
+      const result = await (signalRService as any).negotiateWithBackend('test-token');
+
+      expect(result).toBeNull();
+      // fetch must NOT have been called — the guard fires before any network request
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 
@@ -502,14 +569,31 @@ describe('SignalRService', () => {
   });
 
   describe('accessTokenFactory', () => {
-    it('captures the access token in connection options', async () => {
+    it('uses hub token from negotiate response (not the app JWT)', async () => {
+      // ✅ Azure MCP Best Practice: SignalR connection uses hub token from negotiate endpoint
+      // not the application JWT (which goes to the backend negotiate call as Authorization header)
       mockConnectionStart.mockResolvedValueOnce(undefined);
-      await signalRService.connect('my-test-token');
+      await signalRService.connect('my-app-jwt-token');
 
       expect(capturedWithUrlOptions).toBeDefined();
       expect(capturedWithUrlOptions.accessTokenFactory).toBeDefined();
-      const token = capturedWithUrlOptions.accessTokenFactory();
-      expect(token).toBe('my-test-token');
+      const hubToken = capturedWithUrlOptions.accessTokenFactory();
+      // Hub token comes from the negotiate response, not the original app JWT
+      expect(hubToken).toBe('signalr-hub-token');
+    });
+
+    it('passes app JWT to the negotiate fetch call as Authorization header', async () => {
+      mockConnectionStart.mockResolvedValueOnce(undefined);
+      await signalRService.connect('my-app-jwt-token');
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/negotiate'),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer my-app-jwt-token',
+          }),
+        }),
+      );
     });
   });
 

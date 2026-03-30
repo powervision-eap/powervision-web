@@ -15,9 +15,14 @@ import { cn } from '@/lib/cn';
 import { sessionsService, Session, providersService, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useReferenceLabels, formatRefValue } from '@/hooks';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function SchedulingAssignPage() {
   const { addToast } = useToast();
+  const { canUpdate } = useModulePermissions('scheduler_portal');
+  const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
+  const { resolve: resolveLanguage } = useReferenceLabels('language');
   const [selectedSession, setSelectedSession] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -30,6 +35,7 @@ export default function SchedulingAssignPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -37,15 +43,24 @@ export default function SchedulingAssignPage() {
           sessionsService.getUnscheduled({ page: 1, limit: 20 }),
           providersService.getActive({ page: 1, limit: 50 }),
         ]);
-        setUnscheduledSessions(sessionsRes.data.data);
-        setProviders(providersRes.data.data);
+        if (!cancelled) {
+          setUnscheduledSessions(sessionsRes.data.data);
+          setProviders(providersRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAssign = async () => {
@@ -129,22 +144,8 @@ export default function SchedulingAssignPage() {
           <p className="text-2xl font-bold text-success-600">{providers.length}</p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Total Capacity</p>
-          <p className="text-2xl font-bold text-primary-600">
-            {providers.reduce((acc, p) => acc + (p.maxCaseload - p.activeCaseload), 0)}
-          </p>
-        </Card>
-        <Card padding="md">
-          <p className="text-sm text-secondary-500">Avg Load</p>
-          <p className="text-2xl font-bold text-secondary-900">
-            {providers.length > 0
-              ? Math.round(
-                  providers.reduce((acc, p) => acc + (p.activeCaseload / p.maxCaseload) * 100, 0) /
-                    providers.length,
-                )
-              : 0}
-            %
-          </p>
+          <p className="text-sm text-secondary-500">Unassigned Sessions</p>
+          <p className="text-2xl font-bold text-warning-600">{unscheduledSessions.length}</p>
         </Card>
       </div>
 
@@ -181,7 +182,7 @@ export default function SchedulingAssignPage() {
                     </div>
                     <p className="font-medium text-secondary-900">Case: {session.caseId}</p>
                     <p className="text-sm text-secondary-500">
-                      {session.type} - {session.mode}
+                      {formatRefValue(session.type ?? '')} - {formatRefValue(session.mode ?? '')}
                     </p>
                     <p className="mt-2 text-xs text-secondary-400">
                       Created: {new Date(session.createdAt).toLocaleDateString()}
@@ -206,7 +207,6 @@ export default function SchedulingAssignPage() {
             ) : (
               <div className="divide-y divide-secondary-100">
                 {providers.map((provider) => {
-                  const loadPercentage = (provider.activeCaseload / provider.maxCaseload) * 100;
                   return (
                     <button
                       key={provider.id}
@@ -224,32 +224,12 @@ export default function SchedulingAssignPage() {
                     >
                       <p className="font-medium text-secondary-900">{provider.licenseNumber}</p>
                       <p className="text-sm text-secondary-500">
-                        {provider.specializations.join(', ') || 'General'}
+                        {(provider.specializations ?? []).map(resolveSpecialization).join(', ') ||
+                          'General'}
                       </p>
                       <p className="mt-1 text-xs text-secondary-400">
                         {provider.location ?? 'No location'}
                       </p>
-                      <div className="mt-2">
-                        <div className="mb-1 flex justify-between text-xs text-secondary-500">
-                          <span>Case Load</span>
-                          <span>
-                            {provider.activeCaseload}/{provider.maxCaseload}
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary-100">
-                          <div
-                            className={cn(
-                              'h-full rounded-full',
-                              loadPercentage >= 90
-                                ? 'bg-danger-500'
-                                : loadPercentage >= 70
-                                  ? 'bg-warning-500'
-                                  : 'bg-success-500',
-                            )}
-                            style={{ width: `${loadPercentage}%` }}
-                          />
-                        </div>
-                      </div>
                     </button>
                   );
                 })}
@@ -290,10 +270,13 @@ export default function SchedulingAssignPage() {
                   <div className="rounded-xl bg-secondary-50 p-4">
                     <p className="mb-2 text-sm font-medium text-secondary-700">Provider Info</p>
                     <p className="text-sm text-secondary-600">
-                      Languages: {selectedProviderData.languages.join(', ') || 'N/A'}
+                      Languages:{' '}
+                      {(selectedProviderData.languages ?? []).length > 0
+                        ? (selectedProviderData.languages ?? []).map(resolveLanguage).join(', ')
+                        : 'N/A'}
                     </p>
                     <p className="text-sm text-secondary-600">
-                      Modes: {selectedProviderData.sessionModes.join(', ') || 'N/A'}
+                      Modes: {(selectedProviderData.sessionModes ?? []).join(', ') || 'N/A'}
                     </p>
                   </div>
                 )}
@@ -316,9 +299,11 @@ export default function SchedulingAssignPage() {
                   {selectedProviderData?.licenseNumber} on {selectedDate} at {selectedTime}
                 </p>
               </div>
-              <Button onClick={handleAssign} disabled={isSubmitting}>
-                {isSubmitting ? 'Assigning...' : 'Confirm Assignment'}
-              </Button>
+              {canUpdate && (
+                <Button onClick={handleAssign} isLoading={isSubmitting} loadingText="Assigning...">
+                  Confirm Assignment
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -157,12 +157,12 @@ describe('api interceptors internals', () => {
       spy.mockRestore();
     });
 
-    it('verifyOtp sends email and otp', () => {
+    it('verifyOtp sends tempToken and code', () => {
       const spy = jest.spyOn(api, 'post').mockResolvedValueOnce({ data: {} });
-      void authApi.verifyOtp('test@test.com', '123456');
+      void authApi.verifyOtp('temp-token-123', '123456');
       expect(spy).toHaveBeenCalledWith('/api/auth/otp/verify', {
-        email: 'test@test.com',
-        otp: '123456',
+        tempToken: 'temp-token-123',
+        code: '123456',
       });
       spy.mockRestore();
     });
@@ -190,7 +190,7 @@ describe('api interceptors internals', () => {
       void authApi.resetPassword('token123', 'newpass');
       expect(spy).toHaveBeenCalledWith('/api/auth/password/reset', {
         token: 'token123',
-        password: 'newpass',
+        newPassword: 'newpass',
       });
       spy.mockRestore();
     });

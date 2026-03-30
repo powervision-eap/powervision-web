@@ -18,13 +18,17 @@ describe('assessmentsService', () => {
   it('getTemplates calls GET /api/v1/assessments/templates', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await assessmentsService.getTemplates();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/templates');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/templates', {
+      signal: undefined,
+    });
   });
 
   it('getTemplate calls GET /api/v1/assessments/templates/:id', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await assessmentsService.getTemplate('template-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/templates/template-123');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/templates/template-123', {
+      signal: undefined,
+    });
   });
 
   it('submit calls POST /api/v1/assessments/submit', async () => {
@@ -53,19 +57,25 @@ describe('assessmentsService', () => {
   it('getResultsByEmployee calls GET /api/v1/assessments/results/:employeeId', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await assessmentsService.getResultsByEmployee('emp-456');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/results/emp-456');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/results/emp-456', {
+      signal: undefined,
+    });
   });
 
   it('getResultsByCase calls GET /api/v1/assessments/results/case/:caseId', async () => {
     mockApi.get.mockResolvedValue({ data: { data: [] } });
     await assessmentsService.getResultsByCase('case-789');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/results/case/case-789');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/results/case/case-789', {
+      signal: undefined,
+    });
   });
 
   it('getConfig calls GET /api/v1/assessments/account/:accountId/config', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await assessmentsService.getConfig('account-123');
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/account/account-123/config');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/assessments/account/account-123/config', {
+      signal: undefined,
+    });
   });
 
   it('updateConfig calls PUT /api/v1/assessments/account/:accountId/config', async () => {

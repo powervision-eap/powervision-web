@@ -13,16 +13,27 @@ import {
 } from '@/components/ui';
 import { emailTemplatesService, EmailTemplate } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useModulePermissions } from '@/hooks/usePermission';
 
-const categoryConfig: Record<
+// Derive a human-readable category from the template code prefix.
+// e.g. 'welcome_email' → 'Welcome', 'otp_code' → 'Otp', 'password_reset' → 'Password'
+function getCategoryFromCode(code: string): string {
+  const prefix = code.split('_')[0] ?? code;
+  return prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
+}
+
+const categoryVariants: Record<
   string,
   { variant: 'default' | 'success' | 'warning' | 'info' | 'danger' | 'secondary' }
 > = {
-  Onboarding: { variant: 'default' },
-  Scheduling: { variant: 'info' },
-  Care: { variant: 'success' },
-  Feedback: { variant: 'warning' },
-  Security: { variant: 'danger' },
+  Welcome: { variant: 'default' },
+  Otp: { variant: 'danger' },
+  Password: { variant: 'danger' },
+  Appointment: { variant: 'info' },
+  Session: { variant: 'info' },
+  Account: { variant: 'success' },
+  Invite: { variant: 'default' },
+  Survey: { variant: 'warning' },
 };
 
 export default function EmailTemplatesPage() {
@@ -31,20 +42,31 @@ export default function EmailTemplatesPage() {
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canCreate, canUpdate } = useModulePermissions('settings_management');
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const response = await emailTemplatesService.list();
-        setEmailTemplates(response.data.data);
+        if (!cancelled) {
+          setEmailTemplates(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData(); // Explicitly ignored - React useEffect cleanup not needed for this fetch
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {
@@ -72,10 +94,12 @@ export default function EmailTemplatesPage() {
     );
   }
 
-  const categories = ['all', ...new Set(emailTemplates.map((t) => t.type))];
+  const categories = ['all', ...new Set(emailTemplates.map((t) => getCategoryFromCode(t.code)))];
 
   const filteredTemplates =
-    filter === 'all' ? emailTemplates : emailTemplates.filter((t) => t.type === filter);
+    filter === 'all'
+      ? emailTemplates
+      : emailTemplates.filter((t) => getCategoryFromCode(t.code) === filter);
 
   return (
     <div className="space-y-6">
@@ -87,17 +111,21 @@ export default function EmailTemplatesPage() {
           { label: 'Email Templates' },
         ]}
         actions={
-          <Button>
-            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Create Template
-          </Button>
+          canCreate ? (
+            <Button asChild>
+              <Link href="/dashboard/settings/email-templates/new">
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Create Template
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -120,9 +148,9 @@ export default function EmailTemplatesPage() {
           </p>
         </Card>
         <Card padding="md">
-          <p className="text-sm text-secondary-500">Types</p>
+          <p className="text-sm text-secondary-500">Categories</p>
           <p className="text-2xl font-bold text-secondary-900">
-            {new Set(emailTemplates.map((t) => t.type)).size}
+            {new Set(emailTemplates.map((t) => getCategoryFromCode(t.code))).size}
           </p>
         </Card>
       </div>
@@ -152,7 +180,8 @@ export default function EmailTemplatesPage() {
         <CardContent className="p-0">
           <div className="divide-y divide-secondary-100">
             {filteredTemplates.map((template) => {
-              const category = categoryConfig[template.type] || { variant: 'secondary' as const };
+              const cat = getCategoryFromCode(template.code);
+              const category = categoryVariants[cat] ?? { variant: 'secondary' as const };
               return (
                 <div
                   key={template.id}
@@ -164,7 +193,7 @@ export default function EmailTemplatesPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="mb-1 flex items-center gap-2">
-                        <Badge variant={category.variant}>{template.type}</Badge>
+                        <Badge variant={category.variant}>{cat}</Badge>
                         {!template.isActive && <Badge variant="warning">Inactive</Badge>}
                       </div>
                       <p className="font-medium text-secondary-900">{template.name}</p>
@@ -174,12 +203,13 @@ export default function EmailTemplatesPage() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
-                        Preview
-                      </Button>
-                      <Button variant="ghost" size="sm">
-                        Edit
-                      </Button>
+                      {canUpdate && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/dashboard/settings/email-templates/${template.id}/edit`}>
+                            Preview &amp; Edit
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>

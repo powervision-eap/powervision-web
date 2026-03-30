@@ -3,23 +3,29 @@ kind: Deployment
 metadata:
   name: web
 spec:
-  # Dev: brief downtime acceptable, avoids scheduling deadlock on B2s_v2
+  # Zero-downtime rolling update — OMS agent removed 2026-03-05, node at 59% → safe to surge.
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 0
-      maxUnavailable: 1
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         environment: dev
     spec:
+      securityContext:
+        runAsNonRoot: true
       containers:
         - name: web
           resources:
             requests:
               cpu: 50m
-              memory: 128Mi
+              # Increased from 128Mi → 200Mi (2026-03-18):
+              # Actual usage is ~102Mi. At 128Mi request the HPA ratio was 102/128 = 79%
+              # — 1% from the 80% scale-out trigger. At 200Mi it drops to ~51%, giving
+              # comfortable headroom. Limit stays at 512Mi (unchanged).
+              memory: 200Mi
             limits:
               cpu: 500m
               memory: 512Mi

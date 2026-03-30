@@ -1,7 +1,7 @@
 'use client';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { useState, useEffect } from 'react';
+import { useModulePermissions } from '@/hooks/usePermission';
 import {
   Card,
   CardHeader,
@@ -10,12 +10,14 @@ import {
   Button,
   Badge,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { useToast } from '@/stores/ui-store';
 import { reportsService, UtilizationDetailed } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 
 export default function UtilizationDetailedPage() {
+  const { canRead } = useModulePermissions('utilization_reports');
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [sortBy, setSortBy] = useState('rate');
   const [detailedReport, setDetailedReport] = useState<UtilizationDetailed | null>(null);
@@ -25,19 +27,29 @@ export default function UtilizationDetailedPage() {
   const { addToast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       try {
         setIsLoading(true);
         const params = selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined;
         const response = await reportsService.getUtilizationDetailed(params);
-        setDetailedReport(response.data.data);
+        if (!cancelled) {
+          setDetailedReport(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedAccount]);
 
   if (isLoading) {
@@ -73,20 +85,10 @@ export default function UtilizationDetailedPage() {
         format: 'xlsx',
         filters: selectedAccount !== 'all' ? { accountId: selectedAccount } : undefined,
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        `utilization-detailed-${new Date().toISOString().split('T')[0]}.xlsx`,
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
       addToast({
         type: 'success',
-        title: 'Report exported',
-        message: 'The Excel file has been downloaded successfully.',
+        title: 'Export queued',
+        message: `Job ${response.data.data.jobId} is processing. Your download will be available shortly.`,
       });
     } catch (err) {
       addToast({
@@ -141,17 +143,19 @@ export default function UtilizationDetailedPage() {
         ]}
         actions={
           <div className="flex gap-3">
-            <Button variant="outline" onClick={handleExportExcel} disabled={isExporting}>
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
+            {canRead && (
+              <Button variant="outline" onClick={handleExportExcel} disabled={isExporting}>
+                <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                {isExporting ? 'Exporting...' : 'Export Excel'}
+              </Button>
+            )}
             <Button variant="outline">
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -171,32 +175,28 @@ export default function UtilizationDetailedPage() {
       <Card>
         <CardContent>
           <div className="flex flex-wrap gap-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
-              <select
-                value={selectedAccount}
-                onChange={(e) => setSelectedAccount(e.target.value)}
-                className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              >
-                {accounts.map((account) => (
-                  <option key={account} value={account}>
-                    {account === 'all' ? 'All Accounts' : account}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">Sort By</label>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="rounded-xl border-2 border-secondary-200 px-4 py-2 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              >
-                <option value="rate">Utilization Rate</option>
-                <option value="total">Total Utilized</option>
-                <option value="eligible">Eligible Count</option>
-              </select>
-            </div>
+            <NativeSelectField
+              label="Account"
+              selectSize="sm"
+              value={selectedAccount}
+              onChange={(e) => setSelectedAccount(e.target.value)}
+            >
+              {accounts.map((account) => (
+                <option key={account} value={account}>
+                  {account === 'all' ? 'All Accounts' : account}
+                </option>
+              ))}
+            </NativeSelectField>
+            <NativeSelectField
+              label="Sort By"
+              selectSize="sm"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="rate">Utilization Rate</option>
+              <option value="total">Total Utilized</option>
+              <option value="eligible">Eligible Count</option>
+            </NativeSelectField>
           </div>
         </CardContent>
       </Card>

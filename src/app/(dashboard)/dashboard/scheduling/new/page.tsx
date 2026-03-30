@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -10,12 +12,18 @@ import {
   CardContent,
   Button,
   Input,
+  Textarea,
   PageHeader,
+  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { sessionsService, casesService, Case, providersService, Provider } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { sessionSchema, type SessionInput } from '@/lib/validators';
+import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 const timeSlots = [
   '9:00 AM',
@@ -47,24 +55,39 @@ export default function NewAppointmentPage() {
   const providerParam = searchParams.get('provider');
   const router = useRouter();
   const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('scheduler_portal');
+  const { user } = useAuthStore();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Form state
-  const [selectedCaseId, setSelectedCaseId] = useState('');
-  const [selectedProviderId, setSelectedProviderId] = useState(providerParam ?? '');
-  const [sessionDate, setSessionDate] = useState('');
-  const [duration, setDuration] = useState('60');
-  const [sessionMode, setSessionMode] = useState('video');
-  const [sessionType, setSessionType] = useState('individual');
-  const [sessionNotes, setSessionNotes] = useState('');
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<SessionInput>({
+    resolver: zodResolver(sessionSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      providerId: providerParam ?? '',
+      mode: 'video',
+      type: 'individual',
+      duration: 60,
+      scheduledAt: '',
+    },
+  });
+
+  const selectedCaseId = watch('caseId', '');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -72,40 +95,53 @@ export default function NewAppointmentPage() {
           providersService.getActive({ page: 1, limit: 50 }),
           casesService.list({ page: 1, limit: 50 }),
         ]);
-        setProviders(providersRes.data.data);
-        setCases(casesRes.data.data);
+        if (!cancelled) {
+          setProviders(providersRes.data.data);
+          setCases(casesRes.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setApiError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!canCreate) router.replace('/dashboard/scheduling');
+  }, [user, canCreate, router]);
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCaseId) {
+  const onSubmit = async (data: SessionInput) => {
+    if (!data.caseId) {
       addToast({ type: 'error', title: 'Missing case', message: 'Please select a case.' });
       return;
     }
 
     setIsSubmitting(true);
-    setError(null);
+    setApiError(null);
 
     try {
       const sessionData: Partial<Parameters<typeof sessionsService.create>[0]> = {
-        caseId: selectedCaseId,
-        providerId: selectedProviderId || null,
-        type: sessionType as 'individual' | 'couple' | 'family' | 'group',
-        mode: sessionMode as 'face_to_face' | 'video' | 'phone' | 'chat',
+        caseId: data.caseId,
+        providerId: data.providerId || null,
+        type: data.type as 'individual' | 'couple' | 'family' | 'group',
+        mode: data.mode as 'face_to_face' | 'video' | 'phone' | 'chat',
         status: 'scheduled',
-        scheduledDate: sessionDate || null,
+        scheduledDate: data.scheduledAt || null,
         scheduledTime: selectedTime || null,
-        duration: parseInt(duration, 10),
-        notes: sessionNotes || null,
+        duration: data.duration ?? 60,
+        notes: data.notes || null,
       };
 
       await sessionsService.create(sessionData as Parameters<typeof sessionsService.create>[0]);
@@ -117,11 +153,13 @@ export default function NewAppointmentPage() {
       });
       router.push('/dashboard/scheduling');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setApiError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (!user || !canCreate) return null;
 
   if (isLoading) {
     return (
@@ -145,13 +183,13 @@ export default function NewAppointmentPage() {
         ]}
       />
 
-      {error && (
-        <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4">
-          <p className="text-danger-600">{error}</p>
+      {apiError && (
+        <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4">
+          <p className="text-danger-600">{apiError}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit(onSubmit, onValidationError)} noValidate>
         {/* Case Selection */}
         <Card className="mb-6">
           <CardHeader>
@@ -160,13 +198,11 @@ export default function NewAppointmentPage() {
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Select Case
-                </label>
-                <select
-                  value={selectedCaseId}
-                  onChange={(e) => setSelectedCaseId(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+                <NativeSelectField
+                  label="Select Case"
+                  required
+                  error={errors.caseId?.message}
+                  {...register('caseId')}
                 >
                   <option value="">Select an active case</option>
                   {cases
@@ -176,7 +212,7 @@ export default function NewAppointmentPage() {
                         {c.caseNumber} - {c.summary} ({c.status})
                       </option>
                     ))}
-                </select>
+                </NativeSelectField>
               </div>
             </div>
             {selectedCase && (
@@ -214,32 +250,27 @@ export default function NewAppointmentPage() {
             <CardTitle>Provider</CardTitle>
           </CardHeader>
           <CardContent>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Select Provider
-              </label>
-              <select
-                value={selectedProviderId}
-                onChange={(e) => setSelectedProviderId(e.target.value)}
-                className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-              >
-                <option value="">Choose a provider</option>
-                {providers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.licenseNumber} - {p.specializations.join(', ') || 'General'} (
-                    {p.activeCaseload}/{p.maxCaseload} cases)
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-sm text-secondary-500">Showing active providers</p>
-            </div>
+            <NativeSelectField
+              label="Select Provider"
+              required
+              hint="Showing active providers"
+              error={errors.providerId?.message}
+              {...register('providerId')}
+            >
+              <option value="">Choose a provider</option>
+              {providers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.firstName} {p.lastName} — {(p.specializations ?? []).join(', ') || 'General'}
+                </option>
+              ))}
+            </NativeSelectField>
           </CardContent>
         </Card>
 
         {/* Date & Time */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Date & Time</CardTitle>
+            <CardTitle>Date &amp; Time</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -247,25 +278,21 @@ export default function NewAppointmentPage() {
                 label="Date"
                 type="date"
                 required
-                value={sessionDate}
-                onChange={(e) => setSessionDate(e.target.value)}
+                error={errors.scheduledAt?.message}
+                {...register('scheduledAt')}
               />
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Duration
-                </label>
-                <select
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select duration</option>
-                  <option value="30">30 minutes</option>
-                  <option value="45">45 minutes</option>
-                  <option value="60">60 minutes (Standard)</option>
-                  <option value="90">90 minutes</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Duration"
+                required
+                error={errors.duration?.message}
+                {...register('duration')}
+              >
+                <option value="">Select duration</option>
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes (Standard)</option>
+                <option value="90">90 minutes</option>
+              </NativeSelectField>
             </div>
             <div>
               <label className="mb-3 block text-sm font-medium text-secondary-700">
@@ -276,7 +303,10 @@ export default function NewAppointmentPage() {
                   <button
                     key={time}
                     type="button"
-                    onClick={() => setSelectedTime(time)}
+                    onClick={() => {
+                      setSelectedTime(time);
+                      setValue('scheduledTime', time);
+                    }}
                     className={cn(
                       'rounded-xl border-2 px-3 py-2 text-sm transition-all duration-200',
                       selectedTime === time
@@ -299,49 +329,36 @@ export default function NewAppointmentPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Mode
-                </label>
-                <select
-                  value={sessionMode}
-                  onChange={(e) => setSessionMode(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select session mode</option>
-                  <option value="video">Video Call</option>
-                  <option value="phone">Phone Call</option>
-                  <option value="face_to_face">In-Person</option>
-                  <option value="chat">Chat</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Session Type
-                </label>
-                <select
-                  value={sessionType}
-                  onChange={(e) => setSessionType(e.target.value)}
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                >
-                  <option value="">Select type</option>
-                  <option value="individual">Individual</option>
-                  <option value="couple">Couple</option>
-                  <option value="family">Family</option>
-                  <option value="group">Group</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Session Mode"
+                error={errors.mode?.message}
+                {...register('mode')}
+              >
+                <option value="">Select session mode</option>
+                <option value="video">Video Call</option>
+                <option value="phone">Phone Call</option>
+                <option value="face_to_face">In-Person</option>
+                <option value="chat">Chat</option>
+              </NativeSelectField>
+              <NativeSelectField
+                label="Session Type"
+                error={errors.type?.message}
+                {...register('type')}
+              >
+                <option value="">Select type</option>
+                <option value="individual">Individual</option>
+                <option value="couple">Couple</option>
+                <option value="family">Family</option>
+                <option value="group">Group</option>
+              </NativeSelectField>
             </div>
             <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Session Notes / Preparation
-              </label>
-              <textarea
-                value={sessionNotes}
-                onChange={(e) => setSessionNotes(e.target.value)}
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
+                label="Session Notes / Preparation"
                 rows={3}
                 placeholder="Any notes for the session..."
+                error={errors.notes?.message}
+                {...register('notes')}
               />
             </div>
           </CardContent>
@@ -403,8 +420,8 @@ export default function NewAppointmentPage() {
           <Button variant="outline" asChild>
             <Link href="/dashboard/scheduling">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Scheduling...' : 'Schedule Appointment'}
+          <Button type="submit" isLoading={isSubmitting} loadingText="Scheduling...">
+            Schedule Appointment
           </Button>
         </div>
       </form>

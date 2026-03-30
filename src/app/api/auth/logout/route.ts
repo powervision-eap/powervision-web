@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logBffError } from '@/lib/bff-error';
 
 const BACKEND_URL = process.env.BACKEND_API_URL || 'http://localhost:3000';
 
@@ -51,8 +52,8 @@ export async function POST(request: NextRequest) {
     });
 
     return res;
-  } catch (error) {
-    console.error('Logout proxy error:', error);
+  } catch (_error) {
+    logBffError('Logout proxy error', request, _error);
     // Still return success - user should be logged out locally
     return NextResponse.json({ message: 'Logged out' });
   }

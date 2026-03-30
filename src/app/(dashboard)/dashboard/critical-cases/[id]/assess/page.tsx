@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
   CardHeader,
@@ -12,6 +14,8 @@ import {
   Badge,
   PageHeader,
   TextLink,
+  NativeSelectField,
+  Textarea,
 } from '@/components/ui';
 import {
   criticalCasesService,
@@ -21,6 +25,12 @@ import {
 } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
+import {
+  riskScreeningSchema,
+  type RiskScreeningFormData,
+} from '@/lib/validators/risk-screening-schemas';
 
 const riskConfig: Record<
   string,
@@ -42,11 +52,27 @@ export default function AssessCriticalCasePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [assessmentNotes, setAssessmentNotes] = useState('');
-  const [updatedRiskLevel, setUpdatedRiskLevel] = useState('');
   const { addToast } = useToast();
+  const { formRef, onValidationError } = useFormValidation();
+  const { canUpdate } = useModulePermissions('critical_case');
+
+  // RHF form
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors: formErrors },
+  } = useForm<RiskScreeningFormData>({
+    resolver: zodResolver(riskScreeningSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      updatedRiskLevel: 'low',
+      screeningNotes: '',
+    },
+  });
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -55,57 +81,63 @@ export default function AssessCriticalCasePage() {
           criticalCasesService.getById(criticalCaseId),
           criticalCasesService.getRiskFactors(criticalCaseId),
         ]);
-        setCriticalCase(caseResponse.data.data);
-        setRiskFactors(riskResponse.data.data);
-        setUpdatedRiskLevel(caseResponse.data.data.riskLevel);
+        if (!cancelled) {
+          setCriticalCase(caseResponse.data.data);
+          setRiskFactors(riskResponse.data.data);
+          // Prefill risk level from fetched case
+          reset({
+            updatedRiskLevel: caseResponse.data.data
+              .riskLevel as RiskScreeningFormData['updatedRiskLevel'],
+            screeningNotes: '',
+          });
+        }
 
-        // Try to load safety plan (may not exist yet)
         try {
           const safetyResponse = await criticalCasesService.getSafetyPlan(criticalCaseId);
-          setSafetyPlan(safetyResponse.data.data);
+          if (!cancelled) setSafetyPlan(safetyResponse.data.data);
         } catch {
-          // Safety plan may not exist yet, that's OK
+          // Safety plan may not exist yet
         }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
-    fetchData();
-  }, [criticalCaseId]);
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
+  }, [criticalCaseId, reset]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (data: RiskScreeningFormData) => {
     setIsSubmitting(true);
-
     try {
       await criticalCasesService.review(criticalCaseId, {
-        notes: assessmentNotes,
+        resolutionNotes: data.screeningNotes,
       });
 
-      if (updatedRiskLevel !== criticalCase?.riskLevel) {
+      if (data.updatedRiskLevel !== criticalCase?.riskLevel) {
         await criticalCasesService.update(criticalCaseId, {
-          riskLevel: updatedRiskLevel as CriticalCase['riskLevel'],
+          riskLevel: data.updatedRiskLevel as CriticalCase['riskLevel'],
         });
       }
 
       addToast({
         type: 'success',
-        title: 'Assessment submitted',
-        message: 'The risk assessment has been recorded.',
+        title: 'Screening submitted',
+        message: 'The risk screening has been recorded.',
       });
 
-      // Refresh data
       const caseResponse = await criticalCasesService.getById(criticalCaseId);
       setCriticalCase(caseResponse.data.data);
-      setAssessmentNotes('');
-    } catch (err) {
-      addToast({
-        type: 'error',
-        title: 'Error',
-        message: getErrorMessage(err),
+      reset({
+        updatedRiskLevel: caseResponse.data.data
+          .riskLevel as RiskScreeningFormData['updatedRiskLevel'],
+        screeningNotes: '',
       });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Error', message: getErrorMessage(err) });
     } finally {
       setIsSubmitting(false);
     }
@@ -143,7 +175,7 @@ export default function AssessCriticalCasePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Risk Assessment"
+        title="Risk Screening"
         description={`Critical Case ${criticalCase.id.slice(0, 8)}`}
         breadcrumbs={[
           { label: 'Critical Cases', href: '/dashboard/critical-cases' },
@@ -162,9 +194,9 @@ export default function AssessCriticalCasePage() {
                   Current Risk: {risk?.label}
                 </Badge>
               </div>
-              <p className="font-medium text-secondary-900">{criticalCase.summary}</p>
+              <p className="font-medium text-secondary-900">{criticalCase.riskType}</p>
               <p className="text-sm text-secondary-500">
-                {criticalCase.description || 'No description'}
+                {criticalCase.assessmentNotes || 'No screening notes'}
               </p>
               <TextLink href={`/dashboard/cases/${criticalCase.caseId}`} className="mt-1 text-sm">
                 Case: {criticalCase.caseId.slice(0, 8)}
@@ -172,7 +204,7 @@ export default function AssessCriticalCasePage() {
             </div>
             <div className="text-right text-sm text-secondary-500">
               <p>Reported: {new Date(criticalCase.createdAt).toLocaleString()}</p>
-              <p>By: {criticalCase.flaggedById}</p>
+              <p>By: {criticalCase.assessedBy}</p>
             </div>
           </div>
         </CardContent>
@@ -256,7 +288,7 @@ export default function AssessCriticalCasePage() {
               </Button>
               <Button
                 variant="outline"
-                className="border-danger-200 justify-start text-danger-600 hover:bg-danger-50"
+                className="justify-start border-danger-200 text-danger-600 hover:bg-danger-50"
               >
                 <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -318,50 +350,33 @@ export default function AssessCriticalCasePage() {
         </Card>
       )}
 
-      {/* New Assessment Form */}
+      {/* New Screening Form */}
       <Card>
         <CardHeader>
-          <CardTitle>New Assessment</CardTitle>
+          <CardTitle>New Screening</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Current Risk Level
-                </label>
-                <select
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                  value={updatedRiskLevel}
-                  onChange={(e) => setUpdatedRiskLevel(e.target.value)}
-                >
-                  <option value="critical">Critical - Active danger</option>
-                  <option value="high">High - Serious concern</option>
-                  <option value="medium">Medium - Elevated risk</option>
-                  <option value="low">Low - Monitoring</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">
-                  Next Follow-up
-                </label>
-                <input
-                  type="datetime-local"
-                  className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
-                />
-              </div>
+          <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onValidationError)}>
+            <div className="mb-4">
+              <NativeSelectField
+                label="Current Risk Level"
+                {...register('updatedRiskLevel')}
+                error={formErrors.updatedRiskLevel?.message}
+              >
+                <option value="critical">Critical - Active danger</option>
+                <option value="high">High - Serious concern</option>
+                <option value="medium">Medium - Elevated risk</option>
+                <option value="low">Low - Monitoring</option>
+              </NativeSelectField>
             </div>
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-secondary-700">
-                Assessment Notes <span className="text-danger-500">*</span>
-              </label>
-              <textarea
-                className="w-full resize-none rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20"
+              <Textarea
+                label="Screening Notes"
+                required
                 rows={4}
                 placeholder="Document current status, observations, and clinical judgment..."
-                value={assessmentNotes}
-                onChange={(e) => setAssessmentNotes(e.target.value)}
-                required
+                {...register('screeningNotes')}
+                error={formErrors.screeningNotes?.message}
               />
             </div>
             <div className="mb-4">
@@ -388,9 +403,11 @@ export default function AssessCriticalCasePage() {
               <Button variant="outline" asChild>
                 <Link href="/dashboard/critical-cases">Cancel</Link>
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Submitting...' : 'Submit Assessment'}
-              </Button>
+              {canUpdate && (
+                <Button type="submit" isLoading={isSubmitting} loadingText="Submitting...">
+                  Submit Screening
+                </Button>
+              )}
             </div>
           </form>
         </CardContent>

@@ -80,7 +80,7 @@ export function Avatar({
   const avatarContent = src ? (
     <div
       className={cn(
-        'relative flex-shrink-0 overflow-hidden rounded-xl ring-2 ring-ivory',
+        'relative flex-shrink-0 overflow-hidden rounded-full ring-2 ring-ivory',
         sizes[size],
         className,
       )}
@@ -92,7 +92,7 @@ export function Avatar({
   ) : (
     <div
       className={cn(
-        'flex flex-shrink-0 items-center justify-center rounded-xl font-semibold shadow-sm ring-2 ring-ivory',
+        'flex flex-shrink-0 items-center justify-center rounded-full font-semibold shadow-sm ring-2 ring-ivory',
         sizes[size],
         colorClass,
         className,
@@ -147,7 +147,7 @@ export function AvatarGroup({
       {remainingCount > 0 && (
         <div
           className={cn(
-            'flex items-center justify-center rounded-xl bg-secondary-100 font-semibold text-secondary-600 shadow-sm ring-2 ring-ivory',
+            'flex items-center justify-center rounded-full bg-secondary-100 font-semibold text-secondary-600 shadow-sm ring-2 ring-ivory',
             sizes[size],
           )}
         >

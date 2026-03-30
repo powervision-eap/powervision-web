@@ -1,0 +1,26 @@
+name: powervision-web
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: pv-web
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./src:/app/src         # hot reload
+      - ./public:/app/public
+    # Load .env so Docker uses the same file as `npm run dev`.
+    # Variables in environment: below override anything in .env with the same name.
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      # Override: host.docker.internal reaches the backend docker-compose stack on the host.
+      # Overrides BACKEND_API_URL=http://localhost:3000 from .env (localhost doesn't work inside a container).
+      BACKEND_API_URL: "http://host.docker.internal:3000"
+      # Override: bypass auth in local Docker dev so restarts don't require re-login.
+      # Auth is enforced in staging/prod via AKS env vars — never set this true there.
+      NEXT_PUBLIC_DEV_MODE: "true"
+      # Enable polling for hot reload on macOS Docker (fs events don't propagate)
+      WATCHPACK_POLLING: "true"

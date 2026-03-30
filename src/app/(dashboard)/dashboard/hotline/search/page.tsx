@@ -10,21 +10,38 @@ import {
   Button,
   PageHeader,
   Input,
+  NativeSelectField,
 } from '@/components/ui';
 import { hotlineService, type EmployeeLookupResult } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
+import { useFormValidation } from '@/hooks/use-form-validation';
+import { useModulePermissions } from '@/hooks/usePermission';
 
 export default function HotlineSearchPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [queryError, setQueryError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchResults, setSearchResults] = useState<EmployeeLookupResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [account, setAccount] = useState('');
+  // accountError: scaffolding for a future flow where account selection is required;
+  // currently Account is optional so this state is never set by validation.
+  const [accountError, setAccountError] = useState<string | null>(null);
+  // "Employee Search" is intentional — hotline searches for employees, not cases
+  const { formRef, onValidationError } = useFormValidation();
+  const { canCreate } = useModulePermissions('hotline_portal');
+  const { canCreate: canCreateCase } = useModulePermissions('session_log');
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    if (!searchQuery.trim()) {
+      setQueryError('Please enter a search term.');
+      onValidationError();
+      return;
+    }
 
+    setQueryError(null);
     setIsSearching(true);
     setError(null);
     setHasSearched(true);
@@ -49,33 +66,49 @@ export default function HotlineSearchPage() {
           { label: 'Employee Search' },
         ]}
         actions={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/hotline/quick-register">Quick Register</Link>
-          </Button>
+          canCreate ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/hotline/quick-register">Quick Register</Link>
+            </Button>
+          ) : undefined
         }
       />
 
       {/* Search Form */}
       <Card>
         <CardContent>
-          <form onSubmit={handleSearch}>
+          <form ref={formRef} noValidate onSubmit={handleSearch}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div className="md:col-span-2">
                 <Input
                   label="Search by Name, Email, or Employee ID"
                   placeholder="Enter search term..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim()) setQueryError(null);
+                  }}
+                  error={queryError ?? undefined}
                 />
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-secondary-700">Account</label>
-                <select className="w-full rounded-xl border-2 border-secondary-200 px-4 py-3 transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/20">
-                  <option value="">All Accounts</option>
-                </select>
-              </div>
+              <NativeSelectField
+                label="Account"
+                value={account}
+                onChange={(e) => {
+                  setAccount(e.target.value);
+                  if (accountError) setAccountError(null);
+                }}
+                error={accountError ?? undefined}
+              >
+                <option value="">All Accounts</option>
+              </NativeSelectField>
               <div className="flex items-end">
-                <Button type="submit" className="w-full" disabled={isSearching}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  isLoading={isSearching}
+                  loadingText="Searching..."
+                >
                   <svg
                     className="mr-2 h-4 w-4"
                     fill="none"
@@ -89,7 +122,7 @@ export default function HotlineSearchPage() {
                       d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                     />
                   </svg>
-                  {isSearching ? 'Searching...' : 'Search'}
+                  Search
                 </Button>
               </div>
             </div>
@@ -99,7 +132,7 @@ export default function HotlineSearchPage() {
 
       {/* Error */}
       {error && (
-        <div className="border-danger-200 rounded-2xl border-2 bg-danger-50 p-4">
+        <div className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
           <p className="text-danger-700">{error}</p>
         </div>
       )}
@@ -132,21 +165,25 @@ export default function HotlineSearchPage() {
                         <p className="mt-1 text-sm text-secondary-500">{employee.email}</p>
                         <div className="mt-2 flex items-center gap-4 text-sm text-secondary-600">
                           <span>{employee.accountName}</span>
-                          <span className="font-mono">{employee.employeeCode}</span>
+                          <span className="font-mono">{employee.employeeNumber}</span>
                         </div>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Button size="sm" asChild>
-                        <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
-                          Log Call
-                        </Link>
-                      </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
-                          Create Case
-                        </Link>
-                      </Button>
+                      {canCreate && (
+                        <Button size="sm" asChild>
+                          <Link href={`/dashboard/hotline/call-log?employee=${employee.id}`}>
+                            Log Call
+                          </Link>
+                        </Button>
+                      )}
+                      {canCreateCase && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/dashboard/cases/new?employee=${employee.id}`}>
+                            Create Case
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -176,9 +213,11 @@ export default function HotlineSearchPage() {
             <p className="mb-4 text-secondary-500">
               No employees found matching your search criteria
             </p>
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/hotline/quick-register">Quick Register New Employee</Link>
-            </Button>
+            {canCreate && (
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/hotline/quick-register">Quick Register New Employee</Link>
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}

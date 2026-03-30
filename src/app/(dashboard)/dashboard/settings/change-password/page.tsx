@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
+import { changePasswordSchema } from '@/lib/validators';
+import { useFormValidation } from '@/hooks/use-form-validation';
 import {
   Button,
   Input,
@@ -14,44 +16,29 @@ import {
   CardTitle,
   CardContent,
   PageHeader,
+  PasswordStrengthIndicator,
 } from '@/components/ui';
-
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-      .regex(/[0-9]/, 'Password must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  })
-  .refine((data) => data.currentPassword !== data.newPassword, {
-    message: 'New password must be different from current password',
-    path: ['newPassword'],
-  });
 
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
 
 export default function ChangePasswordPage() {
   const { isLoading, error, changePassword, clearError } = useAuthStore();
   const toast = useToast();
+  const { formRef, onValidationError } = useFormValidation();
   const [isSuccess, setIsSuccess] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
+    mode: 'onTouched',
   });
+
+  const newPassword = watch('newPassword', '');
 
   async function onSubmit(data: ChangePasswordForm) {
     clearError();
@@ -85,7 +72,7 @@ export default function ChangePasswordPage() {
         <CardContent>
           {/* Success message */}
           {isSuccess && (
-            <div className="border-success-200 mb-6 flex items-center gap-2 rounded-xl border-2 bg-success-50 p-4 text-sm text-success-700">
+            <div className="mb-6 flex items-center gap-2 rounded-xl border-2 border-success-200 bg-success-50 p-4 text-sm text-success-700">
               <svg
                 className="h-5 w-5 text-success-600"
                 fill="none"
@@ -105,12 +92,17 @@ export default function ChangePasswordPage() {
 
           {/* Error message */}
           {error && (
-            <div className="border-danger-200 mb-6 rounded-xl border-2 bg-danger-50 p-4 text-sm text-danger-700">
+            <div className="mb-6 rounded-xl border-2 border-danger-200 bg-danger-50 p-4 text-sm text-danger-700">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit(onSubmit, onValidationError)}
+            noValidate
+            className="space-y-6"
+          >
             <Input
               label="Current Password"
               type="password"
@@ -135,98 +127,14 @@ export default function ChangePasswordPage() {
               {...register('confirmPassword')}
             />
 
-            {/* Password requirements */}
-            <div className="rounded-xl border-2 border-secondary-100 bg-secondary-50 p-4">
-              <p className="mb-2 text-sm font-medium text-secondary-700">Password Requirements:</p>
-              <ul className="space-y-1 text-sm text-secondary-500">
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  At least 8 characters
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One uppercase letter (A-Z)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One lowercase letter (a-z)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One number (0-9)
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 text-secondary-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4"
-                    />
-                  </svg>
-                  One special character (!@#$%^&*)
-                </li>
-              </ul>
-            </div>
+            {/* Password requirements — live validation */}
+            <PasswordStrengthIndicator password={newPassword} />
 
             <div className="flex justify-end gap-3">
               <Button type="button" variant="secondary" onClick={() => reset()}>
                 Cancel
               </Button>
-              <Button type="submit" isLoading={isLoading}>
+              <Button type="submit" isLoading={isLoading} disabled={isLoading}>
                 Update Password
               </Button>
             </div>
@@ -235,7 +143,7 @@ export default function ChangePasswordPage() {
       </Card>
 
       {/* Security note */}
-      <div className="border-info-200 mt-6 rounded-xl border-2 bg-info-50 p-4">
+      <div className="mt-6 rounded-xl border-2 border-info-200 bg-info-50 p-4">
         <div className="flex gap-3">
           <svg
             className="mt-0.5 h-5 w-5 flex-shrink-0 text-info-600"

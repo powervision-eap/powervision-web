@@ -44,7 +44,10 @@ function PageHeader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-secondary-900 sm:text-3xl">{title}</h1>
+            {/* Brand Kit p.10: H1 = Philosopher Bold, Green #12722E on light backgrounds */}
+            <h1 className="font-display text-2xl font-bold tracking-tight text-primary-600 sm:text-3xl">
+              {title}
+            </h1>
             {badge}
           </div>
           {description && <p className="text-sm text-secondary-500">{description}</p>}
@@ -75,7 +78,8 @@ function PageSection({
       {(title || actions) && (
         <div className="flex items-center justify-between">
           <div>
-            {title && <h2 className="text-lg font-semibold text-secondary-900">{title}</h2>}
+            {/* Brand Kit p.10: H2 = Philosopher Bold, Green #12722E on light backgrounds */}
+            {title && <h2 className="font-display text-lg font-bold text-primary-600">{title}</h2>}
             {description && <p className="mt-1 text-sm text-secondary-500">{description}</p>}
           </div>
           {actions && <div className="flex items-center gap-3">{actions}</div>}
@@ -106,7 +110,8 @@ function EmptyState({ icon, title, description, action, className }: EmptyStateP
       {icon && (
         <div className="mb-4 rounded-2xl bg-secondary-100 p-4 text-secondary-400">{icon}</div>
       )}
-      <h3 className="text-lg font-semibold text-secondary-900">{title}</h3>
+      {/* Brand Kit p.10: H3 = Philosopher Regular, Green #12722E on light backgrounds */}
+      <h3 className="font-display text-lg font-normal text-primary-600">{title}</h3>
       {description && <p className="mt-2 max-w-md text-sm text-secondary-500">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>

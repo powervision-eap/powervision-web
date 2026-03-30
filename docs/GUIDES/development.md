@@ -71,6 +71,7 @@ git commit -m "chore(deps): update tailwind to 3.4.0"
 ```
 
 Commit message format:
+
 ```
 type(scope): subject
 
@@ -90,6 +91,7 @@ gh pr create --title "feat(accounts): add bulk employee upload" --body "Closes #
 ```
 
 In the PR description:
+
 - Link to the Jira ticket
 - Explain the changes and why they're needed
 - Mention any breaking changes
@@ -151,6 +153,7 @@ export function CaseCard({ caseId, clientName, status, onClick }: CaseCardProps)
 ```
 
 Key patterns:
+
 - **Props interface** — Defined above component in same file
 - **Named function components** — Not arrow functions
 - **Destructured props** — Explicit parameter names
@@ -181,6 +184,7 @@ export default async function CasesPage() {
 ```
 
 **Use Client Components ONLY for:**
+
 - `useState`, `useReducer` (state management)
 - `useEffect`, `useCallback`, `useMemo` (lifecycle/optimization)
 - Event handlers (onClick, onChange, etc.)
@@ -352,6 +356,7 @@ Does it navigate to a different URL or page?
 ### Component Examples
 
 **Card**
+
 ```typescript
 <div className="rounded-2xl border-2 border-secondary-100 bg-white p-6 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-200">
   <h3 className="text-lg font-semibold text-secondary-900">Title</h3>
@@ -360,6 +365,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Button**
+
 ```typescript
 <Button className="rounded-xl border-2 shadow-sm shadow-primary-600/25 hover:shadow-lg hover:shadow-primary-600/40">
   Primary Action
@@ -367,6 +373,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Input**
+
 ```typescript
 <input
   className="rounded-xl border-2 border-secondary-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20"
@@ -375,6 +382,7 @@ Does it navigate to a different URL or page?
 ```
 
 **Badge**
+
 ```typescript
 <span className="inline-flex items-center rounded-xl bg-primary-100 px-3 py-1 text-sm font-medium text-primary-700">
   Badge
@@ -491,6 +499,7 @@ export const useCasesStore = create<CasesStore>((set) => ({
 ```
 
 Usage in component:
+
 ```typescript
 'use client';
 
@@ -740,6 +749,7 @@ export function CreateCaseForm() {
 ### Roles
 
 PowerVision has the following roles:
+
 - `admin` — Full system access
 - `manager` — Account and employee management
 - `coordinator` — Case management and scheduling
@@ -751,23 +761,17 @@ PowerVision has the following roles:
 
 ```typescript
 // src/lib/auth.ts
-import { getSession } from '@/lib/session';
 
-export async function getCurrentUser() {
-  const session = await getSession();
-  return session?.user;
+export function getCurrentUser(): User | null {
+  const session = getSession();
+  return session?.user ?? null;
 }
 
-export async function hasRole(role: string | string[]) {
-  const user = await getCurrentUser();
-  const roles = Array.isArray(role) ? role : [role];
-  return user && roles.includes(user.role);
-}
-
-export async function requireRole(role: string | string[]) {
-  if (!(await hasRole(role))) {
-    throw new Error('Unauthorized');
-  }
+export function hasRole(requiredRole: string | string[]): boolean {
+  const user = getCurrentUser();
+  if (!user) return false;
+  const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+  return roles.includes(user.role);
 }
 ```
 
@@ -775,19 +779,45 @@ export async function requireRole(role: string | string[]) {
 
 Routes are protected in `middleware.ts`. Check `CLAUDE.md` for the full configuration.
 
+### Module-Level Permission Gating
+
+Module permissions (e.g. `canNavigate` on `session_log`, `account_management`) are enforced
+**client-side** in the dashboard layout (`src/app/(dashboard)/layout.tsx`) via a `useEffect`
+redirect, NOT in Edge middleware. This is intentional:
+
+- The JWT payload does **not** embed per-module flags. Embedding 30+ module flags would bloat
+  every token.
+- Calling the backend from Edge Runtime middleware adds latency to every navigation.
+- The backend still enforces data-level access via `@RequirePermission` decorators regardless
+  of what the frontend renders.
+
+The client-side gate fires after the user object loads from Zustand. Admin users
+(`adminAccess === true`) bypass the gate entirely.
+
+**Route → module mapping** lives in `src/lib/route-module-map.ts`. Use `getRequiredModules(pathname)`
+to look up required modules for a path (supports exact matches and sub-route prefix inheritance).
+
+**Multi-module routes**: `/dashboard/accounts` requires EITHER `account_management` OR `eap_contract`
+navigate permission (both account managers and accounting staff share this route). A user with
+only `eap_contract` canNavigate will still be admitted.
+
+**Adding a new module-gated route**:
+
+1. Add an entry to `ROUTE_MODULE_MAP` in `src/lib/route-module-map.ts`
+2. If the route should also be admin-only at middleware level, add it to `adminOnlyRoutes`
+   in `src/middleware.ts`
+3. Add the module to `PV_MODULES` in `src/lib/services/roles.ts` if it does not exist yet
+
 Admin-only actions:
+
 ```typescript
 'use client';
 
-import { hasRole } from '@/lib/auth';
-import { useEffect, useState } from 'react';
+import { useAuthStore } from '@/stores/auth-store';
 
 export function AdminPanel() {
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    hasRole('admin').then(setIsAdmin);
-  }, []);
+  const { user } = useAuthStore();
+  const isAdmin = user?.roleEntity?.adminAccess === true;
 
   if (!isAdmin) return <div>Access denied</div>;
 
@@ -795,22 +825,10 @@ export function AdminPanel() {
 }
 ```
 
-Server component with role check:
-```typescript
-// app/(dashboard)/admin/page.tsx
-import { requireRole } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-
-export default async function AdminPage() {
-  try {
-    await requireRole('admin');
-  } catch {
-    redirect('/dashboard');
-  }
-
-  return <div>Admin content</div>;
-}
-```
+> **Note**: There is no role string named `'admin'` in this codebase. Do not call `hasRole('admin')`
+> — it evaluates to `false` for every user because no role is named `'admin'`. The canonical admin
+> check is `user?.roleEntity?.adminAccess === true`; admin access is a DB-backed flag on the role
+> entity, not a role string.
 
 ## Testing
 
@@ -1077,3 +1095,129 @@ export function ModuleCard({ title, description }: ModuleCardProps) {
 - **CLAUDE.md**: Project architecture and design system
 - **Backend API**: `../powervision-backend/docs/API/endpoints.md`
 - **Backend Architecture**: `../powervision-backend/docs/CODEMAPS/INDEX.md`
+
+---
+
+## PowerVision-Specific Data Fetching Pattern
+
+All Sprint 1 dashboard pages use `useEffect` + the service layer (not React Query directly). Always follow this pattern:
+
+```tsx
+'use client';
+import { useEffect, useState } from 'react';
+import { usersService } from '@/lib/services';
+
+export default function MyPage() {
+  const [data, setData] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await usersService.list({ page: 1, limit: 20 });
+        setData(res.data.data); // ← double .data (TransformInterceptor envelope)
+      } catch {
+        setError('Failed to load');
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, []);
+
+  if (isLoading) return <SkeletonTableRow />;
+  if (error) return <EmptyState title="Error" description={error} />;
+}
+```
+
+Key rules:
+
+- **Always call via service** (`src/lib/services/`), never `api.*` directly in components
+- **Double `.data`** for response envelope: `response.data.data` (backend TransformInterceptor wraps all responses)
+- **`void` prefix on floating promises**: `useEffect` callbacks must be `void` or explicitly handled to satisfy the `no-floating-promises` ESLint rule
+
+---
+
+## useEffect Cancelled Flag Pattern
+
+All async `useEffect` hooks that update React state after an `await` MUST use the `cancelled` boolean flag pattern to prevent "state update on unmounted component" warnings:
+
+```tsx
+useEffect(() => {
+  let cancelled = false;
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await someService.list({ page, limit: 10 });
+      if (!cancelled) {
+        setData(response.data.data);
+        setMeta(response.data.meta);
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(getErrorMessage(err));
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoading(false);
+      }
+    }
+  };
+  void fetchData();
+  return () => {
+    cancelled = true;
+  };
+}, [page]);
+```
+
+**Why `cancelled` flag instead of `AbortController`**: Sprint 1 service methods were built without `signal?: AbortSignal` support. The `cancelled` flag prevents React state updates on unmounted components without requiring service method signature changes. The HTTP request still completes in the background — acceptable for a CMS with no streaming responses.
+
+**Exceptions**: `useEffect` hooks that call Zustand store actions (e.g., `fetchUser`) or make no state updates after an `await` do not need the cancelled flag.
+
+---
+
+## Sprint 2+: TanStack Query Pattern
+
+For Sprint 2 pages and beyond, use **TanStack Query** (`@tanstack/react-query` v5) instead of bare `useEffect`. It provides automatic caching, background refetch, and built-in request cancellation via `AbortSignal`.
+
+> `@tanstack/react-query` v5.28.0 is already installed and `<QueryProvider>` already wraps the app in `layout.tsx`. No install or setup needed.
+
+### How it works
+
+TanStack Query passes an `AbortSignal` into every `queryFn` call automatically. All service GET methods now accept an optional `signal?: AbortSignal` as their last parameter, so wiring cancellation is zero-config:
+
+```tsx
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { usersService } from '@/lib/services';
+import type { UsersListParams } from '@/lib/api';
+
+export function useUsersQuery(params?: UsersListParams) {
+  return useQuery({
+    queryKey: ['users', params],
+    queryFn: ({ signal }) => usersService.list(params, signal).then((res) => res.data),
+  });
+}
+```
+
+`signal` is automatically provided by TanStack Query — you **never** create or manage it yourself. When the component unmounts or the query key changes before the request completes, TanStack Query aborts the in-flight HTTP request automatically.
+
+### Reference hook
+
+See `src/hooks/use-users-query.ts` for the canonical example. Export new query hooks from `src/hooks/index.ts`. All Sprint 2 query hooks follow the same pattern:
+
+1. `queryKey` — stable array that uniquely identifies the query (include all filter params)
+2. `queryFn` — destructure `{ signal }` and pass it as the last arg to the service method
+3. `.then(res => res.data)` — unwrap the Axios response envelope (TransformInterceptor wrapper)
+
+### useMutation (write operations)
+
+TanStack Query's `useMutation` does **not** pass `AbortSignal`. Mutation service methods (POST/PATCH/DELETE) are intentionally unchanged — do not add `signal` to them.
+
+### Migration rule
+
+- **Sprint 1 pages** — keep the `cancelled` flag pattern as-is. Do not migrate.
+- **Sprint 2+ pages** — use `useQuery` / hook pattern from the start.
+- **Never mix both patterns in the same component.**

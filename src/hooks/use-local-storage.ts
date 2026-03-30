@@ -23,6 +23,7 @@ export function useLocalStorage<T>(
         setStoredValue(JSON.parse(item) as T);
       }
     } catch (error) {
+      // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- key is a developer-defined constant, not user input
       console.warn(`Error reading localStorage key "${key}":`, error);
     }
   }, [key]);
@@ -40,6 +41,7 @@ export function useLocalStorage<T>(
           window.localStorage.setItem(key, JSON.stringify(valueToStore));
         }
       } catch (error) {
+        // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- key is a developer-defined constant, not user input
         console.warn(`Error setting localStorage key "${key}":`, error);
       }
     },

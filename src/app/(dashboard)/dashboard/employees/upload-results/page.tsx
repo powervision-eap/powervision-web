@@ -24,6 +24,7 @@ export default function UploadResultsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (!jobId) {
       setError('No import job ID provided.');
       setIsLoading(false);
@@ -34,14 +35,23 @@ export default function UploadResultsPage() {
       try {
         setIsLoading(true);
         const response = await employeesService.getImportJob(jobId);
-        setJob(response.data.data);
+        if (!cancelled) {
+          setJob(response.data.data);
+        }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchJob();
+    void fetchJob();
+    return () => {
+      cancelled = true;
+    };
   }, [jobId]);
 
   // Poll for updates if the job is still processing
@@ -84,14 +94,12 @@ export default function UploadResultsPage() {
       <div className="p-8 text-center">
         <p className="mb-4 text-danger-600">{error || 'Import job not found'}</p>
         <Button variant="outline" asChild>
-          <Link href="/dashboard/employees/bulk-upload">Back to Upload</Link>
+          <Link href="/dashboard/accounts">Back to Accounts</Link>
         </Button>
       </div>
     );
   }
 
-  const successfulRows = job.successRows;
-  const failedRows = job.errorRows;
   const errors = job.errors ?? [];
 
   const statusBadge = (() => {
@@ -116,7 +124,10 @@ export default function UploadResultsPage() {
         description="Review the results of your bulk employee upload"
         breadcrumbs={[
           { label: 'Employees', href: '/dashboard/employees' },
-          { label: 'Bulk Upload', href: '/dashboard/employees/bulk-upload' },
+          {
+            label: 'Bulk Upload',
+            href: `/dashboard/employees/bulk-upload?accountId=${job.accountId}`,
+          },
           { label: 'Results' },
         ]}
       />
@@ -129,11 +140,11 @@ export default function UploadResultsPage() {
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Successful</p>
-          <p className="text-2xl font-bold text-success-600">{successfulRows}</p>
+          <p className="text-2xl font-bold text-success-600">{job.successCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Failed</p>
-          <p className="text-2xl font-bold text-danger-600">{failedRows}</p>
+          <p className="text-2xl font-bold text-danger-600">{job.errorCount}</p>
         </Card>
         <Card padding="md">
           <p className="text-sm text-secondary-500">Processed</p>
@@ -217,23 +228,15 @@ export default function UploadResultsPage() {
                     Row
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
-                    Field
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium uppercase text-secondary-500">
                     Error
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondary-100">
                 {errors.map((errorItem, index) => (
-                  <tr key={index} className="hover:bg-danger-50/50">
+                  <tr key={index} className="hover:bg-danger-50">
                     <td className="px-6 py-3 font-mono text-sm">{errorItem.row ?? index + 1}</td>
-                    <td className="px-6 py-3">
-                      <Badge variant="secondary">{errorItem.field ?? 'unknown'}</Badge>
-                    </td>
-                    <td className="px-6 py-3 text-danger-600">
-                      {errorItem.message ?? errorItem.error ?? JSON.stringify(errorItem)}
-                    </td>
+                    <td className="px-6 py-3 text-danger-600">{errorItem.error}</td>
                   </tr>
                 ))}
               </tbody>
@@ -251,11 +254,11 @@ export default function UploadResultsPage() {
                 {job.status === 'completed' ? (
                   <>
                     <p className="font-medium text-secondary-900">
-                      Import completed: {successfulRows} employees added.
+                      Import completed: {job.successCount} employees added.
                     </p>
                     <p className="text-sm text-secondary-500">
-                      {failedRows > 0
-                        ? `${failedRows} rows were skipped due to errors.`
+                      {job.errorCount > 0
+                        ? `${job.errorCount} rows were skipped due to errors.`
                         : 'All rows were processed successfully.'}
                     </p>
                   </>
@@ -270,10 +273,12 @@ export default function UploadResultsPage() {
               </div>
               <div className="flex gap-3">
                 <Button variant="outline" asChild>
-                  <Link href="/dashboard/employees/bulk-upload">Upload New File</Link>
+                  <Link href={`/dashboard/employees/bulk-upload?accountId=${job.accountId}`}>
+                    Upload New File
+                  </Link>
                 </Button>
                 <Button asChild>
-                  <Link href="/dashboard/employees">
+                  <Link href={`/dashboard/accounts/${job.accountId}`}>
                     <svg
                       className="mr-2 h-4 w-4"
                       fill="none"

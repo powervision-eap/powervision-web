@@ -19,7 +19,7 @@ describe('reportsService', () => {
   it('getDashboard calls GET /api/v1/reports/dashboard', async () => {
     mockApi.get.mockResolvedValue({ data: { data: {} } });
     await reportsService.getDashboard();
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reports/dashboard');
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/reports/dashboard', { signal: undefined });
   });
 
   it('getUtilization calls GET /api/v1/reports/utilization with params', async () => {
@@ -52,11 +52,10 @@ describe('reportsService', () => {
 
   it('exportReport calls POST /api/v1/reports/export', async () => {
     const exportData = { type: 'utilization', format: 'xlsx' as const };
-    mockApi.post.mockResolvedValue({ data: new Blob() });
+    mockApi.post.mockResolvedValue({ data: { data: { jobId: 'job-123' } } });
     await reportsService.exportReport(exportData);
-    expect(mockApi.post).toHaveBeenCalledWith('/api/v1/reports/export', exportData, {
-      responseType: 'blob',
-    });
+    // No responseType: 'blob' — endpoint is async (BullMQ) and returns a jobId JSON
+    expect(mockApi.post).toHaveBeenCalledWith('/api/v1/reports/export', exportData);
   });
 
   it('getHrDashboard calls GET /api/v1/reports/hr-dashboard/:accountId', async () => {

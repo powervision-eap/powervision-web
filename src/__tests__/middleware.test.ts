@@ -16,57 +16,69 @@ describe('Middleware', () => {
   }
 
   describe('Security Headers', () => {
-    it('adds X-Content-Type-Options header', () => {
+    it('adds X-Content-Type-Options header', async () => {
       const request = createRequest('/dashboard');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('adds X-Frame-Options header', () => {
+    it('adds X-Frame-Options header', async () => {
       const request = createRequest('/dashboard');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
     });
 
-    it('adds X-XSS-Protection header', () => {
+    it('adds Cross-Origin-Opener-Policy header', async () => {
       const request = createRequest('/dashboard');
-      const response = middleware(request);
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      const response = await middleware(request);
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
     });
 
-    it('includes all three security headers on every response', () => {
+    it('adds Cross-Origin-Resource-Policy header', async () => {
+      const request = createRequest('/dashboard');
+      const response = await middleware(request);
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
+    });
+
+    it('does not include deprecated X-XSS-Protection header', async () => {
+      const request = createRequest('/dashboard');
+      const response = await middleware(request);
+      expect(response.headers.get('X-XSS-Protection')).toBeNull();
+    });
+
+    it('includes all security headers on every response', async () => {
       const request = createRequest('/login');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     });
   });
 
   describe('DEV_MODE behavior', () => {
-    it('returns a response (not a redirect) for protected routes', () => {
+    it('redirects unauthenticated users from protected routes to login', async () => {
       const request = createRequest('/dashboard');
-      const response = middleware(request);
-      expect(response.status).not.toBe(307);
-      expect(response.status).not.toBe(302);
+      const response = await middleware(request);
+      expect(response.status).toBe(307);
     });
 
-    it('returns a response for public routes', () => {
+    it('returns a response for public routes when unauthenticated', async () => {
       const request = createRequest('/login');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.status).not.toBe(307);
       expect(response.status).not.toBe(302);
     });
 
-    it('returns a response for API routes', () => {
+    it('returns a response for API routes', async () => {
       const request = createRequest('/api/health');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('handles root path', () => {
+    it('handles root path', async () => {
       const request = createRequest('/');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response).toBeDefined();
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
@@ -96,57 +108,64 @@ describe('Middleware', () => {
       '/tasks',
     ];
 
-    it.each(paths)('adds security headers for %s', (path) => {
+    it.each(paths)('adds security headers for %s', async (path) => {
       const request = createRequest(path);
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(response.headers.get('X-XSS-Protection')).toBe('1; mode=block');
+      expect(response.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+      expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     });
   });
 
   describe('Nested route paths', () => {
-    it('handles sub-routes of protected paths', () => {
+    it('handles sub-routes of protected paths', async () => {
       const request = createRequest('/dashboard/settings/audit-logs');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('handles admin-only sub-routes', () => {
+    it('handles admin-only sub-routes', async () => {
       const request = createRequest('/dashboard/settings/branding');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Frame-Options')).toBe('DENY');
     });
 
-    it('handles deeply nested paths', () => {
+    it('handles deeply nested paths', async () => {
       const request = createRequest('/dashboard/settings/email-templates');
-      const response = middleware(request);
-      expect(response.status).not.toBe(307);
+      const response = await middleware(request);
+      expect(response.status).toBe(307);
     });
 
-    it('handles unknown paths gracefully', () => {
+    it('handles unknown paths gracefully', async () => {
       const request = createRequest('/unknown-path');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     });
   });
 
   describe('Cookie handling', () => {
-    it('handles requests with auth-token cookie', () => {
+    it('handles requests with auth-token cookie', async () => {
       const request = createRequest('/dashboard', { 'auth-token': 'test-token' });
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response.status).not.toBe(307);
     });
 
-    it('handles requests with pv-session cookie', () => {
+    it('redirects authenticated user from public route to dashboard when pv-session cookie present', async () => {
       const request = createRequest('/login', { 'pv-session': 'session-token' });
-      const response = middleware(request);
+      const response = await middleware(request);
+      expect(response.status).toBe(307);
+    });
+
+    it('allows authenticated user with only refresh-token cookie to protected route', async () => {
+      const request = createRequest('/dashboard', { 'refresh-token': 'valid-refresh' });
+      const response = await middleware(request);
       expect(response.status).not.toBe(307);
     });
 
-    it('handles requests without cookies', () => {
+    it('handles requests without cookies', async () => {
       const request = createRequest('/dashboard');
-      const response = middleware(request);
+      const response = await middleware(request);
       expect(response).toBeDefined();
     });
   });

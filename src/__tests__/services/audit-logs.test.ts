@@ -20,7 +20,7 @@ describe('auditLogsService', () => {
   });
 
   it('list calls GET /api/v1/audit-logs with pagination params', async () => {
-    const params = { page: 1, pageSize: 20 };
+    const params = { page: 1, limit: 20 };
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await auditLogsService.list(params);
     expect(mockApi.get).toHaveBeenCalledWith('/api/v1/audit-logs', { params });
@@ -29,10 +29,10 @@ describe('auditLogsService', () => {
   it('list calls GET /api/v1/audit-logs with filter params', async () => {
     const params = {
       page: 1,
-      pageSize: 20,
-      userId: 'user-123',
+      limit: 20,
+      actorId: 'user-123',
       action: 'CREATE',
-      resourceType: 'Account',
+      entityType: 'Account',
     };
     mockApi.get.mockResolvedValue({ data: { data: [], meta: {} } });
     await auditLogsService.list(params);
@@ -42,7 +42,7 @@ describe('auditLogsService', () => {
   it('list calls GET /api/v1/audit-logs with date range params', async () => {
     const params = {
       page: 1,
-      pageSize: 50,
+      limit: 50,
       dateFrom: '2024-01-01',
       dateTo: '2024-12-31',
     };
