@@ -15,7 +15,7 @@
  */
 
 import { useState, useEffect, type ReactNode } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, AlertTriangle, ShieldAlert, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
@@ -50,6 +50,11 @@ import { getErrorMessage, isForbiddenError } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useReferenceLabels } from '@/hooks';
+import {
+  daysUntilExpiry,
+  getLicenseExpiryAlerts,
+  type LicenseExpiryInfo,
+} from '@/lib/license-expiry';
 import {
   createProviderFormSchema,
   editProviderFormSchema,
@@ -86,26 +91,11 @@ const TITLE_LABEL: Record<string, string> = Object.fromEntries(
   TITLE_OPTIONS.map((t) => [t.value, t.label]),
 );
 
-const PROVIDER_STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'onboarding', label: 'Onboarding' },
-  { value: 'probationary', label: 'Probationary' },
-  { value: 'on_leave', label: 'On Leave' },
-  { value: 'suspended', label: 'Suspended' },
-  { value: 'do_not_assign', label: 'Do Not Assign' },
-  { value: 'terminated', label: 'Terminated' },
-  { value: 'resigned', label: 'Resigned' },
-  { value: 'non_compliant', label: 'Non-Compliant' },
-  { value: 'pending_renewal', label: 'Pending Renewal' },
-] as const;
+/** Provider statuses that require at least one service type and rate. */
+const STATUSES_REQUIRING_SERVICE_TYPES = ['part_time', 'consultant'];
 
-const STATUS_LABEL: Record<string, string> = Object.fromEntries(
-  PROVIDER_STATUS_OPTIONS.map((s) => [s.value, s.label]),
-);
-
-/** Provider types that require at least one service type and rate. */
-const TYPES_REQUIRING_SERVICE_TYPES = ['part_time', 'consultant'];
+/** Backend role name that always requires a license regardless of provider status. */
+const EAP_COUNSELOR_ROLE = 'EAPCounseling_Counselor';
 
 // ---------------------------------------------------------------------------
 // Micro-components (shared by all modes)
@@ -184,6 +174,71 @@ function fmtDate(v: string | null | undefined): string {
   return new Date(v.slice(0, 10) + 'T00:00:00').toLocaleDateString();
 }
 
+/** Banner displaying license expiry warnings for full-time providers. */
+function LicenseExpiryBanner({
+  alerts,
+  resolveLicenseType,
+}: {
+  alerts: LicenseExpiryInfo[];
+  resolveLicenseType: (v: string) => string;
+}) {
+  if (alerts.length === 0) return null;
+
+  const hasExpired = alerts.some((a) => a.status === 'expired');
+  const hasCritical = alerts.some((a) => a.status === 'critical');
+
+  const bannerBg = hasExpired
+    ? 'border-danger-200 bg-danger-50'
+    : hasCritical
+      ? 'border-warning-200 bg-warning-50'
+      : 'border-info-200 bg-info-50';
+  const iconColor = hasExpired
+    ? 'text-danger-500'
+    : hasCritical
+      ? 'text-warning-500'
+      : 'text-info-500';
+  const BannerIcon = hasExpired ? ShieldAlert : hasCritical ? AlertTriangle : Clock;
+
+  return (
+    <div role="alert" className={`mb-6 rounded-xl border-2 p-4 ${bannerBg}`}>
+      <div className="flex items-start gap-3">
+        <BannerIcon size={20} className={`mt-0.5 flex-shrink-0 ${iconColor}`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-secondary-900">
+            {hasExpired ? 'License Expired' : 'License Expiring Soon'}
+          </p>
+          <ul className="mt-2 space-y-1">
+            {alerts.map((alert, alertIdx) => {
+              const typeLabel = alert.licenseType
+                ? resolveLicenseType(alert.licenseType)
+                : 'License';
+              const textColor =
+                alert.status === 'expired'
+                  ? 'text-danger-700'
+                  : alert.status === 'critical'
+                    ? 'text-warning-700'
+                    : 'text-info-700';
+              return (
+                <li key={`${alert.licenseNumber}-${alertIdx}`} className={`text-sm ${textColor}`}>
+                  <span className="font-medium">
+                    {typeLabel} #{alert.licenseNumber}
+                  </span>
+                  {' — '}
+                  {alert.daysLeft < 0
+                    ? `expired ${Math.abs(alert.daysLeft)} day(s) ago`
+                    : alert.daysLeft === 0
+                      ? 'expires today'
+                      : `expires in ${alert.daysLeft} day(s)`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Remove-row icon button reused in repeatable sections
 // ---------------------------------------------------------------------------
@@ -220,12 +275,12 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
   const { resolve: resolveSpecialization } = useReferenceLabels('specialization');
   const { resolve: resolveLicenseType } = useReferenceLabels('license_type');
   const { resolve: resolveProviderType } = useReferenceLabels('provider_type');
+  const { resolve: resolveProviderStatus } = useReferenceLabels('provider_status');
   const { resolve: resolveLanguage } = useReferenceLabels('language');
 
   // ── Shared state ───────────────────────────────────────────────────────────
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [isEapCounselor, setIsEapCounselor] = useState(false);
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [allocations, setAllocations] = useState<AllocationRow[]>([]);
@@ -238,7 +293,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
   const [userMode, setUserMode] = useState<'link' | 'create'>('link');
 
   // ── Edit-only ──────────────────────────────────────────────────────────────
-  const [showLicenseForm, setShowLicenseForm] = useState(isCreate);
 
   // ── RHF setup ──────────────────────────────────────────────────────────────
   const {
@@ -248,7 +302,6 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
     setValue,
     watch,
     reset,
-    setError,
     formState: { errors: formErrors },
   } = useForm<CreateProviderFormData>({
     resolver: zodResolver(isCreate ? createProviderFormSchema : editProviderFormSchema),
@@ -261,7 +314,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
       workPhone: '',
       title: '',
       providerTypeValue: '',
-      providerStatus: 'active',
+      providerStatus: 'full_time',
       personnelId: '',
       team: '',
       specializationNotes: '',
@@ -285,18 +338,34 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
   });
 
   const watchedLinkedUserId = watch('linkedUserId');
-  const watchedProviderType = watch('providerTypeValue');
+  const watchedProviderStatus = watch('providerStatus');
 
   // Derive visibility — view reads provider directly; form modes watch RHF
-  const effectiveType = isView ? (provider?.providerTypeValue ?? '') : (watchedProviderType ?? '');
-  const showServiceTypes = TYPES_REQUIRING_SERVICE_TYPES.includes(effectiveType);
+  const effectiveStatus = isView ? (provider?.providerStatus ?? '') : (watchedProviderStatus ?? '');
+  const showServiceTypes = STATUSES_REQUIRING_SERVICE_TYPES.includes(effectiveStatus);
+
+  const isFullTime = isView
+    ? provider?.providerStatus === 'full_time'
+    : watchedProviderStatus === 'full_time';
+  const hasExistingLicenses =
+    isEdit && (provider?.licenses ?? []).some((l) => l.licenseNumber || l.licenseType);
+
+  // EAP Counselors require licenses regardless of provider status (backend validates).
+  // In create mode, derive from the selected user's role in the dropdown.
+  const isLinkedUserEapCounselor = isCreate
+    ? providerUsers.find((u) => u.id === watchedLinkedUserId)?.role === EAP_COUNSELOR_ROLE
+    : false;
+
+  // Show licenses when: full-time, EAP Counselor role, or editing a provider with existing licenses.
+  // In edit mode always show — the backend may enforce role-based license requirements
+  // that the frontend can't derive without an extra API call for the user's role.
+  const shouldShowLicenses = isFullTime || isLinkedUserEapCounselor || hasExistingLicenses || isEdit;
 
   // ── Field arrays ───────────────────────────────────────────────────────────
   const {
     fields: licenseFields,
     append: appendLicense,
     remove: removeLicense,
-    replace: replaceLicenses,
   } = useFieldArray({ control, name: 'licenses' });
   const {
     fields: educationFields,
@@ -340,17 +409,9 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
     if (!isEdit || !provider) return;
     let cancelled = false;
 
-    void (async () => {
+    void (() => {
       const p = provider;
-      const userRes = await usersService.getById(p.userId).catch(() => null);
       if (cancelled) return;
-
-      const linkedUser = userRes?.data?.data;
-      const eap = linkedUser?.roleEntity?.name === 'EAPCounseling_Counselor';
-      setIsEapCounselor(eap);
-      setShowLicenseForm(
-        eap || !!(p.licenseNumber || p.licenses?.some((l) => l.licenseNumber || l.licenseType)),
-      );
 
       const licenses =
         p.licenses && p.licenses.length > 0
@@ -404,7 +465,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
         workPhone: p.workPhone ?? '',
         title: p.title ?? '',
         providerTypeValue: p.providerTypeValue ?? '',
-        providerStatus: p.providerStatus ?? 'active',
+        providerStatus: p.providerStatus ?? 'full_time',
         personnelId: p.personnelId ?? '',
         team: p.team ?? '',
         specializationNotes: p.specializationNotes ?? '',
@@ -423,7 +484,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
 
       // Only restore allocations for types that use service types
       if (
-        TYPES_REQUIRING_SERVICE_TYPES.includes(p.providerTypeValue ?? '') &&
+        STATUSES_REQUIRING_SERVICE_TYPES.includes(p.providerStatus ?? '') &&
         p.serviceTypes &&
         p.serviceTypes.length > 0
       ) {
@@ -484,34 +545,12 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
   const onSubmit = async (data: CreateProviderFormData) => {
     // Validate service types for part-time / consultant
     if (
-      TYPES_REQUIRING_SERVICE_TYPES.includes(data.providerTypeValue ?? '') &&
+      STATUSES_REQUIRING_SERVICE_TYPES.includes(data.providerStatus ?? '') &&
       allocations.length === 0
     ) {
       setApiError('At least one service type is required for part-time and consultant providers.');
       onValidationError();
       return;
-    }
-
-    // Validate license for EAP Counselors
-    if (isEapCounselor) {
-      const primary = data.licenses?.[0];
-      let hasErr = false;
-      if (!primary?.licenseNumber) {
-        setError('licenses.0.licenseNumber', {
-          message: 'License number is required for EAP Counselors',
-        });
-        hasErr = true;
-      }
-      if (!primary?.licenseType) {
-        setError('licenses.0.licenseType', {
-          message: 'License type is required for EAP Counselors',
-        });
-        hasErr = true;
-      }
-      if (hasErr) {
-        onValidationError();
-        return;
-      }
     }
 
     setIsSubmitting(true);
@@ -570,7 +609,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
           specializations: selectedSpecialties,
           specializationNotes: data.specializationNotes || undefined,
           bio: data.bio || undefined,
-          providerStatus: data.providerStatus ?? 'active',
+          providerStatus: data.providerStatus ?? 'full_time',
           personnelId: data.personnelId || undefined,
           team: data.team || undefined,
           serviceTypes: serviceTypesPayload,
@@ -594,9 +633,9 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
           title: data.title || undefined,
           phone: data.phone || undefined,
           workPhone: data.workPhone || undefined,
-          licenseNumber: showLicenseForm ? primaryLicense.licenseNumber || undefined : null,
-          licenseTypeValue: showLicenseForm ? primaryLicense.licenseType || undefined : null,
-          licenses: showLicenseForm
+          licenseNumber: shouldShowLicenses ? primaryLicense.licenseNumber || undefined : null,
+          licenseTypeValue: shouldShowLicenses ? primaryLicense.licenseType || undefined : null,
+          licenses: shouldShowLicenses
             ? licensesPayload.length > 0
               ? licensesPayload
               : undefined
@@ -605,7 +644,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
           specializations: selectedSpecialties,
           specializationNotes: data.specializationNotes || undefined,
           bio: data.bio || undefined,
-          providerStatus: data.providerStatus ?? 'active',
+          providerStatus: data.providerStatus ?? 'full_time',
           personnelId: data.personnelId || undefined,
           team: data.team || undefined,
           serviceTypes: showServiceTypes ? serviceTypesPayload : null,
@@ -686,12 +725,10 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
                     setValue('firstName', user.firstName, { shouldValidate: true });
                     setValue('lastName', user.lastName, { shouldValidate: true });
                     setValue('email', user.email, { shouldValidate: true });
-                    setIsEapCounselor(user.roleEntity?.name === 'EAPCounseling_Counselor');
                   } else {
                     setValue('firstName', '', { shouldValidate: true });
                     setValue('lastName', '', { shouldValidate: true });
                     setValue('email', '', { shouldValidate: true });
-                    setIsEapCounselor(false);
                   }
                 }}
                 disabled={isLoadingUsers}
@@ -940,9 +977,7 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
             <ReadField label="Provider Type">
               {p.providerTypeValue ? resolveProviderType(p.providerTypeValue) : '—'}
             </ReadField>
-            <ReadField label="Provider Status">
-              {STATUS_LABEL[p.providerStatus] ?? p.providerStatus}
-            </ReadField>
+            <ReadField label="Provider Status">{resolveProviderStatus(p.providerStatus)}</ReadField>
             <ReadField label="Personnel ID">{p.personnelId ?? '—'}</ReadField>
             <ReadField label="Team">{p.team ?? '—'}</ReadField>
             <ReadField label="Start Date">{fmtDate(p.startDate)}</ReadField>
@@ -969,13 +1004,21 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
               />
             )}
           />
-          <NativeSelectField label="Provider Status" {...register('providerStatus')}>
-            {PROVIDER_STATUS_OPTIONS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </NativeSelectField>
+          <Controller
+            control={control}
+            name="providerStatus"
+            render={({ field }) => (
+              <ReferenceSelect
+                category="provider_status"
+                label="Provider Status"
+                name="providerStatus"
+                required
+                value={field.value ?? ''}
+                onValueChange={field.onChange}
+                error={formErrors.providerStatus?.message}
+              />
+            )}
+          />
           <Input label="Personnel ID" placeholder="EMP-001" {...register('personnelId')} />
           <Input label="Team" placeholder="Clinical Team A" {...register('team')} />
           <Input label="Start Date" type="date" {...register('startDate')} />
@@ -1001,26 +1044,56 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
                 },
               ]
             : [];
+
+      // License expiry alerts — only for full-time providers with licenses
+      const expiryAlerts =
+        p.providerStatus === 'full_time' && list.length > 0
+          ? getLicenseExpiryAlerts(list)
+          : [];
+
       return (
         <Section title="Licenses">
+          <LicenseExpiryBanner alerts={expiryAlerts} resolveLicenseType={resolveLicenseType} />
           {list.length > 0 ? (
             <div className="space-y-4">
-              {list.map((lic, i) => (
-                <div key={i} className="rounded-xl border-2 border-secondary-100 p-4">
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-bronze">
-                    License {i + 1}
-                  </p>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <ReadField label="License Number">{lic.licenseNumber || '—'}</ReadField>
-                    <ReadField label="License Type">
-                      {lic.licenseType ? resolveLicenseType(lic.licenseType) : '—'}
-                    </ReadField>
-                    {lic.licenseExpiration && (
-                      <ReadField label="Expiration">{fmtDate(lic.licenseExpiration)}</ReadField>
-                    )}
+              {list.map((lic, i) => {
+                // Per-license expiry styling
+                const days = lic.licenseExpiration
+                  ? daysUntilExpiry(lic.licenseExpiration)
+                  : null;
+                const isExpired = days !== null && days < 0;
+                const isCritical = days !== null && days >= 0 && days <= 30;
+                const borderClass = isExpired
+                  ? 'border-danger-300 bg-danger-50/30'
+                  : isCritical
+                    ? 'border-warning-300 bg-warning-50/30'
+                    : 'border-secondary-100';
+
+                return (
+                  <div key={i} className={`rounded-xl border-2 p-4 ${borderClass}`}>
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                        License {i + 1}
+                      </p>
+                      {isExpired && (
+                        <Badge variant="danger">Expired</Badge>
+                      )}
+                      {isCritical && (
+                        <Badge variant="warning">Expiring Soon</Badge>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <ReadField label="License Number">{lic.licenseNumber || '—'}</ReadField>
+                      <ReadField label="License Type">
+                        {lic.licenseType ? resolveLicenseType(lic.licenseType) : '—'}
+                      </ReadField>
+                      {lic.licenseExpiration && (
+                        <ReadField label="Expiration">{fmtDate(lic.licenseExpiration)}</ReadField>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <p className="text-sm text-secondary-400">No license information provided</p>
@@ -1029,113 +1102,78 @@ export function ProviderProfile({ mode, provider, providerId }: ProviderProfileP
       );
     }
 
+    if (!shouldShowLicenses) return null;
+
     return (
       <Section title="Licenses">
         <div className="flex flex-col gap-4">
-          {!isCreate && !isEapCounselor && !showLicenseForm ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-secondary-200 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-secondary-500">No license</span>
-                <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-xs text-secondary-400">
-                  Optional for this role
-                </span>
+          {licenseFields.map((field, index) => (
+            <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
+                  License {index + 1}
+                </p>
+                {index > 0 && (
+                  <RemoveBtn
+                    onClick={() => removeLicense(index)}
+                    label={`Remove license ${index + 1}`}
+                  />
+                )}
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowLicenseForm(true)}
-              >
-                + Add License
-              </Button>
-            </div>
-          ) : (
-            <>
-              {licenseFields.map((field, index) => (
-                <div key={field.id} className="rounded-xl border-2 border-secondary-100 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
-                      License {index + 1}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      {!isCreate &&
-                        !isEapCounselor &&
-                        index === 0 &&
-                        licenseFields.length === 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowLicenseForm(false);
-                              replaceLicenses([
-                                { licenseNumber: '', licenseType: '', licenseExpiration: '' },
-                              ]);
-                            }}
-                            className="text-xs text-secondary-400 hover:text-danger-500"
-                          >
-                            Remove License
-                          </button>
-                        )}
-                      {index > 0 && (
-                        <RemoveBtn
-                          onClick={() => removeLicense(index)}
-                          label={`Remove license ${index + 1}`}
-                        />
-                      )}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Input
-                      label="License Number"
-                      placeholder="LIC-123456"
-                      required={index === 0 && isEapCounselor}
-                      hint={
-                        index === 0 && isEapCounselor
-                          ? 'Required for EAP Counselors'
-                          : 'State-issued license number'
-                      }
-                      {...register(`licenses.${index}.licenseNumber`)}
-                      error={
-                        index === 0 ? formErrors.licenses?.[0]?.licenseNumber?.message : undefined
-                      }
-                    />
-                    <Controller
-                      control={control}
-                      name={`licenses.${index}.licenseType`}
-                      render={({ field: f }) => (
-                        <ReferenceSelect
-                          category="license_type"
-                          label="License Type"
-                          required={index === 0 && isEapCounselor}
-                          value={f.value ?? ''}
-                          onValueChange={f.onChange}
-                          error={
-                            index === 0 ? formErrors.licenses?.[0]?.licenseType?.message : undefined
-                          }
-                        />
-                      )}
-                    />
-                    <Input
-                      label="License Expiration"
-                      type="date"
-                      {...register(`licenses.${index}.licenseExpiration`)}
-                    />
-                  </div>
-                </div>
-              ))}
-              {licenseFields.length < 5 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    appendLicense({ licenseNumber: '', licenseType: '', licenseExpiration: '' })
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="License Number"
+                  placeholder="LIC-123456"
+                  required={index === 0 && (isFullTime || isLinkedUserEapCounselor)}
+                  hint={
+                    index === 0 && (isFullTime || isLinkedUserEapCounselor)
+                      ? 'Required for full-time providers and EAP Counselors'
+                      : 'State-issued license number'
                   }
-                  className="self-start"
-                >
-                  + Add Another License
-                </Button>
-              )}
-            </>
+                  {...register(`licenses.${index}.licenseNumber`)}
+                  error={index === 0 ? formErrors.licenses?.[0]?.licenseNumber?.message : undefined}
+                />
+                <Controller
+                  control={control}
+                  name={`licenses.${index}.licenseType`}
+                  render={({ field: f }) => (
+                    <ReferenceSelect
+                      category="license_type"
+                      label="License Type"
+                      required={index === 0 && (isFullTime || isLinkedUserEapCounselor)}
+                      value={f.value ?? ''}
+                      onValueChange={f.onChange}
+                      error={
+                        index === 0 ? formErrors.licenses?.[0]?.licenseType?.message : undefined
+                      }
+                    />
+                  )}
+                />
+                <Input
+                  label="License Expiration"
+                  type="date"
+                  required={index === 0 && isFullTime}
+                  hint={index === 0 && isFullTime ? 'Required for full-time providers' : undefined}
+                  {...register(`licenses.${index}.licenseExpiration`)}
+                  error={
+                    index === 0 ? formErrors.licenses?.[0]?.licenseExpiration?.message : undefined
+                  }
+                />
+              </div>
+            </div>
+          ))}
+          {licenseFields.length < 5 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                appendLicense({ licenseNumber: '', licenseType: '', licenseExpiration: '' })
+              }
+              className="self-start"
+            >
+              + Add Another License
+            </Button>
           )}
         </div>
       </Section>

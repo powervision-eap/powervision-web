@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -23,6 +23,7 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useModulePermissions } from '@/hooks/usePermission';
+import { useVisualEditor } from '@/hooks/use-visual-editor';
 import { emailTemplateEditSchema, type EmailTemplateEditInput } from '@/lib/validators';
 
 export default function EditEmailTemplatePage() {
@@ -40,25 +41,13 @@ export default function EditEmailTemplatePage() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({});
   const [detectedVars, setDetectedVars] = useState<string[]>([]);
-  /**
-   * Holds the live TipTap JSON for Maily-based templates.
-   * Non-null only when the template has a designJson stored, OR the user has
-   * opted into the visual editor via the mode toggle.
-   * NULL = legacy HTML textarea mode.
-   */
-  const [currentDesignJson, setCurrentDesignJson] = useState<Record<string, unknown> | null>(null);
-  /**
-   * true  = visual editor (Maily) is active
-   * false = raw HTML textarea is active (default for legacy templates)
-   */
-  const [isVisualMode, setIsVisualMode] = useState(false);
-
   const {
     register,
     handleSubmit,
     control,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<EmailTemplateEditInput>({
     resolver: zodResolver(emailTemplateEditSchema),
@@ -69,6 +58,16 @@ export default function EditEmailTemplatePage() {
   const { fields, append, remove } = useFieldArray({ control, name: 'variables' as never });
   const bodyHtml = watch('bodyHtml');
   const watchedVariables = watch('variables');
+
+  const {
+    isVisualMode,
+    designJson: currentDesignJson,
+    setDesignJson: setCurrentDesignJson,
+    setIsVisualMode,
+    handleDesignChange,
+    activateVisualEditor,
+    deactivateVisualEditor,
+  } = useVisualEditor({ setValue });
 
   useEffect(() => {
     let cancelled = false;
@@ -90,7 +89,7 @@ export default function EditEmailTemplatePage() {
             category: t.category,
             designJson: t.designJson ?? undefined,
           });
-          // Populate Maily state for visual-editor templates
+          // Populate visual editor state for Maily-based templates
           if (t.designJson !== null && t.designJson !== undefined) {
             setCurrentDesignJson(t.designJson);
             setIsVisualMode(true);
@@ -108,7 +107,7 @@ export default function EditEmailTemplatePage() {
     return () => {
       cancelled = true;
     };
-  }, [id, reset]);
+  }, [id, reset, setCurrentDesignJson, setIsVisualMode]);
 
   // Auto-detect {{variables}} from body HTML
   useEffect(() => {
@@ -127,30 +126,6 @@ export default function EditEmailTemplatePage() {
     });
   }, [bodyHtml]);
 
-  /**
-   * Called by MailyEditor whenever the visual design changes (debounced).
-   * Stores the new TipTap JSON in local state so it's available on submit.
-   */
-  const handleDesignChange = useCallback((json: Record<string, unknown>) => {
-    setCurrentDesignJson(json);
-  }, []);
-
-  /** Switch from HTML textarea → Maily visual editor. */
-  const handleActivateVisualEditor = useCallback(() => {
-    // Leave currentDesignJson null — the editor will receive contentHtml instead,
-    // so Maily imports the existing HTML (best-effort parse).
-    // Once the user makes any edit, onChange fires and we capture the JSON.
-    setCurrentDesignJson(null);
-    setIsVisualMode(true);
-  }, []);
-
-  /** Switch back to HTML textarea from Maily visual editor. */
-  const handleDeactivateVisualEditor = useCallback(() => {
-    // Clear designJson so the backend falls back to bodyHtml on the next save.
-    setCurrentDesignJson(null);
-    setIsVisualMode(false);
-  }, []);
-
   const onSubmit = async (data: EmailTemplateEditInput) => {
     setIsSubmitting(true);
     setApiError(null);
@@ -158,15 +133,16 @@ export default function EditEmailTemplatePage() {
       await emailTemplatesService.update(id, {
         name: data.name,
         subject: data.subject,
-        bodyHtml: data.bodyHtml,
+        bodyHtml: data.bodyHtml || '',
         bodyText: data.bodyText || undefined,
         headerHtml: data.headerHtml || undefined,
         footerHtml: data.footerHtml || undefined,
         variables: data.variables?.filter(Boolean) ?? [],
         isActive: data.isActive ?? true,
         accountId: data.accountId || null,
-        // Send updated designJson for Maily templates; omit for legacy HTML templates
-        ...(currentDesignJson !== null && { designJson: currentDesignJson }),
+        // Always send designJson — null clears it on the backend when
+        // switching to HTML mode (prevents stale visual JSON from persisting).
+        designJson: currentDesignJson,
       });
       addToast({
         type: 'success',
@@ -262,14 +238,14 @@ export default function EditEmailTemplatePage() {
         {/* Template Body — toggles between Maily visual editor and raw HTML */}
         <Card className="mb-6">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <CardTitle>Template Body</CardTitle>
               {isVisualMode ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleDeactivateVisualEditor}
+                  onClick={deactivateVisualEditor}
                 >
                   Switch to HTML Editor
                 </Button>
@@ -278,7 +254,7 @@ export default function EditEmailTemplatePage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleActivateVisualEditor}
+                  onClick={activateVisualEditor}
                 >
                   Use Visual Editor
                 </Button>
