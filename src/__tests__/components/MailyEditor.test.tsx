@@ -117,7 +117,7 @@ describe('MailyEditor', () => {
 
   // ── onChange debounce ──────────────────────────────────────────────────────
 
-  it('calls onChange after the debounce delay when editor updates', () => {
+  it('calls onChange synchronously when editor updates (no debounce)', () => {
     const handleChange = jest.fn();
     const fakeJson = { type: 'doc', content: [] };
 
@@ -131,19 +131,12 @@ describe('MailyEditor', () => {
       mockOnUpdate(fakeEditor);
     });
 
-    // onChange should not have fired yet (debounced)
-    expect(handleChange).not.toHaveBeenCalled();
-
-    // Advance past the 300 ms debounce
-    act(() => {
-      jest.advanceTimersByTime(300);
-    });
-
+    // onChange fires immediately — no debounce delay
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(handleChange).toHaveBeenCalledWith(fakeJson);
   });
 
-  it('debounces rapid editor updates — only the last one fires onChange', () => {
+  it('fires onChange for every editor update (no batching/debounce)', () => {
     const handleChange = jest.fn();
     const firstJson = { type: 'doc', content: [{ type: 'paragraph' }] };
     const lastJson = { type: 'doc', content: [{ type: 'heading' }] };
@@ -152,22 +145,17 @@ describe('MailyEditor', () => {
       render(<MailyEditor onChange={handleChange} />);
     });
 
-    // Fire two rapid updates within the debounce window
     act(() => {
       mockOnUpdate({ getJSON: () => firstJson });
     });
     act(() => {
-      jest.advanceTimersByTime(100); // within the 300 ms window
       mockOnUpdate({ getJSON: () => lastJson });
     });
 
-    // Only the last update should fire
-    act(() => {
-      jest.advanceTimersByTime(300);
-    });
-
-    expect(handleChange).toHaveBeenCalledTimes(1);
-    expect(handleChange).toHaveBeenCalledWith(lastJson);
+    // Both updates fire — form always has the latest state
+    expect(handleChange).toHaveBeenCalledTimes(2);
+    expect(handleChange).toHaveBeenNthCalledWith(1, firstJson);
+    expect(handleChange).toHaveBeenNthCalledWith(2, lastJson);
   });
 
   // ── defaultValue passthrough ───────────────────────────────────────────────

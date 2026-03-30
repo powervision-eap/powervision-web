@@ -7,8 +7,14 @@ import type { EditorProps } from '@maily-to/core';
 import type { BlockGroupItem } from '@maily-to/core/blocks';
 import { BlockToolbar, type TipTapEditorFull } from './BlockToolbar';
 
-/** Milliseconds to wait after the last keystroke before firing onChange. */
-const DEBOUNCE_DELAY_MS = 300;
+/**
+ * onChange fires synchronously on every editor update (no debounce).
+ * Previous implementation debounced at 300ms, but this caused a race condition:
+ * user adds an image → clicks Save within 300ms → debounce hasn't fired →
+ * designJson is stale (pre-image) → save sends old JSON → image is lost.
+ * React 18 batches the two state updates (setDesignJson + setValue) anyway,
+ * so there's no performance penalty from removing the debounce.
+ */
 
 /** Duck-typed subset of the TipTap Editor instance returned by onUpdate. */
 interface TipTapEditorInstance {
@@ -251,20 +257,10 @@ export function MailyEditor({
 }: MailyEditorProps) {
   useMailyEditorStyles();
 
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
   });
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current !== null) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
 
   /** Fires on TipTap editor creation — captures initial JSON for Zod validation. */
   const handleCreate = useCallback(
@@ -281,12 +277,7 @@ export function MailyEditor({
   );
 
   const handleUpdate = useCallback((editor: TipTapEditorInstance) => {
-    if (debounceTimerRef.current !== null) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    debounceTimerRef.current = setTimeout(() => {
-      onChangeRef.current(editor.getJSON());
-    }, DEBOUNCE_DELAY_MS);
+    onChangeRef.current(editor.getJSON());
   }, []);
 
   return (
