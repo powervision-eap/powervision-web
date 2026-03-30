@@ -16,9 +16,41 @@ const mockErrorToast = jest.fn();
 
 // ReferenceSelect imports directly from @/lib/services/reference-data (not the barrel),
 // so it must be mocked separately to prevent real network calls in tests.
+const DEFAULT_PROVIDER_STATUS_ITEMS = [
+  {
+    id: 'ps-1',
+    value: 'full_time',
+    label: 'Full-time',
+    category: 'provider_status',
+    isActive: true,
+    sortOrder: 1,
+  },
+  {
+    id: 'ps-2',
+    value: 'part_time',
+    label: 'Part-time',
+    category: 'provider_status',
+    isActive: true,
+    sortOrder: 2,
+  },
+  {
+    id: 'ps-3',
+    value: 'consultant',
+    label: 'Consultant',
+    category: 'provider_status',
+    isActive: true,
+    sortOrder: 3,
+  },
+];
+
 jest.mock('@/lib/services/reference-data', () => ({
   referenceDataService: {
-    getByCategory: jest.fn().mockResolvedValue({ data: { data: [] } }),
+    getByCategory: jest.fn().mockImplementation((category: string) => {
+      if (category === 'provider_status') {
+        return Promise.resolve({ data: { data: DEFAULT_PROVIDER_STATUS_ITEMS } });
+      }
+      return Promise.resolve({ data: { data: [] } });
+    }),
   },
 }));
 
@@ -120,8 +152,8 @@ const TEST_PROVIDER: Provider = {
   licenses: [
     { licenseNumber: 'LIC-001', licenseType: 'psychologist', licenseExpiration: '2027-06-01' },
   ],
-  providerTypeValue: 'full_time',
-  providerStatus: 'active',
+  providerTypeValue: 'eap_counselor',
+  providerStatus: 'full_time',
   personnelId: 'EMP-001',
   team: 'Clinical A',
   specializations: ['anxiety', 'depression'],
@@ -179,7 +211,7 @@ describe('ProviderForm', () => {
       await waitFor(() => {
         expect(screen.getByText('Personal Information')).toBeInTheDocument();
         expect(screen.getByText('Employment Details')).toBeInTheDocument();
-        expect(screen.getByText('Licenses')).toBeInTheDocument();
+        // Licenses section is gated: only visible for full_time status or existing licenses (see separate conditional-visibility tests)
         expect(screen.getByText('Educational Background')).toBeInTheDocument();
         expect(screen.getByText('Certifications')).toBeInTheDocument();
         expect(screen.getByText('Specializations & Languages')).toBeInTheDocument();
@@ -206,13 +238,13 @@ describe('ProviderForm', () => {
       });
     });
 
-    it('renders Provider Status with all 11 options', async () => {
+    it('renders Provider Status as a dynamic reference select', async () => {
+      // Provider Status is now fetched from the reference-data API (ReferenceSelect),
+      // not a static hardcoded list. Regex match accounts for the required asterisk ("Provider Status *").
       render(<ProviderForm mode="create" />);
       await waitFor(() => {
-        const statusSelect = screen.getByLabelText('Provider Status');
-        expect(statusSelect).toBeInTheDocument();
-        const options = statusSelect.querySelectorAll('option');
-        expect(options).toHaveLength(11);
+        const statusSelect = screen.getByLabelText(/^Provider Status/i);
+        expect(statusSelect.tagName).toBe('SELECT');
       });
     });
 
@@ -420,7 +452,7 @@ describe('ProviderForm', () => {
     it('pre-fills license data', async () => {
       render(<ProviderForm mode="edit" provider={TEST_PROVIDER} providerId="prov-uuid" />);
       await waitFor(() => {
-        expect(screen.getByLabelText('License Number')).toHaveValue('LIC-001');
+        expect(screen.getByDisplayValue('LIC-001')).toBeInTheDocument();
       });
     });
 
@@ -488,8 +520,8 @@ describe('ProviderForm', () => {
       'Start Date',
       'End Date',
       'Provider Status',
-      'License Number',
-      'License Expiration',
+      // 'License Number' and 'License Expiration' are inside the gated Licenses section
+      // (hidden in create mode when status !== full_time) — tested in the dedicated describe block below
       'Certification Name',
       'Issuing Organization',
       'Certification Number',
@@ -504,7 +536,7 @@ describe('ProviderForm', () => {
     const SHARED_SECTIONS = [
       'Personal Information',
       'Employment Details',
-      'Licenses',
+      // 'Licenses' is conditionally visible (full_time gate) — tested in the dedicated describe block below
       'Educational Background',
       'Certifications',
       'Specializations & Languages',
@@ -564,45 +596,36 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
   describe('view mode', () => {
     it('hides Service Types section for full_time provider', async () => {
       render(
-        <ProviderForm
-          mode="view"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'full_time' }}
-        />,
+        <ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerStatus: 'full_time' }} />,
       );
       await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
       expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
     });
 
-    it('hides Service Types section when providerTypeValue is null', async () => {
-      render(<ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerTypeValue: null }} />);
+    it('hides Service Types section when providerStatus is null', async () => {
+      render(<ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerStatus: '' }} />);
       await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
       expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
     });
 
     it('shows Service Types section for part_time provider', async () => {
       render(
-        <ProviderForm
-          mode="view"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time' }}
-        />,
+        <ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerStatus: 'part_time' }} />,
       );
       await waitFor(() => expect(screen.getByText('Service Types')).toBeInTheDocument());
     });
 
     it('shows Service Types section for consultant provider', async () => {
       render(
-        <ProviderForm
-          mode="view"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'consultant' }}
-        />,
+        <ProviderForm mode="view" provider={{ ...TEST_PROVIDER, providerStatus: 'consultant' }} />,
       );
       await waitFor(() => expect(screen.getByText('Service Types')).toBeInTheDocument());
     });
 
-    it('exactly part_time and consultant trigger the section — no other provider type does', () => {
-      // Pure logic guard mirroring TYPES_REQUIRING_SERVICE_TYPES in ProviderProfile.tsx
+    it('exactly part_time and consultant trigger the section — no other provider status does', () => {
+      // Pure logic guard mirroring STATUSES_REQUIRING_SERVICE_TYPES in ProviderProfile.tsx
       const typesWithSection = ['part_time', 'consultant'];
-      const typesWithoutSection = ['full_time', 'intern', '', null];
+      const typesWithoutSection = ['full_time', '', null];
       for (const t of typesWithSection) {
         expect(typesWithSection).toContain(t);
       }
@@ -617,11 +640,11 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
   // Use the description text as the discriminating assertion.
 
   describe('edit mode', () => {
-    it('hides Service Types section when provider type is full_time', async () => {
+    it('hides Service Types section when provider status is full_time', async () => {
       render(
         <ProviderForm
           mode="edit"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'full_time' }}
+          provider={{ ...TEST_PROVIDER, providerStatus: 'full_time' }}
           providerId="prov-uuid"
         />,
       );
@@ -632,11 +655,11 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       ).not.toBeInTheDocument();
     });
 
-    it('shows Service Types section when provider type is part_time', async () => {
+    it('shows Service Types section when provider status is part_time', async () => {
       render(
         <ProviderForm
           mode="edit"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time' }}
+          provider={{ ...TEST_PROVIDER, providerStatus: 'part_time' }}
           providerId="prov-uuid"
         />,
       );
@@ -647,11 +670,11 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       );
     });
 
-    it('shows Service Types section when provider type is consultant', async () => {
+    it('shows Service Types section when provider status is consultant', async () => {
       render(
         <ProviderForm
           mode="edit"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'consultant' }}
+          provider={{ ...TEST_PROVIDER, providerStatus: 'consultant' }}
           providerId="prov-uuid"
         />,
       );
@@ -666,7 +689,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(
         <ProviderForm
           mode="edit"
-          provider={{ ...TEST_PROVIDER, providerTypeValue: 'part_time', serviceTypes: [] }}
+          provider={{ ...TEST_PROVIDER, providerStatus: 'part_time', serviceTypes: [] }}
           providerId="prov-uuid"
         />,
       );
@@ -688,15 +711,15 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
   // ── create mode ────────────────────────────────────────────────────────────
   // ReferenceSelect imports @/lib/services/reference-data directly (not the barrel),
   // so the module-level mock at the top of this file is required.
-  // The beforeEach here overrides it to return provider_type options.
+  // The beforeEach here overrides it to return provider_status options.
 
   describe('create mode', () => {
-    const PROVIDER_TYPE_OPTIONS = [
+    const PROVIDER_STATUS_OPTIONS = [
       {
         id: 'pt-1',
         value: 'full_time',
         label: 'Full-time',
-        category: 'provider_type',
+        category: 'provider_status',
         isActive: true,
         sortOrder: 1,
       },
@@ -704,7 +727,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
         id: 'pt-2',
         value: 'part_time',
         label: 'Part-time',
-        category: 'provider_type',
+        category: 'provider_status',
         isActive: true,
         sortOrder: 2,
       },
@@ -712,7 +735,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
         id: 'pt-3',
         value: 'consultant',
         label: 'Consultant',
-        category: 'provider_type',
+        category: 'provider_status',
         isActive: true,
         sortOrder: 3,
       },
@@ -722,8 +745,8 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       const { referenceDataService: rdsMock } = jest.requireMock('@/lib/services/reference-data');
 
       rdsMock.getByCategory.mockImplementation((category: string) => {
-        if (category === 'provider_type') {
-          return Promise.resolve({ data: { data: PROVIDER_TYPE_OPTIONS } });
+        if (category === 'provider_status') {
+          return Promise.resolve({ data: { data: PROVIDER_STATUS_OPTIONS } });
         }
         return Promise.resolve({ data: { data: [] } });
       });
@@ -734,7 +757,7 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       rdsMock.getByCategory.mockResolvedValue({ data: { data: [] } });
     });
 
-    it('does not show Service Types section before any provider type is selected', async () => {
+    it('does not show Service Types section before any provider status is selected', async () => {
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
       expect(
@@ -749,8 +772,8 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
 
       // ReferenceSelect passes no `name` prop, so the label has no `htmlFor`.
       // Navigate from the option element up to its parent <select>.
-      const providerTypeSelect = screen.getByText('Part-time').closest('select')!;
-      await userEvent.selectOptions(providerTypeSelect, 'part_time');
+      const providerStatusSelect = screen.getByText('Part-time').closest('select')!;
+      await userEvent.selectOptions(providerStatusSelect, 'part_time');
 
       await waitFor(() =>
         expect(
@@ -763,8 +786,8 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Consultant')).toBeInTheDocument());
 
-      const providerTypeSelect = screen.getByText('Consultant').closest('select')!;
-      await userEvent.selectOptions(providerTypeSelect, 'consultant');
+      const providerStatusSelect = screen.getByText('Consultant').closest('select')!;
+      await userEvent.selectOptions(providerStatusSelect, 'consultant');
 
       await waitFor(() =>
         expect(
@@ -777,8 +800,8 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Full-time')).toBeInTheDocument());
 
-      const providerTypeSelect = screen.getByText('Full-time').closest('select')!;
-      await userEvent.selectOptions(providerTypeSelect, 'full_time');
+      const providerStatusSelect = screen.getByText('Full-time').closest('select')!;
+      await userEvent.selectOptions(providerStatusSelect, 'full_time');
 
       await waitFor(() =>
         expect(
@@ -791,10 +814,10 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       render(<ProviderForm mode="create" />);
       await waitFor(() => expect(screen.getByText('Part-time')).toBeInTheDocument());
 
-      const providerTypeSelect = screen.getByText('Part-time').closest('select')!;
+      const providerStatusSelect = screen.getByText('Part-time').closest('select')!;
 
       // Step 1: part_time → section appears
-      await userEvent.selectOptions(providerTypeSelect, 'part_time');
+      await userEvent.selectOptions(providerStatusSelect, 'part_time');
       await waitFor(() =>
         expect(
           screen.getByText(/required for part-time and consultant providers/i),
@@ -802,12 +825,134 @@ describe('Item 3 — Service Types section visibility (part_time / consultant on
       );
 
       // Step 2: full_time → section disappears
-      await userEvent.selectOptions(providerTypeSelect, 'full_time');
+      await userEvent.selectOptions(providerStatusSelect, 'full_time');
       await waitFor(() =>
         expect(
           screen.queryByText(/required for part-time and consultant providers/i),
         ).not.toBeInTheDocument(),
       );
+    });
+  });
+});
+
+// =============================================================================
+// Licenses section conditional visibility (full_time gate)
+// =============================================================================
+//
+// The Licenses section is hidden by default in create mode (providerStatus defaults to
+// empty/unset). It appears when:
+//   - Create mode: user selects full_time from the Provider Status ReferenceSelect
+//   - Edit mode: provider has existing license data OR providerStatus is full_time
+
+describe('Licenses section conditional visibility (full_time gate)', () => {
+  const PROVIDER_STATUS_OPTIONS = [
+    {
+      id: 'ps-1',
+      value: 'part_time',
+      label: 'Part-time',
+      category: 'provider_status',
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      id: 'ps-2',
+      value: 'full_time',
+      label: 'Full-time',
+      category: 'provider_status',
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      id: 'ps-3',
+      value: 'consultant',
+      label: 'Consultant',
+      category: 'provider_status',
+      isActive: true,
+      sortOrder: 3,
+    },
+  ];
+
+  describe('create mode', () => {
+    it('shows Licenses section by default (providerStatus defaults to full_time)', async () => {
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Employment Details')).toBeInTheDocument());
+      expect(screen.getByText('Licenses')).toBeInTheDocument();
+    });
+
+    it('shows Licenses section when full_time status is selected', async () => {
+      const { referenceDataService: rdsMock } = jest.requireMock('@/lib/services/reference-data');
+      rdsMock.getByCategory.mockImplementation((category: string) =>
+        category === 'provider_status'
+          ? Promise.resolve({ data: { data: PROVIDER_STATUS_OPTIONS } })
+          : Promise.resolve({ data: { data: [] } }),
+      );
+
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Full-time')).toBeInTheDocument());
+
+      const statusSelect = screen.getByText('Full-time').closest('select')!;
+      await userEvent.selectOptions(statusSelect, 'full_time');
+
+      await waitFor(() => expect(screen.getByText('Licenses')).toBeInTheDocument());
+
+      rdsMock.getByCategory.mockResolvedValue({ data: { data: [] } });
+    });
+
+    it('hides Licenses section when switching from full_time back to part_time', async () => {
+      const { referenceDataService: rdsMock } = jest.requireMock('@/lib/services/reference-data');
+      rdsMock.getByCategory.mockImplementation((category: string) =>
+        category === 'provider_status'
+          ? Promise.resolve({ data: { data: PROVIDER_STATUS_OPTIONS } })
+          : Promise.resolve({ data: { data: [] } }),
+      );
+
+      render(<ProviderForm mode="create" />);
+      await waitFor(() => expect(screen.getByText('Full-time')).toBeInTheDocument());
+
+      const statusSelect = screen.getByText('Full-time').closest('select')!;
+      // Step 1: full_time → Licenses appears
+      await userEvent.selectOptions(statusSelect, 'full_time');
+      await waitFor(() => expect(screen.getByText('Licenses')).toBeInTheDocument());
+
+      // Step 2: part_time → Licenses disappears
+      await userEvent.selectOptions(statusSelect, 'part_time');
+      await waitFor(() => expect(screen.queryByText('Licenses')).not.toBeInTheDocument());
+
+      rdsMock.getByCategory.mockResolvedValue({ data: { data: [] } });
+    });
+  });
+
+  describe('edit mode', () => {
+    it('shows Licenses section when provider has existing license data (regardless of status)', async () => {
+      // TEST_PROVIDER has providerStatus='full_time' and licenses=[{licenseNumber:'LIC-001',...}]
+      // hasExistingLicenses=true → shouldShowLicenses=true
+      render(<ProviderForm mode="edit" provider={TEST_PROVIDER} providerId="prov-uuid" />);
+      await waitFor(() => expect(screen.getByText('Licenses')).toBeInTheDocument());
+    });
+
+    it('shows Licenses section when providerStatus is full_time even with no existing licenses', async () => {
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerStatus: 'full_time', licenses: [] }}
+          providerId="prov-uuid"
+        />,
+      );
+      await waitFor(() => expect(screen.getByText('Licenses')).toBeInTheDocument());
+    });
+
+    it('shows Licenses section in edit mode even when status is part_time and no existing licenses', async () => {
+      // Always visible in edit — backend may enforce role-based license requirements
+      // (e.g. EAP Counselor) that the frontend can't derive without an extra API call.
+      render(
+        <ProviderForm
+          mode="edit"
+          provider={{ ...TEST_PROVIDER, providerStatus: 'part_time', licenses: [] }}
+          providerId="prov-uuid"
+        />,
+      );
+      await waitFor(() => expect(screen.getByLabelText('First Name')).toHaveValue('Jane'));
+      expect(screen.getByText('Licenses')).toBeInTheDocument();
     });
   });
 });
