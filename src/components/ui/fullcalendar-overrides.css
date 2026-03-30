@@ -517,6 +517,68 @@
   pointer-events: none;
 }
 
+/* == Day-grid (month view) dot-event status colors ========================= */
+/* Timed events in dayGridMonth render as dot events (.fc-daygrid-dot-event)  */
+/* with a small colored bullet (.fc-daygrid-event-dot). FullCalendar sets    */
+/* the dot border-color from the event's JS color props, not CSS classes,    */
+/* so we must override the dot, background, and text colors explicitly.      */
+
+/* Confirmed / Scheduled -- success */
+.fc-daygrid-dot-event.fc-event-confirmed {
+  background-color: #e4f3db !important; /* success-100 */
+  border-radius: 0.25rem;
+  padding: 1px 4px !important;
+}
+.fc-daygrid-dot-event.fc-event-confirmed .fc-daygrid-event-dot {
+  border-color: #229944 !important; /* success-500 */
+}
+.fc-daygrid-dot-event.fc-event-confirmed .fc-event-time,
+.fc-daygrid-dot-event.fc-event-confirmed .fc-event-title {
+  color: #1c6c2d !important; /* success-700 */
+}
+
+/* Pending / No-show -- warning */
+.fc-daygrid-dot-event.fc-event-pending {
+  background-color: #faf0da !important; /* warning-100 */
+  border-radius: 0.25rem;
+  padding: 1px 4px !important;
+}
+.fc-daygrid-dot-event.fc-event-pending .fc-daygrid-event-dot {
+  border-color: #d3863a !important; /* warning-500 */
+}
+.fc-daygrid-dot-event.fc-event-pending .fc-event-time,
+.fc-daygrid-dot-event.fc-event-pending .fc-event-title {
+  color: #a36f2e !important; /* warning-600 */
+}
+
+/* Cancelled / Blocked -- danger */
+.fc-daygrid-dot-event.fc-event-cancelled {
+  background-color: #f5e4d9 !important; /* danger-100 */
+  border-radius: 0.25rem;
+  padding: 1px 4px !important;
+}
+.fc-daygrid-dot-event.fc-event-cancelled .fc-daygrid-event-dot {
+  border-color: #ab2133 !important; /* danger-600 */
+}
+.fc-daygrid-dot-event.fc-event-cancelled .fc-event-time,
+.fc-daygrid-dot-event.fc-event-cancelled .fc-event-title {
+  color: #ab2133 !important; /* danger-600 */
+}
+
+/* Outlook -- info */
+.fc-daygrid-dot-event.fc-event-outlook {
+  background-color: #ebf3e8 !important; /* info-100 */
+  border-radius: 0.25rem;
+  padding: 1px 4px !important;
+}
+.fc-daygrid-dot-event.fc-event-outlook .fc-daygrid-event-dot {
+  border-color: #5c9ead !important; /* info-500 */
+}
+.fc-daygrid-dot-event.fc-event-outlook .fc-event-time,
+.fc-daygrid-dot-event.fc-event-outlook .fc-event-title {
+  color: #033f63 !important; /* info-700 */
+}
+
 /* == Non-business hours tint =============================================== */
 .fc .fc-non-business {
   background-color: rgba(224, 227, 210, 0.35); /* secondary-200 @ 35% — noticeably muted */
