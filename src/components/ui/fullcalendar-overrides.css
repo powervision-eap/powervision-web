@@ -1,0 +1,546 @@
+/**
+ * FullCalendar brand overrides for PowerVision.
+ *
+ * All hex values come from tailwind.config.ts brand tokens.
+ * Keep in sync with constants.ts STATUS_CONFIG classes.
+ *
+ *   confirmed -> success-100 / success-500 / success-700
+ *   pending   -> warning-100 / warning-500 / warning-600
+ *   cancelled -> danger-100  / danger-600  / danger-600
+ *   outlook   -> info-100    / info-500    / info-700
+ *
+ * FullCalendar auto-injects its own styles via JS. These rules override
+ * visual chrome (colors, fonts, borders, cursor) and responsive layout
+ * (horizontal scroll for week/month on sub-desktop viewports).
+ */
+
+/* == Typography ============================================================ */
+.fc {
+  font-family: 'Roboto', sans-serif;
+  color: #13290b; /* text-ranger */
+}
+
+/* == Toolbar title -- Philosopher Bold, primary-600 ======================== */
+.fc .fc-toolbar-title {
+  font-family: var(--font-philosopher), Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  color: #12722e; /* primary-600 Green */
+}
+
+/* == Column / day-of-week headers ========================================== */
+.fc .fc-col-header-cell {
+  background-color: #f8f9e9; /* secondary-50 */
+}
+
+.fc .fc-col-header-cell-cushion {
+  color: #d3863a; /* bronze -- subheading token */
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* == Today highlight ======================================================= */
+.fc .fc-day-today {
+  background-color: rgba(243, 248, 230, 0.6) !important; /* primary-50 */
+}
+
+.fc .fc-day-today .fc-col-header-cell-cushion,
+.fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  color: #12722e; /* primary-600 Green */
+}
+
+/* == Grid borders -- secondary palette ===================================== */
+.fc td,
+.fc th {
+  border-color: #e0e3d2; /* secondary-200 */
+}
+
+.fc .fc-scrollgrid {
+  border-color: #e0e3d2; /* secondary-200 */
+}
+
+/* == Time-axis labels ====================================================== */
+.fc .fc-timegrid-axis-cushion,
+.fc .fc-timegrid-slot-label-cushion {
+  color: #7d8972; /* secondary-500 */
+  font-size: 0.8125rem; /* 13px */
+}
+
+/* == Now indicator -- brand primary ======================================== */
+.fc .fc-timegrid-now-indicator-line {
+  border-color: #12722e; /* primary-600 Green */
+  border-width: 2px;
+}
+
+.fc .fc-timegrid-now-indicator-arrow {
+  border-color: #12722e; /* primary-600 Green */
+}
+
+/* == Toolbar buttons ======================================================= */
+.fc .fc-button {
+  border-radius: 0.75rem; /* rounded-xl */
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.fc .fc-button-primary {
+  background-color: #229944; /* primary-500 Forest */
+  border-color: #12722e; /* primary-600 Green */
+  color: #fffff0; /* ivory */
+}
+
+.fc .fc-button-primary:hover:not(:disabled) {
+  background-color: #12722e; /* primary-600 */
+  border-color: #125c24; /* primary-700 */
+  color: #fffff0; /* ivory */
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  background-color: #125c24; /* primary-700 */
+  border-color: #134a1b; /* primary-800 */
+  color: #fffff0; /* ivory */
+}
+
+/* Focus ring */
+.fc .fc-button-primary:focus {
+  box-shadow: 0 0 0 3px rgba(34, 153, 68, 0.3); /* primary-500 @ 30% */
+}
+
+/* == Prev / Next arrow buttons ============================================= */
+/* FC's icon font fails to load in some builds, rendering "tofu" squares.     */
+/* We replace the glyphs entirely with CSS-only chevrons using borders --     */
+/* zero font dependency, always renders correctly.                            */
+
+.fc .fc-prev-button,
+.fc .fc-next-button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem !important;
+}
+
+/* Hide the broken icon font glyph */
+.fc .fc-prev-button .fc-icon,
+.fc .fc-next-button .fc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Replace ::before content with a CSS border-chevron */
+.fc .fc-prev-button .fc-icon::before,
+.fc .fc-next-button .fc-icon::before {
+  content: '' !important;
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-top: 2.5px solid #fffff0;
+  border-right: 2.5px solid #fffff0;
+  border-bottom: none;
+  border-left: none;
+}
+
+.fc .fc-prev-button .fc-icon::before {
+  transform: rotate(-135deg); /* points left */
+  margin-left: 0.15rem;
+}
+
+.fc .fc-next-button .fc-icon::before {
+  transform: rotate(45deg); /* points right */
+  margin-right: 0.15rem;
+}
+
+/* == Mobile layout (<640px) ================================================= */
+/* Outlook/Google Calendar best practice: phones get Day view only.           */
+/* Week and Month views are unusable on narrow screens -- columns collapse    */
+/* and event text becomes unreadable. Hide the view-switcher buttons and      */
+/* force a compact single-row toolbar: < > Today  Title                       */
+
+@media (max-width: 639px) {
+  /* Toolbar: 2 rows.                                                        */
+  /* Row 1: < > Today  |  Day Week Month   (space-between)                   */
+  /* Row 2: Title (full width)                                                */
+  .fc .fc-toolbar {
+    flex-wrap: wrap !important;
+    gap: 0.375rem;
+    justify-content: space-between;
+  }
+
+  .fc .fc-toolbar .fc-toolbar-chunk:first-child {
+    order: 1;
+  }
+
+  .fc .fc-toolbar .fc-toolbar-chunk:last-child {
+    order: 2;
+  }
+
+  .fc .fc-toolbar .fc-toolbar-chunk:nth-child(2) {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: 1.125rem !important; /* 18px */
+  }
+
+  /* Compact buttons */
+  .fc .fc-button {
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.8125rem !important;
+  }
+
+  .fc .fc-prev-button,
+  .fc .fc-next-button {
+    min-width: 2rem;
+    min-height: 2rem;
+  }
+
+  /* Wider time-grid slots for single-day readability */
+  .fc .fc-timegrid-slot {
+    height: 3.5rem;
+  }
+}
+
+/* == Tablet layout (640-1023px) ============================================ */
+/* All three view buttons visible. Month view uses horizontal scroll via      */
+/* the sub-desktop scroll rules below, so it's usable at any width.          */
+
+/* == Horizontal scroll for week/month on all sub-desktop =================== */
+/* Only the VIEW area scrolls -- the toolbar stays fixed above.               */
+/*                                                                            */
+/* Time-grid week: columns are absolutely positioned so per-cell min-width    */
+/* is ignored. Must set min-width on the scrollgrid TABLE to force the        */
+/* container wider. FullCalendar's premium dayMinWidth does this natively     */
+/* but requires @fullcalendar/scrollgrid (paid license).                      */
+/*                                                                            */
+/* Month grid: cells are in normal table flow, so per-cell min-width works.  */
+
+@media (max-width: 1023px) {
+  /* Scrollbar lives on the view-harness -- toolbar stays above it */
+  .fc .fc-view-harness {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Force the view container itself wider than the viewport.               */
+  /* This overrides FC's internal table-layout:fixed + width:100%.          */
+  .fc .fc-view-harness > .fc-timeGridWeek-view,
+  .fc .fc-view-harness > .fc-dayGridMonth-view {
+    min-width: 700px;
+    overflow: visible !important;
+  }
+
+  /* FC's scroller-harness has overflow:hidden -- must open it so the       */
+  /* wider grid isn't clipped inside the narrower viewport.                 */
+  .fc-timeGridWeek-view .fc-scroller-harness,
+  .fc-dayGridMonth-view .fc-scroller-harness {
+    overflow: visible !important;
+  }
+
+  .fc-timeGridWeek-view .fc-scroller,
+  .fc-dayGridMonth-view .fc-scroller {
+    overflow: visible !important;
+  }
+}
+
+/* == Time grid slots ======================================================= */
+/* NOTE: mobile override (3.5rem) is inside the @media block above.          */
+/* This global rule must come BEFORE the media query or use lower specificity */
+/* to avoid overriding it. We use :not() to exclude mobile.                  */
+@media (min-width: 640px) {
+  .fc .fc-timegrid-slot {
+    height: 3rem; /* 48px -- comfortable tap target */
+  }
+}
+
+/* == Event rendering ======================================================= */
+.fc-event {
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+  border-radius: 0.5rem; /* rounded-lg */
+  overflow: hidden;
+}
+
+.fc-event:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(19, 41, 11, 0.12); /* ranger-tinted shadow */
+}
+
+/* Inner padding -- Outlook uses ~4px 6px */
+.fc .fc-timegrid-event .fc-event-main {
+  padding: 2px 4px;
+}
+
+/* Time label -- compact, same line as title on short events */
+.fc .fc-timegrid-event .fc-event-time {
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Title -- primary text, bold, truncate on overflow */
+.fc .fc-timegrid-event .fc-event-title {
+  font-size: 0.6875rem; /* 11px -- matches Outlook's compact text */
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ensure the event frame doesn't overflow */
+.fc .fc-timegrid-event .fc-event-main-frame {
+  overflow: hidden;
+}
+
+/* Short events (<45min): single line -- start time + truncated title.       */
+/* Outlook pattern: "4:30 AppDev Dai..." not "4:30 - 5:00 - AppDev Daily..."*/
+.fc-timegrid-event-short .fc-event-main-frame {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.fc-timegrid-event-short .fc-event-time {
+  font-size: 0.625rem; /* 10px */
+  flex-shrink: 0;
+}
+
+/* Hide FC's " - " separator after time -- wastes precious space */
+.fc-timegrid-event-short .fc-event-time::after {
+  display: none !important;
+}
+
+.fc-timegrid-event-short .fc-event-title {
+  font-size: 0.625rem; /* 10px */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0; /* allow flex child to shrink below content size */
+}
+
+/* Minimum event height so text is always visible (Outlook: ~22px min) */
+.fc .fc-timegrid-event {
+  min-height: 1.375rem; /* 22px */
+}
+
+/* Day-grid (month view) events -- Outlook-style compact pill */
+.fc .fc-daygrid-event {
+  border-radius: 0.25rem;
+  padding: 1px 4px;
+  font-size: 0.6875rem; /* 11px */
+  min-height: 1.375rem;
+  line-height: 1.375rem;
+}
+
+.fc .fc-daygrid-event .fc-event-time {
+  font-weight: 500;
+  margin-right: 0.25rem;
+}
+
+.fc .fc-daygrid-event .fc-event-title {
+  font-weight: 600;
+}
+
+/* == Mobile event rendering -- Day view only =============================== */
+@media (max-width: 639px) {
+  /* Day view: single column, full width -- events get more room */
+  .fc .fc-timegrid-event .fc-event-main {
+    padding: 4px 8px;
+  }
+
+  .fc .fc-timegrid-event .fc-event-time {
+    font-size: 0.75rem; /* 12px */
+  }
+
+  .fc .fc-timegrid-event .fc-event-title {
+    font-size: 0.8125rem; /* 13px */
+    font-weight: 600;
+    white-space: normal; /* wrap -- full width available in day view */
+    line-height: 1.3;
+  }
+}
+
+/* == Status-based event colors (PV brand tokens) =========================== */
+/*                                                                            */
+/* FullCalendar time-grid events have nested elements:                        */
+/*   .fc-event > .fc-event-main > .fc-event-main-frame                       */
+/*     > .fc-event-time + .fc-event-title-container > .fc-event-title        */
+/*                                                                            */
+/* Color on the outer .fc-event does NOT cascade into these inner elements    */
+/* because FC's JS-injected styles override inheritance. We must target       */
+/* .fc-event-main, .fc-event-time, and .fc-event-title explicitly.           */
+
+/* Confirmed / Scheduled -- success (Forest) */
+.fc-event-confirmed {
+  background-color: #e4f3db !important; /* success-100 */
+  border-color: #229944 !important; /* success-500 / Forest */
+  color: #1c6c2d !important; /* success-700 */
+}
+.fc-event-confirmed .fc-event-main,
+.fc-event-confirmed .fc-event-time,
+.fc-event-confirmed .fc-event-title {
+  color: #1c6c2d !important; /* success-700 */
+}
+
+/* Pending / No-show -- warning (Bronze) */
+.fc-event-pending {
+  background-color: #faf0da !important; /* warning-100 */
+  border-color: #d3863a !important; /* warning-500 / Bronze */
+  color: #a36f2e !important; /* warning-600 */
+}
+.fc-event-pending .fc-event-main,
+.fc-event-pending .fc-event-time,
+.fc-event-pending .fc-event-title {
+  color: #a36f2e !important; /* warning-600 */
+}
+
+/* Cancelled -- danger (Auburn) */
+.fc-event-cancelled {
+  background-color: #f5e4d9 !important; /* danger-100 */
+  border-color: #ab2133 !important; /* danger-600 / Auburn */
+  color: #ab2133 !important; /* danger-600 / Auburn */
+}
+.fc-event-cancelled .fc-event-main,
+.fc-event-cancelled .fc-event-time,
+.fc-event-cancelled .fc-event-title {
+  color: #ab2133 !important; /* danger-600 */
+}
+
+/* Blocked all-day events -- ensure title is visible in compact all-day row */
+.fc-event-cancelled.fc-h-event {
+  min-height: 1.5rem;
+  padding: 2px 8px;
+}
+
+.fc-event-cancelled.fc-h-event .fc-event-main {
+  color: #ab2133 !important; /* danger-600 / Auburn */
+}
+
+.fc-event-cancelled.fc-h-event .fc-event-title {
+  font-size: 0.75rem; /* 12px -- slightly larger for readability */
+  font-weight: 700;
+  line-height: 1.375rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ab2133 !important; /* danger-600 / Auburn */
+}
+
+/* Outlook -- info (Moonstone / Lapis) */
+.fc-event-outlook {
+  background-color: #ebf3e8 !important; /* info-100 */
+  border-color: #5c9ead !important; /* info-500 / Moonstone */
+  color: #033f63 !important; /* info-700 / Lapis */
+}
+.fc-event-outlook .fc-event-main,
+.fc-event-outlook .fc-event-time,
+.fc-event-outlook .fc-event-title {
+  color: #033f63 !important; /* Lapis -- high contrast on info-100 bg */
+  font-weight: 500;
+}
+
+/* == Month-view day numbers ================================================ */
+.fc .fc-daygrid-day-number {
+  color: #13290b; /* ranger */
+  text-decoration: none;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  color: #12722e; /* primary-600 Green */
+  font-weight: 700;
+}
+
+/* == Background events -- subtle in day/week, visible in month ============= */
+/* Day/week views: background events are colored regions without text.        */
+/* Month view: background events become visible pills with titles so          */
+/* working hours are shown as compact labels on each day cell.                */
+
+.fc .fc-bg-event .fc-event-title {
+  display: none;
+}
+
+.fc .fc-bg-event {
+  opacity: 0.35;
+}
+
+/* Month view: make background events visible as compact pills */
+.fc-dayGridMonth-view .fc-bg-event {
+  opacity: 1;
+  border-radius: 0.25rem;
+  padding: 1px 3px;
+  margin: 1px 2px;
+  font-size: 0.625rem; /* 10px */
+  line-height: 1.2;
+  min-height: 1rem;
+}
+
+.fc-dayGridMonth-view .fc-bg-event .fc-event-title {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* == Blocked day background overlay ======================================== */
+/* Covers the entire time-grid column for all-day blocks so the recurring    */
+/* working-hours green background is visually overridden with a red wash.    */
+
+.fc-bg-event.fc-blocked-day {
+  background-color: rgba(171, 33, 51, 0.08) !important; /* danger-600 @ 8% */
+  opacity: 1 !important;
+  z-index: 1 !important;
+}
+
+/* Diagonal stripe pattern for blocked days -- unmistakable visual signal    */
+.fc-bg-event.fc-blocked-day::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(171, 33, 51, 0.06) 8px,
+    rgba(171, 33, 51, 0.06) 16px
+  );
+  pointer-events: none;
+}
+
+/* == Non-business hours tint =============================================== */
+.fc .fc-non-business {
+  background-color: rgba(224, 227, 210, 0.35); /* secondary-200 @ 35% — noticeably muted */
+}
+
+/* == Working hours background events ======================================= */
+/* Recurring working-hours slots rendered as background events.              */
+/* Must be visually distinct from both non-business tint and session events. */
+
+.fc-bg-event.fc-working-hours {
+  background-color: rgba(34, 153, 68, 0.1) !important; /* primary-500 @ 10% */
+  border-left: 3px solid rgba(34, 153, 68, 0.5) !important; /* primary-500 left accent */
+  opacity: 1 !important;
+}
+
+/* Time label inside the working-hours background event.                    */
+/* Must override the general `.fc .fc-bg-event .fc-event-title { display:   */
+/* none }` rule above — use .fc ancestor for matching specificity (0,3,0)   */
+/* so cascade order wins, plus !important for safety.                       */
+.fc .fc-bg-event.fc-working-hours .fc-event-title {
+  display: block !important;
+  color: #12722e !important; /* primary-600 Green */
+  font-size: 0.75rem !important; /* 12px */
+  font-weight: 600 !important;
+  padding: 4px 8px !important;
+  opacity: 0.85;
+}

@@ -123,6 +123,10 @@ export {
 } from './dialog';
 export type { DialogContentProps } from './dialog';
 
+// Confirm Dialog (reusable destructive-action confirmation)
+export { ConfirmDialog } from './confirm-dialog';
+export type { ConfirmDialogProps } from './confirm-dialog';
+
 // Dropdown Menu
 export {
   DropdownMenu,
@@ -235,3 +239,10 @@ export type { SubAccountSelectorProps } from './sub-account-selector';
 
 export { AccountCombobox } from './account-combobox';
 export type { AccountComboboxProps } from './account-combobox';
+
+// ===========================================
+// CALENDAR VIEW
+// ===========================================
+
+export { PVCalendar } from './calendar-view';
+export type { PVCalendarProps, CalendarLegendItem, DateRange } from './calendar-view';

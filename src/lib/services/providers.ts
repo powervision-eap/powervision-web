@@ -117,6 +117,17 @@ export const providersService = {
 
   deleteAvailability: (id: string) => api.delete(`/api/v1/providers/availabilities/${id}`),
 
+  /**
+   * Auto-populate specific-date slots for the next N months from all recurring rules.
+   * Defaults to 2 months when `months` is not specified.
+   */
+  populateRecurring: (providerId: string, months?: number) =>
+    api.post<{ data: { created: number } }>(
+      `/api/v1/providers/${providerId}/availabilities/populate-recurring`,
+      null,
+      { params: months !== undefined ? { months } : undefined },
+    ),
+
   getCalendar: (
     providerId: string,
     params?: { start?: string; end?: string },

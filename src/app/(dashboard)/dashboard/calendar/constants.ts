@@ -14,7 +14,7 @@ export const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
     label: 'Cancelled',
   },
   outlook: {
-    color: 'bg-blue-100 border-blue-300 text-blue-800',
+    color: 'bg-info-100 border-info-500 text-info-700',
     label: 'Outlook',
   },
 };
@@ -32,11 +32,11 @@ export const BUSINESS_HOURS = {
 /** FullCalendar slotDuration — 1-hour slots. */
 export const SLOT_DURATION = '01:00:00';
 
-/** Earliest visible time in the time-grid (1 hr before business start). */
-export const SLOT_MIN_TIME = '07:00:00';
+/** Earliest visible time — full 24h day (Outlook pattern). */
+export const SLOT_MIN_TIME = '00:00:00';
 
-/** Latest visible time in the time-grid (1 hr after business end). */
-export const SLOT_MAX_TIME = '19:00:00';
+/** Latest visible time — full 24h day (Outlook pattern). */
+export const SLOT_MAX_TIME = '24:00:00';
 
 /**
  * Maps Session.status values to STATUS_CONFIG keys.
@@ -54,6 +54,8 @@ export const SESSION_STATUS_MAP: Record<string, string> = {
 export const CALENDAR_EVENT_TYPE = {
   SESSION: 'session',
   OUTLOOK: 'outlook',
+  BLOCKED: 'blocked',
+  AVAILABILITY: 'availability',
 } as const;
 
 export type CalendarEventType = (typeof CALENDAR_EVENT_TYPE)[keyof typeof CALENDAR_EVENT_TYPE];

@@ -1,13 +1,17 @@
 'use client';
 
 import type { EventInput } from '@fullcalendar/core';
+import { format, parseISO, parse } from 'date-fns';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
+  DialogClose,
   Badge,
+  Button,
 } from '@/components/ui';
 import { CALENDAR_EVENT_TYPE } from './constants';
 import type { Session, OutlookEvent } from '@/lib/services';
@@ -32,13 +36,22 @@ const SESSION_STATUS_BADGE_VARIANT: Record<
 };
 
 function formatEventDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return format(parseISO(dateTime), 'EEE, MMM d, h:mm a');
+}
+
+/** Formats an ISO date string ("2026-03-29") into "Mar 29, 2026". */
+function formatDate(dateStr: string): string {
+  return format(parseISO(dateStr), 'MMM d, yyyy');
+}
+
+/** Formats a 24h time string ("14:30") into "2:30 PM". */
+function formatTime(timeStr: string): string {
+  return format(parse(timeStr, 'HH:mm', new Date()), 'h:mm a');
+}
+
+/** Capitalizes each word: "no_show" → "No Show". */
+function formatStatusLabel(status: string): string {
+  return status.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function LabeledField({ label, value }: { label: string; value: React.ReactNode }) {
@@ -52,13 +65,16 @@ function LabeledField({ label, value }: { label: string; value: React.ReactNode 
 
 function SessionDetailsView({ sessionData }: { sessionData: Session }) {
   const statusVariant = SESSION_STATUS_BADGE_VARIANT[sessionData.status] ?? 'secondary';
-  const statusLabel = sessionData.status.replace(/_/g, ' ');
+  const statusLabel = formatStatusLabel(sessionData.status);
 
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-4">
       <LabeledField label="Case ID" value={sessionData.caseId} />
       <LabeledField label="Session Type" value={sessionData.type} />
-      <LabeledField label="Mode" value={sessionData.mode?.replace(/_/g, ' ')} />
+      <LabeledField
+        label="Mode"
+        value={sessionData.mode ? formatStatusLabel(sessionData.mode) : null}
+      />
       <LabeledField
         label="Status"
         value={
@@ -67,8 +83,14 @@ function SessionDetailsView({ sessionData }: { sessionData: Session }) {
           </Badge>
         }
       />
-      <LabeledField label="Scheduled Date" value={sessionData.scheduledDate ?? '—'} />
-      <LabeledField label="Scheduled Time" value={sessionData.scheduledTime ?? '—'} />
+      <LabeledField
+        label="Scheduled Date"
+        value={sessionData.scheduledDate ? formatDate(sessionData.scheduledDate) : '—'}
+      />
+      <LabeledField
+        label="Scheduled Time"
+        value={sessionData.scheduledTime ? formatTime(sessionData.scheduledTime) : '—'}
+      />
       <LabeledField
         label="Duration"
         value={
@@ -80,7 +102,7 @@ function SessionDetailsView({ sessionData }: { sessionData: Session }) {
       <LabeledField label="Location" value={sessionData.location} />
       <LabeledField
         label="Attendance"
-        value={sessionData.attendanceStatus?.replace(/_/g, ' ') ?? '—'}
+        value={sessionData.attendanceStatus ? formatStatusLabel(sessionData.attendanceStatus) : '—'}
       />
       {sessionData.outlookEventId && (
         <div className="col-span-2">
@@ -134,25 +156,115 @@ function OutlookDetailsView({ outlookData }: { outlookData: OutlookEvent }) {
   );
 }
 
+// ── Blocked date detail view ───────────────────────────────────────────────
+
+export interface BlockedEventProps {
+  blockedDate: string;
+  isAllDay: boolean;
+  startTime?: string;
+  endTime?: string;
+  reason?: string;
+}
+
+function BlockedDetailsView({ data }: { data: BlockedEventProps }) {
+  const dateLabel = (() => {
+    const [y, m, d] = data.blockedDate.split('-').map(Number);
+    const date = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+    return format(date, 'EEEE, MMM d, yyyy');
+  })();
+
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+      <LabeledField label="Date" value={dateLabel} />
+      <LabeledField
+        label="Status"
+        value={
+          <Badge variant="danger" size="sm">
+            Blocked
+          </Badge>
+        }
+      />
+      <LabeledField
+        label="Time"
+        value={
+          data.isAllDay
+            ? 'All day'
+            : `${data.startTime ?? '00:00'} \u2013 ${data.endTime ?? '23:59'}`
+        }
+      />
+      {data.reason && <LabeledField label="Reason" value={data.reason} />}
+    </div>
+  );
+}
+
+// ── Availability slot detail view ──────────────────────────────────────────
+
+export interface AvailabilityEventProps {
+  availabilityDate: string;
+  startTime: string;
+  endTime: string;
+}
+
+function AvailabilityDetailsView({ data }: { data: AvailabilityEventProps }) {
+  const dateLabel = (() => {
+    const [y, m, d] = data.availabilityDate.split('-').map(Number);
+    const date = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+    return format(date, 'EEEE, MMM d, yyyy');
+  })();
+
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+      <LabeledField label="Date" value={dateLabel} />
+      <LabeledField
+        label="Status"
+        value={
+          <Badge variant="success" size="sm">
+            Available
+          </Badge>
+        }
+      />
+      <LabeledField label="Start" value={formatTime(data.startTime)} />
+      <LabeledField label="End" value={formatTime(data.endTime)} />
+    </div>
+  );
+}
+
 /**
  * SessionDetailModal — displays full details of a clicked calendar event.
  * Branches on extendedProps.type (SESSION vs OUTLOOK) to show the correct fields.
  * No data fetching — purely display. Terminology: "Screening" not "Assessment".
  */
+const EVENT_TYPE_DESCRIPTIONS: Record<string, string> = {
+  [CALENDAR_EVENT_TYPE.SESSION]: 'Screening session details',
+  [CALENDAR_EVENT_TYPE.OUTLOOK]: 'Outlook calendar event',
+  [CALENDAR_EVENT_TYPE.BLOCKED]: 'Blocked date',
+  [CALENDAR_EVENT_TYPE.AVAILABILITY]: 'Provider availability slot',
+};
+
 export function SessionDetailModal({ isOpen, onClose, event }: SessionDetailModalProps) {
   if (!event) return null;
 
-  const eventType = event.extendedProps?.type as string | undefined;
+  const eventType = (event.extendedProps?.type as string) ?? '';
   const isSession = eventType === CALENDAR_EVENT_TYPE.SESSION;
   const isOutlook = eventType === CALENDAR_EVENT_TYPE.OUTLOOK;
+  const isBlocked = eventType === CALENDAR_EVENT_TYPE.BLOCKED;
+  const isAvailability = eventType === CALENDAR_EVENT_TYPE.AVAILABILITY;
 
   const sessionData = isSession ? (event.extendedProps?.session as Session | undefined) : null;
   const outlookData = isOutlook
     ? (event.extendedProps?.outlookEvent as OutlookEvent | undefined)
     : null;
+  const blockedData = isBlocked
+    ? (event.extendedProps?.blocked as BlockedEventProps | undefined)
+    : null;
+  const availabilityData = isAvailability
+    ? (event.extendedProps?.availability as AvailabilityEventProps | undefined)
+    : null;
 
   const titleText = String(event.title ?? 'Event Details');
-  const descriptionText = isSession ? 'Screening session details' : 'Outlook calendar event';
+  const descriptionText = EVENT_TYPE_DESCRIPTIONS[eventType] ?? 'Event details';
+
+  const hasDetails = sessionData || outlookData || blockedData || availabilityData;
 
   return (
     <Dialog
@@ -169,10 +281,17 @@ export function SessionDetailModal({ isOpen, onClose, event }: SessionDetailModa
         <div className="overflow-y-auto pt-2">
           {sessionData && <SessionDetailsView sessionData={sessionData} />}
           {outlookData && <OutlookDetailsView outlookData={outlookData} />}
-          {!sessionData && !outlookData && (
+          {blockedData && <BlockedDetailsView data={blockedData} />}
+          {availabilityData && <AvailabilityDetailsView data={availabilityData} />}
+          {!hasDetails && (
             <p className="text-sm text-secondary-500">No additional details available.</p>
           )}
         </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Close</Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
