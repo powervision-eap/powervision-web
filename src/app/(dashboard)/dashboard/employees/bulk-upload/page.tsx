@@ -11,7 +11,6 @@ import {
   Button,
   Badge,
   PageHeader,
-  NativeSelectField,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { employeesService } from '@/lib/services';
@@ -39,6 +38,7 @@ const OPTIONAL_FIELDS = [
   { field: 'entity', required: false },
   { field: 'status', required: false },
   { field: 'separation_date', required: false },
+  { field: 'terminated_date', required: false },
 ];
 
 const ALL_FIELDS = [...REQUIRED_FIELDS, ...OPTIONAL_FIELDS];
@@ -50,42 +50,40 @@ export default function BulkUploadPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [isLoadingAccount, setIsLoadingAccount] = useState(true);
   const { canCreate } = useModulePermissions('employee_bulk_upload');
 
-  // Pre-select account if navigated from an account page
-  const preselectedAccountId = searchParams.get('accountId') ?? '';
+  // accountId is required — only reachable from account detail page
+  const accountId = searchParams.get('accountId') ?? '';
 
   useEffect(() => {
+    if (!accountId) {
+      router.push('/dashboard/accounts');
+      return;
+    }
     let cancelled = false;
-    const fetchAccounts = async () => {
+    const fetchAccount = async () => {
       try {
-        setIsLoadingAccounts(true);
-        const response = await accountsService.list({ limit: 100 });
+        setIsLoadingAccount(true);
+        const response = await accountsService.getById(accountId);
         if (!cancelled) {
-          setAccounts(response.data.data);
-          // Auto-select if preselected
-          if (preselectedAccountId) {
-            setSelectedAccountId(preselectedAccountId);
-          }
+          setAccount(response.data.data);
         }
       } catch {
-        // Silently fail — accounts dropdown will be empty
+        addToast({ type: 'error', title: 'Account not found', message: 'Redirecting...' });
+        router.push('/dashboard/accounts');
       } finally {
         if (!cancelled) {
-          setIsLoadingAccounts(false);
+          setIsLoadingAccount(false);
         }
       }
     };
-    void fetchAccounts();
+    void fetchAccount();
     return () => {
       cancelled = true;
     };
-  }, [preselectedAccountId]);
-
-  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
+  }, [accountId, router, addToast]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -97,10 +95,10 @@ export default function BulkUploadPage() {
   };
 
   const handleUpload = async () => {
-    if (!file || !selectedAccountId) return;
+    if (!file || !accountId) return;
 
     // Zod guard — validates file and accountId before upload
-    const parseResult = bulkUploadSchema.safeParse({ file, accountId: selectedAccountId });
+    const parseResult = bulkUploadSchema.safeParse({ file, accountId });
     if (!parseResult.success) {
       addToast({
         type: 'error',
@@ -112,7 +110,7 @@ export default function BulkUploadPage() {
 
     setIsUploading(true);
     try {
-      const response = await employeesService.importEmployees(file, selectedAccountId);
+      const response = await employeesService.importEmployees(file, accountId);
       const jobId = response.data.data.id;
       addToast({
         type: 'success',
@@ -131,13 +129,24 @@ export default function BulkUploadPage() {
     }
   };
 
+  if (isLoadingAccount) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
+        <div className="h-48 animate-pulse rounded-2xl bg-secondary-100" />
+        <div className="h-64 animate-pulse rounded-2xl bg-secondary-100" />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Bulk Upload Employees"
-        description="Upload multiple employees via CSV file"
+        description={`Import employees for ${account?.name ?? 'account'}`}
         breadcrumbs={[
-          { label: 'Employees', href: '/dashboard/employees' },
+          { label: 'Accounts', href: '/dashboard/accounts' },
+          { label: account?.name ?? 'Account', href: `/dashboard/accounts/${accountId}` },
           { label: 'Bulk Upload' },
         ]}
       />
@@ -155,7 +164,6 @@ export default function BulkUploadPage() {
               <strong>email</strong>, and <strong>hire date</strong> are required
             </li>
             <li>Save the file as CSV (UTF-8)</li>
-            <li>Select the target account — company code is auto-assigned from the account</li>
             <li>Upload the completed file — import runs automatically</li>
           </ol>
           <div className="mt-4">
@@ -290,48 +298,34 @@ export default function BulkUploadPage() {
             )}
           </div>
 
-          {/* Account Selection */}
-          <div className="mt-6">
-            <NativeSelectField
-              name="accountId"
-              label="Target Account"
-              required
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-            >
-              <option value="">Select account for these employees</option>
-              {isLoadingAccounts ? (
-                <option disabled>Loading accounts...</option>
-              ) : (
-                accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
-                    {account.companyCode ? ` (${account.companyCode})` : ''}
-                  </option>
-                ))
-              )}
-            </NativeSelectField>
-            {selectedAccount && (
-              <p className="mt-2 text-sm text-secondary-500">
-                {selectedAccount.companyCode ? (
-                  <>
-                    Company code <strong>{selectedAccount.companyCode}</strong> will be
-                    auto-assigned to all imported employees.
-                  </>
-                ) : (
-                  <>This account has no company code — employees will be imported without one.</>
-                )}
+          {/* Account Info */}
+          {account && (
+            <div className="mt-6 rounded-xl bg-secondary-50 p-4">
+              <p className="text-sm font-medium text-secondary-500">Target Account</p>
+              <p className="mt-1 text-lg font-semibold text-secondary-900">
+                {account.name}
+                {account.companyCode ? ` (${account.companyCode})` : ''}
               </p>
-            )}
-          </div>
+              {account.companyCode ? (
+                <p className="mt-1 text-sm text-secondary-500">
+                  Company code <strong>{account.companyCode}</strong> will be auto-assigned to all
+                  imported employees.
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-secondary-500">
+                  This account has no company code — employees will be imported without one.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="outline" asChild>
-              <Link href="/dashboard/employees">Cancel</Link>
+              <Link href={`/dashboard/accounts/${accountId}`}>Cancel</Link>
             </Button>
             {canCreate && (
-              <Button onClick={handleUpload} disabled={!file || !selectedAccountId || isUploading}>
+              <Button onClick={handleUpload} disabled={!file || !accountId || isUploading}>
                 {isUploading ? 'Uploading...' : 'Upload & Import'}
               </Button>
             )}

@@ -1380,6 +1380,13 @@ export default function AccountDetailPage() {
           <CardHeader className="flex flex-row items-start justify-between gap-2">
             <CardTitle className="text-base">Employees ({accountEmployees.length})</CardTitle>
             <div className="flex gap-3">
+              {canCreate && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/dashboard/employees/bulk-upload?accountId=${accountId}`}>
+                    Import
+                  </Link>
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={handleExport}>
                 Export
               </Button>

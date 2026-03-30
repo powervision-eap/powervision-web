@@ -2,17 +2,20 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import BulkUploadPage from '@/app/(dashboard)/dashboard/employees/bulk-upload/page';
-import { employeesService, accountsService } from '@/lib/services';
 
 // ── Shared mock state ──────────────────────────────────────────────────────────
 const mockPush = jest.fn();
 const mockAddToast = jest.fn();
 let mockSearchParamsGet: jest.Mock;
 
+// Stable references — prevents useEffect dependency loops in tests
+const mockRouter = { push: mockPush };
+const mockToastStore = { addToast: mockAddToast };
+
 // ── Module mocks ───────────────────────────────────────────────────────────────
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => mockRouter,
   usePathname: () => '/dashboard/employees/bulk-upload',
   useSearchParams: () => ({
     get: (key: string): string | null => mockSearchParamsGet(key) as string | null,
@@ -24,6 +27,7 @@ jest.mock('@/lib/services', () => ({
     importEmployees: jest.fn(),
   },
   accountsService: {
+    getById: jest.fn(),
     list: jest.fn(),
   },
 }));
@@ -35,7 +39,16 @@ jest.mock('@/lib/api', () => ({
 }));
 
 jest.mock('@/stores/ui-store', () => ({
-  useToast: () => ({ addToast: mockAddToast }),
+  useToast: () => mockToastStore,
+}));
+
+jest.mock('@/hooks/usePermission', () => ({
+  useModulePermissions: () => ({
+    canCreate: true,
+    canRead: true,
+    canUpdate: true,
+    canDelete: true,
+  }),
 }));
 
 // next/link stub
@@ -46,22 +59,44 @@ jest.mock('next/link', () => {
   return MockLink;
 });
 
-const mockAccountsList = (accountsService as unknown as { list: jest.Mock }).list;
-const mockImportEmployees = (employeesService as unknown as { importEmployees: jest.Mock })
-  .importEmployees;
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+const mockServices: {
+  accountsService: { getById: jest.Mock };
+  employeesService: { importEmployees: jest.Mock };
+} = jest.requireMock('@/lib/services');
 
-const mockAccounts = [
-  { id: 'acc-1', name: 'Acme Corp', companyCode: 'ACME01' },
-  { id: 'acc-2', name: 'Globex Inc', companyCode: null },
-];
+const mockAccount = { id: 'acc-1', name: 'Acme Corp', companyCode: 'ACME01' };
+const mockAccountNoCode = { id: 'acc-2', name: 'Globex Inc', companyCode: null };
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('BulkUploadPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Default: accountId=acc-1 present in query params
+    mockSearchParamsGet = jest.fn((key: string) => (key === 'accountId' ? 'acc-1' : null));
+    mockServices.accountsService.getById.mockResolvedValue({ data: { data: mockAccount } });
+  });
+
+  it('redirects to /dashboard/accounts when no accountId param', async () => {
     mockSearchParamsGet = jest.fn().mockReturnValue(null);
-    mockAccountsList.mockResolvedValue({ data: { data: mockAccounts } });
+
+    render(<BulkUploadPage />);
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/accounts'));
+  });
+
+  it('redirects with error toast when account not found', async () => {
+    mockServices.accountsService.getById.mockRejectedValue(new Error('Not found'));
+
+    render(<BulkUploadPage />);
+
+    await waitFor(() =>
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', title: 'Account not found' }),
+      ),
+    );
+    expect(mockPush).toHaveBeenCalledWith('/dashboard/accounts');
   });
 
   it('renders page title and instructions', async () => {
@@ -73,11 +108,31 @@ describe('BulkUploadPage', () => {
     expect(screen.getByText('Upload File')).toBeInTheDocument();
   });
 
-  it('renders account dropdown with company codes', async () => {
+  it('shows account name in breadcrumbs and description', async () => {
+    render(<BulkUploadPage />);
+
+    await waitFor(() =>
+      expect(screen.getByText('Import employees for Acme Corp')).toBeInTheDocument(),
+    );
+    // Breadcrumb link back to the account
+    const accountLink = screen.getByRole('link', { name: 'Acme Corp' });
+    expect(accountLink).toHaveAttribute('href', '/dashboard/accounts/acc-1');
+  });
+
+  it('shows account info with company code', async () => {
     render(<BulkUploadPage />);
 
     await waitFor(() => expect(screen.getByText('Acme Corp (ACME01)')).toBeInTheDocument());
-    expect(screen.getByText('Globex Inc')).toBeInTheDocument();
+    expect(screen.getByText(/will be auto-assigned/i)).toBeInTheDocument();
+  });
+
+  it('shows no-code message for account without company code', async () => {
+    mockSearchParamsGet = jest.fn((key: string) => (key === 'accountId' ? 'acc-2' : null));
+    mockServices.accountsService.getById.mockResolvedValue({ data: { data: mockAccountNoCode } });
+
+    render(<BulkUploadPage />);
+
+    await waitFor(() => expect(screen.getByText(/no company code/i)).toBeInTheDocument());
   });
 
   it('shows required badges on the 4 required fields', async () => {
@@ -89,7 +144,7 @@ describe('BulkUploadPage', () => {
     expect(badges).toHaveLength(4);
   });
 
-  it('shows all 14 CSV column fields in the columns card', async () => {
+  it('shows all 15 CSV column fields in the columns card', async () => {
     render(<BulkUploadPage />);
 
     await waitFor(() => expect(screen.getByText('first_name')).toBeInTheDocument());
@@ -97,7 +152,7 @@ describe('BulkUploadPage', () => {
     // Count the code elements inside the CSV Columns card
     const columnsCard = screen.getByText('CSV Columns').closest('[class*="rounded"]')!;
     const codeElements = columnsCard.querySelectorAll('code');
-    expect(codeElements).toHaveLength(14);
+    expect(codeElements).toHaveLength(15);
 
     const fieldNames = Array.from(codeElements).map((el) => el.textContent);
     expect(fieldNames).toEqual([
@@ -115,6 +170,7 @@ describe('BulkUploadPage', () => {
       'entity',
       'status',
       'separation_date',
+      'terminated_date',
     ]);
   });
 
@@ -124,7 +180,7 @@ describe('BulkUploadPage', () => {
     await waitFor(() => expect(screen.getByText('Download CSV Template')).toBeInTheDocument());
   });
 
-  it('upload button is disabled when no file or account selected', async () => {
+  it('upload button is disabled when no file selected', async () => {
     render(<BulkUploadPage />);
 
     await waitFor(() => expect(screen.getByText('Upload & Import')).toBeInTheDocument());
@@ -176,42 +232,8 @@ describe('BulkUploadPage', () => {
     expect(screen.queryByText('test.csv')).not.toBeInTheDocument();
   });
 
-  it('shows company code auto-assign message when account with code is selected', async () => {
-    render(<BulkUploadPage />);
-
-    await waitFor(() => expect(screen.getByText('Acme Corp (ACME01)')).toBeInTheDocument());
-
-    // Select account with company code — use the labeled select
-    const select = screen.getByLabelText(/target account/i);
-    fireEvent.change(select, { target: { value: 'acc-1' } });
-
-    await waitFor(() => expect(screen.getByText(/will be auto-assigned/i)).toBeInTheDocument());
-  });
-
-  it('shows no-code message when account without code is selected', async () => {
-    render(<BulkUploadPage />);
-
-    await waitFor(() => expect(screen.getByText('Globex Inc')).toBeInTheDocument());
-
-    const select = screen.getByLabelText(/target account/i);
-    fireEvent.change(select, { target: { value: 'acc-2' } });
-
-    await waitFor(() => expect(screen.getByText(/no company code/i)).toBeInTheDocument());
-  });
-
-  it('pre-selects account from ?accountId query param', async () => {
-    mockSearchParamsGet = jest.fn((key: string) => (key === 'accountId' ? 'acc-1' : null));
-
-    render(<BulkUploadPage />);
-
-    await waitFor(() => {
-      const select = screen.getByLabelText(/target account/i) as HTMLSelectElement;
-      expect(select.value).toBe('acc-1');
-    });
-  });
-
   it('calls importEmployees and redirects on successful upload', async () => {
-    mockImportEmployees.mockResolvedValue({
+    mockServices.employeesService.importEmployees.mockResolvedValue({
       data: { data: { id: 'job-uuid' } },
     });
 
@@ -224,21 +246,17 @@ describe('BulkUploadPage', () => {
     const file = new File(
       ['first_name,last_name,email,hire_date\nJohn,Doe,j@x.com,2024-01-01'],
       'test.csv',
-      {
-        type: 'text/csv',
-      },
+      { type: 'text/csv' },
     );
     fireEvent.change(fileInput, { target: { files: [file] } });
-
-    // Select account
-    const select = screen.getByLabelText(/target account/i);
-    fireEvent.change(select, { target: { value: 'acc-1' } });
 
     // Click upload
     const uploadBtn = screen.getByRole('button', { name: /upload & import/i });
     fireEvent.click(uploadBtn);
 
-    await waitFor(() => expect(mockImportEmployees).toHaveBeenCalledWith(file, 'acc-1'));
+    await waitFor(() =>
+      expect(mockServices.employeesService.importEmployees).toHaveBeenCalledWith(file, 'acc-1'),
+    );
     expect(mockAddToast).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'success', title: 'Upload started' }),
     );
@@ -246,7 +264,7 @@ describe('BulkUploadPage', () => {
   });
 
   it('shows error toast on upload failure', async () => {
-    mockImportEmployees.mockRejectedValue(new Error('Server error'));
+    mockServices.employeesService.importEmployees.mockRejectedValue(new Error('Server error'));
 
     render(<BulkUploadPage />);
 
@@ -256,10 +274,6 @@ describe('BulkUploadPage', () => {
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['data'], 'test.csv', { type: 'text/csv' });
     fireEvent.change(fileInput, { target: { files: [file] } });
-
-    // Select account
-    const select = screen.getByLabelText(/target account/i);
-    fireEvent.change(select, { target: { value: 'acc-1' } });
 
     // Click upload
     fireEvent.click(screen.getByRole('button', { name: /upload & import/i }));
@@ -271,12 +285,12 @@ describe('BulkUploadPage', () => {
     );
   });
 
-  it('has cancel link back to employees', async () => {
+  it('has cancel link back to account detail page', async () => {
     render(<BulkUploadPage />);
 
     await waitFor(() => expect(screen.getByText('first_name')).toBeInTheDocument());
 
     const cancelLink = screen.getByRole('link', { name: /cancel/i });
-    expect(cancelLink).toHaveAttribute('href', '/dashboard/employees');
+    expect(cancelLink).toHaveAttribute('href', '/dashboard/accounts/acc-1');
   });
 });

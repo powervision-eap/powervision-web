@@ -94,7 +94,7 @@ export default function UploadResultsPage() {
       <div className="p-8 text-center">
         <p className="mb-4 text-danger-600">{error || 'Import job not found'}</p>
         <Button variant="outline" asChild>
-          <Link href="/dashboard/employees/bulk-upload">Back to Upload</Link>
+          <Link href="/dashboard/accounts">Back to Accounts</Link>
         </Button>
       </div>
     );
@@ -124,7 +124,10 @@ export default function UploadResultsPage() {
         description="Review the results of your bulk employee upload"
         breadcrumbs={[
           { label: 'Employees', href: '/dashboard/employees' },
-          { label: 'Bulk Upload', href: '/dashboard/employees/bulk-upload' },
+          {
+            label: 'Bulk Upload',
+            href: `/dashboard/employees/bulk-upload?accountId=${job.accountId}`,
+          },
           { label: 'Results' },
         ]}
       />
@@ -270,10 +273,12 @@ export default function UploadResultsPage() {
               </div>
               <div className="flex gap-3">
                 <Button variant="outline" asChild>
-                  <Link href="/dashboard/employees/bulk-upload">Upload New File</Link>
+                  <Link href={`/dashboard/employees/bulk-upload?accountId=${job.accountId}`}>
+                    Upload New File
+                  </Link>
                 </Button>
                 <Button asChild>
-                  <Link href="/dashboard/employees">
+                  <Link href={`/dashboard/accounts/${job.accountId}`}>
                     <svg
                       className="mr-2 h-4 w-4"
                       fill="none"

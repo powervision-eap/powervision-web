@@ -140,7 +140,7 @@ describe('UploadResultsPage', () => {
     render(<UploadResultsPage />);
 
     await waitFor(() => expect(screen.getByText('No import job ID provided.')).toBeInTheDocument());
-    expect(screen.getByText('Back to Upload')).toBeInTheDocument();
+    expect(screen.getByText('Back to Accounts')).toBeInTheDocument();
   });
 
   it('shows loading skeleton initially', () => {
@@ -256,10 +256,10 @@ describe('UploadResultsPage', () => {
     expect(screen.getByText('Upload New File')).toBeInTheDocument();
 
     const viewLink = screen.getByRole('link', { name: /view employees/i });
-    expect(viewLink).toHaveAttribute('href', '/dashboard/employees');
+    expect(viewLink).toHaveAttribute('href', '/dashboard/accounts/acc-1');
 
     const uploadLink = screen.getByRole('link', { name: /upload new file/i });
-    expect(uploadLink).toHaveAttribute('href', '/dashboard/employees/bulk-upload');
+    expect(uploadLink).toHaveAttribute('href', '/dashboard/employees/bulk-upload?accountId=acc-1');
   });
 
   it('shows action buttons for failed job', async () => {
@@ -327,7 +327,7 @@ describe('UploadResultsPage', () => {
     render(<UploadResultsPage />);
 
     await waitFor(() => expect(screen.getByText('Not found')).toBeInTheDocument());
-    expect(screen.getByText('Back to Upload')).toBeInTheDocument();
+    expect(screen.getByText('Back to Accounts')).toBeInTheDocument();
   });
 
   it('renders breadcrumbs', async () => {
@@ -342,7 +342,7 @@ describe('UploadResultsPage', () => {
       (l) => l.getAttribute('href') === '/dashboard/employees',
     );
     const bulkUploadLink = breadcrumbLinks.find(
-      (l) => l.getAttribute('href') === '/dashboard/employees/bulk-upload',
+      (l) => l.getAttribute('href') === '/dashboard/employees/bulk-upload?accountId=acc-1',
     );
     expect(employeesLink).toBeDefined();
     expect(bulkUploadLink).toBeDefined();

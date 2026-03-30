@@ -70,6 +70,7 @@ export default function EmployeesPage() {
   const [credentialCooldowns, setCredentialCooldowns] = useState<Record<string, number>>({});
 
   const isAdminUser = user?.roleEntity?.adminAccess === true;
+  const isHrPoc = user?.isHrPoc === true;
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountFilter, setAccountFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -271,19 +272,6 @@ export default function EmployeesPage() {
         </div>
         <div className="flex gap-3">
           <Button variant="outline" size="md" asChild>
-            <Link href="/dashboard/employees/bulk-upload">
-              <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                />
-              </svg>
-              Import
-            </Link>
-          </Button>
-          <Button variant="outline" size="md" asChild>
             <Link href="/dashboard/employees/export">
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -426,9 +414,9 @@ export default function EmployeesPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
-              <TableHead>Department</TableHead>
+              {!isHrPoc && <TableHead>Department</TableHead>}
               <TableHead>Status</TableHead>
-              <TableHead>Location</TableHead>
+              {!isHrPoc && <TableHead>Location</TableHead>}
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -449,17 +437,21 @@ export default function EmployeesPage() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>
-                  <span className="text-secondary-700">{employee.department || 'N/A'}</span>
-                </TableCell>
+                {!isHrPoc && (
+                  <TableCell>
+                    <span className="text-secondary-700">{employee.department || 'N/A'}</span>
+                  </TableCell>
+                )}
                 <TableCell>
                   <Badge variant={statusColors[employee.status] ?? 'secondary'} size="sm" dot>
                     {employee.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-sm text-secondary-500">
-                  {employee.officeLocation || 'N/A'}
-                </TableCell>
+                {!isHrPoc && (
+                  <TableCell className="text-sm text-secondary-500">
+                    {employee.officeLocation || 'N/A'}
+                  </TableCell>
+                )}
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Button variant="outline" size="xs" asChild>
