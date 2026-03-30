@@ -60,19 +60,11 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 interface WorkingHoursSlotListProps {
   slots: ProviderAvailability[];
   canEdit: boolean;
-  /** Day-of-week numbers (0=Sun…6=Sat) that have an active all-day block. */
-  blockedDaysOfWeek?: Set<number>;
   onEdit: (slot: ProviderAvailability) => void;
   onDelete: (slotId: string) => Promise<void>;
 }
 
-function WorkingHoursSlotList({
-  slots,
-  canEdit,
-  blockedDaysOfWeek,
-  onEdit,
-  onDelete,
-}: WorkingHoursSlotListProps) {
+function WorkingHoursSlotList({ slots, canEdit, onEdit, onDelete }: WorkingHoursSlotListProps) {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -94,76 +86,52 @@ function WorkingHoursSlotList({
   return (
     <>
       <div className="divide-y divide-secondary-100 rounded-xl border-2 border-secondary-100 bg-ivory">
-        {slots.map((slot) => {
-          const isBlocked = blockedDaysOfWeek?.has(slot.dayOfWeek ?? -1) ?? false;
-          return (
-            <div
-              key={slot.id}
-              className={cn(
-                'flex items-center justify-between px-4 py-3',
-                isBlocked && 'bg-danger-50/40',
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    'w-10 text-xs font-semibold',
-                    isBlocked ? 'text-danger-400 line-through' : 'text-secondary-500',
-                  )}
-                >
-                  {DAY_NAMES[slot.dayOfWeek ?? 0]}
-                </span>
-                <span
-                  className={cn(
-                    'text-sm font-medium',
-                    isBlocked ? 'text-secondary-400 line-through' : 'text-ranger',
-                  )}
-                >
-                  {slot.startTime.slice(0, 5)} – {slot.endTime.slice(0, 5)}
-                </span>
-                {isBlocked && (
-                  <span className="rounded-md bg-danger-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-danger-600">
-                    Blocked
-                  </span>
-                )}
-              </div>
-              {canEdit && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(slot)}
-                    className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700"
-                    aria-label="Edit slot"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                      />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingDeleteId(slot.id)}
-                    className="rounded-lg p-1.5 text-secondary-400 hover:bg-danger-50 hover:text-danger-600"
-                    aria-label="Delete slot"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              )}
+        {slots.map((slot) => (
+          <div key={slot.id} className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="w-10 text-xs font-semibold text-secondary-500">
+                {DAY_NAMES[slot.dayOfWeek ?? 0]}
+              </span>
+              <span className="text-sm font-medium text-ranger">
+                {slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}
+              </span>
             </div>
-          );
-        })}
+            {canEdit && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(slot)}
+                  className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700"
+                  aria-label="Edit slot"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteId(slot.id)}
+                  className="rounded-lg p-1.5 text-secondary-400 hover:bg-danger-50 hover:text-danger-600"
+                  aria-label="Delete slot"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       <ConfirmDialog
@@ -178,7 +146,7 @@ function WorkingHoursSlotList({
           </>
         }
         confirmLabel="Delete"
-        loadingText="Deleting…"
+        loadingText="Deleting..."
         isLoading={isDeleting}
       />
     </>
@@ -258,11 +226,11 @@ function BlockedDatesList({ slots, canEdit, onDelete }: BlockedDatesListProps) {
                     <span className="text-xs text-danger-500">All day</span>
                   ) : (
                     <span className="text-xs text-danger-500">
-                      {slot.startTime.slice(0, 5)} – {slot.endTime.slice(0, 5)}
+                      {slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}
                     </span>
                   )}
                   {slot.reason && (
-                    <span className="text-xs text-secondary-500">— {slot.reason}</span>
+                    <span className="text-xs text-secondary-500">- {slot.reason}</span>
                   )}
                 </div>
                 {canEdit && (
@@ -300,7 +268,7 @@ function BlockedDatesList({ slots, canEdit, onDelete }: BlockedDatesListProps) {
           </>
         }
         confirmLabel="Remove Block"
-        loadingText="Removing…"
+        loadingText="Removing..."
         isLoading={isDeleting}
       />
     </>
@@ -505,7 +473,7 @@ export default function ProviderDetailPage() {
   };
 
   const handleDeleteAvailability = async (slotId: string) => {
-    // Check if the slot being deleted is a recurring rule — if so, we need to
+    // Check if the slot being deleted is a recurring rule - if so, we need to
     // clean up the specific-date slots that were populated from it.
     const isRecurringRule = availabilities.some(
       (a) => a.id === slotId && a.isRecurring && !a.isBlocked,
@@ -535,7 +503,7 @@ export default function ProviderDetailPage() {
               : 'Removed recurring rule and cleaned up populated slots',
         });
       } catch {
-        // populateRecurring failed — still refresh to show the deleted rule is gone
+        // populateRecurring failed - still refresh to show the deleted rule is gone
         await refreshAvailabilities();
         addToast({
           type: 'success',
@@ -622,7 +590,7 @@ export default function ProviderDetailPage() {
                 </Link>
               </Button>
             )}
-            {/* Schedule Session disabled — sprint 3 */}
+            {/* Schedule Session disabled - sprint 3 */}
             <Button
               size="sm"
               disabled
@@ -685,7 +653,7 @@ export default function ProviderDetailPage() {
         </nav>
       </div>
 
-      {/* ── Overview Tab — delegates entirely to shared ProviderProfile ────── */}
+      {/* ── Overview Tab - delegates entirely to shared ProviderProfile ────── */}
       {activeTab === 'overview' && (
         <ProviderProfile mode="view" provider={provider} providerId={providerId} />
       )}
@@ -709,7 +677,7 @@ export default function ProviderDetailPage() {
               );
               return {
                 id: s.id,
-                title: `Case ${s.caseId.length > 8 ? s.caseId.slice(0, 8) + '…' : s.caseId}`,
+                title: `Case ${s.caseId.length > 8 ? s.caseId.slice(0, 8) + '...' : s.caseId}`,
                 start,
                 end,
                 classNames: [SESSION_STATUS_TO_CLASS[s.status] ?? 'fc-event-pending'],
@@ -736,7 +704,7 @@ export default function ProviderDetailPage() {
             return {
               id: `blocked-${a.id}`,
               title: allDay
-                ? `\u{1F6AB} ${a.reason || 'Blocked — All Day'}`
+                ? `\u{1F6AB} ${a.reason || 'Blocked - All Day'}`
                 : `\u{1F6AB} ${a.reason || 'Blocked'}`,
               start: allDay ? dateStr : `${dateStr}T${a.startTime.slice(0, 5)}`,
               end: allDay ? undefined : `${dateStr}T${a.endTime.slice(0, 5)}`,
@@ -755,7 +723,7 @@ export default function ProviderDetailPage() {
             };
           });
 
-          // Red overlay for blocked days in the time-grid — covers the column
+          // Red overlay for blocked days in the time-grid - covers the column
           // so the recurring working-hours green background is visually overridden.
           const blockedDayOverlays: EventInput[] = blockedAvailabilities
             .filter((a) => isAllDayBlock(a.startTime, a.endTime))
@@ -774,7 +742,7 @@ export default function ProviderDetailPage() {
           // Must be foreground (not background) so they appear in month view as pills.
           // In day/week views they render as small green blocks alongside the
           // businessHours shading.
-          // Exclude dates that have an all-day block — the blocked event replaces
+          // Exclude dates that have an all-day block - the blocked event replaces
           // the entire day's availability so no green slot should show beneath it.
           const populatedSlotEvents: EventInput[] = availabilities
             .filter(
@@ -788,7 +756,7 @@ export default function ProviderDetailPage() {
               const dateStr = toDateOnly(a.specificDate ?? '');
               return {
                 id: `avail-${a.id}`,
-                title: `${a.startTime.slice(0, 5)} – ${a.endTime.slice(0, 5)}`,
+                title: `${a.startTime.slice(0, 5)} - ${a.endTime.slice(0, 5)}`,
                 start: `${dateStr}T${a.startTime.slice(0, 5)}`,
                 end: `${dateStr}T${a.endTime.slice(0, 5)}`,
                 classNames: ['fc-event-confirmed'],
@@ -817,7 +785,7 @@ export default function ProviderDetailPage() {
           // Also render recurring slots as visible background events with time labels
           const workingHoursEvents: EventInput[] = recurringSlots.map((slot) => ({
             id: `wh-${slot.id}`,
-            title: `${slot.startTime.slice(0, 5)} – ${slot.endTime.slice(0, 5)}`,
+            title: `${slot.startTime.slice(0, 5)} - ${slot.endTime.slice(0, 5)}`,
             daysOfWeek: [slot.dayOfWeek ?? 0],
             startTime: slot.startTime.slice(0, 5),
             endTime: slot.endTime.slice(0, 5),
@@ -829,15 +797,6 @@ export default function ProviderDetailPage() {
             .filter((s): s is typeof s & { dayOfWeek: number } => s.dayOfWeek !== null)
             .map((s) => s.dayOfWeek);
           const hasWeekends = enabledDays.includes(0) || enabledDays.includes(6);
-
-          // Day-of-week numbers that currently have an all-day block.
-          // Used to show a “blocked” indicator on the working hours list rows.
-          const blockedDaysOfWeek = new Set(
-            [...allDayBlockedDates].map((dateStr) => {
-              const [y, m, d] = dateStr.split('-').map(Number);
-              return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1).getDay();
-            }),
-          );
 
           return (
             <div className="space-y-4">
@@ -884,7 +843,6 @@ export default function ProviderDetailPage() {
               <WorkingHoursSlotList
                 slots={recurringSlots}
                 canEdit={canUpdate}
-                blockedDaysOfWeek={blockedDaysOfWeek}
                 onEdit={(slot) => {
                   setEditingSlot(slot);
                   setIsAvailabilityModalOpen(true);
