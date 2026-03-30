@@ -377,6 +377,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!user) return; // Wait until user is loaded
     if (user.roleEntity?.adminAccess === true) return; // Admins bypass module gate
 
+    // POC/employee users can always access their own account pages.
+    // The backend scopes data via @AllowOwnAccount — the client-side gate
+    // must not redirect them away from /dashboard/accounts/<their-account-id>.
+    if (userAccountId && pathname.startsWith(`/dashboard/accounts/${userAccountId}`)) return;
+
     const requiredModules = getRequiredModules(pathname);
     if (requiredModules.length === 0) return; // Route is not module-gated
 
@@ -385,7 +390,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!hasAccess) {
       router.replace('/dashboard');
     }
-  }, [user, pathname, can, router]);
+  }, [user, pathname, can, router, userAccountId]);
 
   // Track user activity to reset inactivity timer
   const handleActivity = useCallback(() => {
