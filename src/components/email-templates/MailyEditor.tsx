@@ -1,9 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import React, { useRef, useEffect, useCallback, type ComponentType } from 'react';
+import ReactDOM from 'react-dom';
+import React, { useRef, useState, useEffect, useCallback, type ComponentType } from 'react';
 import type { EditorProps } from '@maily-to/core';
 import type { BlockGroupItem } from '@maily-to/core/blocks';
+import { BlockToolbar, type TipTapEditorFull } from './BlockToolbar';
 
 /** Milliseconds to wait after the last keystroke before firing onChange. */
 const DEBOUNCE_DELAY_MS = 300;
@@ -13,7 +15,8 @@ interface TipTapEditorInstance {
   getJSON: () => Record<string, unknown>;
 }
 
-/** Props for the inner dynamic component — adds onImageUpload to EditorProps. */
+/** Props for the inner dynamic component — adds onImageUpload to EditorProps.
+ *  onCreate is already on EditorProps but listed here for clarity. */
 type InnerEditorProps = EditorProps & {
   onImageUpload: (file: Blob) => Promise<string>;
 };
@@ -130,8 +133,15 @@ const MailyCoreEditor = dynamic<InnerEditorProps>(
     /**
      * Inner component — created inside the dynamic loader so it has access
      * to the lazily-imported Editor, BLOCK_GROUPS, and ImageUploadExtension.
+     *
+     * The BlockToolbar is rendered via React portal INSIDE #mly-editor so that
+     * toolbar button clicks don't blur the ProseMirror editor. ProseMirror only
+     * preserves focus for elements within its own DOM tree.
      */
     function MailyWithAllFeatures({ onImageUpload, ...props }: InnerEditorProps) {
+      const [innerEditor, setInnerEditor] = useState<TipTapEditorFull | null>(null);
+      const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
       // Extensions are stable unless onImageUpload identity changes.
       const extensions = React.useMemo(
         () => [ImageUploadExtension.configure({ onImageUpload })],
@@ -139,21 +149,64 @@ const MailyCoreEditor = dynamic<InnerEditorProps>(
         [],
       );
 
+      const handleInnerCreate = React.useCallback(
+        (editor: unknown) => {
+          const typed = editor as TipTapEditorFull;
+          setInnerEditor(typed);
+
+          // Create a portal container inside #mly-editor, before the body div.
+          // This keeps the BlockToolbar in the editor's DOM tree so clicks
+          // don't cause ProseMirror to lose focus.
+          const mlyEditor = document.getElementById('mly-editor');
+          if (mlyEditor) {
+            let container = document.getElementById('block-toolbar-portal');
+            if (!container) {
+              container = document.createElement('div');
+              container.id = 'block-toolbar-portal';
+              const bodyDiv = mlyEditor.querySelector('.mly-editor-body');
+              if (bodyDiv) {
+                mlyEditor.insertBefore(container, bodyDiv);
+              } else {
+                mlyEditor.appendChild(container);
+              }
+            }
+            setPortalTarget(container);
+          }
+
+          // Forward to the outer onCreate (MailyEditor's handleCreate)
+          props.onCreate?.(editor as Parameters<NonNullable<EditorProps['onCreate']>>[0]);
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [props.onCreate],
+      );
+
+      // Clean up portal container on unmount
+      React.useEffect(() => {
+        return () => {
+          document.getElementById('block-toolbar-portal')?.remove();
+        };
+      }, []);
+
       return (
-        <Editor
-          {...props}
-          blocks={BLOCK_GROUPS}
-          extensions={extensions}
-          config={{
-            // hasMenuBar disabled — Maily already renders a floating bubble
-            // toolbar when content is selected (shows block type picker + full
-            // formatting options). Two toolbars at once is confusing.
-            hasMenuBar: false,
-            immediatelyRender: false,
-            wrapClassName: 'mly-editor-wrap',
-            contentClassName: 'mly-editor-content min-h-[460px]',
-          }}
-        />
+        <>
+          <Editor
+            {...props}
+            onCreate={handleInnerCreate as EditorProps['onCreate']}
+            blocks={BLOCK_GROUPS}
+            extensions={extensions}
+            config={{
+              hasMenuBar: true,
+              immediatelyRender: false,
+              wrapClassName: 'mly-editor-wrap',
+              toolbarClassName: 'mly-editor-toolbar',
+              bodyClassName: 'mly-editor-body',
+              contentClassName: 'mly-editor-content min-h-[460px]',
+            }}
+          />
+          {portalTarget &&
+            innerEditor &&
+            ReactDOM.createPortal(<BlockToolbar editor={innerEditor} />, portalTarget)}
+        </>
       );
     }
 
@@ -213,6 +266,20 @@ export function MailyEditor({
     };
   }, []);
 
+  /** Fires on TipTap editor creation — captures initial JSON for Zod validation. */
+  const handleCreate = useCallback(
+    (editor: unknown) => {
+      const typedEditor = editor as TipTapEditorInstance;
+      // Fire onChange immediately with the initial document state so the parent
+      // form has a non-null designJson even if the user hasn't typed yet.
+      // Without this, submitting right after activating visual mode fails
+      // Zod validation because designJson is still null.
+      onChangeRef.current(typedEditor.getJSON());
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   const handleUpdate = useCallback((editor: TipTapEditorInstance) => {
     if (debounceTimerRef.current !== null) {
       clearTimeout(debounceTimerRef.current);
@@ -245,17 +312,19 @@ export function MailyEditor({
         <kbd className="rounded border border-secondary-200 bg-secondary-50 px-1 py-0.5 font-mono text-xs">
           /
         </kbd>{' '}
-        to insert a block — buttons, images, columns, dividers and more. Click any content to see
-        formatting options. Drag &amp; drop images directly onto the canvas.
+        to insert a block or use the toolbar buttons below. Click any content to see formatting
+        options. Drag &amp; drop images directly onto the canvas.
       </p>
 
-      {/* Editor canvas */}
-      <div className="overflow-hidden rounded-xl border-2 border-secondary-200 bg-white">
+      {/* Editor canvas — no overflow-hidden: Maily bubble menus (Tippy.js)
+          are appended to #mly-editor and must not be clipped. */}
+      <div className="rounded-xl border-2 border-secondary-200 bg-white">
         <MailyCoreEditor
           contentJson={defaultValue ?? undefined}
           contentHtml={
             defaultValue === null || defaultValue === undefined ? contentHtml : undefined
           }
+          onCreate={handleCreate as EditorProps['onCreate']}
           onUpdate={handleUpdate as EditorProps['onUpdate']}
           onImageUpload={toBase64DataUrl}
         />

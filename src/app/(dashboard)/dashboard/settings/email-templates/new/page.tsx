@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -22,6 +22,7 @@ import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useModulePermissions } from '@/hooks/usePermission';
+import { useVisualEditor } from '@/hooks/use-visual-editor';
 import { emailTemplateCreateSchema, type EmailTemplateCreateInput } from '@/lib/validators';
 
 /** Convert a template name to UPPER_SNAKE_CASE code. */
@@ -40,27 +41,12 @@ export default function NewEmailTemplatePage() {
   const { canCreate } = useModulePermissions('settings_management');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [isVisualMode, setIsVisualMode] = useState(false);
-  const [designJson, setDesignJson] = useState<Record<string, unknown> | null>(null);
-
-  const handleDesignChange = useCallback((json: Record<string, unknown>) => {
-    setDesignJson(json);
-  }, []);
-
-  const handleActivateVisualEditor = useCallback(() => {
-    setDesignJson({ type: 'doc', content: [{ type: 'paragraph' }] });
-    setIsVisualMode(true);
-  }, []);
-
-  const handleDeactivateVisualEditor = useCallback(() => {
-    setDesignJson(null);
-    setIsVisualMode(false);
-  }, []);
-
   const {
     register,
     handleSubmit,
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<EmailTemplateCreateInput>({
     resolver: zodResolver(emailTemplateCreateSchema),
@@ -69,6 +55,16 @@ export default function NewEmailTemplatePage() {
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'variables' as never });
+  const bodyHtml = watch('bodyHtml');
+  const watchedVariables = watch('variables');
+
+  const {
+    isVisualMode,
+    designJson,
+    handleDesignChange,
+    activateVisualEditor,
+    deactivateVisualEditor,
+  } = useVisualEditor({ setValue });
 
   const onSubmit = async (data: EmailTemplateCreateInput) => {
     setIsSubmitting(true);
@@ -78,13 +74,16 @@ export default function NewEmailTemplatePage() {
         code: toTemplateCode(data.name),
         name: data.name,
         subject: data.subject,
-        bodyHtml: data.bodyHtml,
+        bodyHtml: data.bodyHtml || '',
         bodyText: data.bodyText || undefined,
         variables: data.variables?.filter(Boolean) ?? [],
         isActive: data.isActive ?? true,
         accountId: data.accountId || null,
         // category has a .default('account') in the Zod schema — always present
         category: (data.category ?? 'account') as EmailTemplateCategory,
+        // Always send designJson — null for HTML mode, JSON for visual mode.
+        // Must NOT use `?? undefined` — undefined is stripped from JSON serialization,
+        // so the backend would never receive the field.
         ...(designJson !== null && { designJson }),
       });
       addToast({
@@ -101,7 +100,7 @@ export default function NewEmailTemplatePage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <PageHeader
         title="Create Email Template"
         description="Add a new automated email template"
@@ -175,24 +174,14 @@ export default function NewEmailTemplatePage() {
         {/* Template Body */}
         <Card className="mb-6">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <CardTitle>Template Body</CardTitle>
               {isVisualMode ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDeactivateVisualEditor}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={deactivateVisualEditor}>
                   Switch to HTML Editor
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleActivateVisualEditor}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={activateVisualEditor}>
                   Use Visual Editor
                 </Button>
               )}
@@ -200,7 +189,12 @@ export default function NewEmailTemplatePage() {
           </CardHeader>
           <CardContent>
             {isVisualMode ? (
-              <MailyEditor defaultValue={designJson} onChange={handleDesignChange} />
+              <MailyEditor
+                defaultValue={designJson}
+                contentHtml={designJson === null ? (bodyHtml ?? undefined) : undefined}
+                variables={(watchedVariables ?? []).filter(Boolean)}
+                onChange={handleDesignChange}
+              />
             ) : (
               <div className="space-y-4">
                 <div>

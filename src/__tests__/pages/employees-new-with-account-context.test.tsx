@@ -123,7 +123,7 @@ describe('NewEmployeePage — simplified quick-registration form', () => {
   // ─── Account context via ?accountId ────────────────────────────────────────
 
   describe('account context via ?accountId query param', () => {
-    it('disables and pre-populates the account field when accountId param is present', async () => {
+    it('hides company assignment card and fetches account silently when accountId param is present', async () => {
       mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
 
       render(<NewEmployeePage />);
@@ -131,23 +131,20 @@ describe('NewEmployeePage — simplified quick-registration form', () => {
       await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
       expect(mockList).not.toHaveBeenCalled();
 
-      const accountSelect = await screen.findByRole('combobox', { name: /account/i });
-      expect(accountSelect).toBeDisabled();
-
-      expect(screen.getAllByText(ACCOUNT_NAME).length).toBeGreaterThan(0);
-      expect(screen.getByText('Pre-selected from account page')).toBeInTheDocument();
+      // Company Assignment card is hidden when accountId is pre-selected
+      expect(screen.queryByText('Company Assignment')).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: /account/i })).not.toBeInTheDocument();
     });
 
-    it('shows company code auto-populated from pre-selected account', async () => {
+    it('does not show company code field when account is pre-selected', async () => {
       mockSearchParamsGet = jest.fn().mockReturnValue(ACCOUNT_ID);
 
       render(<NewEmployeePage />);
 
       await waitFor(() => expect(mockGetById).toHaveBeenCalledWith(ACCOUNT_ID));
 
-      // Company Code is a disabled display input — find by its value
-      await waitFor(() => expect(screen.getByDisplayValue(mockCompanyCode)).toBeInTheDocument());
-      expect(screen.getByDisplayValue(mockCompanyCode)).toBeDisabled();
+      // Company Code display is part of the hidden Company Assignment card
+      expect(screen.queryByDisplayValue(mockCompanyCode)).not.toBeInTheDocument();
     });
 
     it('enables the account field and loads all accounts when no accountId param', async () => {

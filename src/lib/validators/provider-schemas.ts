@@ -38,7 +38,7 @@ export const providerFormBaseSchema = z.object({
   workPhone: z.string().optional(),
   title: z.string().optional(),
   providerTypeValue: z.string().min(1, 'Provider type is required'),
-  providerStatus: z.string().optional().default('active'),
+  providerStatus: z.string().min(1, 'Provider status is required'),
   personnelId: z.string().optional(),
   team: z.string().optional(),
   specializationNotes: z.string().optional(),
@@ -53,6 +53,54 @@ export const providerFormBaseSchema = z.object({
 });
 
 export type ProviderFormBaseData = z.infer<typeof providerFormBaseSchema>;
+
+// ---------------------------------------------------------------------------
+// Shared license refinement — applied to both create and edit schemas.
+// Full-time providers must supply a complete primary license entry.
+// ---------------------------------------------------------------------------
+
+function refineLicenseForStatus(
+  data: {
+    providerStatus?: string;
+    licenses?: { licenseNumber?: string; licenseType?: string; licenseExpiration?: string }[];
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (data.providerStatus !== 'full_time') return;
+
+  const licenses = data.licenses ?? [];
+
+  // Mirror backend validateLicenseForStatus: pass if ANY entry has all three fields.
+  // This prevents trapping providers whose complete license is at index > 0.
+  const hasAnyComplete = licenses.some(
+    (l) => l.licenseNumber?.trim() && l.licenseType?.trim() && l.licenseExpiration?.trim(),
+  );
+  if (hasAnyComplete) return;
+
+  // No complete license entry — surface errors on the primary (index 0) entry
+  const primary = licenses[0];
+  if (!primary?.licenseNumber?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'License number is required for full-time providers',
+      path: ['licenses', 0, 'licenseNumber'],
+    });
+  }
+  if (!primary?.licenseType?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'License type is required for full-time providers',
+      path: ['licenses', 0, 'licenseType'],
+    });
+  }
+  if (!primary?.licenseExpiration?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'License expiration is required for full-time providers',
+      path: ['licenses', 0, 'licenseExpiration'],
+    });
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Create provider schema — extends base with user-linking fields
@@ -72,13 +120,34 @@ export const createProviderFormSchema = providerFormBaseSchema
         path: ['linkedUserId'],
       });
     }
+    refineLicenseForStatus(data, ctx);
   });
 
 // ---------------------------------------------------------------------------
-// Edit provider schema — same as base (no linkedUserId / userMode)
+// Edit provider schema — same as base + license refinement
 // ---------------------------------------------------------------------------
 
-export const editProviderFormSchema = providerFormBaseSchema;
+export const editProviderFormSchema = providerFormBaseSchema.superRefine(refineLicenseForStatus);
 
 export type CreateProviderFormData = z.infer<typeof createProviderFormSchema>;
 export type EditProviderFormData = z.infer<typeof editProviderFormSchema>;
+
+// ---------------------------------------------------------------------------
+// Provider availability schema — recurring working hours slot
+// ---------------------------------------------------------------------------
+
+export const providerAvailabilitySchema = z
+  .object({
+    dayOfWeek: z.number().int().min(0).max(6),
+    startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Start time must be in HH:MM format'),
+    endTime: z.string().regex(/^\d{2}:\d{2}$/, 'End time must be in HH:MM format'),
+    isRecurring: z.boolean().default(true),
+    isBlocked: z.boolean().default(false),
+    reason: z.string().optional(),
+  })
+  .refine((data) => data.startTime < data.endTime, {
+    message: 'End time must be after start time',
+    path: ['endTime'],
+  });
+
+export type ProviderAvailabilityFormData = z.infer<typeof providerAvailabilitySchema>;

@@ -1,57 +1,26 @@
 'use client';
 
 /**
- * CalendarPage — renders sessions and Outlook events using FullCalendar.
+ * CalendarPage — sessions + Outlook events rendered via PVCalendar.
  *
- * Supported views: timeGridDay, timeGridWeek, dayGridMonth (toolbar lets users switch).
- * Default view: timeGridDay on mobile (<640 px), timeGridWeek on desktop.
- * Outlook sync: requires an @powervisioneap.com org-domain email on the user account.
- * Session duration: defaults to DEFAULT_SESSION_DURATION_MINUTES (60) when null.
- *
- * Architecture:
- *  - useCalendarData() owns all data-fetching, transforms, and stats
- *  - SessionDetailModal owns event detail display
- *  - fullcalendar-overrides.css owns brand styling
+ * Page-level concerns only: data fetching (useCalendarData), stats, Outlook
+ * sync button, session detail modal. All calendar rendering is delegated to
+ * the reusable PVCalendar component.
  */
 
-import { useState } from 'react';
-import FullCalendar from '@fullcalendar/react';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin from '@fullcalendar/interaction';
-import type { EventClickArg, DatesSetArg, EventInput } from '@fullcalendar/core';
-import { Card, CardContent, Button, PageHeader } from '@/components/ui';
+import { useState, useCallback } from 'react';
+import type { EventInput } from '@fullcalendar/core';
+import { RefreshCw } from 'lucide-react';
+import { Card, CardContent, Button, PageHeader, EmptyState, PVCalendar } from '@/components/ui';
+import type { DateRange } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { useIsMobile } from '@/hooks/use-media-query';
-import {
-  BUSINESS_HOURS,
-  SLOT_DURATION,
-  SLOT_MIN_TIME,
-  SLOT_MAX_TIME,
-  LEGEND_ITEMS,
-} from './constants';
+import { SLOT_DURATION, SLOT_MIN_TIME, SLOT_MAX_TIME, LEGEND_ITEMS } from './constants';
 import { useCalendarData } from './use-calendar-data';
 import { SessionDetailModal } from './session-detail-modal';
-import './fullcalendar-overrides.css';
-
-// ── Sync icon SVG ─────────────────────────────────────────────────────────────
-
-function SyncIcon() {
-  return (
-    <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-      />
-    </svg>
-  );
-}
 
 // ── Skeleton loading state ─────────────────────────────────────────────────────
 
-function CalendarSkeleton() {
+function PageSkeleton() {
   return (
     <div className="space-y-6">
       <div className="h-8 w-48 animate-pulse rounded-xl bg-secondary-200" />
@@ -95,33 +64,13 @@ function StatsCards({
       {isOrgEmail && (
         <Card padding="md">
           <p className="text-sm text-secondary-500">Outlook Events</p>
-          <p className="text-2xl font-bold text-blue-600">{outlookCount}</p>
+          <p className="text-2xl font-bold text-info-600">{outlookCount}</p>
         </Card>
       )}
       <Card padding="md">
         <p className="text-sm text-secondary-500">Available Slots</p>
         <p className="text-2xl font-bold text-primary-600">{availableSlots}</p>
       </Card>
-    </div>
-  );
-}
-
-// ── Legend ─────────────────────────────────────────────────────────────────────
-
-function CalendarLegend() {
-  return (
-    <div className="flex flex-wrap items-center gap-6 text-sm">
-      {LEGEND_ITEMS.map((item) => (
-        <div key={item.key} className="flex items-center gap-2">
-          <div
-            className={cn(
-              'h-4 w-4 rounded border-2',
-              item.isDashed ? `border-dashed ${item.color}` : item.color,
-            )}
-          />
-          <span className="text-secondary-600">{item.label}</span>
-        </div>
-      ))}
     </div>
   );
 }
@@ -140,49 +89,44 @@ export default function CalendarPage() {
     scheduledCount,
     outlookCount,
     availableSlots,
-    dateRange,
     setDateRange,
     handleSyncCalendar,
   } = useCalendarData();
 
-  const isMobile = useIsMobile();
   const [selectedEvent, setSelectedEvent] = useState<EventInput | null>(null);
 
-  const handleEventClick = (clickInfo: EventClickArg) => {
-    setSelectedEvent(clickInfo.event.toPlainObject({ collapseExtendedProps: false }));
-  };
+  const handleEventClick = useCallback((event: EventInput) => {
+    setSelectedEvent(event);
+  }, []);
 
-  const handleDatesSet = (dateInfo: DatesSetArg) => {
-    if (
-      dateRange.start.getTime() === dateInfo.start.getTime() &&
-      dateRange.end.getTime() === dateInfo.end.getTime()
-    ) {
-      return;
-    }
-    setDateRange({ start: dateInfo.start, end: dateInfo.end });
-  };
+  const handleDateRangeChange = useCallback(
+    (range: DateRange) => {
+      setDateRange((prev) => {
+        if (
+          prev.start.getTime() === range.start.getTime() &&
+          prev.end.getTime() === range.end.getTime()
+        ) {
+          return prev;
+        }
+        return range;
+      });
+    },
+    [setDateRange],
+  );
 
-  const handleWindowResize = (arg: {
-    view: { type: string; calendar: { changeView: (view: string) => void } };
-  }) => {
-    const isNowMobile = window.innerWidth < 640;
-    if (isNowMobile && arg.view.type !== 'timeGridDay') {
-      arg.view.calendar.changeView('timeGridDay');
-    } else if (!isNowMobile && arg.view.type === 'timeGridDay') {
-      arg.view.calendar.changeView('timeGridWeek');
-    }
-  };
-
-  if (isLoading) return <CalendarSkeleton />;
+  if (isLoading) return <PageSkeleton />;
 
   if (error) {
     return (
-      <div className="p-8 text-center">
-        <p className="mb-4 text-danger-600">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Try Again
-        </Button>
-      </div>
+      <EmptyState
+        title="Failed to load calendar"
+        description={error}
+        action={
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            Try Again
+          </Button>
+        }
+      />
     );
   }
 
@@ -199,7 +143,7 @@ export default function CalendarPage() {
               isLoading={isSyncing}
               loadingText="Syncing…"
             >
-              <SyncIcon />
+              <RefreshCw className="mr-2 h-4 w-4" strokeWidth={2} />
               Sync Outlook
             </Button>
           ) : undefined
@@ -225,32 +169,15 @@ export default function CalendarPage() {
         isOrgEmail={isOrgEmail}
       />
 
-      <Card>
-        <CardContent className="p-2 sm:p-4">
-          <FullCalendar
-            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-            initialView={isMobile ? 'timeGridDay' : 'timeGridWeek'}
-            headerToolbar={{
-              left: 'prev,next today',
-              center: 'title',
-              right: 'timeGridDay,timeGridWeek,dayGridMonth',
-            }}
-            businessHours={BUSINESS_HOURS}
-            slotDuration={SLOT_DURATION}
-            slotMinTime={SLOT_MIN_TIME}
-            slotMaxTime={SLOT_MAX_TIME}
-            events={calendarEvents}
-            eventClick={handleEventClick}
-            datesSet={handleDatesSet}
-            windowResize={handleWindowResize}
-            height="auto"
-            nowIndicator
-            weekends={true}
-          />
-        </CardContent>
-      </Card>
-
-      <CalendarLegend />
+      <PVCalendar
+        events={calendarEvents}
+        onEventClick={handleEventClick}
+        onDateRangeChange={handleDateRangeChange}
+        slotDuration={SLOT_DURATION}
+        slotMinTime={SLOT_MIN_TIME}
+        slotMaxTime={SLOT_MAX_TIME}
+        legendItems={LEGEND_ITEMS}
+      />
 
       <SessionDetailModal
         isOpen={selectedEvent !== null}

@@ -69,6 +69,22 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({ addToast: jest.fn() }),
 }));
 
+// FullCalendar + PVCalendar mocks (jsdom can't render FC's complex DOM)
+jest.mock('@fullcalendar/react', () => ({ __esModule: true, default: () => null }));
+jest.mock('@fullcalendar/daygrid', () => ({ __esModule: true, default: {} }));
+jest.mock('@fullcalendar/timegrid', () => ({ __esModule: true, default: {} }));
+jest.mock('@fullcalendar/interaction', () => ({ __esModule: true, default: {} }));
+jest.mock('@/components/ui/fullcalendar-overrides.css', () => ({}), { virtual: true });
+jest.mock('@/components/ui/calendar-view', () => ({
+  PVCalendar: (props: { legendItems?: { key: string; label: string }[] }) => (
+    <div data-testid="pv-calendar">
+      {props.legendItems?.map((item: { key: string; label: string }) => (
+        <span key={item.key}>{item.label}</span>
+      ))}
+    </div>
+  ),
+}));
+
 jest.mock('@/hooks', () => ({
   useReferenceLabels: () => ({ resolve: (v: string) => v }),
   useModulePermissions: () => ({
@@ -108,8 +124,8 @@ const TEST_PROVIDER: Provider = {
   licenses: [
     { licenseNumber: 'LIC-001', licenseType: 'psychologist', licenseExpiration: '2027-06-01' },
   ],
-  providerTypeValue: 'full_time',
-  providerStatus: 'active',
+  providerTypeValue: 'eap_counselor',
+  providerStatus: 'full_time',
   personnelId: 'EMP-001',
   team: 'Clinical A',
   specializations: ['anxiety'],
@@ -293,7 +309,7 @@ describe('ProviderDetailPage — overview tab', () => {
   it('shows Service Types section for part-time providers', async () => {
     mockGetById.mockResolvedValue({
       data: {
-        data: { ...TEST_PROVIDER, providerTypeValue: 'part_time', serviceTypes: ['sc-001'] },
+        data: { ...TEST_PROVIDER, providerStatus: 'part_time', serviceTypes: ['sc-001'] },
       },
     });
     render(<ProviderDetailPage />);
@@ -305,24 +321,13 @@ describe('ProviderDetailPage — overview tab', () => {
   it('shows Service Types section for consultant providers', async () => {
     mockGetById.mockResolvedValue({
       data: {
-        data: { ...TEST_PROVIDER, providerTypeValue: 'consultant', serviceTypes: ['sc-002'] },
+        data: { ...TEST_PROVIDER, providerStatus: 'consultant', serviceTypes: ['sc-002'] },
       },
     });
     render(<ProviderDetailPage />);
     await waitFor(() => {
       expect(screen.getByText('Service Types')).toBeInTheDocument();
     });
-  });
-
-  it('hides Service Types section for intern providers', async () => {
-    mockGetById.mockResolvedValue({
-      data: { data: { ...TEST_PROVIDER, providerTypeValue: 'intern' } },
-    });
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByText('Personal Information')).toBeInTheDocument();
-    });
-    expect(screen.queryByText('Service Types')).not.toBeInTheDocument();
   });
 
   // ── Edit button links correctly ──────────────────────────────────────────────
@@ -337,63 +342,31 @@ describe('ProviderDetailPage — overview tab', () => {
 
   // ── Working Hours tab ─────────────────────────────────────────────────────────
 
-  it('shows weekly schedule when Working Hours tab is clicked', async () => {
+  it('shows calendar with working hours info when Calendar tab is clicked', async () => {
     render(<ProviderDetailPage />);
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
     });
 
-    screen.getByRole('button', { name: 'Working Hours' }).click();
+    screen.getByRole('button', { name: 'Calendar' }).click();
 
     await waitFor(() => {
-      expect(screen.getByText('Weekly Schedule')).toBeInTheDocument();
-      expect(screen.getByText('2 working days configured')).toBeInTheDocument();
+      expect(screen.getByText(/2 working days configured/)).toBeInTheDocument();
+      expect(screen.getByText(/1 blocked date/)).toBeInTheDocument();
     });
   });
 
-  it('shows day names with times for enabled days', async () => {
+  it('shows availability summary badges on Calendar tab', async () => {
     render(<ProviderDetailPage />);
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
     });
 
-    screen.getByRole('button', { name: 'Working Hours' }).click();
+    screen.getByRole('button', { name: 'Calendar' }).click();
 
     await waitFor(() => {
-      // Mon has 09:00-17:00, Tue has 10:00-18:00
-      expect(screen.getByText(/09:00 — 17:00/)).toBeInTheDocument();
-      expect(screen.getByText(/10:00 — 18:00/)).toBeInTheDocument();
-      // Sun should be "Day off"
-      expect(screen.getAllByText('Day off').length).toBeGreaterThanOrEqual(1);
-    });
-  });
-
-  it('shows blocked dates section', async () => {
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Working Hours' }).click();
-
-    await waitFor(() => {
-      expect(screen.getByText('Blocked Dates (1)')).toBeInTheDocument();
-      expect(screen.getByText('Blocked')).toBeInTheDocument();
-      expect(screen.getByText(/Christmas/)).toBeInTheDocument();
-    });
-  });
-
-  it('shows Manage Working Hours link', async () => {
-    render(<ProviderDetailPage />);
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Jane Doe' })).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Working Hours' }).click();
-
-    await waitFor(() => {
-      const link = screen.getByRole('link', { name: /manage working hours/i });
-      expect(link).toHaveAttribute('href', '/dashboard/providers/prov-uuid/availability');
+      expect(screen.getByText(/2 Working Days/)).toBeInTheDocument();
+      expect(screen.getByText(/1 Blocked Date/)).toBeInTheDocument();
     });
   });
 

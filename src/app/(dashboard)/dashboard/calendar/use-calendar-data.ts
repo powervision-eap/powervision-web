@@ -8,7 +8,8 @@
  * (called from FullCalendar's datesSet callback), which captures the exact
  * visible range so Outlook events are fetched for the full view (day/week/month).
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { EventInput } from '@fullcalendar/core';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/stores/ui-store';
@@ -16,6 +17,13 @@ import { sessionsService, usersService } from '@/lib/services';
 import type { Session, OutlookEvent } from '@/lib/services';
 import { getErrorMessage } from '@/lib/api';
 import { transformSessions, transformOutlookEvents } from './calendar-transforms';
+
+/**
+ * Max sessions fetched per request. The sessions API has no date-range filter,
+ * so we fetch a generous page. If the total exceeds this, a warning toast fires.
+ * TODO [PV-backlog]: Add server-side date filter to avoid client-side cap.
+ */
+const SESSION_FETCH_LIMIT = 200;
 
 export interface CalendarDateRange {
   start: Date;
@@ -36,7 +44,7 @@ export interface CalendarData {
   outlookCount: number;
   availableSlots: number;
   dateRange: CalendarDateRange;
-  setDateRange: (range: CalendarDateRange) => void;
+  setDateRange: Dispatch<SetStateAction<CalendarDateRange>>;
   handleSyncCalendar: () => Promise<void>;
 }
 
@@ -90,7 +98,6 @@ export function useCalendarData(): CalendarData {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isResolved, setIsResolved] = useState(false);
   const [dateRange, setDateRange] = useState<CalendarDateRange>(buildDefaultRange);
 
   const { addToast } = useToast();
@@ -98,11 +105,7 @@ export function useCalendarData(): CalendarData {
 
   const isOrgEmail = user?.email?.endsWith('@powervisioneap.com') ?? false;
   const userId = user?.id ?? '';
-
-  useEffect(() => {
-    if (!user?.id) return;
-    setIsResolved(true);
-  }, [user?.id]);
+  const isResolved = !!userId;
 
   // Fetch sessions once on mount — the sessions API has no date filter,
   // so there is no need to re-fetch on every calendar navigation change.
@@ -113,8 +116,21 @@ export function useCalendarData(): CalendarData {
       try {
         setIsLoading(true);
         setError(null);
-        const response = await sessionsService.list({ page: 1, limit: 100 }, controller.signal);
-        if (!controller.signal.aborted) setSessions(response.data.data);
+        const response = await sessionsService.list(
+          { page: 1, limit: SESSION_FETCH_LIMIT },
+          controller.signal,
+        );
+        if (!controller.signal.aborted) {
+          setSessions(response.data.data);
+          const total = response.data.meta?.total ?? 0;
+          if (total > SESSION_FETCH_LIMIT) {
+            addToast({
+              type: 'warning',
+              title: 'Session limit reached',
+              message: `Showing ${SESSION_FETCH_LIMIT} of ${total} sessions. Some may not appear on the calendar.`,
+            });
+          }
+        }
       } catch (err) {
         if (!controller.signal.aborted) setError(getErrorMessage(err));
       } finally {
@@ -124,7 +140,7 @@ export function useCalendarData(): CalendarData {
 
     void fetchSessions();
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- REASON: fetch once on mount; sessions API has no date filter so re-fetching on dateRange change is wasteful. addToast is stable (Zustand selector).
   }, []);
 
   // Auto-sync Outlook events for the full visible range (org email only).
@@ -188,20 +204,25 @@ export function useCalendarData(): CalendarData {
     }
   };
 
-  const calendarEvents: EventInput[] = [
-    ...transformSessions(sessions),
-    ...transformOutlookEvents(outlookEvents),
-  ];
+  const calendarEvents = useMemo<EventInput[]>(
+    () => [...transformSessions(sessions), ...transformOutlookEvents(outlookEvents)],
+    [sessions, outlookEvents],
+  );
 
   const sessionCount = sessions.length;
-  const scheduledCount = sessions.filter((s) => s.status === 'scheduled').length;
+  const scheduledCount = useMemo(
+    () => sessions.filter((s) => s.status === 'scheduled').length,
+    [sessions],
+  );
   const outlookCount = outlookEvents.length;
 
   // Available slots = business hours in the visible range minus events in that range.
   // This is view-aware: day view shows ~10 slots, week ~50, month varies by business days.
-  const businessHoursInRange = countBusinessHoursInRange(dateRange.start, dateRange.end);
-  const eventsInRange = countEventsInRange(calendarEvents, dateRange.start, dateRange.end);
-  const availableSlots = Math.max(0, businessHoursInRange - eventsInRange);
+  const availableSlots = useMemo(() => {
+    const businessHoursInRange = countBusinessHoursInRange(dateRange.start, dateRange.end);
+    const eventsInRange = countEventsInRange(calendarEvents, dateRange.start, dateRange.end);
+    return Math.max(0, businessHoursInRange - eventsInRange);
+  }, [calendarEvents, dateRange]);
 
   return {
     sessions,

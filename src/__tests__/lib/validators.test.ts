@@ -1109,6 +1109,51 @@ describe('validators', () => {
       });
       expect(result.success).toBe(true);
     });
+
+    // ── designJson / bodyHtml cross-validation (superRefine) ─────────────
+    // Visual mode: designJson is the canonical source; bodyHtml may be empty.
+
+    it('passes when bodyHtml is empty but designJson is present (visual editor mode)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Visual Template',
+        subject: 'Hello',
+        bodyHtml: '',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('passes when bodyHtml is omitted but designJson is present', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Visual Template',
+        subject: 'Hello',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects when both bodyHtml and designJson are empty/absent (HTML mode, no content)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'Empty Template',
+        subject: 'Hello',
+        bodyHtml: '',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const bodyIssue = result.error.issues.find((i) => i.path.includes('bodyHtml'));
+        expect(bodyIssue?.message).toContain('HTML body is required');
+      }
+    });
+
+    it('passes when bodyHtml has content and designJson is null (HTML mode)', () => {
+      const result = emailTemplateCreateSchema.safeParse({
+        name: 'HTML Template',
+        subject: 'Hello',
+        bodyHtml: '<p>Content</p>',
+        designJson: null,
+      });
+      expect(result.success).toBe(true);
+    });
   });
 
   // ─── emailTemplateEditSchema ──────────────────────────
@@ -1184,6 +1229,22 @@ describe('validators', () => {
 
     it('accountId optional — accept omission', () => {
       expect(emailTemplateEditSchema.safeParse(valid).success).toBe(true);
+    });
+
+    // ── designJson / bodyHtml cross-validation (superRefine) ─────────────
+
+    it('passes when bodyHtml is empty but designJson is present (visual editor mode)', () => {
+      const result = emailTemplateEditSchema.safeParse({
+        ...valid,
+        bodyHtml: '',
+        designJson: { type: 'doc', content: [{ type: 'paragraph' }] },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects when both bodyHtml and designJson are empty/absent', () => {
+      const result = emailTemplateEditSchema.safeParse({ ...valid, bodyHtml: '' });
+      expect(result.success).toBe(false);
     });
   });
 

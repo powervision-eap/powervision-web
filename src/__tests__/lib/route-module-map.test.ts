@@ -72,10 +72,6 @@ describe('ROUTE_MODULE_MAP', () => {
     expect(ROUTE_MODULE_MAP['/dashboard/reports/utilization']).toBe('utilization_reports');
   });
 
-  it('contains /dashboard/counselor-availability mapped to counselor_availability', () => {
-    expect(ROUTE_MODULE_MAP['/dashboard/counselor-availability']).toBe('counselor_availability');
-  });
-
   it('contains /dashboard/hotline/session-log mapped to hotline_session_log', () => {
     expect(ROUTE_MODULE_MAP['/dashboard/hotline/session-log']).toBe('hotline_session_log');
   });

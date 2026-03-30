@@ -31,6 +31,7 @@ export interface Employee {
   entity: string | null;
   customFields: Record<string, string>;
   separationDate: string | null;
+  terminatedDate: string | null;
   status: EmployeeStatus;
   isActive: boolean;
   createdAt: string;

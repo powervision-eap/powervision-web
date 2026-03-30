@@ -24,7 +24,7 @@
  * ```
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -178,7 +178,19 @@ export function PVCalendar({
   className,
 }: PVCalendarProps) {
   const isMobile = useIsMobile();
-  const [currentView] = useState(() => (isMobile ? 'timeGridDay' : 'timeGridWeek'));
+  const calendarRef = useRef<FullCalendar>(null);
+
+  // Sync view with screen size — fixes SSR hydration mismatch where
+  // useIsMobile starts false, causing week view on mobile initial load.
+  useEffect(() => {
+    const api = calendarRef.current?.getApi();
+    if (!api) return;
+    if (isMobile && api.view.type !== 'timeGridDay') {
+      api.changeView('timeGridDay');
+    } else if (!isMobile && api.view.type === 'timeGridDay') {
+      api.changeView('timeGridWeek');
+    }
+  }, [isMobile]);
 
   const handleEventClick = useCallback(
     (clickInfo: EventClickArg) => {
@@ -211,7 +223,8 @@ export function PVCalendar({
   const calendarEl = (
     <FullCalendar
       plugins={FC_PLUGINS}
-      initialView={currentView}
+      initialView={isMobile ? 'timeGridDay' : 'timeGridWeek'}
+      ref={calendarRef}
       headerToolbar={headerToolbar}
       businessHours={businessHours}
       slotDuration={slotDuration}

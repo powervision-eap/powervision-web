@@ -210,10 +210,6 @@ describe('sprint-config', () => {
       expect(isRouteEnabled('/dashboard/contracts')).toBe(false);
     });
 
-    it('returns false for /dashboard/counselor-availability (page not yet built, sprint:4)', () => {
-      expect(isRouteEnabled('/dashboard/counselor-availability')).toBe(false);
-    });
-
     it('returns false for /dashboard/hotline/session-log (page not yet built, sprint:4)', () => {
       expect(isRouteEnabled('/dashboard/hotline/session-log')).toBe(false);
     });

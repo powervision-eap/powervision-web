@@ -16,6 +16,7 @@ import type { Account } from '@/lib/services/accounts';
 import { getErrorMessage } from '@/lib/api';
 import { useToast } from '@/stores/ui-store';
 import { useModulePermissions } from '@/hooks/usePermission';
+import { useAuthStore } from '@/stores/auth-store';
 
 const ALL_FIELDS = [
   { key: 'firstName', label: 'First Name' },
@@ -34,19 +35,38 @@ const ALL_FIELDS = [
   { key: 'businessUnit', label: 'Business Unit' },
   { key: 'entity', label: 'Entity' },
   { key: 'separationDate', label: 'Separation Date' },
+  { key: 'terminatedDate', label: 'Terminated Date' },
 ];
+
+/** HR POC users can only export non-personal fields */
+const HR_POC_ALLOWED_FIELDS = new Set([
+  'firstName',
+  'lastName',
+  'email',
+  'status',
+  'hireDate',
+  'terminatedDate',
+]);
 
 const DEFAULT_FIELDS = ['firstName', 'lastName', 'email', 'employeeCode', 'department', 'status'];
 
 export default function EmployeeExportPage() {
   const { addToast } = useToast();
+  const { user } = useAuthStore();
+  const isHrPoc = user?.isHrPoc === true;
+  const availableFields = isHrPoc
+    ? ALL_FIELDS.filter((f) => HR_POC_ALLOWED_FIELDS.has(f.key))
+    : ALL_FIELDS;
+  const pocDefaultFields = isHrPoc
+    ? ['firstName', 'lastName', 'email', 'status', 'hireDate']
+    : DEFAULT_FIELDS;
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
   const [format, setFormat] = useState<'csv' | 'xlsx'>('csv');
-  const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set(DEFAULT_FIELDS));
+  const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set(pocDefaultFields));
   const { canRead } = useModulePermissions('account_management');
 
   useEffect(() => {
@@ -172,20 +192,20 @@ export default function EmployeeExportPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSelectedFields(new Set(ALL_FIELDS.map((f) => f.key)))}
+              onClick={() => setSelectedFields(new Set(availableFields.map((f) => f.key)))}
             >
               Select All
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSelectedFields(new Set(DEFAULT_FIELDS))}
+              onClick={() => setSelectedFields(new Set(pocDefaultFields))}
             >
               Reset to Default
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {ALL_FIELDS.map((field) => (
+            {availableFields.map((field) => (
               <label
                 key={field.key}
                 className="flex cursor-pointer items-center gap-2 text-sm text-secondary-700"

@@ -46,8 +46,8 @@ export default async () => {
   return {
     ...resolved,
     transformIgnorePatterns: [
-      // Transform jose (ESM-only package) — keep all other node_modules ignored
-      '/node_modules/(?!(jose)/)',
+      // Transform jose (ESM-only) and @fullcalendar (CJS uses ESM export syntax) — keep all other node_modules ignored
+      '/node_modules/(?!(jose|@fullcalendar)/)/',
       // Preserve next/jest's CSS module pattern if present
       ...(resolved.transformIgnorePatterns ?? []).filter(
         (p) => typeof p === 'string' && !p.includes('node_modules'),

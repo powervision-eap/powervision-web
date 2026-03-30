@@ -309,24 +309,8 @@ describe('Employees Edit — RHF + zodResolver pattern', () => {
   });
 });
 
-// Providers Availability was rewritten from RHF/Zod to a weekly calendar grid
-// using controlled state (useState). Inline validation is done imperatively
-// (start < end check in handleSaveWeeklySchedule). RHF assertions removed.
-describe('Providers Availability — controlled state pattern', () => {
-  const src = readPage('(dashboard)/dashboard/providers/[id]/availability/page.tsx');
-
-  it('uses useState for weekSchedule', () => {
-    expect(src).toContain('setWeekSchedule');
-  });
-
-  it('has a Save Schedule button', () => {
-    expect(src).toContain('Save Schedule');
-  });
-
-  it('validates start time before end time', () => {
-    expect(src).toContain('startTime >= day.endTime');
-  });
-});
+// Providers Availability page has been removed (GAP-002/GAP-004).
+// The availability/page.tsx file no longer exists — no tests needed.
 
 describe('Email Templates New — RHF + zodResolver pattern', () => {
   const src = readPage('(dashboard)/dashboard/settings/email-templates/new/page.tsx');

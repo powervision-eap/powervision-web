@@ -523,14 +523,6 @@ function CounselingDashboard() {
       icon: icons.criticalCases,
     },
     {
-      href: '/dashboard/counselor-availability',
-      label: 'Counselor Availability',
-      description: 'Manage counselor schedules and availability',
-      sprint: 4,
-      module: 'counselor_availability',
-      icon: icons.sessions,
-    },
-    {
       href: '/dashboard/reports',
       label: 'Reports',
       description: 'Counseling utilization reports',

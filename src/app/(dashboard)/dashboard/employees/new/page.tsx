@@ -44,6 +44,8 @@ function NewEmployeePageInner() {
   // but deferred to avoid a breaking roles-schema migration mid-sprint.
   const { canCreate } = useModulePermissions('employee_bulk_upload');
   const { user } = useAuthStore();
+  const isHrPoc = user?.isHrPoc === true;
+  const userAccountId = user?.accountId ?? null;
 
   const { addToast } = useToast();
   const { formRef, onValidationError } = useFormValidation();
@@ -59,7 +61,13 @@ function NewEmployeePageInner() {
     if (!canCreate) router.replace('/dashboard/employees');
   }, [user, canCreate, router]);
 
+  // HR POC users don't see the Company Assignment card — accountId is auto-set
+  // from their user record. Skip the accounts API call to avoid 403s and wasted network.
   useEffect(() => {
+    if (isHrPoc) {
+      setIsLoadingAccounts(false);
+      return;
+    }
     let cancelled = false;
     const fetchAccounts = async () => {
       try {
@@ -85,7 +93,7 @@ function NewEmployeePageInner() {
     return () => {
       cancelled = true;
     };
-  }, [preselectedAccountId]);
+  }, [preselectedAccountId, isHrPoc]);
 
   const {
     register,
@@ -120,6 +128,13 @@ function NewEmployeePageInner() {
     }
   }, [preselectedAccountId, isLoadingAccounts, setValue]);
 
+  // HR POC: auto-assign accountId from the logged-in user's linked account
+  useEffect(() => {
+    if (isHrPoc && userAccountId) {
+      setValue('accountId', userAccountId);
+    }
+  }, [isHrPoc, userAccountId, setValue]);
+
   const onSubmit = async (data: EmployeeQuickRegisterInput) => {
     setIsSubmitting(true);
     setApiError(null);
@@ -130,6 +145,7 @@ function NewEmployeePageInner() {
         lastName: data.lastName,
         email: data.email,
         hireDate: data.hireDate,
+        terminatedDate: data.terminatedDate || undefined,
         accountId: data.accountId,
         // employeeNumber omitted — employee fills this in after signing in
         // companyCode omitted — backend auto-populates from account
@@ -155,6 +171,10 @@ function NewEmployeePageInner() {
 
   if (!user || !canCreate) return null;
 
+  // HR POC users must have an accountId on their profile for auto-assignment.
+  // Show a clear error instead of a hidden Zod validation failure on the hidden accountId field.
+  const isHrPocMissingAccount = isHrPoc && !userAccountId;
+
   return (
     <div className="max-w-3xl">
       <PageHeader
@@ -173,6 +193,15 @@ function NewEmployeePageInner() {
             : [{ label: 'Employees', href: '/dashboard/employees' }, { label: 'Add Employee' }]
         }
       />
+
+      {isHrPocMissingAccount && (
+        <div className="mb-6 rounded-2xl border-2 border-warning-200 bg-warning-50 p-4">
+          <p className="text-warning-700">
+            Your user profile is not linked to a company account. Please contact your administrator
+            to complete account setup before adding employees.
+          </p>
+        </div>
+      )}
 
       {apiError && (
         <div className="mb-6 rounded-2xl border-2 border-danger-200 bg-danger-50 p-4">
@@ -217,51 +246,53 @@ function NewEmployeePageInner() {
                 error={errors.hireDate?.message}
                 {...register('hireDate')}
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Company Assignment */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Company Assignment</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NativeSelectField
-                label="Account"
-                required
-                error={errors.accountId?.message}
-                {...register('accountId')}
-                disabled={isLoadingAccounts || !!preselectedAccountId}
-                hint={preselectedAccountId ? 'Pre-selected from account page' : undefined}
-              >
-                <option value="">
-                  {isLoadingAccounts ? 'Loading accounts...' : 'Select company account'}
-                </option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
-                  </option>
-                ))}
-              </NativeSelectField>
-
-              {/* Company Code — read-only, auto-populated from selected account */}
               <Input
-                label="Company Code"
-                value={selectedAccountCompanyCode || ''}
-                disabled
-                hint="Auto-populated from account"
-                readOnly
+                label="Terminated Date"
+                type="date"
+                error={errors.terminatedDate?.message}
+                {...register('terminatedDate')}
               />
             </div>
-
-            <p className="mt-4 text-sm text-secondary-500">
-              The employee will complete their full profile (department, job title, emergency
-              contact, etc.) after signing in with their credentials.
-            </p>
           </CardContent>
         </Card>
+
+        {/* Company Assignment — hidden when accountId is already known
+            (pre-selected from account page or auto-set for HR POC).
+            Shown only when admin navigates directly without account context. */}
+        {!isHrPoc && !preselectedAccountId && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Company Assignment</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <NativeSelectField
+                  label="Account"
+                  required
+                  error={errors.accountId?.message}
+                  {...register('accountId')}
+                  disabled={isLoadingAccounts}
+                >
+                  <option value="">
+                    {isLoadingAccounts ? 'Loading accounts...' : 'Select company account'}
+                  </option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </NativeSelectField>
+                <Input
+                  label="Company Code"
+                  value={selectedAccountCompanyCode || ''}
+                  disabled
+                  hint="Auto-populated from account"
+                  readOnly
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Form Actions */}
         <div className="flex justify-end gap-3">
@@ -276,7 +307,12 @@ function NewEmployeePageInner() {
               Cancel
             </Link>
           </Button>
-          <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">
+          <Button
+            type="submit"
+            isLoading={isSubmitting}
+            loadingText="Adding..."
+            disabled={isHrPocMissingAccount}
+          >
             Add Employee
           </Button>
         </div>

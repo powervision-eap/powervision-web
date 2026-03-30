@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unnecessary-type-assertion */ // REASON: jest.requireMock() returns any; casts are required for type-safe mock access in Jest CJS module mode
 /**
  * Page-level tests for CalendarPage.
- * FullCalendar is mocked — it renders complex DOM that jsdom cannot handle.
- * useCalendarData is mocked to return controlled test data.
+ * PVCalendar is mocked — it delegates to FullCalendar which renders complex DOM
+ * that jsdom cannot handle. We test page-level orchestration here; PVCalendar
+ * itself is tested in its own unit test file.
  */
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
@@ -12,32 +13,33 @@ import type {
   CalendarDateRange,
 } from '@/app/(dashboard)/dashboard/calendar/use-calendar-data';
 import type { EventInput } from '@fullcalendar/core';
+import type { PVCalendarProps, DateRange } from '@/components/ui';
 
-// ── FullCalendar mock ──────────────────────────────────────────────────────────
-// FullCalendar renders complex DOM that jsdom can't handle; mock the whole module.
+// ── PVCalendar mock ────────────────────────────────────────────────────────────
+// Instead of mocking FullCalendar internals, we mock the PVCalendar wrapper so
+// we can capture the callbacks the page passes and invoke them in tests.
 
-let capturedEventClick:
-  | ((arg: { event: { toPlainObject: (opts?: unknown) => EventInput } }) => void)
-  | null = null;
-let capturedDatesSet: ((arg: { start: Date; end: Date }) => void) | null = null;
-let capturedInitialView: string | undefined;
+let capturedOnEventClick: ((event: EventInput) => void) | null = null;
+let capturedOnDateRangeChange: ((range: DateRange) => void) | null = null;
 
-jest.mock('@fullcalendar/react', () => {
-  const MockFullCalendar = (props: {
-    initialView?: string;
-    eventClick?: (arg: unknown) => void;
-    datesSet?: (arg: { start: Date; end: Date }) => void;
-  }) => {
-    capturedEventClick = props.eventClick ?? null;
-    capturedDatesSet = props.datesSet ?? null;
-    capturedInitialView = props.initialView;
-    return <div data-testid="fullcalendar" data-view={props.initialView} />;
+jest.mock('@/components/ui/calendar-view', () => {
+  const MockPVCalendar = (props: PVCalendarProps) => {
+    capturedOnEventClick = props.onEventClick ?? null;
+    capturedOnDateRangeChange = props.onDateRangeChange ?? null;
+    return (
+      <div data-testid="fullcalendar">
+        {props.legendItems?.map((item) => (
+          <span key={item.key}>{item.label}</span>
+        ))}
+      </div>
+    );
   };
-  MockFullCalendar.displayName = 'FullCalendar';
-  // __esModule: true ensures default import works correctly in Jest's CJS mode
-  return { __esModule: true, default: MockFullCalendar };
+  MockPVCalendar.displayName = 'PVCalendar';
+  return { PVCalendar: MockPVCalendar };
 });
 
+// FullCalendar sub-deps (may still be imported transitively)
+jest.mock('@fullcalendar/react', () => ({ __esModule: true, default: () => null }));
 jest.mock('@fullcalendar/daygrid', () => ({ __esModule: true, default: {} }));
 jest.mock('@fullcalendar/timegrid', () => ({ __esModule: true, default: {} }));
 jest.mock('@fullcalendar/interaction', () => ({ __esModule: true, default: {} }));
@@ -76,9 +78,8 @@ jest.mock('@/app/(dashboard)/dashboard/calendar/use-calendar-data', () => ({
 
 // ── Other mocks ────────────────────────────────────────────────────────────────
 
-let mockIsMobile = false;
 jest.mock('@/hooks/use-media-query', () => ({
-  useIsMobile: jest.fn(() => mockIsMobile),
+  useIsMobile: jest.fn(() => false),
 }));
 
 jest.mock('@/stores/auth-store', () => ({
@@ -92,19 +93,15 @@ jest.mock('@/stores/ui-store', () => ({
   useToast: () => ({ addToast: jest.fn() }),
 }));
 
-// CSS import mock (Next.js jest doesn't process CSS by default)
-jest.mock('@/app/(dashboard)/dashboard/calendar/fullcalendar-overrides.css', () => ({}), {
-  virtual: true,
-});
+// CSS import mock
+jest.mock('@/components/ui/fullcalendar-overrides.css', () => ({}), { virtual: true });
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   jest.clearAllMocks();
-  capturedEventClick = null;
-  capturedDatesSet = null;
-  capturedInitialView = undefined;
-  mockIsMobile = false;
+  capturedOnEventClick = null;
+  capturedOnDateRangeChange = null;
 
   mockCalendarData = {
     sessions: [],
@@ -128,11 +125,6 @@ beforeEach(() => {
     '@/app/(dashboard)/dashboard/calendar/use-calendar-data',
   ) as { useCalendarData: jest.Mock };
   useCalendarData.mockReturnValue(mockCalendarData);
-
-  const { useIsMobile } = jest.requireMock('@/hooks/use-media-query') as {
-    useIsMobile: jest.Mock;
-  };
-  useIsMobile.mockReturnValue(false);
 });
 
 describe('CalendarPage — stats cards', () => {
@@ -144,7 +136,6 @@ describe('CalendarPage — stats cards', () => {
 
   it('renders Scheduled count', () => {
     render(<CalendarPage />);
-    // "Scheduled" appears in both the stats card and the legend
     const scheduledElements = screen.getAllByText('Scheduled');
     expect(scheduledElements.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('3')).toBeInTheDocument();
@@ -207,25 +198,10 @@ describe('CalendarPage — sync button', () => {
   });
 });
 
-describe('CalendarPage — FullCalendar render', () => {
-  it('renders the FullCalendar component', () => {
+describe('CalendarPage — PVCalendar render', () => {
+  it('renders the PVCalendar component', () => {
     render(<CalendarPage />);
     expect(screen.getByTestId('fullcalendar')).toBeInTheDocument();
-  });
-
-  it('uses timeGridDay as initialView on mobile', () => {
-    const { useIsMobile } = jest.requireMock('@/hooks/use-media-query') as {
-      useIsMobile: jest.Mock;
-    };
-    useIsMobile.mockReturnValue(true);
-
-    render(<CalendarPage />);
-    expect(capturedInitialView).toBe('timeGridDay');
-  });
-
-  it('uses timeGridWeek as initialView on desktop', () => {
-    render(<CalendarPage />);
-    expect(capturedInitialView).toBe('timeGridWeek');
   });
 });
 
@@ -252,30 +228,20 @@ describe('CalendarPage — session detail modal', () => {
     },
   };
 
-  it('opens modal when eventClick is triggered', () => {
+  it('opens modal when onEventClick is triggered', () => {
     render(<CalendarPage />);
 
-    expect(capturedEventClick).not.toBeNull();
-
-    const clickArg = {
-      event: {
-        toPlainObject: (_opts?: unknown) => mockSessionEvent,
-      },
-    };
+    expect(capturedOnEventClick).not.toBeNull();
 
     act(() => {
-      if (capturedEventClick) {
-        capturedEventClick(clickArg as Parameters<typeof capturedEventClick>[0]);
-      }
+      capturedOnEventClick!(mockSessionEvent);
     });
 
-    // Dialog renders via Radix portal to document.body — screen queries the full document
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('modal is closed by default', () => {
     render(<CalendarPage />);
-    // The dialog title should not be visible when no event is selected
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
@@ -283,7 +249,6 @@ describe('CalendarPage — session detail modal', () => {
 describe('CalendarPage — legend', () => {
   it('renders legend with Scheduled, Pending, Cancelled, Outlook, and Available', () => {
     render(<CalendarPage />);
-    // "Scheduled" appears in both stats card and legend; use getAllByText
     expect(screen.getAllByText('Scheduled').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Pending')).toBeInTheDocument();
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
@@ -292,76 +257,78 @@ describe('CalendarPage — legend', () => {
   });
 });
 
-describe('CalendarPage — handleDatesSet stable reference (infinite loop prevention)', () => {
-  // Regression guard: handleDatesSet previously called setDateRange({ start, end }) with
-  // a fresh object every time FullCalendar fired datesSet — even when the dates hadn't
-  // changed. This created a render loop:
-  //   FullCalendar datesSet → setDateRange (new ref) → effect re-runs → fetch → setState
-  //   → FullCalendar re-renders → datesSet fires again → ...
-  //
-  // The fix: handleDatesSet reads dateRange from hook scope and compares timestamps
-  // before calling setDateRange — skips the call entirely when dates are unchanged.
+describe('CalendarPage — handleDateRangeChange (infinite loop prevention)', () => {
+  // Regression guard: the page's handleDateRangeChange wraps setDateRange in a
+  // functional updater that compares timestamps. If the range hasn't changed, the
+  // updater returns prev (same reference) so React skips the state update.
 
-  it('does NOT call setDateRange when datesSet fires with the same timestamps', () => {
+  it('returns prev state when onDateRangeChange fires with the same timestamps', () => {
     render(<CalendarPage />);
 
-    expect(capturedDatesSet).not.toBeNull();
+    expect(capturedOnDateRangeChange).not.toBeNull();
     mockSetDateRange.mockClear();
 
     act(() => {
-      // Fire with the same dates as the default mock dateRange
-      capturedDatesSet!({
+      capturedOnDateRangeChange!({
         start: new Date(defaultDateRange.start),
         end: new Date(defaultDateRange.end),
       });
     });
 
-    // Same timestamps → setDateRange must NOT be called (bail-out, no re-render)
-    expect(mockSetDateRange).not.toHaveBeenCalled();
+    expect(mockSetDateRange).toHaveBeenCalledTimes(1);
+    const updater = mockSetDateRange.mock.calls[0]![0] as (
+      prev: CalendarDateRange,
+    ) => CalendarDateRange;
+    const result = updater(defaultDateRange);
+    expect(result).toBe(defaultDateRange);
   });
 
-  it('calls setDateRange with a plain object when dates differ', () => {
+  it('returns new range when onDateRangeChange fires with different timestamps', () => {
     render(<CalendarPage />);
 
-    expect(capturedDatesSet).not.toBeNull();
+    expect(capturedOnDateRangeChange).not.toBeNull();
     mockSetDateRange.mockClear();
 
     const newStart = new Date('2024-04-01');
     const newEnd = new Date('2024-04-08');
 
     act(() => {
-      capturedDatesSet!({ start: newStart, end: newEnd });
+      capturedOnDateRangeChange!({ start: newStart, end: newEnd });
     });
 
-    // Different timestamps → setDateRange called with the new range object
-    expect(mockSetDateRange).toHaveBeenCalledWith({ start: newStart, end: newEnd });
+    expect(mockSetDateRange).toHaveBeenCalledTimes(1);
+    const updater = mockSetDateRange.mock.calls[0]![0] as (
+      prev: CalendarDateRange,
+    ) => CalendarDateRange;
+    const result = updater(defaultDateRange);
+    expect(result).toEqual({ start: newStart, end: newEnd });
   });
 
-  it('does NOT call setDateRange again when datesSet fires with already-current dates', () => {
+  it('returns prev state for already-current dates after a different-date call', () => {
     render(<CalendarPage />);
 
     mockSetDateRange.mockClear();
-    const newStart = new Date('2024-04-01');
-    const newEnd = new Date('2024-04-08');
 
     act(() => {
-      // First call — different dates, should update
-      capturedDatesSet!({ start: newStart, end: newEnd });
+      capturedOnDateRangeChange!({ start: new Date('2024-04-01'), end: new Date('2024-04-08') });
     });
 
     expect(mockSetDateRange).toHaveBeenCalledTimes(1);
     mockSetDateRange.mockClear();
 
     act(() => {
-      // Second call with same dates as default mock — should bail out
-      capturedDatesSet!({
+      capturedOnDateRangeChange!({
         start: new Date(defaultDateRange.start),
         end: new Date(defaultDateRange.end),
       });
     });
 
-    // Mock hook still returns defaultDateRange, so this is a no-op
-    expect(mockSetDateRange).not.toHaveBeenCalled();
+    expect(mockSetDateRange).toHaveBeenCalledTimes(1);
+    const updater = mockSetDateRange.mock.calls[0]![0] as (
+      prev: CalendarDateRange,
+    ) => CalendarDateRange;
+    const result = updater(defaultDateRange);
+    expect(result).toBe(defaultDateRange);
   });
 });
 

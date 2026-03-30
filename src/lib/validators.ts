@@ -223,6 +223,7 @@ export const employeeSchema = z
       z.enum(['active', 'pending', 'inactive', 'separated']).optional(),
     ),
     separationDate: z.string().optional(),
+    terminatedDate: z.string().optional(),
     emergencyName: z.string().optional(),
     emergencyRelation: z.string().optional(),
     emergencyPhone: z.string().optional(),
@@ -420,6 +421,7 @@ export const employeeQuickRegisterSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   email: emailField(),
   hireDate: z.string().min(1, 'Hire date is required'),
+  terminatedDate: z.string().optional(),
   accountId: z.string().min(1, 'Please select an account'),
   employeeId: z.string().optional(),
 });
@@ -509,7 +511,12 @@ const EMAIL_TEMPLATE_CATEGORY_VALUES = [
 const emailTemplateBaseFields = {
   name: z.string().min(1, 'Template name is required'),
   subject: z.string().min(1, 'Email subject is required'),
-  bodyHtml: z.string().min(1, 'HTML body is required'),
+  /**
+   * HTML body is required ONLY when the visual editor (designJson) is NOT used.
+   * In visual mode the Maily editor is the canonical content source —
+   * bodyHtml may be empty until the backend renders it from designJson.
+   */
+  bodyHtml: z.string().optional().default(''),
   bodyText: z.string().optional(),
   variables: z.array(z.string()).optional(),
   headerHtml: z.string().optional(),
@@ -525,11 +532,34 @@ const emailTemplateBaseFields = {
   designJson: z.record(z.unknown()).nullable().optional(),
 };
 
+/**
+ * Shared refinement: bodyHtml is required unless designJson is present.
+ * In visual mode designJson is the canonical source — the backend renders HTML from it.
+ */
+function requireBodyHtmlOrDesignJson(
+  data: { bodyHtml?: string; designJson?: Record<string, unknown> | null },
+  ctx: z.RefinementCtx,
+) {
+  const hasDesignJson = data.designJson !== null && data.designJson !== undefined;
+  const hasBodyHtml = typeof data.bodyHtml === 'string' && data.bodyHtml.length > 0;
+  if (!hasDesignJson && !hasBodyHtml) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'HTML body is required when the visual editor is not used',
+      path: ['bodyHtml'],
+    });
+  }
+}
+
 /** Create form — code is auto-generated from name, not user-editable. */
-export const emailTemplateCreateSchema = z.object(emailTemplateBaseFields);
+export const emailTemplateCreateSchema = z
+  .object(emailTemplateBaseFields)
+  .superRefine(requireBodyHtmlOrDesignJson);
 
 /** Edit form — code is read-only (displayed but not editable). */
-export const emailTemplateEditSchema = z.object(emailTemplateBaseFields);
+export const emailTemplateEditSchema = z
+  .object(emailTemplateBaseFields)
+  .superRefine(requireBodyHtmlOrDesignJson);
 
 // ===========================================
 // OUTLOOK INTEGRATION VALIDATORS

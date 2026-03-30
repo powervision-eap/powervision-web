@@ -132,7 +132,7 @@ export function ToastContainer() {
   const assertiveToasts = toasts.filter((t) => t.type === 'error');
 
   const containerClass =
-    'pointer-events-none fixed inset-0 z-50 flex items-end px-4 py-6 sm:items-start sm:p-6';
+    'pointer-events-none fixed inset-0 z-[100] flex items-end px-4 py-6 sm:items-start sm:p-6';
   const listClass = 'flex w-full flex-col items-center space-y-4 sm:items-end';
 
   return (

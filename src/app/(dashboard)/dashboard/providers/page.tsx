@@ -16,11 +16,13 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/stores/ui-store';
 import { providersService, Provider, ProviderSuggestion } from '@/lib/services';
 import { getErrorMessage, PaginatedResponse } from '@/lib/api';
 import { useReferenceLabels, useDebounce, useModulePermissions } from '@/hooks';
+import { getWorstLicenseStatus } from '@/lib/license-expiry';
 
 const colorStyles: Record<string, { bg: string; text: string; icon: string }> = {
   primary: {
@@ -589,14 +591,42 @@ export default function ProvidersPage() {
                       'No specializations'}
                   </p>
 
-                  <Badge
-                    variant={isActive ? 'success' : 'secondary'}
-                    size="sm"
-                    className="mt-3"
-                    dot
-                  >
-                    {isActive ? 'Active' : 'Inactive'}
-                  </Badge>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <Badge variant={isActive ? 'success' : 'secondary'} size="sm" dot>
+                      {isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                    {(() => {
+                      const licStatus =
+                        provider.providerStatus === 'full_time'
+                          ? getWorstLicenseStatus(provider.licenses ?? [])
+                          : null;
+                      if (licStatus === 'expired') {
+                        return (
+                          <Badge variant="danger" size="sm">
+                            <ShieldAlert size={12} className="mr-1" />
+                            License Expired
+                          </Badge>
+                        );
+                      }
+                      if (licStatus === 'critical') {
+                        return (
+                          <Badge variant="warning" size="sm">
+                            <AlertTriangle size={12} className="mr-1" />
+                            License Expiring
+                          </Badge>
+                        );
+                      }
+                      if (licStatus === 'warning') {
+                        return (
+                          <Badge variant="info" size="sm">
+                            <AlertTriangle size={12} className="mr-1" />
+                            License Expiring
+                          </Badge>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
 
                   <p
                     className="mt-2 w-full truncate text-xs text-secondary-500"

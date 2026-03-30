@@ -71,7 +71,6 @@ export const ROUTE_MODULE_MAP: Record<string, string | string[]> = {
   '/dashboard/cases': 'session_log',
   '/dashboard/critical-cases': 'critical_case',
   '/dashboard/scheduling': 'scheduler_portal',
-  '/dashboard/counselor-availability': 'counselor_availability',
 
   // Hotline group
   '/dashboard/hotline': 'hotline_portal',

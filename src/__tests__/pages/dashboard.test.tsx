@@ -325,18 +325,10 @@ describe('DashboardPage', () => {
 
   // ── New module-gated card visibility tests ────────────────────────────────
 
-  it('CounselingDashboard: shows Counselor Availability card when counselor_availability canNavigate=true', () => {
+  it('CounselingDashboard: does not render a Counselor Availability card', () => {
     setupStore('EAPCounseling_Counselor', false, {
       counselor_availability: { canNavigate: true },
     });
-    render(<DashboardPage />);
-    expect(screen.getByText('Counselor Availability')).toBeInTheDocument();
-    const link = screen.getByText('Counselor Availability').closest('a');
-    expect(link).toHaveAttribute('href', '/dashboard/counselor-availability');
-  });
-
-  it('CounselingDashboard: hides Counselor Availability card when counselor_availability canNavigate=false', () => {
-    setupStore('EAPCounseling_Counselor', false, {});
     render(<DashboardPage />);
     expect(screen.queryByText('Counselor Availability')).not.toBeInTheDocument();
   });

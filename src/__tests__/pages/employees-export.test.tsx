@@ -58,7 +58,7 @@ describe('EmployeeExportPage', () => {
     expect(screen.getByText('Globex Inc')).toBeInTheDocument();
   });
 
-  it('renders 16 field checkboxes', async () => {
+  it('renders 17 field checkboxes', async () => {
     mockAccountsList.mockResolvedValue({ data: { data: [] } });
 
     render(<EmployeeExportPage />);
@@ -66,7 +66,7 @@ describe('EmployeeExportPage', () => {
     await waitFor(() => expect(screen.getByText('First Name')).toBeInTheDocument());
 
     const checkboxes = screen.getAllByRole('checkbox');
-    expect(checkboxes).toHaveLength(16);
+    expect(checkboxes).toHaveLength(17);
   });
 
   it('has 6 checkboxes selected by default (DEFAULT_FIELDS)', async () => {
@@ -98,7 +98,7 @@ describe('EmployeeExportPage', () => {
     expect((csvRadio as HTMLInputElement).checked).toBe(true);
   });
 
-  it('clicking "Select All" selects all 16 fields', async () => {
+  it('clicking "Select All" selects all 17 fields', async () => {
     mockAccountsList.mockResolvedValue({ data: { data: [] } });
 
     render(<EmployeeExportPage />);
@@ -110,7 +110,7 @@ describe('EmployeeExportPage', () => {
 
     const checkboxes = screen.getAllByRole('checkbox');
     const checkedBoxes = checkboxes.filter((c) => (c as HTMLInputElement).checked);
-    expect(checkedBoxes).toHaveLength(16);
+    expect(checkedBoxes).toHaveLength(17);
   });
 
   it('export button is present', async () => {

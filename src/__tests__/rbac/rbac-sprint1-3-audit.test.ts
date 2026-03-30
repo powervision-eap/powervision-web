@@ -564,7 +564,7 @@ describe('RBAC Frontend ↔ Backend: Module Key Consistency', () => {
   it('every Sprint 1-3 backend controller module key appears in ROUTE_MODULE_MAP (or is admin-gated)', () => {
     // Some modules (like account_audit) are only accessed via admin routes,
     // not via standalone pages. These are exempt from ROUTE_MODULE_MAP.
-    const ADMIN_ONLY_MODULES = new Set(['account_audit']);
+    const ADMIN_ONLY_MODULES = new Set(['account_audit', 'counselor_availability']);
 
     for (const key of BACKEND_CONTROLLER_MODULES) {
       if (ADMIN_ONLY_MODULES.has(key)) continue;

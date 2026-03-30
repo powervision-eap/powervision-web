@@ -131,14 +131,14 @@ beforeEach(() => {
 
 describe('useCalendarData', () => {
   describe('initial load', () => {
-    it('calls sessionsService.list with page 1 and limit 100', async () => {
+    it('calls sessionsService.list with page 1 and limit 200', async () => {
       const { mockSessionsList } = getMocks();
       const { result } = renderHook(() => useCalendarData());
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(mockSessionsList).toHaveBeenCalledWith(
-        { page: 1, limit: 100 },
+        { page: 1, limit: 200 },
         expect.any(AbortSignal),
       );
     });

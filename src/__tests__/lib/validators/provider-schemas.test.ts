@@ -1,5 +1,6 @@
 import {
   createProviderFormSchema,
+  editProviderFormSchema,
   licenseEntrySchema,
   educationEntrySchema,
   certificationEntrySchema,
@@ -54,10 +55,14 @@ describe('createProviderFormSchema', () => {
     lastName: 'Doe',
     email: 'jane.doe@example.com',
     userMode: 'link' as const,
-    providerStatus: 'active',
-    providerTypeValue: 'internal',
+    providerStatus: 'part_time',
+    providerTypeValue: 'eap_counselor',
     linkedUserId: '123e4567-e89b-12d3-a456-426614174000',
   };
+
+  const fullTimeLicense = [
+    { licenseNumber: 'LIC-001', licenseType: 'rpy', licenseExpiration: '2027-06-30' },
+  ];
 
   it('passes with required fields', () => {
     expect(createProviderFormSchema.safeParse(valid).success).toBe(true);
@@ -133,5 +138,125 @@ describe('createProviderFormSchema', () => {
     const { userMode: _, ...withoutMode } = valid;
     const result = createProviderFormSchema.safeParse(withoutMode);
     expect(result.success && result.data.userMode).toBe('link');
+  });
+
+  describe('conditional license validation for full_time status', () => {
+    const fullTimeBase = { ...valid, providerStatus: 'full_time' };
+
+    it('fails when providerStatus is full_time but no license number', () => {
+      const result = createProviderFormSchema.safeParse({
+        ...fullTimeBase,
+        licenses: [{ licenseNumber: '', licenseType: 'rpy', licenseExpiration: '2027-06-30' }],
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const paths = result.error.issues.map((i) => i.path.join('.'));
+        expect(paths).toContain('licenses.0.licenseNumber');
+      }
+    });
+
+    it('fails when providerStatus is full_time but no license type', () => {
+      const result = createProviderFormSchema.safeParse({
+        ...fullTimeBase,
+        licenses: [{ licenseNumber: 'LIC-001', licenseType: '', licenseExpiration: '2027-06-30' }],
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const paths = result.error.issues.map((i) => i.path.join('.'));
+        expect(paths).toContain('licenses.0.licenseType');
+      }
+    });
+
+    it('fails when providerStatus is full_time but no license expiration', () => {
+      const result = createProviderFormSchema.safeParse({
+        ...fullTimeBase,
+        licenses: [{ licenseNumber: 'LIC-001', licenseType: 'rpy', licenseExpiration: '' }],
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const paths = result.error.issues.map((i) => i.path.join('.'));
+        expect(paths).toContain('licenses.0.licenseExpiration');
+      }
+    });
+
+    it('fails when providerStatus is full_time and licenses array is empty', () => {
+      const result = createProviderFormSchema.safeParse({ ...fullTimeBase, licenses: [] });
+      expect(result.success).toBe(false);
+    });
+
+    it('passes when providerStatus is full_time with complete license', () => {
+      expect(
+        createProviderFormSchema.safeParse({
+          ...fullTimeBase,
+          licenses: fullTimeLicense,
+        }).success,
+      ).toBe(true);
+    });
+
+    it('passes when providerStatus is part_time with no licenses', () => {
+      expect(createProviderFormSchema.safeParse({ ...valid, licenses: [] }).success).toBe(true);
+    });
+
+    it('passes when providerStatus is full_time with complete license at index 1 (not index 0)', () => {
+      // Mirrors backend .some() logic: any complete entry is sufficient
+      expect(
+        createProviderFormSchema.safeParse({
+          ...fullTimeBase,
+          licenses: [
+            { licenseNumber: '', licenseType: '', licenseExpiration: '' },
+            { licenseNumber: 'LIC-002', licenseType: 'rpy', licenseExpiration: '2027-06-30' },
+          ],
+        }).success,
+      ).toBe(true);
+    });
+
+    it('passes when providerStatus is part_time with partial license (license optional)', () => {
+      expect(
+        createProviderFormSchema.safeParse({
+          ...valid,
+          licenses: [{ licenseNumber: 'LIC-001' }],
+        }).success,
+      ).toBe(true);
+    });
+  });
+});
+
+describe('editProviderFormSchema — conditional license validation', () => {
+  const validEdit = {
+    firstName: 'Jane',
+    lastName: 'Doe',
+    email: 'jane.doe@example.com',
+    providerStatus: 'part_time',
+    providerTypeValue: 'eap_counselor',
+  };
+
+  it('fails when providerStatus is full_time and no license entry', () => {
+    const result = editProviderFormSchema.safeParse({
+      ...validEdit,
+      providerStatus: 'full_time',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('passes when providerStatus is full_time with complete license', () => {
+    expect(
+      editProviderFormSchema.safeParse({
+        ...validEdit,
+        providerStatus: 'full_time',
+        licenses: [
+          { licenseNumber: 'LIC-001', licenseType: 'rpy', licenseExpiration: '2027-06-30' },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('passes when providerStatus is part_time with no licenses', () => {
+    expect(editProviderFormSchema.safeParse(validEdit).success).toBe(true);
+  });
+
+  it('fails when providerStatus is empty (now required)', () => {
+    expect(editProviderFormSchema.safeParse({ ...validEdit, providerStatus: '' }).success).toBe(
+      false,
+    );
   });
 });

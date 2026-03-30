@@ -3,8 +3,7 @@
  * Converts domain objects to FullCalendar EventInput shapes.
  */
 import type { EventInput } from '@fullcalendar/core';
-import type { Session } from '@/lib/services';
-import type { OutlookEvent } from '@/lib/services';
+import type { Session, OutlookEvent } from '@/lib/services';
 import {
   DEFAULT_SESSION_DURATION_MINUTES,
   SESSION_STATUS_MAP,
@@ -51,7 +50,15 @@ export function sessionToCalendarEvent(session: Session): EventInput | null {
   const statusKey = SESSION_STATUS_MAP[session.status] ?? 'pending';
   const start = combineDateTime(session.scheduledDate, session.scheduledTime);
   const end = calculateEndTime(start, session.duration);
-  const title = session.caseId ? `Case ${session.caseId.slice(0, 8)}…` : 'Session';
+  const CASE_ID_DISPLAY_LENGTH = 8;
+  let title = 'Session';
+  if (session.caseId) {
+    const caseIdDisplay =
+      session.caseId.length > CASE_ID_DISPLAY_LENGTH
+        ? `${session.caseId.slice(0, CASE_ID_DISPLAY_LENGTH)}…`
+        : session.caseId;
+    title = `Case ${caseIdDisplay}`;
+  }
 
   return {
     id: session.id,

@@ -202,3 +202,39 @@ input[type='password']::-webkit-credentials-auto-fill-button {
     @apply link underline-offset-4 hover:underline;
   }
 }
+
+/* ── Maily visual email editor overrides ─────────────────────────────────
+ *
+ * Maily's CSS is loaded via a dynamically injected <link> (see useMailyEditorStyles)
+ * AFTER globals.css, so unlayered rules at equal specificity lose to Maily.
+ * Use !important where needed. Maily utility classes live in @layer utilities,
+ * so unlayered overrides beat them without !important.
+ * ──────────────────────────────────────────────────────────────────────── */
+
+/* Remove prose max-width so the editor canvas fills its container.
+ * Maily's unlayered `#mly-editor .mly\:prose { max-width: 65ch }` loads
+ * after globals.css, so !important is required to win the cascade. */
+#mly-editor .mly\:prose {
+  max-width: 100% !important;
+}
+
+/* Remove Maily's inner body border — the outer Card wrapper provides it.
+ * Targets utilities in @layer utilities → unlayered always wins. */
+#mly-editor .mly-editor-body {
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+  padding: 16px;
+}
+
+/* Maily's built-in formatting toolbar (bold, italic, etc.) —
+ * BlockToolbar border-b separates blocks→format, this separates format→canvas. */
+#mly-editor .mly-editor-toolbar {
+  padding: 8px 16px;
+  border-bottom: 1px solid #e0e3d2;
+}
+
+/* Portal container for BlockToolbar — injected inside #mly-editor via DOM. */
+#block-toolbar-portal {
+  border-bottom: 1px solid #e0e3d2;
+}
